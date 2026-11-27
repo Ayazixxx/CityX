@@ -492,7 +492,7 @@ namespace CityX.Weapons
             {
                 _locomotion.NotifyGunFired();
             }
-            _driver?.AnnounceState(GunReload.FireName);   // every other player's copy of him shows the shot
+            _driver?.AnnounceShot(GunShotPath.Along(false, origin, direction, true));   // every other player's copy of him shows the shot, the same way
         }
 
         private bool IsReloading()

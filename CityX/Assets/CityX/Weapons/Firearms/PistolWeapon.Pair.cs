@@ -6,7 +6,7 @@ namespace CityX.Weapons
 {
     /// <summary>
     /// THE SECOND OF A PAIR (Dual Pistols, owner 2026-11-19: docs/DUAL_PISTOLS.md). The same gun in the LEFT hand, held as the right hand holds
-    /// its own seen in a mirror (DualPistolHold). Right-click fires it; its shot goes out under its own name (GunReload.FireLeftName), so another
+    /// its own seen in a mirror (DualPistolHold). Right-click fires it; its shot goes out marked as the left hand's (GunShotPath.LeftHand), so another
     /// player's copy flashes the left-hand gun. The two guns find each other on the body, whose locomotion knows both, and are reloaded
     /// TOGETHER: R starts the right-hand gun's reload, which plays the pair's motion (both magazines out, both in, both slides home) and takes
     /// the left-hand gun along, each filled from its own reserve as the magazines seat.

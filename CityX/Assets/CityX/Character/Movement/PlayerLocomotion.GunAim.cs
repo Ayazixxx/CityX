@@ -53,6 +53,31 @@ namespace CityX.Character
         }
 
         /// <summary>
+        /// What this body's gun is aimed by: the camera's ray (where from, which way) and what the crosshair is on along it, if anything. False
+        /// before any aim was given (no camera has driven the body).
+        /// </summary>
+        public bool TryGetGunAim(out Vector3 cameraPosition, out Vector3 cameraForward, out Vector3 aimPoint, out bool hasAimPoint)
+        {
+            cameraPosition = _gunAimCameraPosition;
+            cameraForward = _gunAimCameraForward;
+            aimPoint = _gunAimPoint;
+            hasAimPoint = _hasGunAimPoint;
+            return _gunAimCameraForward.sqrMagnitude > 0.0001f;
+        }
+
+        /// <summary>
+        /// Another player's aim on their copy here (NetworkedAnimatorSync): the copy's arm and gun are brought onto the same point the owner's
+        /// crosshair is on, as the owner's own Tick does from the camera. Without it a copy aimed level along its body.
+        /// </summary>
+        public void SetRemoteGunAim(Vector3 cameraPosition, Vector3 cameraForward, Vector3 aimPoint, bool hasAimPoint)
+        {
+            _gunAimCameraPosition = cameraPosition;
+            _gunAimCameraForward = cameraForward.normalized;
+            _gunAimPoint = aimPoint;
+            _hasGunAimPoint = hasAimPoint;
+        }
+
+        /// <summary>
         /// Eases toward 1 while aiming, 0 otherwise -- see ApplyGunAimPose's
         /// own doc comment for why this can't just snap straight to full
         /// strength the instant Aiming flips true.
@@ -221,6 +246,11 @@ namespace CityX.Character
                 return;
             }
             float deltaTime = PoseDeltaTime;
+            if (_freezeTickedFrame != Time.frameCount && _gunFireHold > 0.0f)
+            {
+                // Not driven this frame (another player's copy, raised by a shot heard from the wire): its fire pose runs out here instead of in Tick.
+                _gunFireHold = Mathf.Max(0.0f, _gunFireHold - Time.deltaTime);
+            }
             // (On another player's copy a pistol is raised by the synced Aiming parameter, as a rifle is.)
             bool copyAimsPistol = _pistolGun != null && _animator != null && _animator.isActiveAndEnabled && _animator.GetBool(AimingParameter);
             _gunAimBlend = Mathf.MoveTowards(

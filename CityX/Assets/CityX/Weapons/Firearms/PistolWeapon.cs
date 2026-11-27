@@ -710,15 +710,10 @@ namespace CityX.Weapons
             FindPair(body);
             HookReload(body, ref _cosmeticReloader);
             _cosmeticDriver = body.GetComponent<PlayerAnimationDriver>();
-            if (_cosmeticDriver != null && leftHand)
+            if (_cosmeticDriver != null)
             {
-                _cosmeticDriver.RemoteLeftGunFired -= OnRemoteShot;
-                _cosmeticDriver.RemoteLeftGunFired += OnRemoteShot;
-            }
-            else if (_cosmeticDriver != null)
-            {
-                _cosmeticDriver.RemoteGunFired -= OnRemoteShot;
-                _cosmeticDriver.RemoteGunFired += OnRemoteShot;
+                _cosmeticDriver.RemoteGunShot -= OnRemoteShot;
+                _cosmeticDriver.RemoteGunShot += OnRemoteShot;
             }
             if (locomotion != null && !leftHand)
             {
@@ -748,7 +743,7 @@ namespace CityX.Weapons
         }
 
 
-        // ---- a shot on another player's copy (GunReload.FireName, PlayerAnimationDriver.RemoteGunFired) ----
+        // ---- a shot on another player's copy (PlayerAnimationDriver.RemoteGunShot) ----
 
         private PlayerAnimationDriver _cosmeticDriver;
         private int _remoteShotIndex;
@@ -778,12 +773,13 @@ namespace CityX.Weapons
         }
 
         /// <summary>
-        /// The player this copy belongs to fired: the flash, the crack (in the world, so it is quieter far away), the tracer down the barrel
-        /// to whatever it meets, the brass and the slide or bolt -- everything the shooter saw, but no damage (that went its own way).
+        /// The player this copy belongs to fired: the flash, the crack (in the world, so it is quieter far away), the tracer to whatever the shot
+        /// meets, the brass and the slide or bolt -- everything the shooter saw, but no damage (that went its own way). A shot heard with its
+        /// path is traced along it, as the shooter's machine traced it, so it goes where it went there; one heard by name only goes down the barrel.
         /// </summary>
-        private void OnRemoteShot()
+        private void OnRemoteShot(GunShotPath path)
         {
-            if (_cosmeticBody == null)
+            if (_cosmeticBody == null || path.LeftHand != _leftHand)
             {
                 return;
             }
@@ -809,32 +805,55 @@ namespace CityX.Weapons
             }
             _remoteShotIndex = Time.time - _lastRemoteShot <= Profile.RecoilResetSeconds ? _remoteShotIndex + 1 : 0;
             _lastRemoteShot = Time.time;
+            var locomotion = _cosmeticBody.GetComponent<PlayerLocomotion>();
+            Vector3 from = path.Known ? path.From : MuzzlePoint;
+            Vector3 along = path.Known ? path.Direction : muzzle.forward;
+            bool aiming = path.Known ? path.Aiming : locomotion != null && locomotion.IsAimingGun;
             // Every pellet of a shotgun's fixed pattern (PelletPattern), as the shooter's own screen drew them.
             int pellets = Mathf.Max(1, Profile.Pellets);
-            float cone = Profile.ConeDegrees(_cosmeticBody.GetComponent<PlayerLocomotion>() is PlayerLocomotion copy && copy.IsAimingGun);
+            float cone = Profile.ConeDegrees(aiming);
+            Vector3 firstEnd = from + along * Profile.Range;
             for (int pellet = 0; pellet < pellets; pellet++)
             {
-                Vector3 forward = PelletPattern.Direction(muzzle.forward, PelletPattern.Offset(pellet, pellets, cone));
-                Vector3 end = MuzzlePoint + forward * Profile.Range;
+                Vector3 forward = PelletPattern.Direction(along, PelletPattern.Offset(pellet, pellets, cone));
+                Vector3 end = from + forward * Profile.Range;
                 Collider landedOn = null;
-                if (Physics.Raycast(MuzzlePoint, forward, out RaycastHit hit, Profile.Range, TargetLayers, QueryTriggerInteraction.Ignore)
-                    && !IsWieldersOwnCollider(hit.collider, _cosmeticBody))
+                ShotTrace trace = default;
+                if (path.Known)
                 {
+                    trace = ResolveTrace(from, forward, _cosmeticBody);   // the shooter's own three traces, from the same start along the same line
+                }
+                else
+                {
+                    trace.Hit = TraceIgnoringWielder(from, forward, Profile.Range, _cosmeticBody, out trace.HitInfo);
+                }
+                if (trace.Hit)
+                {
+                    RaycastHit hit = trace.HitInfo;
                     // On through the windows the shooter's bullet went through (only looked for: the glass broke on the shooter's machine).
-                    bool onSomething = GlassPenetration.Follow(ref hit, forward, Profile.Range - hit.distance, false,
-                        (Vector3 from, float distance, out RaycastHit next) =>
-                            Physics.Raycast(from, forward, out next, distance, TargetLayers, QueryTriggerInteraction.Ignore),
+                    bool onSomething = GlassPenetration.Follow(ref hit, forward, Profile.Range - Vector3.Distance(from, hit.point), false,
+                        (Vector3 start, float distance, out RaycastHit next) => TraceIgnoringWielder(start, forward, distance, _cosmeticBody, out next),
                         out _, out end);
                     landedOn = onSomething ? hit.collider : null;
                 }
+                if (pellet == 0)
+                {
+                    firstEnd = end;
+                }
                 if (ArrowPrefab != null)
                 {
-                    ShowArrow(MuzzlePoint, end, landedOn, forward, _cosmeticBody, true);
+                    ShowArrow(MuzzlePoint, end, landedOn, end - MuzzlePoint, _cosmeticBody, true);
                 }
                 else if (ShowsTracer(_remoteShotIndex))
                 {
                     BulletTracer.Spawn(MuzzlePoint, end, muzzle);
                 }
+            }
+            if (path.Known && locomotion != null)
+            {
+                // The copy's arm comes up onto where the shot went, as the shooter's does for a shot from the hip.
+                locomotion.SetRemoteGunAim(path.From, path.Direction, firstEnd, true);
+                locomotion.NotifyGunFired();
             }
             EjectAfterShot(_cosmeticBody);
             RememberPartRests();
@@ -861,8 +880,7 @@ namespace CityX.Weapons
             UnhookReload(body, _cosmeticReloader);
             if (_cosmeticDriver != null)
             {
-                _cosmeticDriver.RemoteGunFired -= OnRemoteShot;
-                _cosmeticDriver.RemoteLeftGunFired -= OnRemoteShot;
+                _cosmeticDriver.RemoteGunShot -= OnRemoteShot;
                 _cosmeticDriver = null;
             }
             _cosmeticReloader = null;
@@ -1392,7 +1410,7 @@ namespace CityX.Weapons
             // Other players' copies of this body see and hear the shot (the damage went its own way: NetworkedDamage).
             if (_animationDriver != null && _equipped)
             {
-                _animationDriver.AnnounceState(_leftHand ? GunReload.FireLeftName : GunReload.FireName);
+                _animationDriver.AnnounceShot(GunShotPath.Along(_leftHand, origin, spreadDirection, aiming));
             }
 
             // The spent case out of the port: with the shot, or as a pump is pulled back.

@@ -413,6 +413,104 @@ namespace CityX.Tests
 #endif
         }
 
+#if UNITY_EDITOR
+        /// <summary>A copy of a body holding the Glock as NetworkedEquipmentSync builds one: mounted, its scripts off but for those that keep running.</summary>
+        private (GameObject copy, PistolWeapon gun) CopyWithGlock(Vector3 at)
+        {
+            GameObject copy = Player(at);
+            PistolWeapon gun = Gun("Assets/CityX/Weapons/Pistol.prefab");
+            gun.MountCosmetic(copy);
+            CityX.Items.InertModel.Strip(gun.gameObject);
+            foreach (MonoBehaviour b in gun.GetComponents<MonoBehaviour>())
+            {
+                if (b is CityX.Items.ICosmeticKeepsRunning) b.enabled = true;
+            }
+            return (copy, gun);
+        }
+
+        private GameObject Board(Vector3 centre)
+        {
+            GameObject board = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            board.transform.position = centre;
+            board.transform.localScale = new Vector3(2.0f, 2.0f, 0.3f);
+            _spawned.Add(board);
+            Physics.SyncTransforms();
+            return board;
+        }
+#endif
+
+        /// <summary>
+        /// A SHOT HEARD WITH ITS PATH GOES THAT WAY ON THE COPY (owner, 2026-11-26: "on my screen i was shooting in one direction and on my friends
+        /// i was shooting in another"): the shooter's camera traced it up and off to the side of where the copy's barrel points, onto a board; the
+        /// copy's tracer ends on that board, and its arm comes up onto it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AnotherPlayersCopyShootsWhereTheShooterShot()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            (GameObject copy, PistolWeapon gun) = CopyWithGlock(new Vector3(0, 0.05f, 0));
+            for (int i = 0; i < 20; i++) yield return null;
+            GameObject board = Board(new Vector3(4.0f, 6.0f, 14.0f));
+            Vector3 camera = copy.transform.position + new Vector3(1.1f, 3.4f, -5.0f);
+            Vector3 along = (board.transform.position - camera).normalized;
+            Assert.IsFalse(Physics.Raycast(gun.MuzzleFlashObject.transform.position, gun.MuzzleFlashObject.transform.forward, out RaycastHit onBarrel, 60.0f)
+                && onBarrel.collider.gameObject == board,
+                "the board is on the barrel's line already: put it where only the shot's path meets it");
+
+            copy.GetComponent<PlayerAnimationDriver>().PlayRemoteShot(GunShotPath.Along(false, camera, along, false));
+            yield return null;
+            BulletTracer tracer = Object.FindFirstObjectByType<BulletTracer>();
+            Assert.IsNotNull(tracer, "the copy drew no tracer");
+            Vector3 end = tracer.GetComponent<LineRenderer>().GetPosition(1);
+            Bounds onBoard = board.GetComponent<Collider>().bounds;
+            onBoard.Expand(0.05f);
+            Assert.IsTrue(onBoard.Contains(end), $"the copy's tracer ended at {end}, not on the board the shot went to");
+
+            for (int i = 0; i < 12; i++) yield return null;
+            Vector3 muzzle = gun.MuzzleFlashObject.transform.position;
+            float off = Vector3.Angle(gun.MuzzleFlashObject.transform.forward, end - muzzle);
+            TestContext.WriteLine($"the copy's barrel points {off:0.0} degrees off where the shot went");
+            Assert.Less(off, 6.0f, "the copy's arm did not come up onto where the shot went");
+            for (float t = 0.0f; t < PlayerLocomotion.GunFirePoseSeconds + 0.4f; t += Dt) yield return null;
+            Assert.Greater(Vector3.Angle(gun.MuzzleFlashObject.transform.forward, end - gun.MuzzleFlashObject.transform.position), off + 3.0f,
+                "the copy's arm stays up after the shot as if aiming: the fire pose never ran out");
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>
+        /// The copy's gun points where its owner's crosshair is (the aim sent with the body's state, NetworkedAnimatorSync): aiming up at a point
+        /// well above the level line its barrel held before.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AnotherPlayersCopyAimsWhereTheOwnersCrosshairIs()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            (GameObject copy, PistolWeapon gun) = CopyWithGlock(new Vector3(0, 0.05f, 0));
+            var locomotion = copy.GetComponent<PlayerLocomotion>();
+            Animator animator = copy.GetComponentInChildren<Animator>();
+            Vector3 camera = copy.transform.position + new Vector3(1.1f, 3.4f, -5.0f);
+            Vector3 target = copy.transform.position + new Vector3(2.0f, 9.0f, 16.0f);
+            locomotion.SetRemoteGunAim(camera, (target - camera).normalized, target, true);
+            for (int i = 0; i < 40; i++)
+            {
+                animator.SetBool("Grounded", true);   // what NetworkedAnimatorSync hands a copy every tick
+                animator.SetBool("GunEquipped", true);
+                animator.SetBool("Aiming", true);
+                yield return null;
+            }
+            Vector3 muzzle = gun.MuzzleFlashObject.transform.position;
+            float off = Vector3.Angle(gun.MuzzleFlashObject.transform.forward, target - muzzle);
+            TestContext.WriteLine($"the copy's barrel points {off:0.0} degrees off the owner's crosshair point");
+            Assert.Less(off, 6.0f, "the copy does not aim where its owner's crosshair is");
+#else
+            yield break;
+#endif
+        }
+
         /// <summary>
         /// THE AK-47'S OWN RELOAD RECORDING (owner, 2026-10-14: "replace the ak47 reload sound with this"): it plays from the start of each reload, the
         /// one for rounds left or the empty one, for the shooter and on another player's copy of them (multiplayer-first), and stops when a shot

@@ -79,8 +79,8 @@ namespace CityX.Tests
             (ShootaBrain shoota, PlayerVitals player) = Stage(15.0f, sturdy: false);
             int hurt = 0;
             player.Damaged += amount => hurt++;
-            int shotsAnnounced = 0;   // told to other players' copies of him, which flash, crack and throw brass (PlayerAnimationDriver.AnnounceState)
-            shoota.GetComponent<PlayerAnimationDriver>().TimedStatePlayed += (state, speed, start) => { if (state == GunReload.FireName) shotsAnnounced++; };
+            int shotsAnnounced = 0;   // told to other players' copies of him, which flash, crack and throw brass (PlayerAnimationDriver.AnnounceShot)
+            shoota.GetComponent<PlayerAnimationDriver>().ShotAnnounced += path => { if (path.Known) shotsAnnounced++; };
             Assert.IsNotNull(shoota.GetComponentInChildren<PistolWeapon>(), "no AK in his hands");
             yield return Seconds(3.0f);
             Assert.Greater(shoota.RoundsFired, 5, $"he hardly fired ({shoota.State})");

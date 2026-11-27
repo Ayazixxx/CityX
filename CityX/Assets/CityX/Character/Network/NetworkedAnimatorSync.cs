@@ -37,7 +37,7 @@ namespace CityX.Character
     /// already established to reuse.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
-    public sealed class NetworkedAnimatorSync : NetworkBehaviour
+    public sealed partial class NetworkedAnimatorSync : NetworkBehaviour
     {
         public float SendIntervalSeconds = 0.05f;
 
@@ -95,6 +95,7 @@ namespace CityX.Character
                 _animationDriver.StatePlayed += OnStatePlayed;
                 _animationDriver.TimedStatePlayed += OnTimedStatePlayed;
                 _animationDriver.StateSpeedChanged += OnStateSpeedChanged;
+                _animationDriver.ShotAnnounced += OnShotAnnounced;
             }
             if (_climbing != null)
             {
@@ -139,6 +140,7 @@ namespace CityX.Character
                 _animationDriver.StatePlayed -= OnStatePlayed;
                 _animationDriver.TimedStatePlayed -= OnTimedStatePlayed;
                 _animationDriver.StateSpeedChanged -= OnStateSpeedChanged;
+                _animationDriver.ShotAnnounced -= OnShotAnnounced;
             }
             if (_climbing != null)
             {
@@ -429,6 +431,7 @@ namespace CityX.Character
                 _animator.GetBool(ChargingJumpParameter),
                 _animator.GetInteger(PushUpPhaseParameter));
             SendMotionIfNeeded();
+            SendGunAimIfNeeded();
         }
 
         // Unreliably, as the body's place is: said again a twentieth of a second later, a lost one is made good by the next, where a reliable

@@ -334,11 +334,14 @@ namespace CityX.Character
         /// </summary>
         public event System.Action<string, float, float> TimedStatePlayed;
 
-        /// <summary>A gun shot by the player this body is a copy of (GunReload.FireName, from the network): the mounted gun shows it.</summary>
-        public event System.Action RemoteGunFired;
+        /// <summary>A gun shot on this body, with the way it went (<see cref="AnnounceShot"/>): sent to other players' copies of it.</summary>
+        public event System.Action<GunShotPath> ShotAnnounced;
 
-        /// <summary>The same for the left-hand gun of a pair (GunReload.FireLeftName, docs/DUAL_PISTOLS.md).</summary>
-        public event System.Action RemoteLeftGunFired;
+        /// <summary>
+        /// A gun shot by the player this body is a copy of (from the network, or by name only: GunReload.FireName and FireLeftName, the left-hand
+        /// gun of a pair): the mounted gun in that hand shows it.
+        /// </summary>
+        public event System.Action<GunShotPath> RemoteGunShot;
 
         /// <summary>A blow the player this body is a copy of stopped outright with a block (BlockDeflectEffect.StateName, from the network).</summary>
         /// <remarks>True when it was a sword guard meeting a blade (BlockDeflectEffect.ClashStateName): the recorded clash plays.</remarks>
@@ -370,6 +373,18 @@ namespace CityX.Character
 
         /// <summary>The enemy this body is a copy of has his weapon out (<see cref="WeaponDrawnName"/>, from the network).</summary>
         public event System.Action RemoteWeaponDrawn;
+
+        /// <summary>Tells other players' copies of this body that a gun was fired here, and which way the shot went.</summary>
+        public void AnnounceShot(GunShotPath path)
+        {
+            ShotAnnounced?.Invoke(path);
+        }
+
+        /// <summary>A shot by the player this body is a copy of, heard with its path: the gun in that hand shows it going that way.</summary>
+        public void PlayRemoteShot(GunShotPath path)
+        {
+            RemoteGunShot?.Invoke(path);
+        }
 
         /// <summary>Tells other players' copies of this body about something that already happened here (a gun shot), without playing anything.</summary>
         public void AnnounceState(string stateName)
@@ -482,14 +497,10 @@ namespace CityX.Character
             {
                 return;
             }
-            if (stateName == GunReload.FireName)
+            if (stateName == GunReload.FireName || stateName == GunReload.FireLeftName)
             {
-                RemoteGunFired?.Invoke();   // the copy's mounted gun flashes, cracks, throws brass
-                return;
-            }
-            if (stateName == GunReload.FireLeftName)
-            {
-                RemoteLeftGunFired?.Invoke();
+                // the copy's mounted gun flashes, cracks, throws brass (down its own barrel: the name says nothing of the way it went)
+                RemoteGunShot?.Invoke(new GunShotPath { LeftHand = stateName == GunReload.FireLeftName });
                 return;
             }
             if (stateName == BlockDeflectEffect.StateName || stateName == BlockDeflectEffect.ClashStateName)
