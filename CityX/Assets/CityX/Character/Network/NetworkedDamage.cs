@@ -19,11 +19,19 @@ namespace CityX.Character
     /// machine (<see cref="Verdict"/>), where the attacker's combat takes it: a parried swing leaves the attacker staggered just as it does offline.
     /// The DEFENDER decides what happened to them (the research's rule: favour the defender's view of a dodge or a parry).
     ///
+    /// THE NUMBER WAITS FOR THE DEFENDER (2026-11-27; owner: "blocking bullets didnt work in multiplayer"): the attacker's screen showed the
+    /// damage it swung at once, so a bullet the defender's guard turned aside still showed its number there. Now every forwarded hit is
+    /// answered with what it took, after the defender's guard, armour and all, and the attacker's number shows that (<see cref="AwaitAnswer"/>).
+    /// The hit-stop and the "landed" a swing is told still come at once.
+    ///
+    /// WHO STRUCK IT goes with it: the server knows the sender, so the defender's machine puts the blow down to that player's body there
+    /// (DamageContext.FromBody): an enemy turns on them, and a bullet their guard turns aside may fly back at them (BulletRicochet).
+    ///
     /// ENEMIES TOO (2026-10-27): a networked enemy's body (NetworkedEnemy) is relayed the same way, to the machine that runs it; when a relayed
     /// hit kills one, the player whose hit it was is paid its XP on their own machine (EnemyNetwork.CreditKill).
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
-    public sealed class NetworkedDamage : NetworkBehaviour, IRemoteDamageRelay
+    public sealed class NetworkedDamage : NetworkBehaviour, IRemoteDamageRelay, IAnswersForItsOwner
     {
         /// <summary>The most one forwarded hit may do. A real one is under this (a grenade does 110, and Melee Damage and Bloodrage raise a sword's); a forged huge one is cut down to it.</summary>
         public const float MaxHitDamage = 320.0f;
@@ -67,6 +75,17 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>How long a hit's number waits for its answer before it is given up, seconds (the answer was lost, or the defender left).</summary>
+        public const float AnswerWaitSeconds = 3.0f;
+
+        private readonly System.Collections.Generic.Dictionary<int, (DamageDealt hit, float sentAt)> _awaiting =
+            new System.Collections.Generic.Dictionary<int, (DamageDealt, float)>();
+
+        private readonly System.Collections.Generic.List<int> _stale = new System.Collections.Generic.List<int>();
+
+        /// <summary>How many forwarded hits' numbers are waiting for their answers (for tests).</summary>
+        public int AwaitingAnswers => _awaiting.Count;
+
         /// <summary>True when this body is another player's copy on this machine.</summary>
         private bool IsCopy => NetworkObject != null && IsSpawned && !IsOwner;
 
@@ -83,11 +102,35 @@ namespace CityX.Character
             }
             LastRelayedHitId = ++_nextHitId;
             LastRelayWasSent = true;
+            DamageContext.SentToOwner(this);
             Vector3? contact = DamageContext.ContactPoint;
             SendHitToServer(amount, fromPosition, hitstunSeconds, poiseDamage, LastRelayedHitId, (int)DamageContext.Kind, DamageContext.Penetration, DamageContext.BreaksGuard,
                 Flags(DamageContext.Edged, DamageContext.Bloodless, contact.HasValue, DamageContext.Chill, DamageContext.HeavyBlow, DamageContext.ByPlayer),
                 contact ?? Vector3.zero);
             return true;
+        }
+
+        /// <summary>The number of the hit just sent waits for its answer (DamageContext.Strike, as the hit is struck).</summary>
+        public void AwaitAnswer(DamageDealt pending)
+        {
+            DropStaleAnswers();
+            _awaiting[LastRelayedHitId] = (pending, Time.unscaledTime);
+        }
+
+        private void DropStaleAnswers()
+        {
+            _stale.Clear();
+            foreach (var waiting in _awaiting)
+            {
+                if (Time.unscaledTime - waiting.Value.sentAt > AnswerWaitSeconds)
+                {
+                    _stale.Add(waiting.Key);
+                }
+            }
+            foreach (int id in _stale)
+            {
+                _awaiting.Remove(id);
+            }
         }
 
         public bool TryRelayPoison(float amount)
@@ -325,19 +368,30 @@ namespace CityX.Character
             int kind, float penetration, bool breaksGuard, int flags, Vector3 contact)
         {
             bool wasAlive = _vitals != null && _vitals.IsAlive;
-            HitResponse response = ApplyHitHere(amount, fromPosition, hitstunSeconds, poiseDamage, (DamageKind)kind, penetration, breaksGuard,
+            float taken = 0.0f;
+            void Took(float applied) => taken += applied;
+            if (_vitals != null)
+            {
+                _vitals.Damaged += Took;
+            }
+            HitResponse response;
+            using (DamageContext.FromBody(PlayerBodyOf(attackerClientId)))
+            {
+                response = ApplyHitHere(amount, fromPosition, hitstunSeconds, poiseDamage, (DamageKind)kind, penetration, breaksGuard,
                 (flags & EdgedFlag) != 0, (flags & BloodlessFlag) != 0, SaneContact(flags, contact, transform.position), ChillOf(flags), (flags & HeavyBlowFlag) != 0,
                 (flags & ByPlayerFlag) != 0);
+            }
+            if (_vitals != null)
+            {
+                _vitals.Damaged -= Took;
+            }
             _lastHitAt = Time.time;
             _lastHitResponse = response;
             if (wasAlive && _vitals.IsDead && _vitals.XpRewardOnDeath > 0)
             {
                 EnemyNetwork.CreditKill(NetworkManager, attackerClientId, _vitals.XpRewardOnDeath);   // an enemy this machine runs, killed by another player
             }
-            if (response != HitResponse.Landed)
-            {
-                SendVerdictToServer(attackerClientId, hitId, (int)response);   // the attacker assumed "landed"; only a different answer needs carrying back
-            }
+            SendVerdictToServer(attackerClientId, hitId, (int)response, taken);   // what it did and what it took: the attacker's number waits for it
         }
 
         [TargetRpc]
@@ -381,28 +435,56 @@ namespace CityX.Character
         // ---- the verdict back to the attacker ----
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendVerdictToServer(int attackerClientId, int hitId, int response)
+        private void SendVerdictToServer(int attackerClientId, int hitId, int response, float taken)
         {
             if (ServerManager != null && ServerManager.Clients.TryGetValue(attackerClientId, out NetworkConnection attacker) && attacker != null && attacker.IsValid)
             {
-                DeliverVerdict(attacker, hitId, response);
+                DeliverVerdict(attacker, hitId, response, Mathf.Clamp(float.IsNaN(taken) ? 0.0f : taken, 0.0f, MaxHitDamage));
             }
         }
 
         [TargetRpc]
-        private void DeliverVerdict(NetworkConnection target, int hitId, int response)
+        private void DeliverVerdict(NetworkConnection target, int hitId, int response, float taken)
         {
-            ReceiveVerdict(hitId, response);
+            ReceiveVerdict(hitId, response, taken);
+        }
+
+        /// <summary>The body the player with <paramref name="clientId"/> plays, on this machine (their copy here); null if it is not here.</summary>
+        private GameObject PlayerBodyOf(int clientId)
+        {
+            if (NetworkManager == null)
+            {
+                return null;
+            }
+            foreach (NetworkObject spawned in NetworkManager.ClientManager.Objects.Spawned.Values)
+            {
+                if (spawned != null && spawned.OwnerId == clientId && PlayerBodies.IsPlayer(spawned.gameObject))
+                {
+                    return spawned.gameObject;
+                }
+            }
+            return null;
         }
 
         /// <summary>A verdict as it arrives on the attacker's machine. Public so a test can deliver one without a network.</summary>
-        public void ReceiveVerdict(int hitId, int response)
+        public void ReceiveVerdict(int hitId, int response, float taken = 0.0f)
         {
             if (response < (int)HitResponse.Ignored || response > (int)HitResponse.Guarded)
             {
                 return;
             }
-            Verdict?.Invoke(hitId, (HitResponse)response);
+            if (_awaiting.TryGetValue(hitId, out var waiting))
+            {
+                _awaiting.Remove(hitId);
+                if (response == (int)HitResponse.Landed)
+                {
+                    DamageDealt.Answered(waiting.hit, taken);
+                }
+            }
+            if (response != (int)HitResponse.Landed)
+            {
+                Verdict?.Invoke(hitId, (HitResponse)response);   // the attacker assumed "landed": only a different answer changes anything there
+            }
         }
 
         /// <summary>The server's checks on a forwarded hit. Public static pieces are tested directly.</summary>

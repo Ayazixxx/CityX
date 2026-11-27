@@ -114,6 +114,32 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>
+        /// Who struck a blow forwarded from another player's machine (NetworkedDamage): their body's copy on this machine. Not the blow's striker
+        /// (nothing is paid or shown for it here), only the body it came from: what the struck body remembers (PlayerVitals.LastStruckBy: an
+        /// enemy turns on whoever hit it) and what a bullet the guard turns aside may fly back at (BulletRicochet).
+        /// </summary>
+        public static UnityEngine.GameObject ForwardedFrom { get; private set; }
+
+        /// <summary>Opens a scope in which blows struck with no striker named came from <paramref name="body"/>.</summary>
+        public static ForwardedScope FromBody(UnityEngine.GameObject body) => new ForwardedScope(body);
+
+        public readonly struct ForwardedScope : IDisposable
+        {
+            private readonly UnityEngine.GameObject _before;
+
+            public ForwardedScope(UnityEngine.GameObject body)
+            {
+                _before = ForwardedFrom;
+                ForwardedFrom = body;
+            }
+
+            public void Dispose()
+            {
+                ForwardedFrom = _before;
+            }
+        }
+
         public readonly struct HeavyBlowScope : IDisposable
         {
             private readonly bool _before;
@@ -253,7 +279,8 @@ namespace CityX.Character
             using (StruckByPlayer(striker != null ? PlayerBodies.IsPlayer(BodyOf(striker)) : ByPlayer))
             {
                 UnityEngine.GameObject before = StrikerBody;
-                StrikerBody = striker != null ? BodyOf(striker) : null;
+                StrikerBody = striker != null ? BodyOf(striker) : ForwardedFrom;
+                _sentOn = null;
                 try
                 {
                     response = target.ApplyHit(amount, fromPosition, hitstunSeconds);
@@ -262,8 +289,22 @@ namespace CityX.Character
                 {
                     StrikerBody = before;
                 }
+                IAnswersForItsOwner sentOn = _sentOn;
+                _sentOn = null;
+                if (sentOn != null)
+                {
+                    // Another player's copy (or an enemy another machine runs): what the blow did is its owner's to say, guard, armour and all, so
+                    // its number waits for their answer instead of showing what was swung.
+                    if (striker != null && response == HitResponse.Landed)
+                    {
+                        sentOn.AwaitAnswer(DamageDealt.Pending(striker, target, hitstunSeconds, kind, contactPoint));
+                    }
+                }
+                else
+                {
+                    DamageDealt.Report(striker, target, amount, hitstunSeconds, kind, contactPoint, response);
+                }
             }
-            DamageDealt.Report(striker, target, amount, hitstunSeconds, kind, contactPoint, response);
             if (wasAlive && !target.IsAlive && striker != null && target is IXpReward reward)
             {
                 PlayerVitals killer = striker.GetComponentInParent<PlayerVitals>();
@@ -278,6 +319,11 @@ namespace CityX.Character
             }
             return response;
         }
+
+        private static IAnswersForItsOwner _sentOn;
+
+        /// <summary>A copy has sent the blow being applied on to its owner (NetworkedDamage.TryRelayHit), who will say what it did.</summary>
+        internal static void SentToOwner(IAnswersForItsOwner copy) => _sentOn = copy;
 
         /// <summary>The body a striker belongs to: the one with stats above it (a weapon's wielder), or the striker itself.</summary>
         /// <summary>

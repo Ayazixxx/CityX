@@ -34,6 +34,7 @@ namespace CityX.Weapons
         private bool _hostile;
         private System.Random _random;
         private Vector3 _shooterAt;
+        private GameObject _shooter;
         private Collider _ended;
         private Vector3 _endedAt;
 
@@ -80,6 +81,7 @@ namespace CityX.Weapons
             toShooter = toShooter.sqrMagnitude > 1e-4f ? toShooter.normalized : transform.forward;
             Vector3 origin = transform.position + Vector3.up * (height * GuardHeightShare) + toShooter * (GuardReach * height / 2.6f);
             _shooterAt = from;
+            _shooter = DamageContext.StrikerBody;   // who fired it, when it is known (another player's shot comes with their body: NetworkedDamage)
 
             if (!Ricochet.TryPick(origin, origin - from, _random, Safe, out Vector3 direction, out Vector3 end))
             {
@@ -134,6 +136,10 @@ namespace CityX.Weapons
                 return false;
             }
             GameObject body = component.gameObject;
+            if (_shooter != null && body == _shooter)
+            {
+                return true;   // whoever fired it
+            }
             Vector3 flat = body.transform.position - _shooterAt;
             flat.y = 0.0f;
             if (flat.magnitude <= ShooterReach && Mathf.Abs(body.transform.position.y - _shooterAt.y) < 4.0f)
