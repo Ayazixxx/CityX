@@ -15,6 +15,20 @@ namespace CityX.Character
         /// </summary>
         public float OwnGroundSpeed => _animator != null ? _animator.GetFloat(SpeedParameter) : _horizontalVelocity.magnitude;
 
+        /// <summary>
+        /// The body goes on over the ground at <paramref name="velocity"/> by its own movement from here: what carried it (a bat's swing,
+        /// SoulsSwordCombat.CarryOn) hands its pace back, and the keys speed it up or let it slow from that as they do from any pace. Nothing
+        /// in the air.
+        /// </summary>
+        public void TakeUpPace(Vector3 velocity)
+        {
+            velocity.y = 0.0f;
+            if (_controller != null && _controller.isGrounded)
+            {
+                _horizontalVelocity = velocity;
+            }
+        }
+
         /// <summary>How fast the body is going along <paramref name="direction"/> on its own feet, m/s (0 in the air: a jump's pace is not a walk's).</summary>
         public float GroundSpeedAlong(Vector3 direction)
         {

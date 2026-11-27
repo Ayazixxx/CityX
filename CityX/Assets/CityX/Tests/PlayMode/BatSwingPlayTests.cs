@@ -228,7 +228,7 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator SwungAtASprintTheSwingTakesTheBodyAndCarriesItOnThenTheRunStartsAgain()
+        public IEnumerator SwungAtASprintTheSwingTakesTheBodyWithALittleBoostAndTheRunGoesOnAfter()
         {
 #if UNITY_EDITOR
             MakeBody(false);
@@ -246,7 +246,7 @@ namespace CityX.Tests
             }
             combat.RequestLight(0.0f);
             Vector3 began = _body.transform.position, last = began;
-            float wentWhileTaken = 0.0f, slowestTaken = float.MaxValue, fastestTaken = 0.0f, fastestAfter = 0.0f;
+            float wentWhileTaken = 0.0f, slowestTaken = float.MaxValue, fastestTaken = 0.0f, fastestAfter = 0.0f, slowestAfter = float.MaxValue;
             bool taken = false, freed = false;
             for (int f = 0; f < 110; f++)
             {
@@ -270,15 +270,18 @@ namespace CityX.Tests
                 {
                     freed = true;
                     fastestAfter = Mathf.Max(fastestAfter, pace);
+                    slowestAfter = Mathf.Min(slowestAfter, pace);
                 }
             }
-            TestContext.WriteLine($"taken: went {wentWhileTaken:0.00} m, pace {fastestTaken:0.0} down to {slowestTaken:0.0} m/s; after, up to {fastestAfter:0.0} m/s");
+            TestContext.WriteLine($"taken: went {wentWhileTaken:0.00} m, pace {fastestTaken:0.0} down to {slowestTaken:0.0} m/s; after, {slowestAfter:0.0} up to {fastestAfter:0.0} m/s");
             Assert.IsTrue(taken, "the swing never took the body");
-            Assert.Greater(wentWhileTaken, 1.5f, "the swing did not carry the body on with the run it came in at");
-            Assert.Less(wentWhileTaken, 3.5f, "the body ran on through the swing");
-            Assert.Less(slowestTaken, 1.5f, "the run did not stop in the swing");
+            // A little boost into the blow, and the momentum kept: never a stand, in the swing or as the run takes it up again.
+            Assert.Greater(fastestTaken, locomotion.SprintSpeed * 1.1f, "the swing gave the run no boost");
+            Assert.Less(fastestTaken, locomotion.SprintSpeed * 1.4f, "the swing threw the body forward: a little boost was asked for");
+            Assert.Greater(slowestTaken, locomotion.SprintSpeed * 0.5f, "the momentum stopped in the swing");
             Assert.IsTrue(freed, "the swing never gave the body back");
-            Assert.Greater(fastestAfter, locomotion.SprintSpeed * 0.9f, "with the keys still held, the run did not start again after the swing");
+            Assert.Greater(slowestAfter, locomotion.SprintSpeed * 0.5f, "the body came to a stand between the swing and the run");
+            Assert.Greater(fastestAfter, locomotion.SprintSpeed * 0.95f, "with the keys still held, the run did not go on after the swing");
 #else
             yield break;
 #endif
