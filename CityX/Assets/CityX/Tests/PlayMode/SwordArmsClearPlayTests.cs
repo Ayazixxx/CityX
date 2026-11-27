@@ -195,7 +195,8 @@ namespace CityX.Tests
                             locomotion.Tick(keys, Dt);
                             yield return null;
                             clipHeld |= poser.ClipWeight > 0.99f;
-                            if (pass >= 2 && poser.ClipWeight > 0.99f && poser.ClipLegs > 0.01f)
+                            // (A bat's swing has the whole body, however it came in: swing mode, BatSwingPlayTests.)
+                            if (pass >= 2 && poser.ClipWeight > 0.99f && poser.ClipLegs > 0.01f && !SwordStrikes.IsBat(poser.Kind))
                             {
                                 failures.Add($"{weapon}, pass {pass}: the attack's clip has the legs of a body that is on the move ({poser.ClipLegs:0.00})");
                                 break;

@@ -1115,6 +1115,14 @@ namespace CityX.Character
             // momentum and move freely while attacking ... You should be able to move freely with zero slowdown". The keys walk, sprint
             // and steer through every swing; the legs are the walk's or the run's and the attack is the arms and the torso over them
             // (SwordPoseDriver, docs/SWORD_MOMENTUM.md). It was slowed to 0.65 of a walk until 2026-11-13 and rooted for a few hours of it.)
+            // (A BAT'S SWING IS THE OTHER WAY ABOUT: owner, 2026-11-27, "you cant just run and swing while running it goes its 'swing mode' once
+            // you swing, and you can keep clicking to swing from there ... the running movement stops until started again". The swing has the
+            // body, carrying it on with the pace it came in at, until its recovery's tail: SoulsSwordCombat.TakesTheBody.)
+            else if (soulsArmed && soulsNow.TakesTheBody)
+            {
+                move = Vector2.zero;
+                sprinting = false;
+            }
             else if (soulsArmed && soulsNow.IsBlocking)
             {
                 move *= 0.5f;

@@ -58,9 +58,9 @@ namespace CityX.Tests
                 Assert.AreSame(motion, SwordStrikes.MotionFor(kind));
                 Assert.IsTrue(SwordStrikes.HasClip(kind), kind + " has no clip");
                 Assert.AreEqual(SwordStrikes.Seconds(kind), motion.SegmentSeconds(SwordStrikes.NameOf(kind)), 1.0f / 60.0f + 1e-3f, kind + "'s clip is not as long as the swing");
-                // On a body that is moving the legs are the walk's or the run's, as under every swing.
+                // The swing has the whole body, legs and all, however fast it came in (swing mode).
                 Assert.AreEqual(1.0f, SwordStrikes.ClipLegs(kind, 0.0f));
-                Assert.AreEqual(0.0f, SwordStrikes.ClipLegs(kind, 7.5f));
+                Assert.AreEqual(1.0f, SwordStrikes.ClipLegs(kind, 7.5f));
                 string where;
                 int start = motion.SegmentStart(SwordStrikes.NameOf(kind));
                 float worst = BakedMotionPoses.WorstStep(motion, start, start + motion.SegmentFrames(SwordStrikes.NameOf(kind)) - 1, false, out where);

@@ -293,7 +293,7 @@ namespace CityX.CharacterEditor
             // AFTER AddPunchStates: AddSwordLocomotion has to exist before
             // AddSwordStates looks its state up by name for the sword
             // swings' own exit transition.
-            AddSwordLocomotion(controller, root, left, right);
+            AddSwordLocomotion(controller, root, walk, sprint, back, left, right);
             AddSword1HLocomotion(controller, root);
             AddSwordStates(root);
             // AFTER AddSwordStates and every base state: the upper-body layer
@@ -1345,7 +1345,8 @@ namespace CityX.CharacterEditor
         /// for a detail nobody asked for; left as a known, deliberate gap
         /// rather than attempted half-way.
         /// </summary>
-        private static void AddSwordLocomotion(AnimatorController controller, AnimatorStateMachine root, AnimationClip left, AnimationClip right)
+        private static void AddSwordLocomotion(AnimatorController controller, AnimatorStateMachine root, AnimationClip plainWalk, AnimationClip plainRun,
+            AnimationClip plainBack, AnimationClip left, AnimationClip right)
         {
             // STANDING, THE ONE-HANDED SWORD'S IDLE TOO (owner, 2026-11-16, of 2hsw_idle's legs slanting forward from the hips: "i dont like how his legs
             // are so far forward ... make him stand straight"): the game's own idle (SwordCarryBaker), the carry posing the arms over it.
@@ -1354,7 +1355,16 @@ namespace CityX.CharacterEditor
             {
                 idle = FindClip("2hsw_idle");
             }
-            AnimationClip walk = FindClip("2hsw_walk");
+            // THE WALK'S LEGS TOO, forward and back (owner, 2026-11-27: "it doesnt feel timed properly and it looks like he is stepping angled to the
+            // left. make it so he walks straight"): the plain walk's very clips, the carry posing the arms over them. Mixamo's 2hsw_walk swung its
+            // feet 24 degrees to the left of the way the body goes, set the left foot down 6 cm wide, and took 1.14 s a stride where the plain
+            // walk, re-timed to the ground it covers, takes 0.77 (the one-handed sword's own walk, baked before that, still takes 1.03: not used here)
+            // (TwoHandedWalkStraightPlayTests).
+            AnimationClip walk = plainWalk;
+            if (walk == null)
+            {
+                walk = FindClip("2hsw_walk");
+            }
             AnimatorState locomotion = FindState(root, "Locomotion");
             if (idle == null || walk == null || locomotion == null)
             {
@@ -1364,15 +1374,19 @@ namespace CityX.CharacterEditor
             }
 
             // THE RUN'S LEGS ARE THE ONE-HANDED SWORD'S (owner, 2026-11-16: "the legs look like they are shifted diagonally instead of just running
-            // straight, copy the leg movement of the one handed melee"): its run is the game's own (SwordCarryBaker, from the Godot run). Mixamo's
+            // straight, copy the leg movement of the one handed melee"): the game's own run, since 2026-11-27 the plain run's very clip. Mixamo's
             // 2hsw_sprint ran its hips 11 cm to the right of the body's middle and its legs slanted under them. The arms are the carry's
             // (SwordStrikes.Carry) over either.
-            AnimationClip sprint = SwordCarryBaker.Load("run");
+            AnimationClip sprint = plainRun;
             if (sprint == null)
             {
                 sprint = FindClip("2hsw_sprint");
             }
-            AnimationClip back = FindClip("2hsw_backwardwalk");
+            AnimationClip back = plainBack;
+            if (back == null)
+            {
+                back = FindClip("2hsw_backwardwalk");
+            }
 
             // Bug report, with a screenshot: "this is the current
             // idle pose ... it should be moving slightly but its frozen."

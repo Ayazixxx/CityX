@@ -228,46 +228,61 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator AtASprintTheSwingTakesNothingFromThePaceAndTheLegsRunOn()
+        public IEnumerator SwungAtASprintTheSwingTakesTheBodyAndCarriesItOnThenTheRunStartsAgain()
         {
 #if UNITY_EDITOR
             MakeBody(false);
             var combat = _body.GetComponent<SoulsSwordCombat>();
             var poser = _body.GetComponent<SwordPoseDriver>();
             var locomotion = _body.GetComponent<PlayerLocomotion>();
-            LocomotionInput keys = Standing;
-            keys.Move = Vector2.up;
-            keys.Sprint = true;
+            LocomotionInput running = Standing;
+            running.Move = Vector2.up;
+            running.Sprint = true;
+            // (PlayerInputReader takes the keys off a body the swing has: here the test does.)
+            LocomotionInput Keys() => combat.TakesTheBody ? Standing : running;
             for (int i = 0; i < 90; i++)
             {
-                yield return Frame(keys);
+                yield return Frame(Keys());
             }
             combat.RequestLight(0.0f);
-            float slowest = float.MaxValue;
-            Vector3 last = _body.transform.position;
-            bool swung = false;
-            for (int f = 0; f < 70; f++)
+            Vector3 began = _body.transform.position, last = began;
+            float wentWhileTaken = 0.0f, slowestTaken = float.MaxValue, fastestTaken = 0.0f, fastestAfter = 0.0f;
+            bool taken = false, freed = false;
+            for (int f = 0; f < 110; f++)
             {
-                yield return Frame(keys);
-                slowest = Mathf.Min(slowest, Vector3.Distance(_body.transform.position, last) / Dt);
+                yield return Frame(Keys());
+                float pace = Vector3.Distance(_body.transform.position, last) / Dt;
                 last = _body.transform.position;
-                if (poser.IsStriking)
+                if (combat.TakesTheBody)
                 {
-                    swung = true;
+                    taken = true;
+                    Assert.IsFalse(freed, "the swing took the body a second time with no click");
+                    wentWhileTaken = _body.transform.position.z - began.z;
+                    slowestTaken = Mathf.Min(slowestTaken, pace);
+                    fastestTaken = Mathf.Max(fastestTaken, pace);
                     Assert.AreEqual(SwordStrikeKind.BatSwing, poser.Kind, "at a sprint the bat does not open with its swing");
-                    if (poser.Progress > 0.3f)
+                    if (poser.Progress > 0.25f)
                     {
-                        Assert.Less(poser.ClipLegs, 0.05f, "the clip has the legs of a body that is running");
+                        Assert.Greater(poser.ClipLegs, 0.95f, "the swing does not have the legs: they run on under it");
                     }
                 }
+                else if (taken)
+                {
+                    freed = true;
+                    fastestAfter = Mathf.Max(fastestAfter, pace);
+                }
             }
-            Assert.IsTrue(swung);
-            Assert.Greater(slowest, locomotion.SprintSpeed * 0.95f, "the swing slowed the sprint (owner: \"move freely with zero slowdown\")");
+            TestContext.WriteLine($"taken: went {wentWhileTaken:0.00} m, pace {fastestTaken:0.0} down to {slowestTaken:0.0} m/s; after, up to {fastestAfter:0.0} m/s");
+            Assert.IsTrue(taken, "the swing never took the body");
+            Assert.Greater(wentWhileTaken, 1.5f, "the swing did not carry the body on with the run it came in at");
+            Assert.Less(wentWhileTaken, 3.5f, "the body ran on through the swing");
+            Assert.Less(slowestTaken, 1.5f, "the run did not stop in the swing");
+            Assert.IsTrue(freed, "the swing never gave the body back");
+            Assert.Greater(fastestAfter, locomotion.SprintSpeed * 0.9f, "with the keys still held, the run did not start again after the swing");
 #else
             yield break;
 #endif
         }
-
         [UnityTest]
         public IEnumerator AnotherPlayersCopySwingsItWhenToldTheSwingsName()
         {

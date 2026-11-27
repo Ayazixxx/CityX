@@ -277,7 +277,8 @@ namespace CityX.Character
                 }
             }
 
-            bool live = BladeIsLive;
+            // (A bat's swings leave no trail: owner, 2026-11-27, "get rid of the bat swing trail i want to see how it looks with no trail".)
+            bool live = BladeIsLive && !SwordStrikes.IsBat(_kind);
             if (!live)
             {
                 if (_trail != null && _trail.IsEmitting)

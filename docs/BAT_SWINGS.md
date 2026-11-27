@@ -38,9 +38,23 @@ single swings on the run (311-523).
 | The swing | A batter's coil, 0.24 s: the chest turned right round to the right, the knees bent deep, the bat up and back over the right shoulder. The left foot strides, the hips unwind first, the shoulders after them and the barrel last and fastest, right round the right side and through the front at head height as the body rises; it lands 0.35 s after the click. The left hand lets go as it comes through, and the right arm carries the bat on round to the left hip, the barrel up behind. If no click follows, the bat swings back down across the front to hang low on the right in the right hand alone, the left arm bent up before the chest, and then both hands take it up again. |
 | The backswing | The bat taken round behind on the left, the body sunk over it; the right foot lunges through and the barrel comes up through the front and on round to the right, into the swing's own coil, which is held: the next swing goes from there. |
 | The step | 0.50 m for the swing, 0.65 m for the backswing, on feet that stride and stay planted (the body is not slid). |
-| On the move | The same swing over legs that walk or run on, at the full pace: nothing is taken from the movement (the owner's rule for every swing, docs/SWORD_MOMENTUM.md). At a sprint the bat no longer has the greatsword's running attack: it opens with its swing, as the recording's does. |
+| On the move | **Swing mode** (owner, the same day, after playing it with the legs running on under the swing: "there isnt any movement felt in the swing when holding W and swinging", "you cant just run and swing while running it goes its 'swing mode' once you swing, and you can keep clicking to swing from there or do whatever your going to do but the running movement stops until started again"). A swing takes the whole body, legs and all, however it came in. The keys do not move it then: the swing does, by its own step and by the pace it came in at, which it spends through the blow (out of a sprint it goes on about 2 m and comes to a stand as the blow lands). The next click chains from there; once the swing's recovery is in its tail the keys have the body again, and held, the run starts again. At a sprint the bat no longer has the greatsword's running attack: it opens with its swing. |
 | Held click, right-click, dash | As before: the two-handed heavy slam, the guard, the dash. |
 | Damage, stamina, stun | Each swing costs and does what the two-handed chain's first two cuts did (22 stamina, 1.23 and 1.29 times the bat's blow), stuns 0.66 s (longer than the next takes to arrive, as the swords' lights do). The chain of three's finisher is gone with the third blow; with a blow every 0.62 s the bat does a second about what it did. My numbers (`SoulsSwordCombat.BatLight1`, `BatLight2`). |
+
+## No trail, and the walk
+
+- **No trail** behind a bat's swing (owner: "get rid of the bat swing trail i want to see how it looks with no trail"): `SwordPoseDriver.ShowTheCut`.
+  The other weapons keep theirs.
+- **Walking with any two-handed weapon** (owner: "it doesnt feel timed properly and it looks like he is stepping angled to the left. make it so he
+  walks straight"): the two-handed set walked on Mixamo's `2hsw_walk`, whose feet swung 24 degrees to the left of the way the body went, whose left
+  foot landed 6 cm wide, and whose stride took 1.14 s where the plain walk, re-timed to the ground it covers, takes 0.77. It now plays the plain
+  walk's, run's and backward walk's very clips, the carry posing the arms over them (`PlayerRigBuilder.AddSwordLocomotion`), so the legs are the
+  plain walk's exactly (`TwoHandedWalkStraightPlayTests`). The one-handed sword's own walk is baked from the older, slower walk (1.03 s): not
+  touched here.
+- **Carrying a weapon costs no pace** (owner: "thats not a fun game mechanic, having carrying a weapon be a punishment on your speed. only for
+  super heavy weaponry like giant minigun or something, and even that you can upgrade your movement speed to counteract"): nothing slowed a body for
+  what it carries (only a held guard and a gun's aim do); the same test now measures it, 3.97 m/s with the bat and without.
 
 ## Where it differs from the recording, and why
 
@@ -134,7 +148,8 @@ Nothing new is sent: an attack travels by its name, as every swing does, and a c
   off it) and the thumb on the near side, bent round under (and a plain wrap's thumb in the wood still).
 - `BatSwingPlayTests` (PlayMode, the real body): mashing the click throws swing, backswing, swing, each 0.62 s after the last and each stepping the
   body forward, the barrel's end 2.7 m ahead and 2 m up at each blow, both hands on the handle from the coil through the blow; after one swing the
-  bat hangs in the right hand alone and both hands carry it again; at a sprint the swing takes nothing from the pace and the legs are the run's;
+  bat hangs in the right hand alone and both hands carry it again; swung at a sprint the swing takes the body, legs and all, carries it on about 2 m
+  and brings it to a stand, and with the keys still held the run starts again after;
   another player's copy swings both.
 - `SwordStrikesTests`, `SwordMotionTests`: the shared rules for every attack (timing, the whip, the step, the keys' paths) cover the bat's two.
 - `SwordArmsClearPlayTests`: on every frame of the bat's chain, standing, at a walk and at a sprint, no arm in the torso or the head and the bat

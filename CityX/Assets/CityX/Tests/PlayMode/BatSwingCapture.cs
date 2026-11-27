@@ -90,7 +90,7 @@ namespace CityX.Tests
                     }
                     combat.Tick(Dt);
                     vitals.TickHitstun(Dt);
-                    locomotion.Tick(keys, Dt);
+                    locomotion.Tick(combat.TakesTheBody ? idle : keys, Dt);   // (PlayerInputReader takes the keys off a body the swing has)
                     yield return null;
                     string attack = combat.CurrentAttack?.Animation;
                     if (attack != lastAttack && combat.Phase == SoulsPhase.Startup)

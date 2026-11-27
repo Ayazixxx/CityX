@@ -735,7 +735,8 @@ namespace CityX.Character
         /// </summary>
         public static float ClipLegs(SwordStrikeKind kind, float ownSpeed)
         {
-            return IsRunningAttack(kind) ? 0.0f : kind == SwordStrikeKind.ChainAir ? 1.0f : StandingShare(ownSpeed);   // (in the air there is no walk to give the legs to)
+            // (In the air there is no walk to give the legs to; and a bat's swing has the whole body, however it came in: SoulsSwordCombat.TakesTheBody.)
+            return IsRunningAttack(kind) ? 0.0f : kind == SwordStrikeKind.ChainAir || IsBat(kind) ? 1.0f : StandingShare(ownSpeed);
         }
 
         /// <summary>The first light of a body that is sprinting: thrown only on the run, so its legs are never its clip's.</summary>

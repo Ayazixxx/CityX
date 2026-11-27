@@ -395,13 +395,28 @@ namespace CityX.Tests
         /// just running straight, copy the leg movement of the one handed melee"): Mixamo's 2hsw_sprint ran its hips 11 cm off the body's middle.
         /// </summary>
         [Test]
-        public void TheTwoHandedRunIsTheOneHandedSwordsRun()
+        public void TheTwoHandedWalkAndRunAreThePlainOnes()
         {
+            // (Since 2026-11-27 the plain set's very clips, the walk and the backward walk too: owner, of Mixamo's 2hsw_walk, "it doesnt feel timed
+            // properly and it looks like he is stepping angled to the left. make it so he walks straight". The carry poses the arms over them.)
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             Assert.IsNotNull(controller);
-            Motion twoHanded = StraightAheadFastest(TreeOf(controller, "SwordLocomotion"));
-            Assert.IsNotNull(twoHanded, "the two-handed set has no run");
-            Assert.AreEqual(StraightAheadFastest(TreeOf(controller, "Sword1HLocomotion")), twoHanded, $"the two-handed run plays {twoHanded.name}");
+            BlendTree plain = TreeOf(controller, "Locomotion"), twoHanded = TreeOf(controller, "SwordLocomotion");
+            Assert.IsNotNull(StraightAheadFastest(twoHanded), "the two-handed set has no run");
+            Assert.AreEqual(StraightAheadFastest(plain), StraightAheadFastest(twoHanded), $"the two-handed run plays {StraightAheadFastest(twoHanded).name}");
+            foreach (ChildMotion child in plain.children)
+            {
+                if (Mathf.Abs(child.position.x) > 0.01f || Mathf.Abs(child.position.y) < 0.01f)
+                {
+                    continue;   // (straight ahead and straight back: the side-steps and the stance have their own tests)
+                }
+                bool same = false;
+                foreach (ChildMotion other in twoHanded.children)
+                {
+                    same |= other.position == child.position && other.motion == child.motion;
+                }
+                Assert.IsTrue(same, $"at {child.position} the two-handed set does not play the plain set's {child.motion.name}");
+            }
         }
 
         /// <summary>Standing with a two-handed weapon is the one-handed sword's idle (owner, 2026-11-16: "i dont like how his legs are so far forward ... make him stand straight").</summary>

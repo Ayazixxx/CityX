@@ -177,6 +177,12 @@ namespace CityX.Tests
                 }
             }
 
+            // Every weapon is swung from the same place: walked on from wherever the last one left the body, a weapon's turn came at a kerb or a
+            // wall one day and on open ground the next (the bat's swings stopping the walk moved the bo staff's turn onto a step: a leg lifted for
+            // that is no swing's doing).
+            Vector3 startedAt = player.transform.position;
+            Quaternion startedFacing = player.transform.rotation;
+            var capsule = player.GetComponent<CharacterController>();
             var report = new StringBuilder();
             var through = new List<string>();
             float worstStanding = float.MinValue;
@@ -190,6 +196,9 @@ namespace CityX.Tests
                         through.Add($"{weapon}: could not be equipped");
                         continue;
                     }
+                    capsule.enabled = false;
+                    player.transform.SetPositionAndRotation(startedAt, startedFacing);
+                    capsule.enabled = true;
                     yield return Frames(10);
                     float deepest = float.MinValue;
                     string where = "", doing = "";

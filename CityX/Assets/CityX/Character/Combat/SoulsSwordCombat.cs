@@ -547,6 +547,19 @@ namespace CityX.Character
         private float _swingYaw;
         private bool _turningIntoSwing;
         private float _lungeDone;
+        private float _carriedSpeed;
+        private float _carriedDone;
+        private float _ownSinceSwing;
+        private float _tickSeconds;
+
+        /// <summary>
+        /// SWING MODE (owner, 2026-11-27, of the bat: "you cant just run and swing while running it goes its 'swing mode' once you swing, and
+        /// you can keep clicking to swing from there or do whatever your going to do but the running movement stops until started again"):
+        /// true from a bat's swing's first frame to its recovery's tail. The keys do not move the body then; the swing does, by its own step
+        /// and by the pace it came in at (<see cref="ApplyLunge"/>), on its clip's own legs. The next click chains from there; in the tail the
+        /// keys have the body again.
+        /// </summary>
+        public bool TakesTheBody => _bat && _equipped && IsCommitted && !InRecoveryTail && _currentIsLight;
 
         // --- state ---------------------------------------------------------
 
@@ -968,6 +981,7 @@ namespace CityX.Character
             {
                 return;
             }
+            _tickSeconds = deltaTime;
             TickVerdicts(deltaTime);
 
             // HYPER-ARMOUR: through a heavy's wind-up and active frames, blows only stagger this body once its poise is spent (PlayerVitals).
@@ -1194,6 +1208,11 @@ namespace CityX.Character
             _swingYaw = yawDegrees;
             _turningIntoSwing = true;
             _lungeDone = 0.0f;
+            // A bat's swing takes the body over with the pace it has toward where it swings, and spends it (ApplyLunge).
+            _carriedDone = 0.0f;
+            _ownSinceSwing = 0.0f;
+            _carriedSpeed = _bat && _locomotion != null
+                ? Mathf.Max(0.0f, _locomotion.GroundSpeedAlong(Quaternion.Euler(0.0f, yawDegrees, 0.0f) * Vector3.forward)) : 0.0f;
             TurnIntoSwing(0.0f);
 
             // The attack, by name: a SwordStrikes attack is posed by the driver's SwordPoseDriver (speed 1, from its start); a clip, if one
@@ -1584,12 +1603,27 @@ namespace CityX.Character
                 return;
             }
             float elapsed = _phase == SoulsPhase.Startup ? _phaseTime : _current.Startup + _phaseTime;
+            if (_carriedSpeed > 0.0f)
+            {
+                // THE PACE A BAT'S SWING CAME IN AT, spent through it: the body goes on at that pace as the swing starts and has lost it all
+                // by the end of the live window (half that pace's ground in that time), so a swing thrown on the run surges on into the blow
+                // and comes to a stand in it.
+                // (Less what the body's own feet have gone meanwhile: they do not stop dead when the keys are taken off them.)
+                float through = Mathf.Clamp01(elapsed / window);
+                float carried = _carriedSpeed * window * 0.5f * (1.0f - (1.0f - through) * (1.0f - through));
+                _ownSinceSwing += _locomotion != null ? Mathf.Max(0.0f, _locomotion.GroundSpeedAlong(transform.forward)) * _tickSeconds : 0.0f;
+                _tickSeconds = 0.0f;
+                float owed = carried - _ownSinceSwing;
+                _controller.Move(transform.forward * Mathf.Max(0.0f, owed - _carriedDone));
+                _carriedDone = Mathf.Max(_carriedDone, owed);
+            }
             float wanted = SwordStrikes.StepShare(_current.Startup, window, elapsed) * _current.LungeMetres;
             float step = wanted - _lungeDone;
             if (step > 0.0f)
             {
                 _lungeDone = wanted;
-                float standing = SteppedOnTheMove || _locomotion == null ? 1.0f : SwordStrikes.StandingShare(_locomotion.OwnGroundSpeed);
+                // (A bat's swing has the body whether it stood or ran: it steps either way.)
+                float standing = SteppedOnTheMove || _bat || _locomotion == null ? 1.0f : SwordStrikes.StandingShare(_locomotion.OwnGroundSpeed);
                 if (standing > 0.0f)
                 {
                     _controller.Move(transform.forward * (step * standing));
