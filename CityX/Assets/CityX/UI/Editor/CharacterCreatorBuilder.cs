@@ -421,7 +421,11 @@ namespace CityX.UIEditor
             // they wake, on this layer.
             var belt = new GameObject("Belt") { layer = layer };
             belt.transform.SetParent(stage.transform, false);
-            belt.AddComponent<ConveyorBelt>();
+            ConveyorBelt conveyor = belt.AddComponent<ConveyorBelt>();
+            // Out of the picture while the camera is sunk under it to see the soles.
+            var outOfTheWay = belt.AddComponent<BeltOutOfTheWay>();
+            outOfTheWay.Belt = conveyor;
+            outOfTheWay.View = camera;
             // Its running sound: the steady part of the owner's recording as a loop (SourceArt/BeltIntro/belt_loop.py). BeltIntro plays it.
             AudioSource hum = belt.AddComponent<AudioSource>();
             hum.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(BeltLoopPath);

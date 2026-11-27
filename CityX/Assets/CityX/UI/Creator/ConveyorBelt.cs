@@ -55,6 +55,7 @@ namespace CityX.UI
         private readonly List<int> _triangles = new List<int>();
         private readonly List<Transform> _hubs = new List<Transform>();
         private readonly List<Object> _made = new List<Object>();
+        private readonly List<MeshRenderer> _drawn = new List<MeshRenderer>();
         private Mesh _slats;
         private Rigidbody _surface;
         private Rigidbody _roller;
@@ -186,10 +187,37 @@ namespace CityX.UI
             AddMesh(part, mesh, Paint(colour));
         }
 
-        private static void AddMesh(GameObject onto, Mesh mesh, Material material)
+        private void AddMesh(GameObject onto, Mesh mesh, Material material)
         {
             onto.AddComponent<MeshFilter>().sharedMesh = mesh;
-            onto.AddComponent<MeshRenderer>().sharedMaterial = material;
+            MeshRenderer drawn = onto.AddComponent<MeshRenderer>();
+            drawn.sharedMaterial = material;
+            _drawn.Add(drawn);
+        }
+
+        /// <summary>How far outside the frame's own faces an eye under the belt's top still has it in its way, metres.</summary>
+        private const float InTheWayBeside = 0.15f;
+
+        /// <summary>Drawn (it is, unless an eye has gone under it: <see cref="ShowTo"/>). It carries what stands on it either way.</summary>
+        public bool Seen { get; private set; } = true;
+
+        /// <summary>
+        /// Takes the belt out of the picture while <paramref name="eye"/> (a place in the world) is under it or inside it, and puts it back
+        /// once it is not: the creator's camera sunk under the body to see its soles (CreatorTilt) looks up through where the belt is.
+        /// Beside it and under its top, the eye sees the frame's side as it should.
+        /// </summary>
+        public void ShowTo(Vector3 eye)
+        {
+            Vector3 at = transform.InverseTransformPoint(eye);
+            bool under = at.y < FrameBottom || (at.y < 0.0f && Mathf.Abs(at.z) < FrameOutside + InTheWayBeside);
+            if (Seen == under)
+            {
+                Seen = !under;
+                foreach (MeshRenderer drawn in _drawn)
+                {
+                    drawn.enabled = Seen;
+                }
+            }
         }
 
         private Material Paint(Color colour)

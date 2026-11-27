@@ -32,7 +32,7 @@ namespace CityX.Character
         private GetUpPace _pace = new GetUpPace(GetUpPace.QuickSpeed, 0.0f);
         private string _getUpSegment = GetUpMotion.FromTheBack;
         private BakedPose _getUpPose;
-        private Transform[] _getUpBones;
+        private BakedBones _getUpBones;
 
         /// <summary>The clip this get-up plays (<see cref="GetUpMotion.FromTheBack"/> or <see cref="GetUpMotion.FromTheFront"/>).</summary>
         public string GetUpSegment => _getUpSegment;
@@ -57,26 +57,10 @@ namespace CityX.Character
             if (_getUpPose == null)
             {
                 _getUpPose = motion.NewPose();
-                _getUpBones = new Transform[_getUpPose.Bones.Count];
-                for (int i = 0; i < _getUpBones.Length; i++)
-                {
-                    _getUpBones[i] = TransformSearch.FindDeep(Animator.transform, _getUpPose.Bones[i]);
-                }
+                _getUpBones = new BakedBones(Animator.transform, _getUpPose);
             }
             motion.Sample(_getUpSegment, GetUpClipSeconds, false, _getUpPose);
-            for (int i = 0; i < _getUpBones.Length; i++)
-            {
-                Transform bone = _getUpBones[i];
-                if (bone == null)
-                {
-                    continue;
-                }
-                if (_getUpPose.Bones[i] == BakedMotion.RootBone)
-                {
-                    bone.localPosition = _getUpPose.Hips;
-                }
-                bone.localRotation = _getUpPose.Rotations[i];
-            }
+            _getUpBones.Put(_getUpPose);
         }
 
         /// <summary>The pose the ragdoll lies in: each joint's own angle, where the hips are and how they are turned, which way the chest faces.</summary>

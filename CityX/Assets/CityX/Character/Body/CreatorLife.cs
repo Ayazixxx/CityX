@@ -31,6 +31,16 @@ namespace CityX.Character
         private Vector3[] _fromPlaces;
         private Quaternion[] _fromTurns;
         private float _eased = 1.0f;
+        private BakedPose _lookPose;
+        private BakedBones _lookBones;
+        private float _lookSeconds = -1.0f;
+        private bool _stillAfterTheLook;
+
+        /// <summary>Looking at its hands (<see cref="LookAtItsHands"/>).</summary>
+        public bool LookingAtItsHands => _lookSeconds >= 0.0f;
+
+        /// <summary>How far into the look at its hands it is, seconds.</summary>
+        public float LookSeconds => Mathf.Max(0.0f, _lookSeconds);
 
         /// <summary>Standing and idling (or on its way to it); otherwise holding still to be painted (or on its way).</summary>
         public bool Alive { get; private set; }
@@ -97,8 +107,50 @@ namespace CityX.Character
                 return;
             }
             Alive = false;
+            _lookSeconds = -1.0f;
+            _stillAfterTheLook = false;
             StartFromHere();
             Animator.enabled = false;
+        }
+
+        /// <summary>
+        /// Has it look at both sides of its hands (<see cref="LookAtHands"/>), from the idle and back to it. Holding still, it lets its
+        /// arms down for the look and lifts them again after it. Asked again while it is looking, it goes on with the look it has begun.
+        /// </summary>
+        public void LookAtItsHands()
+        {
+            Remember();
+            if (_bones == null || !enabled || LookingAtItsHands || LookAtHands.Motion == null)
+            {
+                return;
+            }
+            _stillAfterTheLook = !Alive;
+            ComeAlive();
+            _lookSeconds = 0.0f;
+        }
+
+        /// <summary>After the Animator has the idle on the bones: the look laid over it, as far in as it is.</summary>
+        private void PoseTheLook()
+        {
+            // A stroke drawn on the body stops the look where it is, as it stops the idle.
+            if (Creator == null || !Creator.IsPainting)
+            {
+                _lookSeconds += Time.deltaTime;
+            }
+            if (_lookSeconds >= LookAtHands.Seconds)
+            {
+                _lookSeconds = -1.0f;
+                if (_stillAfterTheLook)
+                {
+                    HoldStill();
+                }
+                return;
+            }
+            BakedMotion motion = LookAtHands.Motion;
+            _lookPose ??= motion.NewPose();
+            _lookBones ??= new BakedBones(Animator.transform, _lookPose);
+            motion.Sample(LookAtHands.Segment, _lookSeconds, false, _lookPose);
+            _lookBones.Put(_lookPose, LookAtHands.Weight(_lookSeconds));
         }
 
         /// <summary>Holding still at once, with no easing: the creator as it opens when no belt brought the body in.</summary>
@@ -110,6 +162,8 @@ namespace CityX.Character
                 return;
             }
             Alive = false;
+            _lookSeconds = -1.0f;
+            _stillAfterTheLook = false;
             _eased = 1.0f;
             Animator.enabled = false;
             for (int i = 0; i < _bones.Length; i++)
@@ -130,6 +184,7 @@ namespace CityX.Character
                 Animator.speed = 1.0f;
             }
             _eased = 1.0f;
+            _lookSeconds = -1.0f;
             enabled = false;
         }
 
@@ -162,6 +217,10 @@ namespace CityX.Character
             if (Alive && !Feet.IsDown)
             {
                 Feet.SetDown();   // not before now: this is the first frame the Animator has it in the idle
+            }
+            if (Alive && LookingAtItsHands)
+            {
+                PoseTheLook();
             }
             float share = 1.0f;
             if (_eased < 1.0f)
