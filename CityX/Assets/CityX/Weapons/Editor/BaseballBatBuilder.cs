@@ -9,8 +9,8 @@ namespace CityX.WeaponsEditor
 {
     /// <summary>
     /// The baseball bat (owner, 2026-10-15: "put this baseball bat in as a two handed weapon", "give the baseball bat a wooden texture"): a
-    /// TWO-HANDED blunt weapon, fought exactly like the greatsword (the same swings, guard, roll and two-handed hold), held at the knob and swung
-    /// barrel first.
+    /// TWO-HANDED blunt weapon with the greatsword's guard, roll, heavy and two-handed hold, held at the knob and swung barrel first, in its own two
+    /// swings, back and forth (docs/BAT_SWINGS.md).
     ///
     /// The glb lies at 45 degrees, so it is MEASURED (HeldModelBaker): its long axis is the bat's, and the barrel is the end that is thicker on
     /// average. Scaled to <see cref="Length"/> (a big bat: the owner found a real 86 cm one at the game's 1.3x, 1.12 m, "two small", 2026-10-19), turned knob down and placed in the greatsword's frame: the
@@ -62,12 +62,16 @@ namespace CityX.WeaponsEditor
                 SwordWeapon weapon = root.AddComponent<SwordWeapon>();
                 weapon.ItemId = ItemRegistry.BaseballBat;
                 weapon.OneHanded = false;
+                weapon.Bat = true;
                 weapon.BladeLength = reach;
 
                 // The owner's size slider (WeaponGripSettings.BaseballBatSize), applied on top of the size built here.
                 BatSize size = root.AddComponent<BatSize>();
                 size.Model = model.transform;
                 size.BuiltReach = reach;
+
+                // The thumbs round the handle, not through it (BatGrip).
+                root.AddComponent<BatGrip>();
 
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 AssetDatabase.SaveAssets();

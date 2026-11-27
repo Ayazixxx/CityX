@@ -63,6 +63,13 @@ namespace CityX.Tests
             yield return RenderTheAttacksOf(new[] { ("plank", "Assets/CityX/Weapons/WoodPlank.prefab") });
         }
 
+        /// <summary>The baseball bat alone (docs/BAT_SWINGS.md): strike-bat-*.png.</summary>
+        [UnityTest]
+        public IEnumerator RenderTheBatSwings()
+        {
+            yield return RenderTheAttacksOf(new[] { ("bat", "Assets/CityX/Weapons/BaseballBat.prefab") });
+        }
+
         /// <summary>The spear alone (docs/SPEAR.md): strike-spear-*.png.</summary>
         [UnityTest]
         public IEnumerator RenderTheSpearAttacks()

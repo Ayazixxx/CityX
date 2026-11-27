@@ -365,7 +365,7 @@ namespace CityX.Character
             }
             BakedPose was = _pose;
             BakedMotion motion = SwordStrikes.MotionFor(kind);
-            _armFromClip = ReferenceEquals(motion, SwordStrikes.ArmMotion) || ReferenceEquals(motion, SwordStrikes.ChainMotion);   // (a chain's clips have both arms)
+            _armFromClip = !ReferenceEquals(motion, SwordStrikes.Motion);   // (every clip but the swords' bodies has the sword arm; a chain's and a bat's have both arms)
             if (!ReferenceEquals(motion, _motion))
             {
                 // A clip of the other motion (one with the sword arm in it, or one without): its own poses, the one on the body handed over.
@@ -417,8 +417,10 @@ namespace CityX.Character
                 _locomotion.SetClipStride(1.0f);
             }
             bool playing = _clipPlaying && _striking;
-            // A clip with the sword arm hands the arm back as the stance does, over the time the hand takes to come down to the thigh.
-            float seconds = playing ? _clipEngageSeconds : _rebounding ? ReboundTakeoverSeconds : _armFromClip ? ReadyToClipCarrySeconds : ClipReleaseSeconds;
+            // A clip with the sword arm hands the arm back as the stance does, over the time the hand takes to come down to the thigh; a two-handed
+            // weapon's (the bat's) ends where it is carried, and lets go as a body's clip does.
+            float seconds = playing ? _clipEngageSeconds : _rebounding ? ReboundTakeoverSeconds
+                : _armFromClip && !CarryIsPosed ? ReadyToClipCarrySeconds : ClipReleaseSeconds;
             _clipWeight = Mathf.MoveTowards(_clipWeight, playing ? 1.0f : 0.0f, deltaTime / seconds);
             if (_clipWeight <= 0.0f || _pose == null)
             {
@@ -720,7 +722,8 @@ namespace CityX.Character
                 return;
             }
             ShowClip(deltaTime);
-            if (_engage <= 0.001f && !wantsPose)
+            // (A two-handed weapon's carry is posed, so its pose never lets go: the arm is the carry's again once its clip has faded out.)
+            if ((_engage <= 0.001f && !wantsPose) || (_armFromClip && CarryIsPosed && !_striking && _clipWeight <= 0.0f))
             {
                 _armFromClip = false;
             }
@@ -757,6 +760,11 @@ namespace CityX.Character
             else if (_striking)
             {
                 frame = SwordStrikes.Evaluate(_kind, Progress);
+                if (_armFromClip && frame.TwoHanded && held != null)
+                {
+                    // Both arms are the clip's (the bat's swings): under it they are as the weapon is carried, which is what the clip takes it from.
+                    frame = SwordStrikes.ArmsCarried(frame, SwordStrikes.Carry(_run01));
+                }
             }
             else if (_guarding)
             {

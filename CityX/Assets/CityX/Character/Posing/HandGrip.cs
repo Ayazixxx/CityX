@@ -19,6 +19,9 @@ namespace CityX.Character
         /// <summary>Degrees the thumb is turned to lie forward along the frame (0: across the handle as a wrap has it).</summary>
         public float ThumbForward;
 
+        /// <summary>Degrees the thumb's tip bone is turned the same way on top of its fold: a thumb wrapped round a handle bends round it, not across the palm.</summary>
+        public float ThumbTipForward;
+
         /// <summary>Extra fold of the index finger: the trigger pulled.</summary>
         public float Trigger;
 
@@ -45,6 +48,7 @@ namespace CityX.Character
             Little = little;
             Thumb = thumb;
             ThumbForward = thumbForward;
+            ThumbTipForward = 0.0f;
             Trigger = trigger;
             Authored = 0.0f;
             IndexRootDegrees = 0.0f;
@@ -110,6 +114,7 @@ namespace CityX.Character
                 Mathf.Lerp(a.Trigger, b.Trigger, t))
             {
                 Authored = Mathf.Lerp(a.Authored, b.Authored, t),
+                ThumbTipForward = Mathf.Lerp(a.ThumbTipForward, b.ThumbTipForward, t),
                 IndexRootDegrees = Mathf.Lerp(a.IndexRootDegrees, b.IndexRootDegrees, t),
                 IndexTipDegrees = Mathf.Lerp(a.IndexTipDegrees, b.IndexTipDegrees, t),
                 FingerRootDegrees = Mathf.Lerp(a.FingerRootDegrees, b.FingerRootDegrees, t),
@@ -233,7 +238,7 @@ namespace CityX.Character
                 float fold = (root ? ThumbProximalDegrees : ThumbIntermediateDegrees) * t;
                 fold = Mathf.Lerp(fold, root ? amounts.ThumbRootDegrees : amounts.ThumbTipDegrees, amounts.Authored);
                 Quaternion curl = ThumbCurl(fold);
-                return root ? ThumbForward(rightHand, amounts.ThumbForward) * curl : curl;
+                return ThumbForward(rightHand, root ? amounts.ThumbForward : amounts.ThumbTipForward) * curl;
             }
             float amount;
             switch (index / 2)

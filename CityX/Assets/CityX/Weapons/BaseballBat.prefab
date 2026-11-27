@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8588095159033159533}
   - component: {fileID: 5507618447358542174}
   - component: {fileID: 2525301323293957025}
+  - component: {fileID: 5207942313893951337}
   m_Layer: 0
   m_Name: BaseballBat
   m_TagString: Untagged
@@ -75,6 +76,7 @@ MonoBehaviour:
   _hammer: 0
   _spear: 0
   _staff: 0
+  _bat: 1
   _dull: 0
   _edgeOnPlusX: 0
   _ownHold: 0
@@ -95,6 +97,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.BatSize
   _model: {fileID: 7828455725914936570}
   _builtReach: 1.19
+--- !u!114 &5207942313893951337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427942689939762654}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0441c3da1044fc743bce1906d079420f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.BatGrip
 --- !u!1 &1642096565736658083
 GameObject:
   m_ObjectHideFlags: 0

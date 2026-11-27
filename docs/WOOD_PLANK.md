@@ -11,7 +11,7 @@ more like this (without the face)", "and add the chip at the top of it".
 
 ## How it plays
 
-Two-handed and blunt, fought as the baseball bat is: the greatsword's swings, guard, dash and two-handed hold, the bat's blow (the lowest a
+Two-handed and blunt, fought as the baseball bat was until 2026-11-27 (the bat has its own two swings since: docs/BAT_SWINGS.md): the greatsword's swings, guard, dash and two-handed hold, the bat's blow (the lowest a
 two-handed weapon has, a punch's). Blunt. No other use yet (a fireplace is the owner's maybe).
 
 ## The board

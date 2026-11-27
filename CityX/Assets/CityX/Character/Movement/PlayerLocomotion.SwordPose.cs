@@ -282,10 +282,12 @@ namespace CityX.Character
                 _spine.rotation = twist * lean * tilt * _spine.rotation;
             }
 
-            if (SwordArmFromClip)
+            if (SwordArmFromClip && !_swordFrame.TwoHanded)
             {
                 // The attack's clip has the sword arm (SwordStrikes.ArmMotion): it fades in over the arm as it is carried. An arm posed here
                 // under it would be a second wind-up, and the two blended threw the hand 17 cm in a frame as the attack took over.
+                // (A two-handed weapon's carry is itself a pose: under a clip with both arms, the bat's, the frame has the carry's arms
+                // (SwordStrikes.ArmsCarried) and they are posed below as ever.)
                 _swordWristTwist = 0.0f;
                 _swordElbowBow = Vector3.zero;
                 return;

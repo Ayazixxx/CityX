@@ -85,6 +85,12 @@ namespace CityX.Character
 
         /// <summary>The chain on someone lying on the ground: raised straight up and whipped down onto them.</summary>
         ChainGround,
+
+        /// <summary>The baseball bat's swing (docs/BAT_SWINGS.md): right to left out of a batter's coil, the left hand letting go after it.</summary>
+        BatSwing,
+
+        /// <summary>The bat's backswing: left to right, ending in the swing's coil. The two alternate for as long as the clicks come.</summary>
+        BatBackswing,
     }
 
     /// <summary>
@@ -256,6 +262,7 @@ namespace CityX.Character
             SwordStrikeKind.SpearJab, SwordStrikeKind.SpearThrust, SwordStrikeKind.SpearLunge, SwordStrikeKind.SpearSweep, SwordStrikeKind.SpearRun,
             SwordStrikeKind.StaffChop, SwordStrikeKind.StaffSweep, SwordStrikeKind.StaffRising, SwordStrikeKind.StaffSpin,
             SwordStrikeKind.ChainLash, SwordStrikeKind.ChainBackhand, SwordStrikeKind.ChainAir, SwordStrikeKind.ChainGround,
+            SwordStrikeKind.BatSwing, SwordStrikeKind.BatBackswing,
         };
 
         public static bool TryGet(string animation, out SwordStrikeKind kind)
@@ -287,6 +294,8 @@ namespace CityX.Character
                 case ChainBackhandName: kind = SwordStrikeKind.ChainBackhand; return true;
                 case ChainAirName: kind = SwordStrikeKind.ChainAir; return true;
                 case ChainGroundName: kind = SwordStrikeKind.ChainGround; return true;
+                case BatSwingName: kind = SwordStrikeKind.BatSwing; return true;
+                case BatBackswingName: kind = SwordStrikeKind.BatBackswing; return true;
                 default: kind = SwordStrikeKind.Slash1H; return false;
             }
         }
@@ -330,6 +339,8 @@ namespace CityX.Character
                 case SwordStrikeKind.ChainBackhand: return ChainBackhandName;
                 case SwordStrikeKind.ChainAir: return ChainAirName;
                 case SwordStrikeKind.ChainGround: return ChainGroundName;
+                case SwordStrikeKind.BatSwing: return BatSwingName;
+                case SwordStrikeKind.BatBackswing: return BatBackswingName;
                 default: return Slam2HName;
             }
         }
@@ -430,6 +441,11 @@ namespace CityX.Character
                 case SwordStrikeKind.ChainBackhand: return new StrikeTiming(0.20f, 0.05f, 0.12f, 0.08f, 0.10f, 0.25f);
                 case SwordStrikeKind.ChainAir: return new StrikeTiming(0.19f, 0.05f, 0.11f, 0.08f, 0.10f, 0.20f);
                 case SwordStrikeKind.ChainGround: return new StrikeTiming(0.26f, 0.08f, 0.12f, 0.10f, 0.16f, 0.30f);
+                // THE BAT (docs/BAT_SWINGS.md): quick into the coil and through (the recording's swings land a quarter of a second after they start), then a long
+                // follow-through held: the swing's at the left hip before the bat is let fall back, the backswing's in the coil the next swing goes from.
+                // The clips are made to these (SourceArt/Bat/bat_pose.py).
+                case SwordStrikeKind.BatSwing: return new StrikeTiming(0.20f, 0.04f, 0.11f, 0.11f, 0.16f, 0.40f);
+                case SwordStrikeKind.BatBackswing: return new StrikeTiming(0.20f, 0.04f, 0.11f, 0.12f, 0.15f, 0.36f);
                 default: return new StrikeTiming(0.42f, 0.38f, 0.16f, 0.13f, 0.18f, 0.38f);
             }
         }
@@ -524,6 +540,10 @@ namespace CityX.Character
             {
                 return ChainMotion;
             }
+            if (IsBat(kind))
+            {
+                return BatMotion;
+            }
             BakedMotion arms = ArmMotion;
             return arms != null && arms.HasSegment(NameOf(kind)) ? arms : Motion;
         }
@@ -551,6 +571,8 @@ namespace CityX.Character
                 case SwordStrikeKind.ChainLash: return 0.45f;
                 case SwordStrikeKind.ChainBackhand: return 0.40f;
                 case SwordStrikeKind.ChainGround: return 0.20f;
+                case SwordStrikeKind.BatSwing: return 0.50f;
+                case SwordStrikeKind.BatBackswing: return 0.65f;
                 case SwordStrikeKind.SpearJab: return 0.30f;
                 case SwordStrikeKind.SpearThrust: return 0.40f;
                 case SwordStrikeKind.SpearLunge: return 0.80f;
@@ -820,7 +842,7 @@ namespace CityX.Character
         /// <summary>The stance <paramref name="kind"/> starts from and returns to: its hold's, or a spear's own.</summary>
         public static SwordFrame ReadyFor(SwordStrikeKind kind) =>
             IsSpear(kind) ? Frame(SpearReadyKey, 1.0f, true) : IsStaff(kind) ? Frame(StaffReadyKey, 1.0f, true)
-            : IsChain(kind) ? ChainFrame(ChainReadyKey) : Ready(IsOneHanded(kind));
+            : IsChain(kind) ? ChainFrame(ChainReadyKey) : IsBat(kind) ? Frame(CarryKey2H, 1.0f, true) : Ready(IsOneHanded(kind));
 
         /// <summary>The held guard: one-handed, the blade across the body at chest height and the free arm relaxed (the clips'); two-handed, the blade up across the front, edge out.</summary>
         public static SwordFrame Guard(bool oneHanded)
@@ -1186,6 +1208,9 @@ namespace CityX.Character
                 case SwordStrikeKind.ChainAir:
                 case SwordStrikeKind.ChainGround:
                     return BuildChainKeys(kind);
+                case SwordStrikeKind.BatSwing:
+                case SwordStrikeKind.BatBackswing:
+                    return BuildBatKeys(kind);
                 case SwordStrikeKind.Sweep2H:
                 {
                     // THE FOREHAND: wound up beside the right shoulder like a bat, the blade back over it, hips and shoulders turned right; the

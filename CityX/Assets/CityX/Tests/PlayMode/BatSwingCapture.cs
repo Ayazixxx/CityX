@@ -1,0 +1,274 @@
+using System.Collections;
+using System.IO;
+using System.Text;
+using CityX.Character;
+using CityX.Weapons;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
+namespace CityX.Tests
+{
+    /// <summary>
+    /// THE BAT'S SWINGS AS FILM STRIPS, to set beside the owner's recording (docs/BAT_SWINGS.md): the real body with the real bat, a picture every
+    /// twentieth of a second, from behind the shoulder (where the game's camera is) and from the right. Standing, the click held down like someone
+    /// mashing it (swing, backswing, swing); and at a sprint, one click on the run. Output: CityX/Logs/CityShots/bat-film-&lt;what&gt;-&lt;n&gt;.png, and
+    /// in the log how far each went, how fast, and how near the bat came to the ground.
+    /// </summary>
+    [Explicit("renders screenshots; needs a graphics device")]
+    public sealed class BatSwingCapture
+    {
+        private const float Dt = 1.0f / 60.0f;
+        private const int EveryFrames = 3;
+        private const int Columns = 12;
+
+        /// <summary>The rows of SwordStrikeCapture.Shoot shown: behind the shoulder, and from the right.</summary>
+        private static readonly int[] Rows = { 2, 0 };
+
+        [UnityTest]
+        public IEnumerator FilmTheSwingsStandingAndOnTheRun()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            Time.captureFramerate = 60;
+            string directory = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "CityShots");
+            Directory.CreateDirectory(directory);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0, -0.5f, 0);
+            ground.transform.localScale = new Vector3(400, 1, 400);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.2f;
+            sun.transform.rotation = Quaternion.Euler(45, -35, 0);
+            var cameraObject = new GameObject("Cam");
+            Camera camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.55f, 0.68f, 0.85f);
+            camera.nearClipPlane = 0.05f;
+
+            var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"), new Vector3(0, 0.05f, 0), Quaternion.identity);
+            player.GetComponent<PlayerInputReader>().enabled = false;
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            var vitals = player.GetComponent<PlayerVitals>();
+            vitals.InfiniteStamina = true;
+            var bat = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/BaseballBat.prefab"), new Vector3(10, 1, 10), Quaternion.identity)
+                .GetComponent<SwordWeapon>();
+            bat.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            var combat = player.GetComponent<SoulsSwordCombat>();
+            combat.HitStopSeconds = 0.0f;
+            var idle = new LocomotionInput { SwordEquipped = true };
+            var log = new StringBuilder();
+
+            foreach ((string what, float seconds, bool sprint, float clickUntil) in new[] { ("standing", 2.4f, false, 1.3f), ("run", 1.5f, true, 0.0f) })
+            {
+                LocomotionInput keys = idle;
+                keys.Move = sprint ? Vector2.up : Vector2.zero;
+                keys.Sprint = sprint;
+                for (int i = 0; i < 90; i++)
+                {
+                    combat.Tick(Dt);
+                    vitals.TickHitstun(Dt);
+                    locomotion.Tick(keys, Dt);
+                    yield return null;
+                }
+                Vector3 began = player.transform.position;
+                float lowestTip = float.MaxValue, slowest = float.MaxValue;
+                Vector3 last = began;
+                int frames = Mathf.RoundToInt(seconds / Dt);
+                Texture2D sheet = null;
+                int column = 0, page = 0;
+                string lastAttack = null;
+                for (int f = 0; f < frames; f++)
+                {
+                    float t = f * Dt;
+                    if (t <= clickUntil)
+                    {
+                        combat.RequestLight(player.transform.eulerAngles.y);   // the click mashed: remembered until the next swing may start
+                    }
+                    combat.Tick(Dt);
+                    vitals.TickHitstun(Dt);
+                    locomotion.Tick(keys, Dt);
+                    yield return null;
+                    string attack = combat.CurrentAttack?.Animation;
+                    if (attack != lastAttack && combat.Phase == SoulsPhase.Startup)
+                    {
+                        log.AppendLine($"{what} t={t:0.00}: {attack} starts, {Vector3.Distance(player.transform.position, began):0.00} m from the start");
+                        lastAttack = attack;
+                    }
+                    if (combat.Phase == SoulsPhase.Idle)
+                    {
+                        lastAttack = null;
+                    }
+                    lowestTip = Mathf.Min(lowestTip, bat.BladeTipWorld.y - player.transform.position.y);
+                    slowest = Mathf.Min(slowest, Vector3.Distance(player.transform.position, last) / Dt);
+                    last = player.transform.position;
+                    if (f % EveryFrames != 0)
+                    {
+                        continue;
+                    }
+                    if (sheet == null)
+                    {
+                        sheet = new Texture2D(SwordStrikeCapture.Cell * Columns, SwordStrikeCapture.Cell * Rows.Length, TextureFormat.RGB24, false);
+                    }
+                    for (int row = 0; row < Rows.Length; row++)
+                    {
+                        // (Shoot draws into the row it is given; the strip's rows are its own.)
+                        var cell = new Texture2D(SwordStrikeCapture.Cell, SwordStrikeCapture.Cell * 3, TextureFormat.RGB24, false);
+                        SwordStrikeCapture.Shoot(camera, cell, 0, player, Rows[row]);
+                        sheet.SetPixels(column * SwordStrikeCapture.Cell, (Rows.Length - 1 - row) * SwordStrikeCapture.Cell, SwordStrikeCapture.Cell, SwordStrikeCapture.Cell,
+                            cell.GetPixels(0, (2 - Rows[row]) * SwordStrikeCapture.Cell, SwordStrikeCapture.Cell, SwordStrikeCapture.Cell));
+                        Object.Destroy(cell);
+                    }
+                    column++;
+                    if (column == Columns || f + EveryFrames >= frames)
+                    {
+                        SwordStrikeCapture.Save(sheet, Path.Combine(directory, $"bat-film-{what}-{page}.png"));
+                        sheet = null;
+                        column = 0;
+                        page++;
+                    }
+                }
+                log.AppendLine($"{what}: went {Vector3.Distance(player.transform.position, began):0.00} m in {seconds:0.0} s, never slower than {slowest:0.00} m/s; " +
+                               $"the barrel's end came down to {lowestTip:0.00} m off the ground");
+                // Back to the start, standing, for the next.
+                for (int i = 0; i < 120; i++)
+                {
+                    combat.Tick(Dt);
+                    vitals.TickHitstun(Dt);
+                    locomotion.Tick(idle, Dt);
+                    yield return null;
+                }
+            }
+            Debug.Log("CityX bat film:\n" + log);
+            Object.Destroy(bat.gameObject);
+            Object.Destroy(player);
+            Object.Destroy(cameraObject);
+            Object.Destroy(sun.gameObject);
+            Object.Destroy(ground);
+            Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
+#else
+            yield break;
+#endif
+        }
+        /// <summary>
+        /// THE HANDS ON THE HANDLE through each swing (owner, 2026-11-27: "work on the grip too make sure he is gripping it properly"): close in on the
+        /// bat's handle at the carry, the coil, the blow, the follow-through and after, from the body's front right and from its front left.
+        /// Output: bat-hands-swing.png, bat-hands-backswing.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FilmTheHandsOnTheHandle()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            Time.captureFramerate = 60;
+            string directory = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "CityShots");
+            Directory.CreateDirectory(directory);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0, -0.5f, 0);
+            ground.transform.localScale = new Vector3(400, 1, 400);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.2f;
+            sun.transform.rotation = Quaternion.Euler(45, -35, 0);
+            var cameraObject = new GameObject("Cam");
+            Camera camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.55f, 0.68f, 0.85f);
+            camera.nearClipPlane = 0.05f;
+            camera.fieldOfView = 34.0f;
+
+            var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"), new Vector3(0, 0.05f, 0), Quaternion.identity);
+            player.GetComponent<PlayerInputReader>().enabled = false;
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            var vitals = player.GetComponent<PlayerVitals>();
+            vitals.InfiniteStamina = true;
+            var bat = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/BaseballBat.prefab"), new Vector3(10, 1, 10), Quaternion.identity)
+                .GetComponent<SwordWeapon>();
+            bat.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            var combat = player.GetComponent<SoulsSwordCombat>();
+            combat.HitStopSeconds = 0.0f;
+            var idle = new LocomotionInput { SwordEquipped = true };
+            var views = new[] { new Vector3(0.9f, 0.45f, 0.9f), new Vector3(-0.9f, 0.45f, 0.9f), new Vector3(0.5f, 0.6f, -1.1f) };
+
+            for (int swing = 0; swing < 2; swing++)
+            {
+                for (int i = 0; i < 150; i++)
+                {
+                    combat.Tick(Dt);
+                    vitals.TickHitstun(Dt);
+                    locomotion.Tick(idle, Dt);
+                    yield return null;
+                }
+                // The backswing is thrown out of a swing, as it always is.
+                SwordStrikeKind kind = swing == 0 ? SwordStrikeKind.BatSwing : SwordStrikeKind.BatBackswing;
+                if (swing == 1)
+                {
+                    combat.RequestLight(0.0f);
+                    float until = combat.BatLight1.Startup + combat.BatLight1.Active + combat.BatLight1.Recovery * combat.BatLight1.ChainAt + 0.02f;
+                    for (float t = 0.0f; t < until; t += Dt)
+                    {
+                        combat.Tick(Dt);
+                        vitals.TickHitstun(Dt);
+                        locomotion.Tick(idle, Dt);
+                        yield return null;
+                    }
+                }
+                SwordStrikes.StrikeTiming timing = SwordStrikes.TimingOf(kind);
+                float[] moments = { -1.0f, timing.WindUp + timing.Hold, timing.Contact - 0.03f, timing.Contact, timing.Contact + timing.Follow, timing.Contact + timing.Follow + timing.Settle + 0.2f, timing.Total - 0.05f };
+                var sheet = new Texture2D(SwordStrikeCapture.Cell * moments.Length, SwordStrikeCapture.Cell * views.Length, TextureFormat.RGB24, false);
+                int column = 0;
+                bool begun = false;
+                for (float t = -2.0f * Dt; column < moments.Length; t += Dt)
+                {
+                    if (t >= 0.0f && !begun)
+                    {
+                        combat.RequestLight(0.0f);
+                        begun = true;
+                    }
+                    combat.Tick(Dt);
+                    vitals.TickHitstun(Dt);
+                    locomotion.Tick(idle, Dt);
+                    yield return null;
+                    if (t < moments[column] - 0.0001f)
+                    {
+                        continue;
+                    }
+                    Vector3 handle = bat.transform.position - bat.transform.up * 0.2f;
+                    for (int row = 0; row < views.Length; row++)
+                    {
+                        camera.transform.position = handle + player.transform.TransformDirection(views[row]);
+                        camera.transform.rotation = Quaternion.LookRotation(handle - camera.transform.position, Vector3.up);
+                        var target = new RenderTexture(SwordStrikeCapture.Cell, SwordStrikeCapture.Cell, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+                        RenderTexture previous = RenderTexture.active;
+                        camera.targetTexture = target;
+                        camera.Render();
+                        RenderTexture.active = target;
+                        var image = new Texture2D(SwordStrikeCapture.Cell, SwordStrikeCapture.Cell, TextureFormat.RGB24, false);
+                        image.ReadPixels(new Rect(0, 0, SwordStrikeCapture.Cell, SwordStrikeCapture.Cell), 0, 0);
+                        image.Apply();
+                        RenderTexture.active = previous;
+                        camera.targetTexture = null;
+                        target.Release();
+                        Object.Destroy(target);
+                        sheet.SetPixels(column * SwordStrikeCapture.Cell, (views.Length - 1 - row) * SwordStrikeCapture.Cell, SwordStrikeCapture.Cell, SwordStrikeCapture.Cell, image.GetPixels());
+                        Object.Destroy(image);
+                    }
+                    column++;
+                }
+                SwordStrikeCapture.Save(sheet, Path.Combine(directory, $"bat-hands-{(swing == 0 ? "swing" : "backswing")}.png"));
+            }
+            Object.Destroy(bat.gameObject);
+            Object.Destroy(player);
+            Object.Destroy(cameraObject);
+            Object.Destroy(sun.gameObject);
+            Object.Destroy(ground);
+            Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
+#else
+            yield break;
+#endif
+        }
+    }
+}

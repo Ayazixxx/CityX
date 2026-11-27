@@ -112,6 +112,13 @@ namespace CityX.Weapons
 
         public bool IsStaff => _staff;
 
+        /// <summary>A BAT (docs/BAT_SWINGS.md): the two-handed hold, heavy and guard, with its own two swings back and forth (SwordStrikes.IsBat).</summary>
+        [SerializeField] private bool _bat;
+
+        public bool Bat { get => _bat; set => _bat = value; }
+
+        public bool IsBat => _bat;
+
         /// <summary>A DULL knife (the butter knife): the knife's moves, but its blows land as <see cref="KnifeRules.DullDamage"/>.</summary>
         [SerializeField] private bool _dull;
 

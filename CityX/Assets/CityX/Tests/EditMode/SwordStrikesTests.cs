@@ -46,9 +46,9 @@ namespace CityX.Tests
             }
             // Each hold: its lights, its heavy and its running attack (the one-handed has the knife's thrust besides; the two-handed, the hammer's smash);
             // the spear's five and the bo staff's four (no running attack: it opens with its chop at a sprint), posed
-            // with both hands on them; and the chain's four, thrown with one.
+            // with both hands on them; the chain's four, thrown with one; and the bat's two, in both.
             Assert.AreEqual(10, oneHanded);
-            Assert.AreEqual(25, SwordStrikes.All.Length);
+            Assert.AreEqual(27, SwordStrikes.All.Length);
             Assert.AreEqual(SwordStrikeKind.Slash1H, SwordStrikes.All[0]);
         }
 
@@ -366,7 +366,8 @@ namespace CityX.Tests
             foreach (SwordStrikeKind kind in SwordStrikes.All)
             {
                 // (A spear's front hand is not at a fixed place on the shaft: it slides. SpearPlayTests measures it on the real body.)
-                if (SwordStrikes.IsOneHanded(kind) || SwordStrikes.IsSpear(kind)) continue;
+                // (A bat's arms are its clips' own, and the left hand lets go after the swing: BatSwingTests measures the hands on the handle there.)
+                if (SwordStrikes.IsOneHanded(kind) || SwordStrikes.IsSpear(kind) || SwordStrikes.IsBat(kind)) continue;
                 for (int i = 0; i <= 100; i++)
                 {
                     poses.Add(($"{kind} t={i / 100.0f:0.00}", SwordStrikes.Evaluate(kind, i / 100.0f)));

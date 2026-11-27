@@ -1,0 +1,130 @@
+# The baseball bat's swings (2026-11-27)
+
+Owner, with a screen recording of Saints Row The Third's baseball bat (`Downloads/2handedmeleeweightguide.mp4`, 17 s): "i want to improve that
+animations/feeling of weight with the melee weapons ... it alternates directions and has a much better feeling of weight that ours, it also moves you
+forward with the legs animated properly showing movement in the lower body instead of just gliding forward. i want you to try to replicate this whole
+swinging animation the best you can with our baseball bat ... this will be a animation we can use for most two handed blunt weapons and maybe some
+bladed weapons as well ... lets just make it look good with the baseball bat first", and of its last part: "how it looks when click is being pressed
+while moving ... try to recreate that part in our game as well". Then, with five frames of the bat hanging in one hand: "work on the grip too make
+sure he is gripping it properly and know that there are parts of it where he holds it in 1 hand for a bit like here".
+
+Only the bat has these so far. The wood plank and the sledgehammer still swing as the greatsword does.
+
+## What the recording shows
+
+Split into its 523 frames (30 a second) and read frame by frame. Three parts: three swings standing (frames 1-81), eight more (111-278), and three
+single swings on the run (311-523).
+
+- **Two swings, back and forth.** Right to left, then left to right, for as long as the click is pressed: no third blow, no finisher. A blow lands
+  every 0.5 to 0.75 s.
+- **Right to left** (frames 9-28): from standing, the body turns right round to the right and sinks deep in the knees, the bat tucked back along
+  the right side, in a tenth of a second; then the barrel comes right round behind and out to the right, through the front at shoulder height, and
+  on round to the left, the body rising tall through it: three quarters of a turn in 0.15 s, the blow 0.22 s after the first movement. It carries on
+  down to the left hip, and then **the left hand lets go** and the right hand alone lets the bat swing back to hang low on the right, the left
+  arm bent up before the chest (frames 23-33, 72-76: the owner's five).
+- **Left to right** (frames 33-56): the bat is taken across low to the left hip, the body bent over it; the right foot lunges forward and the bat
+  comes up and across the front at head height; it wraps on round to the right side, where it ends tucked back as the first swing started. The next
+  swing goes straight from there, with no wind-up of its own.
+- **The legs**: every swing is a step. The left foot is forward for the swing and the right foot lunges through for the backswing, so the two walk
+  the body forward.
+- **On the run**: one click is the right-to-left swing, thrown without stopping; afterwards the bat hangs in the right hand for a few strides.
+- Before and after, their character carries the bat low in one hand; ours carries it in both, as before (not asked for).
+
+## What the game does
+
+| | |
+|---|---|
+| Left-click | **The swing** (right to left), then **the backswing** (left to right), back and forth for as long as the clicks come. A blow about every 0.62 s. |
+| The swing | A batter's coil, 0.24 s: the chest turned right round to the right, the knees bent deep, the bat up and back over the right shoulder. The left foot strides, the hips unwind first, the shoulders after them and the barrel last and fastest, right round the right side and through the front at head height as the body rises; it lands 0.35 s after the click. The left hand lets go as it comes through, and the right arm carries the bat on round to the left hip, the barrel up behind. If no click follows, the bat swings back down across the front to hang low on the right in the right hand alone, the left arm bent up before the chest, and then both hands take it up again. |
+| The backswing | The bat taken round behind on the left, the body sunk over it; the right foot lunges through and the barrel comes up through the front and on round to the right, into the swing's own coil, which is held: the next swing goes from there. |
+| The step | 0.50 m for the swing, 0.65 m for the backswing, on feet that stride and stay planted (the body is not slid). |
+| On the move | The same swing over legs that walk or run on, at the full pace: nothing is taken from the movement (the owner's rule for every swing, docs/SWORD_MOMENTUM.md). At a sprint the bat no longer has the greatsword's running attack: it opens with its swing, as the recording's does. |
+| Held click, right-click, dash | As before: the two-handed heavy slam, the guard, the dash. |
+| Damage, stamina, stun | Each swing costs and does what the two-handed chain's first two cuts did (22 stamina, 1.23 and 1.29 times the bat's blow), stuns 0.66 s (longer than the next takes to arrive, as the swords' lights do). The chain of three's finisher is gone with the third blow; with a blow every 0.62 s the bat does a second about what it did. My numbers (`SoulsSwordCombat.BatLight1`, `BatLight2`). |
+
+## Where it differs from the recording, and why
+
+- **The coil holds the bat up over the shoulder, not flat along the side**, and **the blow lands with the hands low and the barrel rising**, not
+  level at the shoulder. Our fist holds a handle square across the palm, and the body's arms are short for its trunk: with the bat flat at the side
+  or level at the shoulder the forearms had to turn right round on themselves (measured: 140 to 170 degrees of twist). The poses used are the ones a
+  search over every place the hands could be found easy for both arms.
+- **The left hand lets go a little sooner** (as the bat comes through, not at the left hip), and **the bat ends up behind the left hip pointing
+  up, not down**. Held in both hands down at the left hip, the right forearm was wrung; and our bat is 2.2 m long on a 2.6 m body, so pointing down
+  from the hip it goes into the ground.
+- **It is a little slower into the blow**: 0.35 s against 0.22 s. The shared rule for every light is a wind-up of at least 0.24 s, so it can be seen
+  coming by another player (`SwordStrikesTests`).
+- **Each swing is its own clip, starting and ending as the bat is carried**; a chained swing is crossfaded into over 0.12 s from wherever the last
+  one is. The backswing's end is the swing's coil, so that join does not move; the swing's end (the right hand at the left hip) is near the
+  backswing's wind-up.
+
+## How it is made
+
+`CityX/SourceArt/Bat/`, on the game's own skeleton in Blender, headless:
+
+`"C:/Program Files/Blender Foundation/Blender 4.2/blender.exe" --background --factory-startup --python CityX/SourceArt/Bat/bat_build.py -- --sheets <folder> --export CityX/Assets/CityX/Character/Resources/Bat/BatMotion.json`
+
+- `bat_hold.py`: the bat in the hands as the game holds it (the two-handed hold: the handle across the palm, the right fist 20 cm above the left), at
+  the owner's size (`WeaponGrips.asset`, 1.4).
+- `bat_pose.py`: each swing's keys. A key is one moment: where the handle is under the right fist, which way the bat points (a heading that keeps
+  counting as the bat goes round, and a pitch), the hips' and the shoulders' turn, the lean, how far the hips sink, whether the left hand is on the
+  bat, and the feet as steps on the ground (`SourceArt/planted_feet.py`). **Both arms are solved onto the bat**: each fist may sit anywhere round the
+  handle and each elbow anywhere round its arm's line, and the way through the whole swing is taken that bends the wrists and turns the forearms
+  least and changes least from frame to frame. The build prints, for each swing, the worst wrist bend and forearm turn, the tightest elbow, and how
+  near the bat comes to the head, the trunk, the legs and the ground.
+- The clips are the whole body (18 bones, arms included): `Resources/Bat/BatMotion.json`, one segment a swing, named as the attack is.
+
+In the game (`SwordStrikes.Bat.cs`, `SwordPoseDriver`, `SoulsSwordCombat`):
+
+- `SwordStrikeKind.BatSwing`, `BatBackswing` ("bat_swing", "bat_backswing"), their timing and step in `SwordStrikes`; the keys there say what the
+  game and the clips must agree on (the timing, the step, the body's turn), and nothing poses an arm from them.
+- A weapon swings them when it is marked a bat (`SwordWeapon.Bat`, set by `BaseballBatBuilder`; `ISwordBlade.IsBat`). To give them to another
+  two-handed weapon, mark it in its builder and rebuild it: the clips were posed for the two-handed hold every such weapon shares, but check its
+  length against the ground and the head first (the plank is 2.0 m, the sledgehammer's head is heavy at the end).
+- Under the clip the arms are the carry's (`SwordStrikes.ArmsCarried`): the clip fades in over the bat as it is carried and back out to it. (A
+  one-handed sword's clip fades over the Animator's own arm instead, which is its carry.)
+- The left hand's reach onto the handle (`PlayerLocomotion.ApplySupportHand`) stands aside while a clip has the arms, so the clip's left hand is on
+  the handle by its own pose, and off it where the swing lets go.
+
+## The grip
+
+Owner, of a close picture of the fist on the handle: "looks like its not gripping the bat properly, make the thumb wrap aroundthe other side like an
+actual grip, its just in a gripping position with the thumb clipping through". The fingers close over the handle's far side as round every handle;
+the thumb, modelled lying out along the handle, was folded across the palm and into the wood. On the bat (`BatGrip`, an `IHandGripStyle` on its
+prefab, both fists alike) it goes down the handle's near side, opposite the fingers, and bends on round under it: its root swung 150 degrees round
+and folded 70, its tip turned 45 more and folded 35 (`FingerAmounts.ThumbTipForward` is new for it), found by trying every turn of the two bones
+against a handle the hold's thickness. Other handles keep the plain wrap: this is the bat's only, so far.
+
+## Other players
+
+Nothing new is sent: an attack travels by its name, as every swing does, and a copy plays the same clip on its own body
+(`BatSwingPlayTests.AnotherPlayersCopySwingsItWhenToldTheSwingsName`).
+
+## Tests
+
+- `BatSwingTests` (EditMode): two swings, each a clip of the whole body as long as its timing, no bone flipping between frames; the chain of two, the
+  heavy still the slam, the stun outlasting the gap, a blow every 0.6 s; the coil turned away and deep, the rise through the blow; the barrel laid
+  back behind the body in the coil, more than half a turn swept into the blow, pointing ahead as it lands; both fists on the handle through every
+  blow, the left one off it after the swing and on again by the end, the bat hanging low on the right between; the bat out of the head, the trunk
+  and the ground on every frame; a foot stridden ahead at each blow; each clip ending as it began; the thumb on the handle's near side, on it and
+  not in it (and a plain wrap's thumb in it still).
+- `BatSwingPlayTests` (PlayMode, the real body): mashing the click throws swing, backswing, swing, each 0.62 s after the last and each stepping the
+  body forward, the barrel's end 2.7 m ahead and 2 m up at each blow, both hands on the handle from the coil through the blow; after one swing the
+  bat hangs in the right hand alone and both hands carry it again; at a sprint the swing takes nothing from the pace and the legs are the run's;
+  another player's copy swings both.
+- `SwordStrikesTests`, `SwordMotionTests`: the shared rules for every attack (timing, the whip, the step, the keys' paths) cover the bat's two.
+- `SwordArmsClearPlayTests`: on every frame of the bat's chain, standing, at a walk and at a sprint, no arm in the torso or the head and the bat
+  6 cm off the skin. It caught the left arm going 18 cm through the chest as it let go (it now leaves from where it last held the bat, carried with
+  the chest) and the bat 4 cm off the back in the backswing's coil.
+- Pictures (Explicit, `-Graphics`): `BatSwingCapture` films the swings standing and at a sprint from behind the shoulder and from the right
+  (`Logs/CityShots/bat-film-*.png`) and the hands on the handle close up (`bat-hands-*.png`); `SwordStrikeCapture.RenderTheBatSwings`
+  (`strike-bat-*.png`).
+
+## Not done
+
+- **The other two-handed blunt weapons** (the plank, the sledgehammer): the owner wants the bat right first.
+- **The carry**: the recording's character carries the bat low in one hand and stands ready with it up at the shoulder after a fight; ours carries
+  it in both hands, as before.
+- **A wrist is bent hard for two or three frames as the barrel comes through** (up to about 100 degrees, measured by the build): the fastest part
+  of the swing, where the barrel turns 75 degrees a frame. Not seen at speed; a grip that let the handle lie slanted across the palm would ease it.
+- **Slopes and stairs**: the clips stand on flat ground, and the bat hanging low in one hand is 0.4 m off it.
+- **Enemies** with a bat (the hobos carry poles, bottles, chains and machetes) are untouched.

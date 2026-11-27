@@ -209,6 +209,12 @@ namespace CityX.Character
         bool IsChain => false;
 
         /// <summary>
+        /// True for a bat (docs/BAT_SWINGS.md): a two-handed weapon with its own two swings, back and forth for as long as the clicks come, in place
+        /// of the two-handed chain of three; its heavy, guard and carry are the two-handed weapons' own.
+        /// </summary>
+        bool IsBat => false;
+
+        /// <summary>
         /// Holds the sword in the thrust grip at <paramref name="weight"/> (the handle in the fist, turned so the blade leans out toward the
         /// fingertips), and as it is otherwise held at 0. PlayerLocomotion does it while the stab dash's or the spin's pose holds the body (BakedPose.ThrustGrip).
         /// </summary>
@@ -373,6 +379,13 @@ namespace CityX.Character
         public SoulsAttack ChainAirAttack = SoulsAttack.FromStrike(SwordStrikeKind.ChainAir, 0.35f, 16.0f, 1.20f, 0.55f, 0.0f, 22.0f, false);
 
         public SoulsAttack ChainGroundAttack = SoulsAttack.FromStrike(SwordStrikeKind.ChainGround, 0.45f, 18.0f, 1.50f, 0.50f, SwordStrikes.StepMetres(SwordStrikeKind.ChainGround), 25.0f, false);
+
+        // THE BAT (docs/BAT_SWINGS.md): the swing and the backswing, back and forth for as long as the clicks come (the recording's never end in a
+        // finisher). Each costs and does what the two-handed chain's first two cuts do, and the next can go about a quarter of a second after one
+        // lands (a blow every 0.6 s, as the chain of three ran), so a bat does a second what it did. The stun outlasts the gap, as theirs do. My numbers.
+        [Header("Bat (left click): the swing and the backswing")]
+        public SoulsAttack BatLight1 = SoulsAttack.FromStrike(SwordStrikeKind.BatSwing, 0.325f, 22.0f, 1.23f, 0.66f, SwordStrikes.StepMetres(SwordStrikeKind.BatSwing), 25.0f, false);
+        public SoulsAttack BatLight2 = SoulsAttack.FromStrike(SwordStrikeKind.BatBackswing, 0.34f, 22.0f, 1.29f, 0.66f, SwordStrikes.StepMetres(SwordStrikeKind.BatBackswing), 25.0f, false);
 
         [Header("Feel")]
         [Tooltip("How long an early attack press is remembered. Long enough that a click during a light swing still chains at its window, " +
@@ -547,6 +560,7 @@ namespace CityX.Character
         private bool _spear;
         private bool _staff;
         private bool _wieldsChain;
+        private bool _bat;
         private PlayerVitals _vitals;
         private MeleeAttacker _melee;
         private PlayerAnimationDriver _driver;
@@ -607,6 +621,10 @@ namespace CityX.Character
             {
                 return index == 0 ? KnifeLight1 : KnifeLight2;
             }
+            if (_bat)
+            {
+                return index == 0 ? BatLight1 : BatLight2;
+            }
             if (_oneHanded)
             {
                 return index == 0 ? OneHandLight1 : (index == 1 ? OneHandLight2 : OneHandLight3);
@@ -616,7 +634,7 @@ namespace CityX.Character
 
         /// <summary>
         /// The light that opens an attack with the body going forward at <paramref name="forwardSpeed"/> m/s: the chain's first cut, or at a
-        /// sprint the running attack (SwordStrikes.OpenerFor). A knife, a chain and a staff have the one.
+        /// sprint the running attack (SwordStrikes.OpenerFor). A knife, a chain, a staff and a bat have the one.
         /// </summary>
         public SoulsAttack OpenerAt(float forwardSpeed)
         {
@@ -636,6 +654,10 @@ namespace CityX.Character
             {
                 return KnifeLight1;
             }
+            if (_bat)
+            {
+                return BatLight1;   // (the recording's swing on the run is the standing one, the legs running on under it)
+            }
             switch (SwordStrikes.OpenerFor(_oneHanded, forwardSpeed))
             {
                 case SwordStrikeKind.Run1H: return OneHandRunAttack;
@@ -644,8 +666,8 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>How many lights the chain runs through before it starts again: three, ending in the finisher; a knife's two, back and forth.</summary>
-        public int LightChainLength => _knife || _wieldsChain ? 2 : 3;
+        /// <summary>How many lights the chain runs through before it starts again: three, ending in the finisher; a knife's, a chain's and a bat's two, back and forth.</summary>
+        public int LightChainLength => _knife || _wieldsChain || _bat ? 2 : 3;
 
         /// <summary>The heavy for the sword in hand.</summary>
         public SoulsAttack HeavyAttack => _spear ? SpearHeavy : _staff ? StaffHeavy : _knife ? KnifeHeavy : (_oneHanded ? OneHandHeavy : Heavy);
@@ -723,6 +745,7 @@ namespace CityX.Character
             _spear = sword != null && sword.IsSpear;
             _staff = sword != null && sword.IsStaff;
             _wieldsChain = sword != null && sword.IsChain;
+            _bat = sword != null && sword.IsBat;
             _equipped = true;
             if (_vitals != null)
             {
