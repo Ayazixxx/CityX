@@ -59,7 +59,7 @@ GameObject:
   - component: {fileID: 2603190679090082038}
   - component: {fileID: 146388399308331507}
   - component: {fileID: 1541390603436875744}
-  - component: {fileID: 5481265309999447252}
+  - component: {fileID: 6683867000561286422}
   m_Layer: 0
   m_Name: Hobo_1_Machete
   m_TagString: Untagged
@@ -429,7 +429,7 @@ MonoBehaviour:
   - {fileID: 8185852258123393053, guid: 899fd4895c807d049a2d3eade3ff29d4, type: 3}
   - {fileID: 8343226988097854766, guid: 55eb22987f2a36948833f8d4742cb379, type: 3}
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
---- !u!114 &5481265309999447252
+--- !u!114 &6683867000561286422
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
