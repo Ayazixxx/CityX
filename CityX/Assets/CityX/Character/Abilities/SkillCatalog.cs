@@ -107,7 +107,8 @@ namespace CityX.Character
     ///
     /// Freerunner is the owner's: vaulting at the root, given to everyone in the tutorial, then three paths, Dash, Climb (with pulling yourself up
     /// onto ledges, owner) and Recovery, with Super Jump after Recovery (owner, 2026-11-08: "recovery should be one of the first 3 options in
-    /// replacement of superjump and superjump can go after it"). Wall Stick on the Climb path is my placement. Every other tree's shape is my
+    /// replacement of superjump and superjump can go after it"). Wall Stick on the Climb path is my placement. Double Jump (owner, 2026-11-27: "add
+    /// double jump to the movement skill tree") above Dash is my placement too. Every other tree's shape is my
     /// layout.
     /// </summary>
     public static class SkillCatalog
@@ -118,6 +119,7 @@ namespace CityX.Character
         public const string SuperJump = "super-jump";
         public const string Recovery = "recovery";
         public const string WallStick = "wall-stick";
+        public const string DoubleJump = "double-jump";
         public const string Fireball = "fireball";
         public const string IceShards = "ice-shards";
         public const string GlacierSpikes = "glacier-spikes";
@@ -245,8 +247,9 @@ namespace CityX.Character
                     new[] { Recovery }),
                 new SkillNode(WallStick, "Wall Stick", "freerunner", SkillKind.Movement, At(0, 2),
                     "Sprint and leap at a wall to stick to it by your feet, then run along it.", new[] { Climb }),
-                Empty("freerunner", 1, At(-1, 2), Dash),
-                Empty("freerunner", 2, At(-1, 3), "freerunner-1"),
+                new SkillNode(DoubleJump, "Double Jump", "freerunner", SkillKind.Movement, At(-1, 2),
+                    "Press Space again in the air to jump once more, as high as from the ground.", new[] { Dash }),
+                Empty("freerunner", 2, At(-1, 3), DoubleJump),
                 Empty("freerunner", 3, At(0, 3), WallStick),
                 Empty("freerunner", 4, At(1, 3), SuperJump),
 

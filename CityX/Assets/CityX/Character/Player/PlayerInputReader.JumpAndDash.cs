@@ -32,6 +32,30 @@ namespace CityX.Character
 
         private bool _jumpHeld;
 
+        /// <summary>The air jump of this time off the ground has been used (the Double Jump skill): one until the feet are down again.</summary>
+        private bool _airJumpSpent;
+
+        /// <summary>
+        /// THE DOUBLE JUMP (owner, 2026-11-27: "add double jump to the movement skill tree"): Space pressed in the air jumps once more, once
+        /// learnt. One a time off the ground: landing gives it back. Not with something else that takes Space in the air: a jetpack (whose
+        /// flight Space starts there), a parachute that has the body, a sword spin holding it, or deep water.
+        /// </summary>
+        private bool TickDoubleJump(GameControls controls, bool spinHoldsTheBody)
+        {
+            if (_locomotion.IsGrounded)
+            {
+                _airJumpSpent = false;
+                return false;
+            }
+            if (_airJumpSpent || !controls.Jump.Pressed || spinHoldsTheBody || EquippedFlightGear != null || ParachuteDrives
+                || _locomotion.IsFloating || !_skills.Knows(SkillCatalog.DoubleJump))
+            {
+                return false;
+            }
+            _airJumpSpent = true;
+            return true;
+        }
+
         private float _jumpHeldSeconds;
 
         private int _lastJumpChargeFrame = -10;

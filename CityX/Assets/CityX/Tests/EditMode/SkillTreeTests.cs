@@ -18,7 +18,7 @@ namespace CityX.Tests
     {
         private static readonly string[] EverySkillTheGameHas =
         {
-            SkillCatalog.Vault, SkillCatalog.Dash, SkillCatalog.Climb, SkillCatalog.SuperJump, SkillCatalog.WallStick, SkillCatalog.Recovery,
+            SkillCatalog.Vault, SkillCatalog.Dash, SkillCatalog.Climb, SkillCatalog.SuperJump, SkillCatalog.WallStick, SkillCatalog.Recovery, SkillCatalog.DoubleJump,
             SkillCatalog.Fireball, SkillCatalog.IceShards, SkillCatalog.PoisonBreath, SkillCatalog.AcidRain,
             SkillCatalog.SwordSpin, SkillCatalog.SwordWave, SkillCatalog.Octaslash, SkillCatalog.StabDash, SkillCatalog.Bloodrage,
             SkillCatalog.SelfSmite, SkillCatalog.Grow, SkillCatalog.Shrink, SkillCatalog.ArcaneOrb, SkillCatalog.ArcaneBarrier,
@@ -258,7 +258,8 @@ namespace CityX.Tests
             SkillBook before = SkillBook.AsBeforeTheTree();
             foreach (string id in EverySkillTheGameHas)
             {
-                Assert.AreEqual(id != SkillCatalog.SuperJump && id != SkillCatalog.Recovery && id != SkillCatalog.DualPistols, before.Knows(id), id);
+                Assert.AreEqual(id != SkillCatalog.SuperJump && id != SkillCatalog.Recovery && id != SkillCatalog.DualPistols && id != SkillCatalog.DoubleJump,
+                    before.Knows(id), id);
             }
         }
 

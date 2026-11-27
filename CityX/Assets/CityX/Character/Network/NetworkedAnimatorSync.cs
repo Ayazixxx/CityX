@@ -208,8 +208,15 @@ namespace CityX.Character
             {
                 return;
             }
+            if (parameterHash == JumpTriggerParameter)
+            {
+                RemoteJumps++;
+            }
             _animator.SetTrigger(parameterHash);
         }
+
+        /// <summary>How many of its owner's jumps this copy has been told, a double jump's second one too (for tests).</summary>
+        public int RemoteJumps { get; private set; }
 
         // Named apart from SendStateToServer/BroadcastState (the continuous
         // parameter sync) on purpose -- FishNet identifies an RPC by name, so

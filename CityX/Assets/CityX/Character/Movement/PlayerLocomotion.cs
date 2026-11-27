@@ -689,6 +689,9 @@ namespace CityX.Character
         public event System.Action<int> AnimatorTriggerFired;
 
         /// <summary>Sets the trigger locally and tells any listener, in one place so the two can't drift apart.</summary>
+        /// <summary>The body jumped again in the air (the Double Jump skill).</summary>
+        public event System.Action DoubleJumped;
+
         private void FireTrigger(int parameterHash)
         {
             if (_animator != null)
@@ -1503,6 +1506,15 @@ namespace CityX.Character
                 FireTrigger(JumpParameter);
             }
 
+            // THE DOUBLE JUMP (docs/SKILLS.md): a second jump in the air, as high as one from the ground whatever the body was doing (rising or
+            // falling), and the same jump on every screen (the Jump trigger goes to other players' copies; the height comes with the body).
+            if (!onFeet && input.DoubleJump && !IsFloating)
+            {
+                _verticalVelocity = JumpVelocity * SizeSpeedFactor;
+                FireTrigger(JumpParameter);
+                DoubleJumped?.Invoke();
+            }
+
             // FLOATING (deep water, PlayerLocomotion.Water.cs) takes the place of gravity and the jump: sinking slowly, rising with jump held.
             if (IsFloating)
             {
@@ -1527,7 +1539,7 @@ namespace CityX.Character
             }
             Vector3 motion = horizontal + _residualVelocity + (HasForcedVelocity ? Vector3.zero : WaterCarry());
             motion.y = _verticalVelocity;
-            if (HasForcedVelocity || input.Jump || input.JumpReleased)
+            if (HasForcedVelocity || input.Jump || input.JumpReleased || input.DoubleJump)
             {
                 EndStepUp();
             }

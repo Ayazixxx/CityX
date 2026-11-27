@@ -59,6 +59,9 @@ namespace CityX.Character
         /// </summary>
         public bool JumpReleased;
 
+        /// <summary>True on the frame Space, pressed in the air, jumps again (the Double Jump skill, PlayerInputReader).</summary>
+        public bool DoubleJump;
+
         /// <summary>
         /// How much of a full charge JumpReleased is reporting, in [0,1].
         /// Only meaningful alongside JumpReleased; a near-instant tap reports

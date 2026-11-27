@@ -259,7 +259,7 @@ namespace CityX.Character
 
         /// <summary>
         /// What this body has learnt and what is on its bar (owner, 2026-10-14). The number keys cast whatever is in their slot, and Dash, Climb,
-        /// Wall Stick, Recovery and Super Jump work only once learnt; vaulting always does. A body with no character knows what the game had
+        /// Wall Stick, Recovery, Super Jump and Double Jump work only once learnt; vaulting always does. A body with no character knows what the game had
         /// before the skill tree: everything but Super Jump and Recovery (PlayerSkills).
         /// </summary>
         private PlayerSkills _skills;
@@ -1173,6 +1173,7 @@ namespace CityX.Character
                 _jumpHeld = false;
                 jumpReleased = _locomotion.IsGrounded && controls.Jump.Pressed && !spinHoldsTheBody;
             }
+            bool doubleJump = TickDoubleJump(controls, spinHoldsTheBody);
 
             // A JETPACK TAKES SPACE OVER ONLY ONCE ACTUALLY AIRBORNE --
             // Bug report: "when you press space on the floor with
@@ -1232,7 +1233,7 @@ namespace CityX.Character
 
             // THE PARACHUTE (docs/PARACHUTE.md) times every fall, so it is ticked every frame it is worn, grounded or not. Once it has the body
             // (fallen long enough, open, landing) it moves and turns it itself: the walk below is given no keys, and the body no aim to turn to.
-            EquippedParachute?.Tick(controls.Jump.Pressed, heldMove, deltaTime);
+            EquippedParachute?.Tick(controls.Jump.Pressed && !doubleJump, heldMove, deltaTime);
             bool chuteDrives = ParachuteDrives;
 
             // A CAST NO LONGER BORROWS THE GUN'S OWN AIM POSE -- the explicit
@@ -1262,6 +1263,7 @@ namespace CityX.Character
                 // Space fires a plain, un-charged jump directly instead.
                 ChargingJump = chargingJumpNow,
                 JumpReleased = jumpReleased,
+                DoubleJump = doubleJump && !chuteDrives,
                 JumpHeld = controls.Jump.Held && !spinHoldsTheBody && !chuteDrives,
                 JumpChargeFraction = jumpChargeFraction,
                 // Gun-aiming only now -- see isCastingFireball's own comment

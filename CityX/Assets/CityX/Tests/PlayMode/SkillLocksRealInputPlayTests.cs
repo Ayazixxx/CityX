@@ -247,6 +247,63 @@ namespace CityX.Tests
         }
 
         /// <summary>
+        /// DOUBLE JUMP (owner, 2026-11-27: "add double jump to the movement skill tree"): Space again in the air jumps once more, only once it is
+        /// learnt, once a time off the ground, and landing gives it back. Real keys in the real city.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SpaceInTheAirJumpsAgainOnlyOnceDoubleJumpIsLearntAndOnceATimeOffTheGround()
+        {
+            PlayerInputReader input = null;
+            yield return Stage(i => input = i);
+            PlayerSkills skills = MakeNew(input, 2);
+            var locomotion = input.GetComponent<PlayerLocomotion>();
+            int doubles = 0;
+            locomotion.DoubleJumped += () => doubles++;
+
+            // Up, and Space again on the way up: the rise it makes, and whether it jumped again.
+            IEnumerator JumpTwice(System.Action<float> rose)
+            {
+                for (int i = 0; i < 600 && !locomotion.IsGrounded; i++)
+                {
+                    yield return null;
+                }
+                yield return Wait(0.3f);
+                float ground = locomotion.transform.position.y, top = ground;
+                yield return Tap(_keyboard.spaceKey);
+                for (int i = 0; i < 18; i++)
+                {
+                    top = Mathf.Max(top, locomotion.transform.position.y);
+                    yield return null;
+                }
+                Assert.IsFalse(locomotion.IsGrounded, "setup: the first jump did not leave the ground");
+                yield return Tap(_keyboard.spaceKey);
+                yield return Tap(_keyboard.spaceKey);   // a third press is not a third jump
+                for (int i = 0; i < 600 && !locomotion.IsGrounded; i++)
+                {
+                    top = Mathf.Max(top, locomotion.transform.position.y);
+                    yield return null;
+                }
+                rose(top - ground);
+            }
+
+            float plain = 0.0f;
+            yield return JumpTwice(r => plain = r);
+            Assert.AreEqual(0, doubles, "Space in the air jumped again before Double Jump was learnt");
+
+            Assert.AreEqual(SkillBook.Refusal.None, skills.TryLearn(SkillCatalog.Dash), "Double Jump comes after Dash");
+            Assert.AreEqual(SkillBook.Refusal.None, skills.TryLearn(SkillCatalog.DoubleJump));
+            float twice = 0.0f;
+            yield return JumpTwice(r => twice = r);
+            Debug.Log($"CityX double jump: one jump rose {plain:0.00} m, a double jump {twice:0.00} m");
+            Assert.AreEqual(1, doubles, "Space in the air did not jump again exactly once");
+            Assert.Greater(twice, plain * 1.5f, "the second jump did not take the body much higher");
+
+            // Landed, it has its air jump back.
+            yield return JumpTwice(r => twice = r);
+            Assert.AreEqual(2, doubles, "landing did not give the air jump back");
+        }
+
+        /// <summary>
         /// RECOVERY (owner, 2026-11-08, Saints Row IV's): thrown into the air, Space flips the body back onto its feet at once, once Recovery is
         /// learnt; without it Space does nothing to a body that is still flying.
         /// </summary>
