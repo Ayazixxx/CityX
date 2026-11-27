@@ -40,6 +40,9 @@ namespace CityX.Character
         /// <summary>The thumb's folds, root and tip, degrees across the palm on top of the modelled curl (negative lifts it clear of what the palm is on).</summary>
         public float ThumbRootDegrees, ThumbTipDegrees;
 
+        /// <summary>What the ring and the little finger fold besides the other fingers' folds, degrees: each finger its own length, closed on a handle (HandleGrip).</summary>
+        public float RingRootExtraDegrees, RingTipExtraDegrees, LittleRootExtraDegrees, LittleTipExtraDegrees;
+
         public FingerAmounts(float index, float middle, float ring, float little, float thumb, float thumbForward = 0.0f, float trigger = 0.0f)
         {
             Index = index;
@@ -57,6 +60,10 @@ namespace CityX.Character
             FingerTipDegrees = 0.0f;
             ThumbRootDegrees = 0.0f;
             ThumbTipDegrees = 0.0f;
+            RingRootExtraDegrees = 0.0f;
+            RingTipExtraDegrees = 0.0f;
+            LittleRootExtraDegrees = 0.0f;
+            LittleTipExtraDegrees = 0.0f;
         }
 
         /// <summary>The hand as modelled: nothing folded.</summary>
@@ -121,6 +128,10 @@ namespace CityX.Character
                 FingerTipDegrees = Mathf.Lerp(a.FingerTipDegrees, b.FingerTipDegrees, t),
                 ThumbRootDegrees = Mathf.Lerp(a.ThumbRootDegrees, b.ThumbRootDegrees, t),
                 ThumbTipDegrees = Mathf.Lerp(a.ThumbTipDegrees, b.ThumbTipDegrees, t),
+                RingRootExtraDegrees = Mathf.Lerp(a.RingRootExtraDegrees, b.RingRootExtraDegrees, t),
+                RingTipExtraDegrees = Mathf.Lerp(a.RingTipExtraDegrees, b.RingTipExtraDegrees, t),
+                LittleRootExtraDegrees = Mathf.Lerp(a.LittleRootExtraDegrees, b.LittleRootExtraDegrees, t),
+                LittleTipExtraDegrees = Mathf.Lerp(a.LittleTipExtraDegrees, b.LittleTipExtraDegrees, t),
             };
         }
     }
@@ -254,7 +265,9 @@ namespace CityX.Character
             {
                 float authored = index < 2
                     ? (root ? amounts.IndexRootDegrees + TriggerPullRootDegrees * amounts.Trigger : amounts.IndexTipDegrees + TriggerPullTipDegrees * amounts.Trigger)
-                    : (root ? amounts.FingerRootDegrees : amounts.FingerTipDegrees);
+                    : (root ? amounts.FingerRootDegrees : amounts.FingerTipDegrees)
+                      + (index / 2 == 2 ? (root ? amounts.RingRootExtraDegrees : amounts.RingTipExtraDegrees)
+                          : index / 2 == 3 ? (root ? amounts.LittleRootExtraDegrees : amounts.LittleTipExtraDegrees) : 0.0f);
                 degrees = Mathf.Lerp(degrees, authored, amounts.Authored);
             }
             return FingerCurl(rightHand, degrees);

@@ -553,6 +553,11 @@ namespace CityX.Weapons
                 return;
             }
             locomotion.SetSupportHand(_leftHandGrip, Vector3.zero);
+            if (_bat)
+            {
+                // The left fist on the handle as the right one is (its mirror): the handle under the palm, where fingers can close on it (BatGrip).
+                locomotion.FistTheSupportHand(new Vector3(-FistPoint.x, FistPoint.y, FistPoint.z));
+            }
             if (_spear)
             {
                 locomotion.SlideSupportHand(Vector3.up, SpearRules.FrontHandNearest, SpearRules.FrontHandFurthest);

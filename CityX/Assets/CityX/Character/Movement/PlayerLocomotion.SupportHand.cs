@@ -55,7 +55,58 @@ namespace CityX.Character
             {
                 _supportAnchor = null;
                 _supportSlides = false;
+                _supportFists = false;
             }
+        }
+
+        private bool _supportFists;
+
+        private Vector3 _supportFistInHand;
+
+        /// <summary>
+        /// A FIST ON THE HANDLE (the bat, docs/BAT_SWINGS.md), set after <see cref="SetSupportHand"/>: the left hand holds the handle as the right one
+        /// does, the handle under the palm at <paramref name="fistInHand"/> (the left hand bone's frame) and the thumb up it. Reached for as every
+        /// support hand is, the palm's middle is put ON the handle's line, which runs the handle through the hand (measured on the bat as it is
+        /// carried: 7 mm off the wrist's own line), and no finger can close on that.
+        /// </summary>
+        public void FistTheSupportHand(Vector3 fistInHand)
+        {
+            _supportFists = true;
+            _supportFistInHand = fistInHand;
+        }
+
+        /// <summary>
+        /// The left hand closed on a handle as the right hand holds it: turned so its thumb runs up the handle and its palm faces the side its forearm
+        /// comes from, and its wrist put where that leaves the handle under the palm. The wrist's place depends on the hand's turn and the turn on
+        /// where the forearm comes from, so it is gone round a few times. False when the forearm runs along the handle (no side for the palm to face).
+        /// </summary>
+        private bool FistOnTheHandle(Vector3 point, Vector3 elbowHint, float weight)
+        {
+            Vector3 handle = _supportAnchor.up;
+            float scale = WorldHeight / BodyRig.StandingHeight;
+            Quaternion upperStart = _leftUpperArm.rotation, lowerStart = _leftLowerArm.rotation, handStart = _handL.rotation;
+            Quaternion turn = handStart;
+            for (int pass = 0; pass < 3; pass++)
+            {
+                Vector3 towardElbow = Vector3.ProjectOnPlane(_leftLowerArm.position - _handL.position, handle);
+                if (towardElbow.sqrMagnitude < 1e-6f)
+                {
+                    _leftUpperArm.rotation = upperStart;
+                    _leftLowerArm.rotation = lowerStart;
+                    return false;
+                }
+                // The left hand bone: +Z the thumb, +X back up the arm, -Y the palm.
+                turn = Quaternion.LookRotation(handle, Vector3.Cross(handle, towardElbow.normalized));
+                TwoBoneIK.Solve(_leftUpperArm, _leftLowerArm, _handL, point - turn * _supportFistInHand * scale, elbowHint);
+            }
+            if (weight < 1.0f)
+            {
+                _leftUpperArm.rotation = Quaternion.Slerp(upperStart, _leftUpperArm.rotation, weight);
+                _leftLowerArm.rotation = Quaternion.Slerp(lowerStart, _leftLowerArm.rotation, weight);
+            }
+            _handL.rotation = Quaternion.Slerp(handStart, turn, weight);
+            WristTwist.ShareWithForearm(_leftLowerArm, _handL, ref _supportWristTwist);
+            return true;
         }
 
         private bool _supportSlides;
@@ -106,6 +157,11 @@ namespace CityX.Character
             {
                 return false;
             }
+            if (_supportFists)
+            {
+                palm = _handL.TransformPoint(_supportFistInHand);   // a fist's hold is the handle's place under its palm
+                return true;
+            }
             // A hand laid on the weapon may bend at the wrist: its palm is along its own fingers (the left hand bone's -X), not the forearm.
             Vector3 fingers = _supportHandRotation.HasValue ? -_handL.right : (_handL.position - _leftLowerArm.position).normalized;
             palm = _handL.position + fingers * PalmOffsetMetres;
@@ -136,6 +192,11 @@ namespace CityX.Character
                 _handL.rotation = Quaternion.Slerp(_handL.rotation, hand, weight);
                 WristTwist.ShareWithForearm(_leftLowerArm, _handL);
                 _supportHandLaid = weight;
+                return;
+            }
+
+            if (_supportFists && !_supportOnlyWhenAiming && FistOnTheHandle(point, elbowHint, weight))
+            {
                 return;
             }
 

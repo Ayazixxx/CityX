@@ -4,38 +4,85 @@ using UnityEngine;
 namespace CityX.Weapons
 {
     /// <summary>
-    /// THE HANDS ON A BAT'S HANDLE (docs/BAT_SWINGS.md; owner, 2026-11-27, of a close picture of the fist: "its not gripping the bat properly, make the
-    /// thumb wrap around the other side like an actual grip, its just in a gripping position with the thumb clipping through"). The handle lies across
-    /// the palm and the fingers close over its far side, as round every handle (HandGrip's wrap). The thumb, modelled lying out along the handle,
-    /// folded across the palm into the wood; here it goes down the near side of the handle instead, opposite the fingers, and bends on round under it.
-    /// Its turns are the ones that lay it on a handle the bat's thickness without going into it (worked out on the hand's own shape,
-    /// FusedBodyShape.Digits; BatGripTests measures it).
+    /// THE HANDS ON A BAT'S HANDLE (docs/BAT_SWINGS.md; owner, 2026-11-27, of close pictures of the fist: "its not gripping the bat properly, make the
+    /// thumb wrap around the other side like an actual grip, its just in a gripping position with the thumb clipping through", and of the fingers,
+    /// "they shouldnt be sticking up like this make them wrap around it cleanly"). Every finger joint is folded until it meets the wood and the thumb
+    /// goes round the handle's near side, opposite the fingers (<see cref="HandleGrip"/>), on a handle as thick as this bat's really is under each
+    /// fist: measured off its own model at the size it is now (BatSize), so the owner's size slider keeps the hands on it.
     /// </summary>
     public sealed class BatGrip : MonoBehaviour, IHandGripStyle
     {
-        /// <summary>The thumb's root bone: swung round from along the handle to across it on the wrist's side, and folded down past it, degrees.</summary>
-        public const float ThumbRootForwardDegrees = -150.0f;
-        public const float ThumbRootDegrees = 70.0f;
+        /// <summary>The handle's thickness under a fist is taken over this far either side of the fist's middle, metres.</summary>
+        public const float FistHalfWidth = 0.06f;
 
-        /// <summary>Its tip bone: bent on round under the handle.</summary>
-        public const float ThumbTipForwardDegrees = -45.0f;
-        public const float ThumbTipDegrees = 35.0f;
+        private SwordWeapon _weapon;
+        private MeshFilter _model;
+        private Vector3[] _vertices;
+        private float _measuredAtSize = float.NaN;
+        private FingerAmounts _upper, _lower;
 
-        public FingerAmounts StrongHandGrip => Wrapped;
-
-        public FingerAmounts SupportHandGrip => Wrapped;
-
-        /// <summary>Both fists hold it the same way.</summary>
-        public static FingerAmounts Wrapped => new FingerAmounts(1.0f, 1.0f, 1.0f, 1.0f, 1.0f, ThumbRootForwardDegrees)
+        /// <summary>The right fist, the upper one on the handle.</summary>
+        public FingerAmounts StrongHandGrip
         {
-            Authored = 1.0f,
-            IndexRootDegrees = HandGrip.FingerProximalDegrees,
-            IndexTipDegrees = HandGrip.FingerIntermediateDegrees,
-            FingerRootDegrees = HandGrip.FingerProximalDegrees,
-            FingerTipDegrees = HandGrip.FingerIntermediateDegrees,
-            ThumbRootDegrees = ThumbRootDegrees,
-            ThumbTipDegrees = ThumbTipDegrees,
-            ThumbTipForward = ThumbTipForwardDegrees,
-        };
+            get
+            {
+                Measure();
+                return _upper;
+            }
+        }
+
+        /// <summary>The left fist, the lower one.</summary>
+        public FingerAmounts SupportHandGrip
+        {
+            get
+            {
+                Measure();
+                return _lower;
+            }
+        }
+
+        /// <summary>The handle's radius <paramref name="alongTheBat"/> metres up the bat from its root (down it, below 0), in the bat's own frame.</summary>
+        public float HandleRadiusAt(float alongTheBat)
+        {
+            Measure();
+            float sum = 0.0f;
+            int count = 0;
+            if (_vertices != null)
+            {
+                foreach (Vector3 vertex in _vertices)
+                {
+                    Vector3 point = transform.InverseTransformPoint(_model.transform.TransformPoint(vertex));
+                    if (Mathf.Abs(point.y - alongTheBat) <= FistHalfWidth)
+                    {
+                        sum += new Vector2(point.x, point.z).magnitude;
+                        count++;
+                    }
+                }
+            }
+            // (No model to measure: the thickness the hold itself allows for under the palm.)
+            return count > 0 ? sum / count : SwordWeapon.OneHandHandleBelowPalm - FusedBodyShape.PalmHalfThickness;
+        }
+
+        private void Measure()
+        {
+            if (_weapon == null)
+            {
+                _weapon = GetComponent<SwordWeapon>();
+                _model = GetComponentInChildren<MeshFilter>();
+                _vertices = _model != null && _model.sharedMesh != null ? _model.sharedMesh.vertices : null;
+            }
+            float size = _model != null ? _model.transform.localScale.y : 1.0f;
+            if (size == _measuredAtSize)
+            {
+                return;
+            }
+            _measuredAtSize = size;
+            // The handle in the right hand's frame, as the hold has it; the left fist holds it as the right one's mirror, so its folds are worked out
+            // the same way, on the handle's thickness under it.
+            Vector3 onHandle = _weapon != null ? _weapon.HoldPosition : SwordWeapon.FistPoint;
+            Vector3 handle = _weapon != null ? _weapon.HoldRotation * Vector3.up : SwordWeapon.DefaultBladeAxisInHand;
+            _upper = HandleGrip.Around(onHandle, handle, HandleRadiusAt(-SwordWeapon.DefaultPrimaryGripDown));
+            _lower = HandleGrip.Around(onHandle, handle, HandleRadiusAt(-SwordWeapon.DefaultSupportGripDown));
+        }
     }
 }

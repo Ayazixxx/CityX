@@ -87,12 +87,37 @@ In the game (`SwordStrikes.Bat.cs`, `SwordPoseDriver`, `SoulsSwordCombat`):
 
 ## The grip
 
-Owner, of a close picture of the fist on the handle: "looks like its not gripping the bat properly, make the thumb wrap aroundthe other side like an
-actual grip, its just in a gripping position with the thumb clipping through". The fingers close over the handle's far side as round every handle;
-the thumb, modelled lying out along the handle, was folded across the palm and into the wood. On the bat (`BatGrip`, an `IHandGripStyle` on its
-prefab, both fists alike) it goes down the handle's near side, opposite the fingers, and bends on round under it: its root swung 150 degrees round
-and folded 70, its tip turned 45 more and folded 35 (`FingerAmounts.ThumbTipForward` is new for it), found by trying every turn of the two bones
-against a handle the hold's thickness. Other handles keep the plain wrap: this is the bat's only, so far.
+Owner, of close pictures of the fist on the handle: "looks like its not gripping the bat properly, make the thumb wrap aroundthe other side like an
+actual grip, its just in a gripping position with the thumb clipping through", then "they shouldnt be sticking up like this make them wrap around it
+cleanly. research hand + finger ik this should be basic for us now".
+
+**What was wrong.** Every handle was held with one fixed fold of the fingers (`FingerAmounts.Wrap`: 55 and 50 degrees a finger), whatever the
+handle's thickness: on the bat's (3.3 cm in radius under the right fist, measured) the fingertips stood off the wood. The thumb, modelled lying
+out along the handle, folded across the palm and into it. And the left hand, reached onto the handle by the support hand's IK, had the handle's
+line put through the middle of its palm (measured as carried: 7 mm off the wrist's own line), not under it, so nothing could close on it.
+
+**What games do** (research, 2026-11-27): three ways. A hand pose made by hand for each kind of grip, the commonest for weapons
+([Unreal forum, hand IK with different grips](https://forums.unrealengine.com/t/hand-ik-with-different-grips/1318018)); a limit set by hand on
+each finger's curl for each thing held (VRTK); or each finger joint folded until it meets the thing, worked out from collision
+([Meta's Interaction SDK, procedural grab](https://developers.meta.com/horizon/documentation/unity/unity-isdk-touch-hand-grab-interaction/),
+[Reality SDK's procedural grips](https://beyond-sandbox.gitbook.io/realitysdk/documentation/interactable/adding-grips); the idea is Rijpkema and
+Girard's [grasping paper of 1991](https://www.ece.uvic.ca/~bctill/papers/mocap/Rijpkema_Girard_1991.pdf)). The toolkits say the third suits plain
+props and that hand-made poses are still best for triggers and special holds.
+
+**What the bat does now.** A handle is a round bar, so the third way can be worked out exactly from the hand's own shape, with no collision:
+
+- `HandleGrip.Around(place, line, radius)`: each finger's root bone folds until the finger meets the bar, then its tip bone folds until that meets
+  it (sunk 5 mm into the wood, so it reads as held); each finger its own length, so the ring and the little finger fold by their own amounts
+  (`FingerAmounts.RingRootExtraDegrees`...). The thumb goes round the handle's near side, opposite the fingers: of sixteen ways of swinging its two
+  bones round (`FingerAmounts.ThumbForward`, `ThumbTipForward`), the one whose bones, folded until they meet the bar, end furthest round under it.
+- `BatGrip` (on the bat's prefab) measures the handle's real thickness under each fist off the bat's own model, at the size it is now, and gives
+  each hand its folds: the owner's size slider keeps the hands on it.
+- `PlayerLocomotion.FistTheSupportHand`: the left hand holds the handle as the right one does, mirrored: its wrist is put where the handle lies
+  under the palm with the thumb up it, by going round the arm's reach and the hand's turn three times.
+- In the swings' clips the left fist is placed the same way in Blender, so the fingers close the same on it there.
+
+Only the bat has this so far. Every other handle (the swords, the staff, the sledgehammer, the machete, the bottles) still has the plain wrap, and
+every other two-handed weapon's left hand still has the handle through its palm: `HandleGrip` takes any round handle, so they can follow.
 
 ## Other players
 
@@ -105,8 +130,8 @@ Nothing new is sent: an attack travels by its name, as every swing does, and a c
   heavy still the slam, the stun outlasting the gap, a blow every 0.6 s; the coil turned away and deep, the rise through the blow; the barrel laid
   back behind the body in the coil, more than half a turn swept into the blow, pointing ahead as it lands; both fists on the handle through every
   blow, the left one off it after the swing and on again by the end, the bat hanging low on the right between; the bat out of the head, the trunk
-  and the ground on every frame; a foot stridden ahead at each blow; each clip ending as it began; the thumb on the handle's near side, on it and
-  not in it (and a plain wrap's thumb in it still).
+  and the ground on every frame; a foot stridden ahead at each blow; each clip ending as it began; on handles of three thicknesses every finger closed onto the wood (not in it, its end not standing
+  off it) and the thumb on the near side, bent round under (and a plain wrap's thumb in the wood still).
 - `BatSwingPlayTests` (PlayMode, the real body): mashing the click throws swing, backswing, swing, each 0.62 s after the last and each stepping the
   body forward, the barrel's end 2.7 m ahead and 2 m up at each blow, both hands on the handle from the coil through the blow; after one swing the
   bat hangs in the right hand alone and both hands carry it again; at a sprint the swing takes nothing from the pace and the legs are the run's;
@@ -116,7 +141,8 @@ Nothing new is sent: an attack travels by its name, as every swing does, and a c
   6 cm off the skin. It caught the left arm going 18 cm through the chest as it let go (it now leaves from where it last held the bat, carried with
   the chest) and the bat 4 cm off the back in the backswing's coil.
 - Pictures (Explicit, `-Graphics`): `BatSwingCapture` films the swings standing and at a sprint from behind the shoulder and from the right
-  (`Logs/CityShots/bat-film-*.png`) and the hands on the handle close up (`bat-hands-*.png`); `SwordStrikeCapture.RenderTheBatSwings`
+  (`Logs/CityShots/bat-film-*.png`), the hands on the handle through each swing (`bat-hands-*.png`) and each fist very close from four sides
+  (`bat-grip-close.png`); `SwordStrikeCapture.RenderTheBatSwings`
   (`strike-bat-*.png`).
 
 ## Not done

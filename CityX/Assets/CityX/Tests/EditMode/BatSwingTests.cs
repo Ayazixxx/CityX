@@ -237,40 +237,45 @@ namespace CityX.Tests
             }
         }
         [Test]
-        public void TheThumbsGoRoundTheHandleOppositeTheFingersNotThroughIt()
+        public void EveryFingerClosesUntilItMeetsTheHandleAndTheThumbGoesRoundItsNearSide()
         {
-            // The handle in the hand's frame: along the bat's line through the fist's middle, the thickness the hold allows for.
-            const float handle = SwordWeapon.OneHandHandleBelowPalm - FusedBodyShape.PalmHalfThickness;
-            Vector3 line = SwordWeapon.DefaultBladeAxisInHand;
-            FusedBodyShape.Digit thumb = FusedBodyShape.Digits[4];
+            // The bat's handle in the right hand's frame, as thick as it is under the fist (BatGrip measures the real one off the model).
+            Vector3 onHandle = SwordWeapon.FistPoint, line = SwordWeapon.DefaultBladeAxisInHand;
             Vector3 OffTheHandle(Vector3 point)
             {
-                Vector3 from = point - SwordWeapon.FistPoint;
+                Vector3 from = point - onHandle;
                 return from - line * Vector3.Dot(from, line);
             }
-            FingerAmounts grip = BatGrip.Wrapped;
-            Vector3 knuckle = thumb.Root + HandGrip.CurlFor(8, true, grip) * (thumb.Knuckle - thumb.Root);
-            Vector3 tip = HandGrip.TipInHand(4, grip);
-            foreach ((string what, Vector3 point) in new[] { ("knuckle", knuckle), ("middle", (knuckle + tip) * 0.5f), ("tip", tip) })
+            foreach (float handle in new[] { 0.024f, 0.033f, 0.040f })
             {
-                Assert.Greater(OffTheHandle(point).magnitude, handle + thumb.Radius - 0.01f, $"the thumb's {what} is in the handle");
-                Assert.Less(OffTheHandle(point).magnitude, handle + thumb.Radius + 0.02f, $"the thumb's {what} stands off the handle");
-                Assert.Less(OffTheHandle(point).x, 0.0f, $"the thumb's {what} is not on the handle's near side, opposite the fingers");
+                FingerAmounts grip = HandleGrip.Around(onHandle, line, handle);
+                for (int digit = 0; digit < 5; digit++)
+                {
+                    FusedBodyShape.Digit d = FusedBodyShape.Digits[digit];
+                    Vector3 knuckle = d.Root + HandGrip.CurlFor(digit * 2, true, grip) * (d.Knuckle - d.Root);
+                    Vector3 tip = HandGrip.TipInHand(digit, grip);
+                    float touching = handle + d.Radius - HandleGrip.PressMetres;
+                    float nearest = Mathf.Min(HandleGrip.FromTheAxis(d.Root, knuckle, onHandle, line), HandleGrip.FromTheAxis(knuckle, tip, onHandle, line));
+                    Assert.Greater(nearest, touching - 0.004f, $"a {handle * 100.0f:0.0} cm handle: the {d.Name} goes into it");
+                    // Its end bone lies on the handle: not standing off it, not sticking up past it.
+                    Assert.Less(HandleGrip.FromTheAxis(knuckle, tip, onHandle, line), touching + 0.006f, $"a {handle * 100.0f:0.0} cm handle: the {d.Name}'s end stands off it");
+                    if (digit < 4)
+                    {
+                        // (The little finger is short: it comes over the far side and stops level with the handle's middle.)
+                        Assert.Less(OffTheHandle(tip).y, handle * 0.5f, $"a {handle * 100.0f:0.0} cm handle: the {d.Name} has not come over the handle's far side and round it");
+                    }
+                    else
+                    {
+                        Assert.Less(OffTheHandle(knuckle).x, 0.0f, "the thumb is not on the handle's near side, opposite the fingers");
+                        Assert.Less(OffTheHandle(tip).y, OffTheHandle(knuckle).y, "the thumb does not bend on round under the handle");
+                    }
+                }
             }
-            Assert.Less(OffTheHandle(tip).y, OffTheHandle(knuckle).y, "the thumb does not bend on round under the handle");
             // A plain wrap's thumb is the one the owner saw: through the wood.
-            Assert.Less(OffTheHandle(HandGrip.TipInHand(4, FingerAmounts.Wrap(1.0f))).magnitude, handle + thumb.Radius - 0.01f, "a plain wrap's thumb clears the handle now: is this grip still needed?");
-            // The fingers close as round any handle, and both fists hold it alike.
-            Assert.AreEqual(HandGrip.CurlFor(2, true, FingerAmounts.Wrap(1.0f)), HandGrip.CurlFor(2, true, grip));
-            var bat = new GameObject("Bat").AddComponent<BatGrip>();
-            try
-            {
-                Assert.AreEqual(bat.StrongHandGrip.ThumbRootDegrees, bat.SupportHandGrip.ThumbRootDegrees);
-            }
-            finally
-            {
-                Object.DestroyImmediate(bat.gameObject);
-            }
+            FusedBodyShape.Digit thumb = FusedBodyShape.Digits[4];
+            Assert.Less(OffTheHandle(HandGrip.TipInHand(4, FingerAmounts.Wrap(1.0f))).magnitude, 0.033f + thumb.Radius - 0.01f, "a plain wrap's thumb clears the handle now: is this grip still needed?");
+            // A thicker handle is closed on less.
+            Assert.Less(HandleGrip.Around(onHandle, line, 0.040f).IndexTipDegrees, HandleGrip.Around(onHandle, line, 0.024f).IndexTipDegrees + HandleGrip.Around(onHandle, line, 0.024f).IndexRootDegrees);
         }
     }
 }

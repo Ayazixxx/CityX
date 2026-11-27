@@ -270,5 +270,81 @@ namespace CityX.Tests
             yield break;
 #endif
         }
+        /// <summary>
+        /// EACH FIST ON THE HANDLE, VERY CLOSE, as the bat is carried: the right fist (top row) and the left (bottom row), each from its knuckles'
+        /// side, from the back of the hand, from the palm's side and from along the handle. Output: bat-grip-close.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RenderEachFistOnTheHandleClose()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            Time.captureFramerate = 60;
+            string directory = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "CityShots");
+            Directory.CreateDirectory(directory);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0, -0.5f, 0);
+            ground.transform.localScale = new Vector3(400, 1, 400);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.2f;
+            sun.transform.rotation = Quaternion.Euler(45, -35, 0);
+            var cameraObject = new GameObject("Cam");
+            Camera camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.55f, 0.68f, 0.85f);
+            camera.nearClipPlane = 0.02f;
+            camera.fieldOfView = 30.0f;
+            var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"), new Vector3(0, 0.05f, 0), Quaternion.identity);
+            player.GetComponent<PlayerInputReader>().enabled = false;
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            var bat = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/BaseballBat.prefab"), new Vector3(10, 1, 10), Quaternion.identity)
+                .GetComponent<SwordWeapon>();
+            bat.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            for (int i = 0; i < 120; i++)
+            {
+                locomotion.Tick(new LocomotionInput { SwordEquipped = true }, Dt);
+                yield return null;
+            }
+            Animator animator = player.GetComponentInChildren<Animator>();
+            const int cell = 420;
+            var sheet = new Texture2D(cell * 4, cell * 2, TextureFormat.RGB24, false);
+            for (int row = 0; row < 2; row++)
+            {
+                Transform hand = animator.GetBoneTransform(row == 0 ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+                Vector3 fist = bat.transform.TransformPoint(new Vector3(0.0f, row == 0 ? -SwordWeapon.DefaultPrimaryGripDown : -SwordWeapon.DefaultSupportGripDown, 0.0f));
+                float along = row == 0 ? 1.0f : -1.0f;   // the left hand's fingers run the other way in its own frame
+                Vector3[] from = { hand.right * along, hand.up, -hand.up, bat.transform.up + hand.up * 0.3f };
+                for (int column = 0; column < from.Length; column++)
+                {
+                    camera.transform.position = fist + from[column].normalized * 0.62f;
+                    camera.transform.rotation = Quaternion.LookRotation(fist - camera.transform.position, column == 3 ? hand.up : bat.transform.up);
+                    var target = new RenderTexture(cell, cell, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+                    RenderTexture previous = RenderTexture.active;
+                    camera.targetTexture = target;
+                    camera.Render();
+                    RenderTexture.active = target;
+                    var image = new Texture2D(cell, cell, TextureFormat.RGB24, false);
+                    image.ReadPixels(new Rect(0, 0, cell, cell), 0, 0);
+                    image.Apply();
+                    RenderTexture.active = previous;
+                    camera.targetTexture = null;
+                    target.Release();
+                    Object.Destroy(target);
+                    sheet.SetPixels(column * cell, (1 - row) * cell, cell, cell, image.GetPixels());
+                    Object.Destroy(image);
+                }
+            }
+            SwordStrikeCapture.Save(sheet, Path.Combine(directory, "bat-grip-close.png"));
+            Object.Destroy(bat.gameObject);
+            Object.Destroy(player);
+            Object.Destroy(cameraObject);
+            Object.Destroy(sun.gameObject);
+            Object.Destroy(ground);
+            Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
+#else
+            yield break;
+#endif
+        }
     }
 }
