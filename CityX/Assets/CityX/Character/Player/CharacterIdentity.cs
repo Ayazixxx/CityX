@@ -39,6 +39,20 @@ namespace CityX.Character
         /// <summary>The character being played, or null when there is none.</summary>
         public CharacterSave Character => _character;
 
+        private string _toldName;
+
+        /// <summary>
+        /// What this body is called over its head (BodyNames, focus mode): its character's name, or on another player's copy the name that
+        /// player's machine told (NetworkedPlayerIdentity). Empty with neither.
+        /// </summary>
+        public string ShownName => !string.IsNullOrEmpty(_toldName) ? _toldName : _character != null ? _character.Name : string.Empty;
+
+        /// <summary>The name another machine told for this body (its owner's character's).</summary>
+        public void TellName(string characterName)
+        {
+            _toldName = characterName;
+        }
+
         /// <summary>
         /// The body on this machine that is the character being played: the one whose progress is saved. Null with no character, and in a
         /// session until it is known which body is this machine's.

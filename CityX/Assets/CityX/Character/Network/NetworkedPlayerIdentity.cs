@@ -283,6 +283,7 @@ namespace CityX.Character
             {
                 return;
             }
+            _identity.TellName(characterName);   // shown over the copy's head in focus mode (BodyNames)
 
             if (paint != null && paint.Length > 0)
             {

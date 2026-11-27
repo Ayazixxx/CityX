@@ -150,3 +150,15 @@ close cameras):
 `IndoorCameraPlayTests` (Old Guy's den is a room, the camera in it is in the room, the open yard is not and the way out does not jump), `CameraRoomTests`;
 `IndoorCameraCapture` (Explicit, -Graphics) renders the house before and after at five places. Not done yet: fading the body when the camera is pressed
 close, and side probes that see a corner coming.
+
+## Focus mode: names and health over heads, and holding Tab to leave (2026-11-27)
+
+Owner: "right now when when you press tab it goes into "focus mode" and you keep pressing tab to cycle through nearby enemies and once there are no enemies left it leaves focus mode. i want to add a white text of the player name/npc name that fades in above the head of them, as well as a health bar. when in focus mode you can see everyones name and health bar around you. add an additional way of exiting focus mode by just holding tab."
+
+- **Holding Tab leaves focus mode** (0.35 s, `FocusKey.HoldToLeaveSeconds`). Out of focus mode a press still locks on at once. In it, a tap steps to the next target (the tap after the last still lets go); so that a hold is not first a step, that tap now acts when Tab comes up. A controller's right stick press works the same way.
+- **Names and health bars** (`UI/Hud/FocusNameplates.cs`, made by `PlayerHudBuilder`): while locked on, everyone within the lock's 20 m has their name in white over their head, a dark outline round it, and a health bar under it, green to yellow to red with the health left. Each fades in over 0.25 s, and fades out when focus mode ends or they leave the 20 m or die. The player's own body has none. Story characters (Old Guy) show their name and no bar, having no health to show.
+- **Names** (`BodyNames`): a player's character name (on other players' screens too: their name now comes with their look, `NetworkedPlayerIdentity` to `CharacterIdentity.ShownName`), a story character's speaking name, and every other body its kind read off its prefab's name ("Crazy Guy", "Squirrel Boy", "Wraith", every hobo "Hobo"). A body can give its own (`INamedBody`); none does yet.
+- Only this screen: nothing new is sent. Another player's health already reaches their copy four times a second.
+- Seen through walls inside the 20 m (focus mode is a fight's view); a plate a little smaller further off, never under three quarters.
+
+Tests: `FocusModeTests` (the key: a press locks on, a tap steps when Tab comes up, a hold leaves once; the kinds' names), `LockOnRealInputPlayTests.HoldingTabLeavesFocusModeWithoutSteppingToAnother` and `...InFocusModeEveryoneAroundHasTheirNameAndHealthOverTheirHeadAndItFadesOutAfter` (real keys in the city). Picture: `LockOnRealInputPlayTests.FocusNameplatesCapture` (Explicit, -Graphics), `Logs/CityShots/focus-nameplates.png`.

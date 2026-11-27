@@ -267,6 +267,8 @@ namespace CityX.Character
         /// <summary>Whether the player is asking to grab a wall (Space held a moment): see GrabIntent.</summary>
         private readonly GrabIntent _grabIntent = new GrabIntent();
         private ThirdPersonCamera _orbitCamera;
+
+        private readonly FocusKey _focusKey = new FocusKey();
         private readonly WeaponAimInput _weaponAim = new WeaponAimInput();
 
         /// <summary>
@@ -934,9 +936,20 @@ namespace CityX.Character
                     _orbitCamera.ReleaseLock();
                 }
             }
-            else if (controls.LockOn.Pressed && _orbitCamera != null)
+            else if (_orbitCamera != null)
             {
-                _orbitCamera.PressLockOn();
+                // A tap steps round the targets, a hold leaves focus mode (owner, 2026-11-27: "add an additional way of exiting focus mode by
+                // just holding tab"): FocusKey.
+                switch (_focusKey.Step(controls.LockOn.Pressed, controls.LockOn.Held, controls.LockOn.Released, _orbitCamera.IsLockedOn, deltaTime))
+                {
+                    case FocusKey.Act.Acquire:
+                    case FocusKey.Act.Cycle:
+                        _orbitCamera.PressLockOn();
+                        break;
+                    case FocusKey.Act.Leave:
+                        _orbitCamera.ReleaseLock();
+                        break;
+                }
             }
 
             // Q SWAPS THE CAMERA TO THE OTHER SHOULDER -- standard

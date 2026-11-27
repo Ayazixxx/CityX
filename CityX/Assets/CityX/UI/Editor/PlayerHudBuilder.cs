@@ -141,6 +141,8 @@ namespace CityX.UIEditor
 
             // The damage numbers: a canvas of their own, under the HUD's (DamageNumbers).
             new GameObject("DamageNumbers", typeof(RectTransform)).AddComponent<DamageNumbers>();
+            // Names and health bars over everyone around in focus mode (FocusNameplates).
+            new GameObject("FocusNameplates", typeof(RectTransform)).AddComponent<FocusNameplates>();
 
             UiKit.EnsureEventSystem();
             return instance;

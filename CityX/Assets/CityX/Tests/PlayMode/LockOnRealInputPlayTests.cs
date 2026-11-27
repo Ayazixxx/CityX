@@ -438,5 +438,123 @@ namespace CityX.Tests
             yield break;
 #endif
         }
+
+        /// <summary>Owner, 2026-11-27: "add an additional way of exiting focus mode by just holding tab".</summary>
+        [UnityTest]
+        public IEnumerator HoldingTabLeavesFocusModeWithoutSteppingToAnother()
+        {
+#if UNITY_EDITOR
+            yield return LoadScene();
+            PlaceDummy(9.0f, -20.0f);
+            SparringDummy centre = PlaceDummy(9.0f, 2.0f);
+            PlaceDummy(9.0f, 20.0f);
+            yield return TapTab();
+            Assert.AreSame(centre.transform, _camera.LockedTarget, "setup: the first press should grab the one dead ahead");
+
+            Press(_keyboard.tabKey);
+            float held = 0.0f;
+            while (_camera.IsLockedOn && held < 2.0f)
+            {
+                Assert.AreSame(centre.transform, _camera.LockedTarget, "holding Tab stepped to another target first");
+                held += Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsFalse(_camera.IsLockedOn, "holding Tab did not leave focus mode");
+            Assert.AreEqual(FocusKey.HoldToLeaveSeconds, held, 0.15f, "it left too soon or too late for a hold");
+            Release(_keyboard.tabKey);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(_camera.IsLockedOn, "letting go of the held Tab locked on again");
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>
+        /// Owner, 2026-11-27: "i want to add a white text of the player name/npc name that fades in above the head of them, as well as a health
+        /// bar. when in focus mode you can see everyones name and health bar around you".
+        /// </summary>
+        [UnityTest]
+        public IEnumerator InFocusModeEveryoneAroundHasTheirNameAndHealthOverTheirHeadAndItFadesOutAfter()
+        {
+#if UNITY_EDITOR
+            yield return LoadScene();
+            var plates = Object.FindFirstObjectByType<CityX.UI.FocusNameplates>();
+            Assert.IsNotNull(plates, "the HUD has no nameplates (PlayerHudBuilder)");
+            SparringDummy near = PlaceDummy(6.0f, 0.0f);
+            SparringDummy beside = PlaceDummy(8.0f, 100.0f);
+            SparringDummy far = PlaceDummy(LockOn.Range + 6.0f, 10.0f);
+            DamageContext.Strike(near, 40.0f, _vitals.transform.position, 0.0f, DamageKind.Physical, 0.0f);
+            yield return Wait(0.5f);
+            Assert.AreEqual(0, CountShown(plates), "plates showed out of focus mode");
+
+            yield return TapTab();
+            yield return Wait(CityX.UI.FocusNameplates.FadeSeconds + 0.2f);
+            var shown = new Dictionary<Component, (string name, float health, float alpha)>();
+            foreach (var plate in plates.Shown)
+            {
+                shown[plate.body] = (plate.name, plate.healthShare, plate.alpha);
+            }
+            Assert.IsTrue(shown.ContainsKey(near), "the one locked on has no plate");
+            Assert.IsTrue(shown.ContainsKey(beside), "someone around but not locked on has no plate");
+            Assert.IsFalse(shown.ContainsKey(far), "someone out of focus mode's reach has a plate");
+            Assert.IsFalse(shown.ContainsKey(_vitals), "the player has a plate over their own head");
+            Assert.AreEqual("Lock On Dummy", shown[near].name);
+            Assert.AreEqual(0.6f, shown[near].health, 0.01f, "the bar is not the health left");
+            Assert.AreEqual(1.0f, shown[beside].health, 0.01f);
+            Assert.AreEqual(1.0f, shown[near].alpha, 0.01f, "the plate did not fade all the way in");
+
+            // Out of focus mode they fade out and go.
+            Press(_keyboard.tabKey);
+            yield return Wait(FocusKey.HoldToLeaveSeconds + 0.1f);
+            Release(_keyboard.tabKey);
+            Assert.IsFalse(_camera.IsLockedOn);
+            yield return Wait(CityX.UI.FocusNameplates.FadeSeconds + 0.2f);
+            Assert.AreEqual(0, CountShown(plates), "the plates did not fade out after focus mode");
+#else
+            yield break;
+#endif
+        }
+
+        private static int CountShown(CityX.UI.FocusNameplates plates)
+        {
+            int count = 0;
+            foreach (var plate in plates.Shown)
+            {
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>The plates over heads in focus mode, in the real city (Logs/CityShots/focus-nameplates.png). Explicit; run by name with -Graphics.</summary>
+        [UnityTest, Explicit("renders a screenshot; needs a graphics device")]
+        public IEnumerator FocusNameplatesCapture()
+        {
+#if UNITY_EDITOR
+            CaptureGuard.NeedsGraphics();
+            yield return LoadScene();
+            SparringDummy near = PlaceDummy(6.0f, 0.0f);
+            DamageContext.Strike(PlaceDummy(8.0f, -25.0f), 85.0f, _vitals.transform.position, 0.0f, DamageKind.Physical, 0.0f);
+            PlaceDummy(11.0f, 22.0f);
+            DamageContext.Strike(near, 30.0f, _vitals.transform.position, 0.0f, DamageKind.Physical, 0.0f);
+            yield return TapTab();
+            yield return Wait(1.0f);
+            Camera view = Camera.main;
+            Canvas canvas = Object.FindFirstObjectByType<CityX.UI.FocusNameplates>().GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = view;
+            canvas.planeDistance = 1.0f;
+            int layer = view.gameObject.layer;
+            foreach (Transform part in canvas.GetComponentsInChildren<Transform>(true))
+            {
+                part.gameObject.layer = layer;
+            }
+            yield return null;
+            Vector3 place = view.transform.position;
+            BuildingShapeCapture.Shoot(view, BuildingShapeCapture.ShotsFolder, "focus-nameplates", place, place + view.transform.forward);
+#else
+            yield break;
+#endif
+        }
     }
 }
