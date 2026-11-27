@@ -164,6 +164,7 @@ MonoBehaviour:
   _hammer: 0
   _spear: 0
   _staff: 0
+  _bat: 0
   _dull: 0
   _edgeOnPlusX: 1
   _ownHold: 0
