@@ -16,25 +16,25 @@ namespace CityX.Character
             {
                 return;
             }
-            SendShotToServer(path.LeftHand, path.From, path.Direction, path.Aiming);
+            SendShotToServer(path.LeftHand, path.From, path.Direction, path.Aiming, path.Lengths);
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendShotToServer(bool leftHand, Vector3 from, Vector3 direction, bool aiming)
+        private void SendShotToServer(bool leftHand, Vector3 from, Vector3 direction, bool aiming, float[] lengths)
         {
             if (!GunShotPath.Sane(from, direction, transform.position))
             {
                 return;   // a garbled or far-fetched path is drawn nowhere
             }
-            BroadcastShot(leftHand, from, direction.normalized, aiming);
+            BroadcastShot(leftHand, from, direction.normalized, aiming, GunShotPath.SaneLengths(lengths));
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastShot(bool leftHand, Vector3 from, Vector3 direction, bool aiming)
+        private void BroadcastShot(bool leftHand, Vector3 from, Vector3 direction, bool aiming, float[] lengths)
         {
             if (_animationDriver != null)
             {
-                _animationDriver.PlayRemoteShot(GunShotPath.Along(leftHand, from, direction, aiming));
+                _animationDriver.PlayRemoteShot(GunShotPath.Along(leftHand, from, direction, aiming, GunShotPath.SaneLengths(lengths)));
             }
         }
 

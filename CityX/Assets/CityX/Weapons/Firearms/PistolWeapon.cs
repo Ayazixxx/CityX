@@ -836,6 +836,10 @@ namespace CityX.Weapons
                         out _, out end);
                     landedOn = onSomething ? hit.collider : null;
                 }
+                if (path.Known && path.TryEnd(pellet, forward, Profile.Range, out Vector3 shootersEnd))
+                {
+                    end = shootersEnd;   // where it stopped on the shooter's screen (on a player whose copy here stands a little elsewhere)
+                }
                 if (pellet == 0)
                 {
                     firstEnd = end;
@@ -1327,6 +1331,7 @@ namespace CityX.Weapons
             bool barrelBlocked = false;
             Collider arrowStuckIn = null;
             Vector3 shotEnd = origin + spreadDirection * Profile.Range;
+            float[] lengths = pellets > 0 ? new float[pellets] : null;   // sent with the shot: every screen ends its tracers where these did
             Blast.Clear();
             for (int pellet = 0; pellet < pellets; pellet++)
             {
@@ -1360,6 +1365,7 @@ namespace CityX.Weapons
                     // (there is nothing on them to hurt), and gasoline lies on them.
                     FireScene.Ignite(pelletEnd, CityX.World.FireRules.SparkIgniteRadius, true, wielder);
                 }
+                lengths[pellet] = Vector3.Distance(origin, pelletEnd);
                 if (pellet == 0)
                 {
                     realHit = trace.Hit;
@@ -1410,7 +1416,7 @@ namespace CityX.Weapons
             // Other players' copies of this body see and hear the shot (the damage went its own way: NetworkedDamage).
             if (_animationDriver != null && _equipped)
             {
-                _animationDriver.AnnounceShot(GunShotPath.Along(_leftHand, origin, spreadDirection, aiming));
+                _animationDriver.AnnounceShot(GunShotPath.Along(_leftHand, origin, spreadDirection, aiming, lengths));
             }
 
             // The spent case out of the port: with the shot, or as a pump is pulled back.

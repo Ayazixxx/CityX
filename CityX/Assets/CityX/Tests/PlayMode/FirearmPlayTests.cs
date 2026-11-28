@@ -481,6 +481,70 @@ namespace CityX.Tests
         }
 
         /// <summary>
+        /// BULLET TRAILS IN THE SAME SPOTS ON EVERY SCREEN (owner, 2026-11-27: "make sure bullet trails are visible and synced up in the same spots
+        /// in multiplayer"): the shot goes out with how far its bullet went before it stopped, here on a board 12 m off.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheShooterSendsWhereItsBulletStopped()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            GameObject player = Player(new Vector3(0, 0.05f, 0));
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            PistolWeapon gun = Gun("Assets/CityX/Weapons/Pistol.prefab");
+            gun.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            yield return Frames(locomotion, 0.4f, new LocomotionInput { GunEquipped = true });
+            gun.SetAmmo(12, 30);
+            Vector3 origin = player.transform.position + Vector3.up * 2.0f - Vector3.forward * 2.0f;
+            GameObject board = Board(origin + Vector3.forward * 12.0f);
+            GunShotPath sent = default;
+            player.GetComponent<PlayerAnimationDriver>().ShotAnnounced += path => sent = path;
+            Assert.IsTrue(gun.Fire(origin, Vector3.forward, false, player), "setup: the gun did not fire");
+            Assert.IsTrue(sent.Known, "the shot was not sent to other players");
+            Assert.IsNotNull(sent.Lengths, "the shot went out without where its bullet stopped");
+            Assert.AreEqual(1, sent.Lengths.Length, "a pistol fires one bullet");
+            float toBoard = board.GetComponent<Collider>().bounds.min.z - origin.z;
+            Assert.AreEqual(toBoard, sent.Lengths[0], 0.05f, "the length sent is not how far the bullet went to the board");
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>
+        /// The copy ends its tracer where the shooter's bullet stopped, though its own trace of the line would go on: on the shooter's screen it
+        /// stopped on a player whose copy here stands a little elsewhere, so here the line is clear on to a board further off.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AnotherPlayersCopyEndsItsTracerWhereTheShootersBulletStopped()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            (GameObject copy, PistolWeapon gun) = CopyWithGlock(new Vector3(0, 0.05f, 0));
+            for (int i = 0; i < 20; i++) yield return null;
+            GameObject board = Board(new Vector3(4.0f, 6.0f, 14.0f));
+            Vector3 camera = copy.transform.position + new Vector3(1.1f, 3.4f, -5.0f);
+            Vector3 along = (board.transform.position - camera).normalized;
+            float stopped = Vector3.Distance(camera, board.transform.position) * 0.5f;
+
+            copy.GetComponent<PlayerAnimationDriver>().PlayRemoteShot(GunShotPath.Along(false, camera, along, false, new[] { stopped }));
+            yield return null;
+            BulletTracer tracer = Object.FindFirstObjectByType<BulletTracer>();
+            Assert.IsNotNull(tracer, "the copy drew no tracer");
+            Vector3 end = tracer.GetComponent<LineRenderer>().GetPosition(1);
+            Vector3 shooters = camera + along * stopped;
+            TestContext.WriteLine($"the copy's tracer ended {Vector3.Distance(end, shooters):0.000} m from where the shooter's bullet stopped");
+            Assert.Less(Vector3.Distance(end, shooters), 0.05f, "the copy's tracer did not end where the shooter's bullet stopped");
+
+            // Garbled lengths from the wire are dropped: the copy traces the line for itself, onto the board.
+            Assert.IsNull(GunShotPath.SaneLengths(new[] { float.NaN }));
+            Assert.IsNull(GunShotPath.SaneLengths(new float[GunShotPath.MostLengths + 1]));
+            Assert.IsNull(GunShotPath.SaneLengths(new[] { -1.0f }));
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>
         /// The copy's gun points where its owner's crosshair is (the aim sent with the body's state, NetworkedAnimatorSync): aiming up at a point
         /// well above the level line its barrel held before.
         /// </summary>
