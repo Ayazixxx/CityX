@@ -42,6 +42,7 @@ namespace CityX.Weapons
                 else if (prefab.GetComponent<AmmoBox>() is AmmoBox ammo) Ammo(card, ammo);
                 else if (prefab.GetComponent<BoomerangItem>() != null) Boomerang(card);
                 else if (prefab.GetComponent<BottleWeapon>() != null) Bottle(card);
+                else if (prefab.GetComponent<ThrowingStone>() != null) Stone(card);
                 else if (prefab.GetComponent<FlightGear>() != null) Gear(card, "Flight gear", "On the back", "Space takes off and climbs; let go to hover; Ctrl sinks");
                 else if (prefab.GetComponent<Parachute>() != null) Gear(card, "Parachute", "On the back", "Opens in a fall and floats you down");
                 else if (prefab.GetComponent<GrapplingHookItem>() != null) Gear(card, "Grapple", OneHand, "Fires a rope at what you aim at and swings you from it");
@@ -279,6 +280,21 @@ namespace CityX.Weapons
             card.ScalesWith = MeleeDamageStat;
             card.Add("Attack", BottleWeapon.IntactMeleeDamage, BottleWeapon.IntactMeleeDamage.ToString("0") + ", broken " + BottleWeapon.BrokenMeleeDamage.ToString("0"));
             card.Note("Breaks on a blow, and can be thrown");
+        }
+
+        /// <summary>A brick or a rock: swung as a club, or aimed and thrown (docs/BRICK_AND_ROCK.md).</summary>
+        private static void Stone(ItemCard card)
+        {
+            StoneShape shape = StoneShape.For(card.ItemId);
+            card.Kind = "Throwable";
+            card.Hands = OneHand;
+            card.Style = "Improvised";
+            card.ScalesWith = MeleeDamageStat;
+            if (shape != null)
+            {
+                card.Add("Attack", shape.SwingDamage, shape.SwingDamage.ToString("0") + ", thrown " + shape.ThrowDamage.ToString("0"));
+            }
+            card.Note("Hold right-click to aim, click to throw; it lands to be picked up");
         }
 
         private static void Gear(ItemCard card, string kind, string hands, string note)

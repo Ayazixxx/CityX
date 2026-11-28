@@ -16,6 +16,9 @@ namespace CityX.Weapons
         /// <summary>A glass bottle (owner, 2026-11-23: "it starts as a blunt", "a broken bottle that does pierce damage").</summary>
         private const string BottleHits = "Blunt (broken: Pierce; thrown: Impact)";
 
+        /// <summary>A brick or a rock: swung as a club, or thrown.</summary>
+        private const string StoneHits = "Blunt (thrown: Impact)";
+
         private static readonly Dictionary<string, string> Lines = new Dictionary<string, string>
         {
             // One-handed melee
@@ -28,6 +31,8 @@ namespace CityX.Weapons
             [GlassBottleKinds.Beer] = BottleHits,
             [GlassBottleKinds.Wine] = BottleHits,
             [GlassBottleKinds.Soda] = BottleHits,
+            [ThrowingStoneKinds.Brick] = StoneHits,
+            [ThrowingStoneKinds.Rock] = StoneHits,
             [ItemRegistry.Chain] = "Blunt",
             // Two-handed melee
             [ItemRegistry.SpikeSword] = "Slash",

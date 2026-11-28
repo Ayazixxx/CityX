@@ -80,7 +80,7 @@ namespace CityX.Tests
                 Assert.AreEqual(SwordStrikes.BatSwingName, combat.LightAttack(0).Animation, "the chain does not start right to left");
                 Assert.AreEqual(SwordStrikes.BatBackswingName, combat.LightAttack(1).Animation);
                 Assert.AreEqual(SwordStrikes.BatSwingName, combat.OpenerAt(7.5f).Animation, "the recording's swing on the run is the standing one");
-                Assert.AreEqual(SwordStrikes.Slam2HName, combat.HeavyAttack.Animation, "the bat's heavy is no longer the two-handed slam");
+                Assert.AreEqual(SwordStrikes.BatHeavyName, combat.HeavyAttack.Animation, "the bat's heavy is not the owner's recorded baseball strike");
                 // A landed swing stuns for as long as the next takes to arrive, as the swords' lights do.
                 Assert.Greater(combat.BatLight1.HitstunSeconds, combat.BatLight1.Recovery * combat.BatLight1.ChainAt + combat.BatLight2.Startup);
                 Assert.Greater(combat.BatLight2.HitstunSeconds, combat.BatLight2.Recovery * combat.BatLight2.ChainAt + combat.BatLight1.Startup);
