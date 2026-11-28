@@ -25,11 +25,11 @@ The clip (7.3 s, split into frames and read frame by frame) is a fighter with a 
 | | |
 |---|---|
 | Left-click | The chain of three: the **chop**, the **sweep** (level, at the middle), the **rising blow** (the finisher: it knocks down). The lunging thrust that was third is cut (owner, 2026-11-22: "its like a stabbing motion with the pole that just looks bad make it a 3 hit combo"). The chop and the sweep land straight ahead, the body square to the enemy at the hit (owner, 2026-11-22: the chop "starts too far to the left its like its aimed at someone to the side", the sweep "shouldnt be angled downward just make it horizontal") |
-| Left-click held | The **spin**: wound right round to the right and held a third of a second (the tell), then flat round the front with the whole body; it breaks guards and knocks down |
+| Left-click held | The **spin**: wound right round to the right and held a third of a second (the tell), then flat round the front with the whole body; it breaks guards (it no longer knocks down: owner, 2026-11-28, "a bo staff is light") |
 | Left-click at a sprint | The chop, as standing: the chain starts as it always does. The running thrust is cut (owner, 2026-11-23: "when your sprinting and attack with the metalpole it still does a stabbing animation which i dont want make it do the normal click swing. there should be no stabbing animation with the pole") |
 | Right-click | The block: the pole held across the front in both hands (a staff's guard does not turn bullets, as a sword's does) |
 | Reach | 1.25 times a sword's (`StaffRules.ReachShare`) |
-| Knocked down | The rising blow and the spin throw whoever they land on 6 m/s away and 3 m/s up, limp (`StaffRules.Knockdown*`) |
+| Knocked down | The rising blow throws whoever it lands on 6 m/s away and 3 m/s up, limp (`StaffRules.Knockdown*`) |
 
 All the numbers are mine (`SoulsSwordCombat.StaffLight1`..., `StaffRules`).
 

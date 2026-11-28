@@ -60,6 +60,7 @@ namespace CityX.Tests
                 Assert.AreEqual(SwordStrikes.StaffSweepName, combat.LightAttack(1).Animation);
                 Assert.AreEqual(SwordStrikes.StaffRisingName, combat.LightAttack(2).Animation);
                 Assert.IsTrue(combat.LightAttack(2).LandsHeavily && combat.LightAttack(2).KnocksDown, "the rising blow does not end the chain");
+                Assert.IsFalse(combat.HeavyAttack.KnocksDown, "the spin throws people down: a bo staff is light (owner, 2026-11-28)");
                 // Owner, 2026-11-23: "when your sprinting and attack with the metalpole it still does a stabbing animation ... make it do the normal
                 // click swing. there should be no stabbing animation with the pole".
                 Assert.AreEqual(SwordStrikes.StaffChopName, combat.OpenerAt(SwordStrikes.RunOpenerFromSpeed + 1.0f).Animation, "at a sprint it does not open with the chop");

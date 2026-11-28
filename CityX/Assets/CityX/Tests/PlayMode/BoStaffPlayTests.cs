@@ -227,8 +227,9 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>The spin lands but throws nobody down: a bo staff is light (owner, 2026-11-28; maybe a two-handed hammer's, later).</summary>
         [UnityTest]
-        public IEnumerator TheSpinThrowsAPlayerDown()
+        public IEnumerator TheSpinLandsButLeavesThePlayerOnTheirFeet()
         {
 #if UNITY_EDITOR
             MakeBody(false);
@@ -246,7 +247,7 @@ namespace CityX.Tests
             }
             yield return null;
             Assert.Less(vitals.Health, before, "the spin did not land");
-            Assert.IsTrue(victim.GetComponent<Ragdoll>().IsLimp, "the spin did not throw the player it hit down");
+            Assert.IsFalse(victim.GetComponent<Ragdoll>().IsLimp, "the spin threw the player it hit down: a bo staff is light");
 #else
             yield break;
 #endif

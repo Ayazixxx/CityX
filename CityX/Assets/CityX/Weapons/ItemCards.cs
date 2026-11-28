@@ -92,7 +92,7 @@ namespace CityX.Weapons
             if (staff)
             {
                 card.Note("A chain of three; hold the click to spin");
-                card.Note("The third and the spin knock down");
+                card.Note("The third knocks down");
             }
             if (sword.IsHammer)
             {

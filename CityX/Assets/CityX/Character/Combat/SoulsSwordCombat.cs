@@ -130,7 +130,7 @@ namespace CityX.Character
             return attack;
         }
 
-        /// <summary>The attack throws whoever it lands on down limp (StaffRules.KnockdownSpeed): the bo staff's rising blow and its spin.</summary>
+        /// <summary>The attack throws whoever it lands on down limp (StaffRules.KnockdownSpeed): the bo staff's rising blow.</summary>
         public static SoulsAttack AsKnockdown(SoulsAttack attack)
         {
             attack.KnocksDown = true;
@@ -379,7 +379,8 @@ namespace CityX.Character
         public SoulsAttack StaffLight3 = SoulsAttack.AsKnockdown(SoulsAttack.AsFinisher(SoulsAttack.FromStrike(SwordStrikeKind.StaffRising, 1.0f, 26.0f, 1.90f, 0.60f, SwordStrikes.StepMetres(SwordStrikeKind.StaffRising), 40.0f, false)));
 
         [Header("Bo staff heavy (held left click): the spin")]
-        public SoulsAttack StaffHeavy = SoulsAttack.AsKnockdown(SoulsAttack.FromStrike(SwordStrikeKind.StaffSpin, 0.55f, 36.0f, 2.00f, 0.95f, SwordStrikes.StepMetres(SwordStrikeKind.StaffSpin), 55.0f, true));
+        // (The spin breaks guards but throws nobody down: owner, 2026-11-28, "that makes no sense a bo staff is light, maybe we will add that for the two handed hammers or something later".)
+        public SoulsAttack StaffHeavy = SoulsAttack.FromStrike(SwordStrikeKind.StaffSpin, 0.55f, 36.0f, 2.00f, 0.95f, SwordStrikes.StepMetres(SwordStrikeKind.StaffSpin), 55.0f, true);
 
         // THE CHAIN (ChainRules, docs/CHAIN.md): two lashes, back and forth for as long as the clicks come (the reference's swings never end in a
         // finisher), each a little lighter than a one-handed sword's cut but from much further away, stunning as long as the next takes to arrive;
