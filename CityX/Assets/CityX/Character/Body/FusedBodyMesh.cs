@@ -304,20 +304,26 @@ namespace CityX.Character
             IReadOnlyList<Vector3> weldedVertices, IReadOnlyList<int> weldedTriangles,
             out List<Vector3> vertices, out List<int> triangles, out List<Vector2> uvs)
         {
+            Unwrap(segments, weldedVertices, weldedTriangles, out vertices, out triangles, out uvs, out PaintLayout _);
+        }
+
+        /// <summary>The same, handing back the layout it measured (for a report of its slices).</summary>
+        public static void Unwrap(IReadOnlyList<FusedBodyShape.Segment> segments,
+            IReadOnlyList<Vector3> weldedVertices, IReadOnlyList<int> weldedTriangles,
+            out List<Vector3> vertices, out List<int> triangles, out List<Vector2> uvs, out PaintLayout layout)
+        {
             vertices = new List<Vector3>(weldedTriangles.Count);
             triangles = new List<int>(weldedTriangles.Count);
             uvs = new List<Vector2>(weldedTriangles.Count);
 
+            int count = weldedTriangles.Count / 3;
+            var rows = new int[count];
+            var feet = new bool[count];
             for (int i = 0; i < weldedTriangles.Count; i += 3)
             {
-                Vector3 a = weldedVertices[weldedTriangles[i]];
-                Vector3 b = weldedVertices[weldedTriangles[i + 1]];
-                Vector3 c = weldedVertices[weldedTriangles[i + 2]];
-
-                Vector3 centroid = (a + b + c) / 3.0f;
+                Vector3 centroid = (weldedVertices[weldedTriangles[i]] + weldedVertices[weldedTriangles[i + 1]] + weldedVertices[weldedTriangles[i + 2]]) / 3.0f;
                 HumanBodyBones dominant = FusedBodyShape.DominantBone(segments, centroid);
-                HumanBodyBones paintBone = PaintAtlas.PaintBoneFor(dominant);
-                int row = PaintAtlas.RowOf(paintBone);
+                int row = PaintAtlas.RowOf(PaintAtlas.PaintBoneFor(dominant));
                 if (row < 0)
                 {
                     // A bone with no row of its own means the paint bone table
@@ -325,14 +331,61 @@ namespace CityX.Character
                     // land somewhere arbitrary, so it goes to the hips rather
                     // than off the end of the texture.
                     row = PaintAtlas.RowOf(HumanBodyBones.Hips);
-                    paintBone = HumanBodyBones.Hips;
                 }
+                rows[i / 3] = row;
+                feet[i / 3] = PaintLayout.IsFoot(dominant);
+            }
 
-                PaintAtlas.AxisOf(paintBone, out Vector3 axisA, out Vector3 axisB);
+            // Each row's ends and its foot are sized to the skin they hold, measured off this very surface (PaintLayout).
+            layout = PaintLayout.Measure(segments, weldedVertices, weldedTriangles, rows, feet);
 
-                Vector2 ua = PaintAtlas.Coordinate(a, axisA, axisB, row);
-                Vector2 ub = PaintAtlas.Coordinate(b, axisA, axisB, row);
-                Vector2 uc = PaintAtlas.Coordinate(c, axisA, axisB, row);
+            // WHERE TWO LIMBS MEET, THE ONE THAT HOLDS THE SKIN BETTER TAKES IT (2026-11-27). Under the arm the skin runs out sideways from the
+            // torso at one height, and the torso's unwrap (v up the body) gives all of it one v: texels half a metre long. The arm's unwrap
+            // holds the same skin well. A triangle the row it is nearest to stretches badly goes to the runner-up's row, if that holds it far
+            // better; then the layout is measured again with it there.
+            bool moved = false;
+            for (int i = 0; i < weldedTriangles.Count; i += 3)
+            {
+                Vector3 a = weldedVertices[weldedTriangles[i]];
+                Vector3 b = weldedVertices[weldedTriangles[i + 1]];
+                Vector3 c = weldedVertices[weldedTriangles[i + 2]];
+                float reach = PaintLayout.TexelReach(layout, a, b, c, rows[i / 3], feet[i / 3]);
+                if (reach <= PaintLayout.StretchedTexelMetres)
+                {
+                    continue;
+                }
+                HumanBodyBones runnerUp = FusedBodyShape.RunnerUpBone(segments, (a + b + c) / 3.0f, bone => PaintAtlas.RowOf(PaintAtlas.PaintBoneFor(bone)) != rows[i / 3]);
+                int other = PaintAtlas.RowOf(PaintAtlas.PaintBoneFor(runnerUp));
+                if (other < 0 || other == PaintAtlas.RowOf(HumanBodyBones.Head))
+                {
+                    continue;
+                }
+                bool otherFoot = PaintLayout.IsFoot(runnerUp);
+                // Only onto the other limb itself: skin moved onto its end would change how that end is measured, and with it the rest of the end.
+                if (layout.WithinLimb(a, other, otherFoot) && layout.WithinLimb(b, other, otherFoot) && layout.WithinLimb(c, other, otherFoot)
+                    && PaintLayout.TexelReach(layout, a, b, c, other, otherFoot) < reach * 0.5f)
+                {
+                    rows[i / 3] = other;
+                    feet[i / 3] = otherFoot;
+                    moved = true;
+                }
+            }
+            if (moved)
+            {
+                layout = PaintLayout.Measure(segments, weldedVertices, weldedTriangles, rows, feet);
+            }
+
+            for (int i = 0; i < weldedTriangles.Count; i += 3)
+            {
+                Vector3 a = weldedVertices[weldedTriangles[i]];
+                Vector3 b = weldedVertices[weldedTriangles[i + 1]];
+                Vector3 c = weldedVertices[weldedTriangles[i + 2]];
+                int row = rows[i / 3];
+                bool foot = feet[i / 3];
+
+                Vector2 ua = layout.Coordinate(a, row, foot);
+                Vector2 ub = layout.Coordinate(b, row, foot);
+                Vector2 uc = layout.Coordinate(c, row, foot);
                 PaintAtlas.FixThetaSeam(ref ua, ref ub, ref uc);
 
                 triangles.Add(vertices.Count);
@@ -501,26 +554,40 @@ namespace CityX.Character
             outTriangles = new List<int>(triangles.Count);
             outUvs = new List<Vector2>(vertices.Count / 3);
             var index = new Dictionary<(Vector3Int, Vector2Int), int>();
+            // Every corner at one spot gets one exact position, whatever its UV: copies either side of a paint seam that differed by a hair
+            // would otherwise leave the surface open there by that hair.
+            var spot = new Dictionary<Vector3Int, Vector3>();
+            var spots = new List<Vector3Int>(vertices.Count / 3);
             var remap = new int[vertices.Count];
             for (int i = 0; i < vertices.Count; i++)
             {
                 Vector3 p = vertices[i];
                 Vector2 uv = uvs[i];
-                var key = (new Vector3Int(Mathf.RoundToInt(p.x * 10000.0f), Mathf.RoundToInt(p.y * 10000.0f), Mathf.RoundToInt(p.z * 10000.0f)),
-                    new Vector2Int(Mathf.RoundToInt(uv.x * 100000.0f), Mathf.RoundToInt(uv.y * 100000.0f)));
+                var at = new Vector3Int(Mathf.RoundToInt(p.x * 10000.0f), Mathf.RoundToInt(p.y * 10000.0f), Mathf.RoundToInt(p.z * 10000.0f));
+                if (spot.TryGetValue(at, out Vector3 first))
+                {
+                    p = first;
+                }
+                else
+                {
+                    spot[at] = p;
+                }
+                var key = (at, new Vector2Int(Mathf.RoundToInt(uv.x * 100000.0f), Mathf.RoundToInt(uv.y * 100000.0f)));
                 if (!index.TryGetValue(key, out int shared))
                 {
                     shared = outVertices.Count;
                     index[key] = shared;
                     outVertices.Add(p);
                     outUvs.Add(uv);
+                    spots.Add(at);
                 }
                 remap[i] = shared;
             }
             for (int i = 0; i < triangles.Count; i += 3)
             {
                 int a = remap[triangles[i]], b = remap[triangles[i + 1]], c = remap[triangles[i + 2]];
-                if (a == b || b == c || a == c)
+                // Two corners on one spot (even with different UVs, either side of a seam) is a sliver with no area: dropped.
+                if (spots[a] == spots[b] || spots[b] == spots[c] || spots[a] == spots[c])
                 {
                     continue;
                 }

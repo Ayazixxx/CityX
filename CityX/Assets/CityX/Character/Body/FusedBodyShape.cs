@@ -929,7 +929,13 @@ namespace CityX.Character
         /// the bone that surrounds it on both sides. Used to pick the atlas
         /// row, where being marginally wrong puts paint on a different limb.
         /// </summary>
-        public static HumanBodyBones DominantBone(IReadOnlyList<Segment> segments, Vector3 p)
+        public static HumanBodyBones DominantBone(IReadOnlyList<Segment> segments, Vector3 p) => DominantBone(segments, p, null);
+
+        /// <summary>The bone with the strongest claim on <paramref name="p"/> among those <paramref name="allowed"/> (PaintLayout: the limb that holds a triangle's skin better).</summary>
+        public static HumanBodyBones RunnerUpBone(IReadOnlyList<Segment> segments, Vector3 p, System.Func<HumanBodyBones, bool> allowed) =>
+            DominantBone(segments, p, allowed);
+
+        private static HumanBodyBones DominantBone(IReadOnlyList<Segment> segments, Vector3 p, System.Func<HumanBodyBones, bool> allowed)
         {
             float nearest = float.MaxValue;
             foreach (Segment segment in segments)
@@ -942,6 +948,10 @@ namespace CityX.Character
 
             foreach (Segment candidate in segments)
             {
+                if (allowed != null && !allowed(candidate.Bone))
+                {
+                    continue;
+                }
                 float weight = 0.0f;
                 foreach (Segment segment in segments)
                 {

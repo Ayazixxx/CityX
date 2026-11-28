@@ -122,7 +122,9 @@ namespace CityX.CharacterEditor
                     filterMode = FilterMode.Bilinear,
                     wrapMode = TextureWrapMode.Repeat,
                 };
-                atlas.SetPixels32(BodyPaint.FlippedRows(image.GetPixels32(), image.width, image.height));
+                Color32[] drawn = BodyPaint.FlippedRows(image.GetPixels32(), image.width, image.height);
+                PaintLayoutUpgrade.Upgrade(drawn, image.width, image.height);   // drawn in Godot, in the old layout (PaintLayout)
+                atlas.SetPixels32(drawn);
                 atlas.Apply(updateMipmaps: false);
                 return CharacterSkin.EnsurePainted("OldGuySkin", atlas);
             }

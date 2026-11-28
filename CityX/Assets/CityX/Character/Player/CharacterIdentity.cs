@@ -61,6 +61,10 @@ namespace CityX.Character
 
         private void Awake()
         {
+            foreach (SkinnedMeshRenderer skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                PaintLayoutUpgrade.Know(skin.sharedMesh);   // what paint saved in the old layout is carried over by
+            }
             _vitals = GetComponent<PlayerVitals>();
             if (!_heldBack)
             {

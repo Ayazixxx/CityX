@@ -34,6 +34,23 @@ The owner reported that "the brush sizes dont scale up naturally": size 1 felt "
 - Saved paint is gzip of raw RGBA. A busy body stays well under 200 KB (`BodyPaintTests.ABusilyPaintedBodyStillSavesSmall`). FishNet splits large messages on the reliable channel.
 - The pixels are bytes (`Color32`). Undo keeps 24 whole-atlas snapshots, about 5.5 MB each.
 
+## The ends of the limbs and the feet get their own room (2026-11-27)
+
+Owner: "the paint brush appears stretched on certain parts of the body like the feet or around the armpits i believe".
+
+**What was wrong, measured** (`PaintStretchTests.ReportWhereTheTexelsAreStretched`, Explicit: how far one texel reaches across the skin, triangle by triangle). The brush paints whole texels, so a dab is only as round as the texels under it. Each part's row wraps the limb as a tube, u round it and v along it, and past each end of the tube the old v only measured how far along the axis a point was. A flat end has one height all over, so it got one v: the sole, the tops of the shoulders and the crotch came out as fans of slivers from their middles, one texel running right across a sole. Over half of each foot's skin had texels longer than the smallest brush (many with no area at all), and the tops of the shoulders and the underarm the same, the underarm because its skin runs out sideways at one height.
+
+**What it does now** (`PaintLayout`, laid out when the body mesh is built, `FusedBodyMesh.Unwrap`):
+- **An end is laid out in rings round its rim** (`CapMeasure`): how far in a point lies from the end's edge, plus how far it has risen past the end, so a flat end has area. Where an end bulges before it curls in (the shoulder over the arm), a rise counts for more, as much as it takes for no skin to fold over other skin (`RiseWeights`, chosen per end by checking every triangle's winding).
+- **The foot has its own section** of the leg's row, wrapped round its own axis from heel to toe, so the sole is a band.
+- **Under the arm**, a triangle the torso's wrap stretches badly goes to the arm's row if the arm holds it far better.
+- **Each row's pieces are sized** to the skin they span, so texels are about as long along every part.
+- Feet: from 54% of their skin over 10 mm a texel to about 3%; nothing but the hands has more than 2.5% over 20 mm (`PaintStretchTests.NoPartButTheHandsHasMoreThanASliverOfStretchedTexels`). The hands are as they were: fingers lie along the arm's wrap.
+
+**Saved paint keeps its place on the body** (`PaintLayoutUpgrade`). Paint saved now starts with a mark, "CXP" and the layout's number (`BodyPaint.LayoutMark`); paint without it (every character, design and NPC look made before) is carried over when it loads: each new texel takes the old texel that showed the same skin (the old layout is kept as `PaintAtlas.LegacyCoordinate`, and the body mesh says which skin each texel shows). Old Guy's Godot skin, the hobos' and Squirrel Boy's are carried over when they are built. Test: `PaintLayoutUpgradeTests` (a spot painted the old way on a sole, a shoulder and the chest comes back on the same skin; paint saved now comes back exactly).
+
+The weld of the body mesh now gives every corner at one spot one exact position whatever its UV, and drops slivers with two corners on one spot: triangles moved between rows had left hair-thin gaps (`FusedBodyTests.TheSavedBodyIsOneClosedSurfaceHandsIncluded`).
+
 ## The click target is the body as shown
 
 The creator shows the body in a T-pose, but the mesh is modelled arms-down (`BodyRig.RestBindMatrix`). The collider and the brush used to be the mesh at rest, so a click on an outstretched arm went through it. `CharacterCreator.Initialise` now bakes the skinned mesh as it stands and uses that for both. The body holds still in the creator (`Disarm`).

@@ -144,6 +144,7 @@ namespace CityX.Character
             {
                 return false;
             }
+            PaintLayoutUpgrade.Upgrade(_pixels);   // every picture (a Godot design, an exported atlas) was drawn in the old layout
             Apply();
             return true;
         }
@@ -709,6 +710,7 @@ namespace CityX.Character
 
             using (var output = new System.IO.MemoryStream())
             {
+                output.Write(LayoutMark, 0, LayoutMark.Length);   // the layout it is in: without it, paint is the old one (PaintLayoutUpgrade)
                 using (var zip = new System.IO.Compression.GZipStream(
                     output, System.IO.Compression.CompressionLevel.Optimal))
                 {
@@ -731,10 +733,11 @@ namespace CityX.Character
                 return false;
             }
 
+            bool marked = IsMarked(compressed);
             byte[] raw;
             try
             {
-                using (var input = new System.IO.MemoryStream(compressed))
+                using (var input = new System.IO.MemoryStream(compressed, marked ? LayoutMark.Length : 0, compressed.Length - (marked ? LayoutMark.Length : 0)))
                 using (var zip = new System.IO.Compression.GZipStream(
                     input, System.IO.Compression.CompressionMode.Decompress))
                 using (var output = new System.IO.MemoryStream())
@@ -773,7 +776,34 @@ namespace CityX.Character
                 texels[i] = new Color32(raw[i * 4], raw[i * 4 + 1], raw[i * 4 + 2], raw[i * 4 + 3]);
             }
             Take(texels, width, height, flip: false);
+            if (!marked)
+            {
+                PaintLayoutUpgrade.Upgrade(_pixels);   // saved before 2026-11-27, in the old layout: carried over
+            }
             Apply();
+            return true;
+        }
+
+        /// <summary>
+        /// What saved paint starts with since the layout changed (PaintLayout, 2026-11-27): "CXP" and the layout's number, before the gzip.
+        /// Paint without it (a gzip starts 0x1F 0x8B) is in the old layout.
+        /// </summary>
+        public static readonly byte[] LayoutMark = { (byte)'C', (byte)'X', (byte)'P', (byte)PaintLayout.Version };
+
+        /// <summary>Whether saved paint carries the current layout's mark.</summary>
+        public static bool IsMarked(byte[] saved)
+        {
+            if (saved == null || saved.Length < LayoutMark.Length)
+            {
+                return false;
+            }
+            for (int i = 0; i < LayoutMark.Length; i++)
+            {
+                if (saved[i] != LayoutMark[i])
+                {
+                    return false;
+                }
+            }
             return true;
         }
 

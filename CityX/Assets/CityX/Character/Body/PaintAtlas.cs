@@ -257,11 +257,12 @@ namespace CityX.Character
         public static float RowMargin => 2.0f / LegacyHeight;   // two of Godot's texels: a fraction of the atlas, so the UVs are unchanged
 
         /// <summary>
-        /// The UV for one point on the skin, given the limb it belongs to.
+        /// The UV one point on the skin had in THE OLD LAYOUT (version 1, until 2026-11-27), given the limb it belongs to: what paint saved then
+        /// is laid out in, and what it is carried over from (PaintLayoutUpgrade). The body is laid out by PaintLayout now.
         ///
         /// <paramref name="row"/> is the atlas row of that limb's paint bone.
         /// </summary>
-        public static Vector2 Coordinate(Vector3 point, Vector3 axisA, Vector3 axisB, int row)
+        public static Vector2 LegacyCoordinate(Vector3 point, Vector3 axisA, Vector3 axisB, int row)
         {
             Vector3 ab = axisB - axisA;
             float rawT = Vector3.Dot(point - axisA, ab) / Mathf.Max(ab.sqrMagnitude, 1e-7f);

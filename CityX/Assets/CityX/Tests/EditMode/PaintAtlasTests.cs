@@ -186,9 +186,9 @@ namespace CityX.Tests
             PaintAtlas.AxisOf(HumanBodyBones.Hips, out Vector3 a, out Vector3 b);
             Vector3 along = (b - a).normalized;
 
-            Vector2 justPast = PaintAtlas.Coordinate(b + along * 0.02f, a, b, 1);
-            Vector2 further = PaintAtlas.Coordinate(b + along * 0.10f, a, b, 1);
-            Vector2 furthest = PaintAtlas.Coordinate(b + along * 0.25f, a, b, 1);
+            Vector2 justPast = PaintAtlas.LegacyCoordinate(b + along * 0.02f, a, b, 1);
+            Vector2 further = PaintAtlas.LegacyCoordinate(b + along * 0.10f, a, b, 1);
+            Vector2 furthest = PaintAtlas.LegacyCoordinate(b + along * 0.25f, a, b, 1);
 
             Assert.AreNotEqual(justPast.y, further.y, "two points past the cap share one V");
             Assert.AreNotEqual(further.y, furthest.y);
@@ -220,12 +220,12 @@ namespace CityX.Tests
 
             // A cap reaches about one torso radius past the end; a whole metre
             // is already far more than any real vertex.
-            Vector2 pastCap = PaintAtlas.Coordinate(b + along * 1.0f, a, b, 1);
+            Vector2 pastCap = PaintAtlas.LegacyCoordinate(b + along * 1.0f, a, b, 1);
             Assert.Less(pastCap.y, v1, "a point a metre past the cap reached the row's edge");
 
             // And it is still climbing there rather than having flattened off
             // early, which is what made the collar's triangles degenerate.
-            Vector2 nearer = PaintAtlas.Coordinate(b + along * 0.3f, a, b, 1);
+            Vector2 nearer = PaintAtlas.LegacyCoordinate(b + along * 0.3f, a, b, 1);
             Assert.Less(nearer.y, pastCap.y);
         }
 
@@ -249,7 +249,7 @@ namespace CityX.Tests
                 for (float t = -3.0f; t <= 4.0f; t += 0.05f)
                 {
                     Vector3 point = a + (b - a) * t + Vector3.right * 0.1f;
-                    float v = PaintAtlas.Coordinate(point, a, b, row).y;
+                    float v = PaintAtlas.LegacyCoordinate(point, a, b, row).y;
 
                     Assert.Greater(v, low, $"row {row} leaked below its boundary at t={t:0.00}");
                     Assert.Less(v, high, $"row {row} leaked above its boundary at t={t:0.00}");
@@ -396,7 +396,7 @@ namespace CityX.Tests
             {
                 float angle = i / 64.0f * Mathf.PI * 2.0f;
                 var around = new Vector3(Mathf.Cos(angle), 0.0f, Mathf.Sin(angle)) * 0.3f;
-                float u = PaintAtlas.Coordinate(middle + around, a, b, 1).x;
+                float u = PaintAtlas.LegacyCoordinate(middle + around, a, b, 1).x;
 
                 lowest = Mathf.Min(lowest, u);
                 highest = Mathf.Max(highest, u);

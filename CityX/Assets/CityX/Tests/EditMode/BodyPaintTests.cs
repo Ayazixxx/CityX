@@ -241,8 +241,8 @@ namespace CityX.Tests
             {
                 raw[i * 4] = raw[i * 4 + 1] = raw[i * 4 + 2] = raw[i * 4 + 3] = 255;
             }
-            // One red texel, in the old atlas's row 3, column 100.
-            int marked = (3 * PaintAtlas.Cell + 10) * width + 100;
+            // One red texel, in the old atlas's row 3 (an arm), column 100, half way along it.
+            int marked = (3 * PaintAtlas.Cell + 32) * width + 100;
             raw[marked * 4 + 1] = raw[marked * 4 + 2] = 0;
             byte[] saved;
             using (var output = new System.IO.MemoryStream())
@@ -257,18 +257,20 @@ namespace CityX.Tests
             var paint = new BodyPaint(Color.white);
             Assert.IsTrue(paint.Decode(saved), "an old-size save would not load");
             Color32[] pixels = paint.Atlas.GetPixels32();
-            int x = 100 * PaintAtlas.ColumnDetail;
-            int y = (3 * PaintAtlas.Cell + 10) * PaintAtlas.RowDetail;
-            for (int dy = 0; dy < PaintAtlas.RowDetail; dy++)
+
+            // Each old texel a block at this size, then (being from before the layout's mark) carried over to the new layout: PaintLayoutUpgradeTests
+            // shows that puts it on the same skin.
+            var scaled = new Color32[PaintAtlas.Width * PaintAtlas.Height];
+            for (int y = 0; y < PaintAtlas.Height; y++)
             {
-                for (int dx = 0; dx < PaintAtlas.ColumnDetail; dx++)
+                for (int x = 0; x < PaintAtlas.Width; x++)
                 {
-                    Color32 c = pixels[(y + dy) * PaintAtlas.Width + x + dx];
-                    Assert.AreEqual(255, c.r);
-                    Assert.AreEqual(0, c.g, "the old red texel did not become a red block in the same place");
+                    int from = (y / PaintAtlas.RowDetail) * width + x / PaintAtlas.ColumnDetail;
+                    scaled[y * PaintAtlas.Width + x] = new Color32(raw[from * 4], raw[from * 4 + 1], raw[from * 4 + 2], raw[from * 4 + 3]);
                 }
             }
-            Assert.AreEqual(255, pixels[y * PaintAtlas.Width + x - 1].g, "the red spread past its own block");
+            Assert.IsTrue(PaintLayoutUpgrade.Upgrade(scaled), "no body mesh to carry old paint over by");
+            CollectionAssert.AreEqual(scaled, pixels, "the old save did not load scaled up and carried over");
         }
 
         /// <summary>

@@ -725,7 +725,7 @@ GameObject:
   - component: {fileID: 856922083699230019}
   - component: {fileID: 5361486436641139455}
   - component: {fileID: 5959147183647109}
-  - component: {fileID: 6633152695257672883}
+  - component: {fileID: 5304061950257949434}
   m_Layer: 0
   m_Name: Hobo_3_Pole
   m_TagString: Untagged
@@ -1095,7 +1095,7 @@ MonoBehaviour:
   - {fileID: 8185852258123393053, guid: 899fd4895c807d049a2d3eade3ff29d4, type: 3}
   - {fileID: 8343226988097854766, guid: 55eb22987f2a36948833f8d4742cb379, type: 3}
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
---- !u!114 &6633152695257672883
+--- !u!114 &5304061950257949434
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -121,6 +121,10 @@ namespace CityX.Character
 
             Disarm();
             _paint = new BodyPaint(EraseColour);
+            if (BodyRenderer != null)
+            {
+                PaintLayoutUpgrade.Know(BodyRenderer.sharedMesh);   // what a design saved in the old layout is carried over by
+            }
 
             if (BodyRenderer != null && BodyRenderer.sharedMesh != null)
             {
