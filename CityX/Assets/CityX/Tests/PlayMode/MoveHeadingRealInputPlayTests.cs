@@ -10,8 +10,8 @@ namespace CityX.Tests
 {
     /// <summary>
     /// THE BODY TURNS AND WALKS WHERE THE KEYS POINT (owner, 2026-11-28), through the real input path: S held turns it to face the camera and walk
-    /// toward it, and the camera looking round does not change that; W held walks where the camera looks and turns with it; W and A held keep the
-    /// way they were pressed. (Locked on it strafes and backs up as before: LockOnRealInputPlayTests.)
+    /// toward it, and the camera looking round does not change that; W held walks where the camera looks and turns with it, and W and A held ahead and
+    /// to the left of it. (Locked on it strafes and backs up as before: LockOnRealInputPlayTests.)
     /// </summary>
     public sealed class MoveHeadingRealInputPlayTests : InputTestFixture
     {
@@ -128,7 +128,7 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator WAndAHeldKeepTheWayTheyWerePressed()
+        public IEnumerator WAndAHeldWalkAheadLeftOfTheCameraAndTurnWithIt()
         {
 #if UNITY_EDITOR
             yield return LoadScene();
@@ -140,8 +140,8 @@ namespace CityX.Tests
             for (int i = 0; i < 30; i++) yield return null;
             float went = 0.0f;
             yield return Walk(30, w => went = w);
-            Assert.Less(Off(Facing, CameraYaw - 45.0f), 10.0f, "W and A held, the body turned with the camera");
-            Assert.Less(Off(went, CameraYaw - 45.0f), 15.0f, "W and A held, the walk went with the camera");
+            Assert.Less(Off(Facing, CameraYaw + 70.0f - 45.0f), 10.0f, "W and A held, the body did not turn with the camera");
+            Assert.Less(Off(went, CameraYaw + 70.0f - 45.0f), 15.0f, "W and A held, the walk did not go with the camera");
             Release(_keyboard.wKey);
             yield return null;
             Release(_keyboard.aKey);

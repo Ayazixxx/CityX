@@ -9,7 +9,7 @@ namespace CityX.Character
     {
         private readonly MoveHeading _heading = new MoveHeading();
 
-        /// <summary>The yaw the movement keys are read from now: where the camera looked when they were pressed, or the camera's (W alone, a lock).</summary>
+        /// <summary>The yaw the movement keys are read from now: where the camera looked when they were pressed, or the camera's (W, W+A, W+D, a lock).</summary>
         private float KeysReadFrom(float cameraYaw) => _heading.Held ? _heading.HeldYaw : cameraYaw;
 
         private bool TurnsToWalk()

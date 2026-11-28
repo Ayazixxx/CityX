@@ -1101,7 +1101,7 @@ namespace CityX.Character
             bool jetpackThrusting = EquippedFlightGear != null && EquippedFlightGear.IsFlying;
 
             // THE BODY TURNS TO WALK THE WAY THE KEYS POINT (owner, 2026-11-28), unless something has it face the camera or a target
-            // (TurnsToWalk); there it strafes and backs up as before. The keys are read from MoveHeading's yaw: W alone from the camera, any
+            // (TurnsToWalk); there it strafes and backs up as before. The keys are read from MoveHeading's yaw: W and its pairs from the camera, any
             // other keys from where the camera looked when they were pressed. Given on as the same way over the ground read from the camera.
             float cameraYawNow = yawSource != null ? yawSource.eulerAngles.y : 0.0f;
             // (Read so through a swing or a guard too, so a bat swung on the way keeps to it; only a lock reads the keys from the camera.)

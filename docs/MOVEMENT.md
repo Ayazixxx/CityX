@@ -26,16 +26,15 @@ then: "make it so W+A or W+D doesnt follow the camera Only W".
 
 - **The body turns to the way it walks** and walks forward that way, a brain's way (`LocomotionInput.FacesWhereItGoes`; `MovementTurn`'s rates,
   braking on a sharp turn): S turns it round to face the camera. It sprints any way (it is always forward), and never backs up.
-- **Which way** (`MoveHeading`): W alone walks where the camera looks and is steered by it. Any other keys, W+A and W+D too, walk the way they pointed
-  from the camera when pressed and keep to it while the mouse looks round; pressing other keys reads the camera again. A stick within 20 degrees of
-  straight ahead is W alone. The keys are then handed on as the same way over the ground read from the camera (`SwingAim.Reframe`), so everything
+- **Which way** (`MoveHeading`): W, W+A and W+D walk where the camera looks and are steered by it (2026-11-28, later: "make it so W+A and W+D does
+  follow the camera"). A, S, D, S+A and S+D walk the way they pointed from the camera when pressed and keep to it while the mouse looks round;
+  pressing other keys reads the camera again. A stick within 67.5 degrees of straight ahead counts as W. The keys are then handed on as the same way over the ground read from the camera (`SwingAim.Reframe`), so everything
   that reads them (the dash, a swing's walk) goes the same way.
 - **Not while something faces the body somewhere** (`PlayerInputReader.TurnsToWalk`): locked on (Tab) the keys strafe and back up facing the target
   and are read from the camera, as before; mid-swing or guarding with a sword or the fists, a shield up, a gun aimed, a spell cast, the body faces
   the camera as it moves (Free movement, below). A bat swing on the way is aimed from the held way (docs/BAT_SWINGS.md).
 - Other players see the body's turn as any turn of it.
-- Tests: `MoveHeadingTests`, `MoveHeadingRealInputPlayTests` (S faces the camera and keeps its way as the camera turns; W turns with it; W+A keeps
-  its way); `LockOnRealInputPlayTests` still strafes.
+- Tests: `MoveHeadingTests`, `MoveHeadingRealInputPlayTests` (S faces the camera and keeps its way as the camera turns; W and W+A turn with it); `LockOnRealInputPlayTests` still strafes.
 
 ## Free movement, as Skyrim's (2026-11-04)
 
