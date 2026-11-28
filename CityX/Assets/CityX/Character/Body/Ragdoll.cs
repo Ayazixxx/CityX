@@ -360,6 +360,7 @@ namespace CityX.Character
             }
 
             _limp = true;
+            _limpSeconds = 0.0f;
             _held = false;
             _allowImmediateStandUp = allowImmediateStandUp;
 
@@ -803,6 +804,7 @@ namespace CityX.Character
                 _restSeconds = 0.0f;
                 return;
             }
+            _limpSeconds += deltaTime;
 
             if (IsRecovering)
             {

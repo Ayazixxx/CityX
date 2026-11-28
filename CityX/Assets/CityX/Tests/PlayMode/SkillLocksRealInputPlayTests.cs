@@ -229,7 +229,7 @@ namespace CityX.Tests
             yield return Wait(0.5f);
 
             skills.SetPoints(2);
-            Assert.AreEqual(SkillBook.Refusal.None, skills.TryLearn(SkillCatalog.Recovery), "Super Jump comes after Recovery");
+            Assert.AreEqual(SkillBook.Refusal.None, skills.TryLearn(SkillCatalog.DoubleJump), "Super Jump comes after Double Jump");
             Assert.AreEqual(SkillBook.Refusal.None, skills.TryLearn(SkillCatalog.SuperJump));
             var vitals = input.GetComponent<PlayerVitals>();
             float healthBefore = vitals.Health;
@@ -304,11 +304,12 @@ namespace CityX.Tests
         }
 
         /// <summary>
-        /// RECOVERY (owner, 2026-11-08, Saints Row IV's): thrown into the air, Space flips the body back onto its feet at once, once Recovery is
-        /// learnt; without it Space does nothing to a body that is still flying.
+        /// RECOVERY (owner, 2026-11-08, Saints Row IV's; part of everyone's moves since 2026-11-28: "space to recover after ragdolled for a sec should be
+        /// apart of the base moveset"): thrown into the air, Space flips the body back onto its feet once it has been down a second, nothing learnt;
+        /// sooner, Space does nothing to a body that is still flying.
         /// </summary>
         [UnityTest]
-        public IEnumerator SpaceFlipsAThrownBodyBackOntoItsFeetOnlyOnceRecoveryIsLearnt()
+        public IEnumerator SpaceFlipsAThrownBodyBackOntoItsFeetOnceItHasBeenDownASecondWithNothingLearnt()
         {
             PlayerInputReader input = null;
             yield return Stage(i => input = i);
@@ -321,22 +322,12 @@ namespace CityX.Tests
             Assert.IsTrue(ragdoll.IsLimp, "setup: not thrown");
             yield return Wait(0.3f);
             yield return Tap(_keyboard.spaceKey);
-            Assert.IsTrue(ragdoll.IsLimp && !ragdoll.IsRecovering, "Space flipped a thrown body up without Recovery learnt");
-            for (float t = 0.0f; t < 8.0f && ragdoll.IsLimp; t += Time.deltaTime)
-            {
-                yield return null;   // the knockdown's own get-up, on the ground
-            }
-            Assert.IsFalse(ragdoll.IsLimp, "setup: never got up from the first throw");
-            yield return Wait(1.5f);
-
-            skills.SetPoints(1);
-            Assert.AreEqual(SkillBook.Refusal.None, skills.TryLearn(SkillCatalog.Recovery));
-            vitals.KnockDown(new Vector3(0.0f, 9.0f, 3.0f));
-            yield return Wait(0.3f);
-            Assert.IsTrue(ragdoll.IsLimp, "setup: not thrown the second time");
+            Assert.IsTrue(ragdoll.IsLimp && !ragdoll.IsRecovering, "Space flipped a thrown body up before it had been down a second");
+            yield return Wait(Ragdoll.RecoverAfterSeconds);
+            Assert.IsTrue(ragdoll.IsLimp, "setup: up again before the second was out");
             Press(_keyboard.spaceKey);
             yield return null;
-            Assert.IsTrue(ragdoll.IsRecovering, "Space should flip a thrown body back up once Recovery is learnt");
+            Assert.IsTrue(ragdoll.IsRecovering, "down a second, Space did not flip the body back up (nothing learnt: everyone has it)");
             Release(_keyboard.spaceKey);
             for (float t = 0.0f; t < 4.0f && (ragdoll.IsLimp || !locomotion.IsGrounded); t += Time.deltaTime)
             {

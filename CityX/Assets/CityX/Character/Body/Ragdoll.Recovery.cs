@@ -46,6 +46,14 @@ namespace CityX.Character
         /// Flips the body back onto its feet, facing the way its body lies (or <paramref name="fallbackFacing"/> when it gives no answer). False
         /// when it cannot (<see cref="CanRecover"/>).
         /// </summary>
+        /// <summary>Space flips a body back up once it has been down this long, seconds (owner, 2026-11-28: "after ragdolled for a sec").</summary>
+        public const float RecoverAfterSeconds = 1.0f;
+
+        private float _limpSeconds;
+
+        /// <summary>How long the body has been limp this time, seconds.</summary>
+        public float LimpSeconds => _limp ? _limpSeconds : 0.0f;
+
         public bool Recover(Vector3 fallbackFacing)
         {
             if (!CanRecover)

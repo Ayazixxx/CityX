@@ -594,11 +594,12 @@ namespace CityX.Character
                         }
                     }
 
-                    // SPACE GETS A BODY THAT IS DOWN BACK UP: with Recovery learnt, at once, from anywhere, with a flip (Saints Row IV's Ninja
-                    // Reflexes, docs/RECOVERY.md); without it, once it has lain still a while, with the get-up.
+                    // SPACE GETS A BODY THAT IS DOWN BACK UP: once it has been down a second, from anywhere, with a flip (Saints Row IV's Ninja
+                    // Reflexes, docs/RECOVERY.md; everyone's since 2026-11-28, owner: "space to recover after ragdolled for a sec should be apart of
+                    // the base moveset"); else, once it has lain still a while, with the get-up.
                     if (!IsHeld && !roped && controls.Jump.Pressed)
                     {
-                        if (!(_skills.Knows(SkillCatalog.Recovery) && _ragdoll.Recover(transform.forward)) && _ragdoll.CanStandUp)
+                        if (!(_ragdoll.LimpSeconds >= Ragdoll.RecoverAfterSeconds && _ragdoll.Recover(transform.forward)) && _ragdoll.CanStandUp)
                         {
                             _ragdoll.BeginStandingUp();
                         }

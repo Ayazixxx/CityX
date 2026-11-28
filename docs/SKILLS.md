@@ -17,7 +17,7 @@ One row, left to right, wrapping round: **Freerunner, Sword, Gunslinger, Berserk
 
 | Tree | Stars | Notes |
 |---|---|---|
-| Freerunner | Vault (root, everyone has it) -> Dash, Climb, Recovery; Double Jump above Dash; Wall Stick above Climb; Super Jump above Recovery | the owner's shape (2026-11-08: Recovery took Super Jump's place in the first row, Super Jump after it, docs/RECOVERY.md); Double Jump (owner, 2026-11-27: "add double jump to the movement skill tree") and Wall Stick's places are mine |
+| Freerunner | Vault (root, everyone has it) -> Dash, Climb, Double Jump; an empty star above Dash; Wall Stick above Climb; Super Jump above Double Jump | the owner's shape (2026-11-28: "make it so double jump is one of the first 3 options after vault. then make super jump after double jump and figure out the rest of it"); Wall Stick's place and the empty star are mine. Recovery is no longer a star (2026-11-28): everyone has it, a save that learnt it gets its point back (`SkillCatalog.Retired`) |
 | Sword | Sword Spin -> Sword Wave, Stab Dash, Octaslash | the four need a sword in hand; Stab Dash (2026-10-18) is the owner's, docs/STAB_DASH.md |
 | Gunslinger | Dual Pistols | the guns' tree, the owner's (2026-11-19: "Call the guns skill tree "Gunslinger" for now but i think we can come up with a better name"); Dual Pistols is the first **passive** star (`SkillKind.Passive`: nothing to press, never on the bar), docs/DUAL_PISTOLS.md |
 | Berserker | Bloodrage | |
@@ -71,7 +71,6 @@ less (docs/MAGIC_WAND.md).
 | Dash | double-tapping Shift does nothing. **The sword's roll is not gated**: it is the sword fighter's dodge, part of sword combat |
 | Climb | no wall is ever grabbed (Space held, or Shift + W into a tall wall): no climbing, no pulling up onto ledges, no climbing in through high windows |
 | Wall Stick | no sticking to walls |
-| Recovery | Space stands a knocked-down body up only once it has lain still 2 s, with the get-up clip. **With it**, Space flips the body back onto its feet at once, from anywhere, even in mid-air, keeping its momentum (Saints Row IV's Ninja Reflexes, docs/RECOVERY.md) |
 | Super Jump | Space jumps at once at the base height. **With it**, Space held crouches and charges (up to 1.5 s) and the jump goes on release, up to 15 times as high (a full charge rose 15.6 m against 1.07 m in the test). The charged jump had been kept out of the game for this ("keep it in the vault") |
 | Double Jump | Space in the air does nothing. **With it**, Space pressed in the air jumps once more, as high as from the ground (1.07 m, so a jump and a double jump rise about 2 m), once a time off the ground; landing gives it back. Not with a jetpack on (Space starts its flight in the air), a parachute that has the body, in deep water or in a ground sword spin. Other players see both jumps: the Jump trigger goes to their copy as every jump's does |
 | Dual Pistols | a second pistol goes to the other weapon slot, as any weapon. **With it**, it goes in the left hand beside the first (up to a pair in each slot), each click fires a gun and nothing aims (docs/DUAL_PISTOLS.md) |

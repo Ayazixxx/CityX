@@ -4,6 +4,11 @@ Owner, 2026-11-08: "does the game have space to recover in mid air when ragdoll"
 still for 2 s), then "add that as a skill in the movement tree called Recovery", "recovery should be one of the first 3 options in replacement
 of superjump and superjump can go after it", and "make the recover skill work like the recovery in saints row 4".
 
+**Everyone's since 2026-11-28** (owner: "i think space to recover after ragdolled for a sec should be apart of the base moveset and not something
+you have to unlock on skill tree"): no star now. Space flips a body back up once it has been down a second (`Ragdoll.RecoverAfterSeconds`), from
+anywhere, even in mid-air; sooner, it does nothing (and a body lying still 2 s can still be stood up with the get-up). A save that learnt the star
+is given its point back (`SkillCatalog.Retired`, `PlayerSkills.Load`).
+
 ## What Saints Row IV does
 
 Saints Row IV's **Ninja Reflexes** (a Super Jump upgrade): knocked down, press Jump to get back up immediately. The Boss pops up with an aerial

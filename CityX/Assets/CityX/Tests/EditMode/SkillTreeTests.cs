@@ -18,7 +18,7 @@ namespace CityX.Tests
     {
         private static readonly string[] EverySkillTheGameHas =
         {
-            SkillCatalog.Vault, SkillCatalog.Dash, SkillCatalog.Climb, SkillCatalog.SuperJump, SkillCatalog.WallStick, SkillCatalog.Recovery, SkillCatalog.DoubleJump,
+            SkillCatalog.Vault, SkillCatalog.Dash, SkillCatalog.Climb, SkillCatalog.SuperJump, SkillCatalog.WallStick, SkillCatalog.DoubleJump,
             SkillCatalog.Fireball, SkillCatalog.IceShards, SkillCatalog.PoisonBreath, SkillCatalog.AcidRain,
             SkillCatalog.SwordSpin, SkillCatalog.SwordWave, SkillCatalog.Octaslash, SkillCatalog.StabDash, SkillCatalog.Bloodrage,
             SkillCatalog.SelfSmite, SkillCatalog.Grow, SkillCatalog.Shrink, SkillCatalog.ArcaneOrb, SkillCatalog.ArcaneBarrier,
@@ -109,14 +109,14 @@ namespace CityX.Tests
             Assert.AreEqual("G", CityX.UI.SkillIcons.LetterFor(SkillCatalog.GlacierSpikes));
         }
 
-        /// <summary>Owner, 2026-11-08: "recovery should be one of the first 3 options in replacement of superjump and superjump can go after it".</summary>
+        /// <summary>Owner, 2026-11-28: "make it so double jump is one of the first 3 options after vault. then make super jump after double jump".</summary>
         [Test]
-        public void FreerunnerIsVaultingForEveryoneThenDashClimbAndRecoveryWithSuperJumpAfterRecovery()
+        public void FreerunnerIsVaultingForEveryoneThenDashClimbAndDoubleJumpWithSuperJumpAfterDoubleJump()
         {
             SkillNode vault = SkillCatalog.Find(SkillCatalog.Vault);
             Assert.IsTrue(vault.KnownFromStart, "vaulting is taught in the tutorial: everyone has it");
             Assert.IsEmpty(vault.Requires);
-            foreach (string path in new[] { SkillCatalog.Dash, SkillCatalog.Climb, SkillCatalog.Recovery })
+            foreach (string path in new[] { SkillCatalog.Dash, SkillCatalog.Climb, SkillCatalog.DoubleJump })
             {
                 SkillNode node = SkillCatalog.Find(path);
                 Assert.AreEqual("freerunner", node.TreeId);
@@ -125,28 +125,44 @@ namespace CityX.Tests
                 Assert.AreEqual(SkillCatalog.RowSpacing, node.Position.y, 0.01f, $"{path} is one of the first row's three");
             }
             SkillNode superJump = SkillCatalog.Find(SkillCatalog.SuperJump);
-            CollectionAssert.AreEqual(new[] { SkillCatalog.Recovery }, superJump.Requires, "Super Jump comes after Recovery");
-            Assert.AreEqual(SkillCatalog.Find(SkillCatalog.Recovery).Position.x, superJump.Position.x, 0.01f, "straight above it");
-            Assert.Greater(superJump.Position.y, SkillCatalog.Find(SkillCatalog.Recovery).Position.y);
+            CollectionAssert.AreEqual(new[] { SkillCatalog.DoubleJump }, superJump.Requires, "Super Jump comes after Double Jump");
+            Assert.AreEqual(SkillCatalog.Find(SkillCatalog.DoubleJump).Position.x, superJump.Position.x, 0.01f, "straight above it");
+            Assert.Greater(superJump.Position.y, SkillCatalog.Find(SkillCatalog.DoubleJump).Position.y);
+            Assert.IsNull(SkillCatalog.Find(SkillCatalog.Recovery), "Recovery is everyone's now (owner, 2026-11-28): not a star");
             Assert.AreEqual(1, SkillCatalog.Nodes.Count(n => n.KnownFromStart), "only vaulting is known from the start");
         }
 
+        /// <summary>A save that learnt Recovery (a star until 2026-11-28) keeps Super Jump, loses the star and is given its point back.</summary>
         [Test]
-        public void ACharacterWhoLearntSuperJumpBeforeRecoveryCameKeepsIt()
+        public void ACharacterWhoLearntRecoveryGetsItsPointBackAndKeepsWhatItBuiltOnIt()
         {
-            var book = new SkillBook();
-            book.SetLearnt(new[] { SkillCatalog.SuperJump });
-            Assert.IsTrue(book.Knows(SkillCatalog.SuperJump), "it was paid for");
-            Assert.IsFalse(book.Knows(SkillCatalog.Recovery));
-            int points = 1;
-            Assert.AreEqual(SkillBook.Refusal.None, book.TryLearn(SkillCatalog.Recovery, ref points), "and Recovery can still be learnt");
+            var go = new GameObject("Body");
+            try
+            {
+                var vitals = go.AddComponent<PlayerVitals>();
+                vitals.SkillPoints = 0;
+                var save = new CharacterSave
+                {
+                    SkillsVersion = CharacterSave.CurrentSkillsVersion,
+                    LearnedSkills = new System.Collections.Generic.List<string> { SkillCatalog.Recovery, SkillCatalog.SuperJump },
+                };
+                PlayerSkills skills = PlayerSkills.On(go);
+                skills.Load(save);
+                Assert.IsTrue(skills.Knows(SkillCatalog.SuperJump), "it was paid for");
+                Assert.IsFalse(skills.Knows(SkillCatalog.Recovery));
+                Assert.AreEqual(SkillCatalog.LearnCost, vitals.SkillPoints, "the point paid for Recovery was not given back");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
         }
 
         [Test]
         public void MovementKeepsItsOwnControlsAndTheSpellsAndTechniquesGoOnTheBar()
         {
             foreach (string id in new[] { SkillCatalog.Vault, SkillCatalog.Dash, SkillCatalog.Climb, SkillCatalog.SuperJump, SkillCatalog.WallStick,
-                         SkillCatalog.Recovery })
+                         SkillCatalog.DoubleJump })
             {
                 Assert.IsFalse(SkillCatalog.Find(id).GoesOnBar, $"{id} is movement: it keeps its own controls (owner)");
             }
@@ -258,7 +274,7 @@ namespace CityX.Tests
             SkillBook before = SkillBook.AsBeforeTheTree();
             foreach (string id in EverySkillTheGameHas)
             {
-                Assert.AreEqual(id != SkillCatalog.SuperJump && id != SkillCatalog.Recovery && id != SkillCatalog.DualPistols && id != SkillCatalog.DoubleJump,
+                Assert.AreEqual(id != SkillCatalog.SuperJump && id != SkillCatalog.DualPistols && id != SkillCatalog.DoubleJump,
                     before.Knows(id), id);
             }
         }

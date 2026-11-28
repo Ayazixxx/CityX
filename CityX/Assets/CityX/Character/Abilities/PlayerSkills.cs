@@ -237,6 +237,22 @@ namespace CityX.Character
 
         // --- the save ---
 
+        /// <summary>A star the game took out of the trees (SkillCatalog.Retired) gives back the point it was learnt with; the next save no longer has it.</summary>
+        private void RefundRetired(IEnumerable<string> learnt)
+        {
+            if (learnt == null || Vitals == null)
+            {
+                return;
+            }
+            foreach (string id in learnt)
+            {
+                if (System.Array.IndexOf(SkillCatalog.Retired, id) >= 0)
+                {
+                    Vitals.SkillPoints += SkillCatalog.LearnCost;
+                }
+            }
+        }
+
         /// <summary>
         /// Takes a character's skills from its save. A save from before the skill tree (SkillsVersion 0) keeps everything it could already use
         /// and the old number keys; a newer one has what it learnt and its own bar.
@@ -256,6 +272,7 @@ namespace CityX.Character
             {
                 var book = new SkillBook();
                 book.SetLearnt(save.LearnedSkills);
+                RefundRetired(save.LearnedSkills);
                 var ranks = new List<KeyValuePair<string, int>>();
                 if (save.SkillRanks != null)
                 {
