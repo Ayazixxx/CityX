@@ -149,6 +149,27 @@ baseball hit".
   arrives can still land there (a few hundredths of a second).
 - Tests: `BatSwingPlayTests.Deflect.cs`.
 
+## Aimed by the keys (2026-11-28)
+
+Owner, with a clip of Saints Row's bat (a swing, then D held, and he turns during it): "make it so, like saints row, the bat swing will change
+directions if you are holding wasd keys ... if you are holding any of the wasd keys and click, it will swing in that direction. same if you press
+any of those keys and click at the same time. you can also do aw or wd and other combinations for a diagonal aimed attack. also make it so if you
+click swing but then hold a directional key after, then it will turn in that direction if you arent already that way". (Searched: nothing written
+on how Saints Row's melee reads the stick; the clip and the owner's words are the spec. In the clip the turn is about a quarter turn in a third
+of a second, through the follow-through.)
+
+- **The click** (`PlayerInputReader.TickSoulsSword`): with movement keys (or a stick) held, the swing, and the heavy a held click turns it into,
+  goes the way they walk the body from the camera (`SwingAim.FromKeys`: W ahead, D right, A left, S back toward the camera, two keys between);
+  with none, where the camera looks, as before. The body turns into it through the wind-up as into any swing (`SwingTurnDegreesPerSecond`).
+- **Keys held while it plays** steer it (`SoulsSwordCombat.SteerSwing`, `SoulsSwordCombat.KeyAim.cs`): still winding up, the swing turns to the
+  new way; cutting or recovering, the body comes round at 300 degrees a second (`RedirectDegreesPerSecond`), its carry going on the new way and
+  its planted feet staying put (a pivot). Until the swing is over the body faces where it goes: the walk under it is not turned back to the
+  camera (`SwingAim.Reframe`).
+- Locked on (Tab), the target has the swing. Only the bat: swords still swing where the camera looks.
+- **Other players** see the body turn as they see any turn of it.
+- Tests: `SwingAimTests`, `BatKeyAimRealInputPlayTests` (real keys and clicks), `NetworkedPlayerStateSyncPlayTests.ABatSwingTurnedByTheKeysTurns
+  OnAnotherPlayersScreen`. Pictures: `BatSwingCapture.FilmTheSwingTurnedByTheKeys` (`bat-turn-*.png`).
+
 ## Where it differs from the recording, and why
 
 - **The coil holds the bat up over the shoulder, not flat along the side**, and **the blow lands with the hands low and the barrel rising**, not

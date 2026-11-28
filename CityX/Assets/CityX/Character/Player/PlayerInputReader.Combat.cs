@@ -568,6 +568,11 @@ namespace CityX.Character
                 ? YawSource
                 : (Camera.main != null ? Camera.main.transform : null);
             float yaw = source != null ? source.eulerAngles.y : transform.eulerAngles.y;
+            // A bat swings where the movement keys point, as Saints Row's melee does (SwingAim); with none held, where the camera looks. Locked on
+            // (Tab), the target has the swing.
+            float swingYaw = yaw;
+            bool keysAim = souls.KeysAimSwings && !(_orbitCamera != null && _orbitCamera.IsLockedOn)
+                && SwingAim.FromKeys(controls.Move, yaw, out swingYaw);
 
             souls.Locked = _locomotion != null && _locomotion.IsDashing;
 
@@ -616,7 +621,7 @@ namespace CityX.Character
                 }
                 else if (!spinning)
                 {
-                    souls.RequestLight(yaw);
+                    souls.RequestLight(swingYaw);
                     _swordClickHeld = true;
                     _swordClickHeldSeconds = 0.0f;
                 }
@@ -629,7 +634,7 @@ namespace CityX.Character
                     _swordClickHeld = false;
                     if (!spinning)
                     {
-                        souls.HoldIntoHeavy(yaw);
+                        souls.HoldIntoHeavy(swingYaw);
                     }
                 }
             }
@@ -641,6 +646,13 @@ namespace CityX.Character
             if (!octaslashBusy)
             {
                 TickSpinKey(controls, canStart: !souls.IsCommitted);
+            }
+
+            // Keys held while a swing plays turn it their way ("if you click swing but then hold a directional key after, then it will turn in
+            // that direction").
+            if (keysAim)
+            {
+                souls.SteerSwing(swingYaw);
             }
 
             // 7: THE SWORD'S WAVE (a Getsuga Tensho style crescent). The sword swings (a light attack) and a crescent of light leaves the

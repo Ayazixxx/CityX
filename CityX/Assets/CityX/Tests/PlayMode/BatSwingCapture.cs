@@ -173,6 +173,83 @@ namespace CityX.Tests
         }
 
         /// <summary>
+        /// A SWING TURNED BY THE KEYS (owner, 2026-11-28, with a clip of Saints Row's: a swing, then D held, and he comes round during it): from a camera
+        /// that holds still behind, as the game's does, one click with nothing held, D held once the blow is live, and then walking on with D still
+        /// held. Output: bat-turn-&lt;nn&gt;.png, a picture every twentieth of a second.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FilmTheSwingTurnedByTheKeys()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            Time.captureFramerate = 60;
+            string directory = BuildingShapeCapture.ShotsFolder;
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0, -0.5f, 0);
+            ground.transform.localScale = new Vector3(400, 1, 400);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.2f;
+            sun.transform.rotation = Quaternion.Euler(45, -35, 0);
+            Camera camera = new GameObject("Cam").AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.55f, 0.68f, 0.85f);
+            camera.fieldOfView = 50.0f;
+
+            var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"), new Vector3(0, 0.05f, 0), Quaternion.identity);
+            player.GetComponent<PlayerInputReader>().enabled = false;
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            var vitals = player.GetComponent<PlayerVitals>();
+            var bat = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/BaseballBat.prefab"), new Vector3(10, 1, 10), Quaternion.identity)
+                .GetComponent<SwordWeapon>();
+            bat.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            var combat = player.GetComponent<SoulsSwordCombat>();
+            combat.HitStopSeconds = 0.0f;
+            var idle = new LocomotionInput { SwordEquipped = true };
+            for (int i = 0; i < 60; i++)
+            {
+                combat.Tick(Dt);
+                locomotion.Tick(idle, Dt);
+                yield return null;
+            }
+
+            // The camera the game would have: behind and a little right of where the body stood, looking the way it first faced.
+            Vector3 eye = player.transform.position + new Vector3(0.87f, 3.4f, -5.0f), at = player.transform.position + new Vector3(0.87f, 1.9f, 3.0f);
+            combat.RequestLight(0.0f);
+            bool dHeld = false;
+            float steered = 90.0f;
+            int shot = 0;
+            for (int f = 0; f < 66; f++)
+            {
+                dHeld |= combat.Phase == SoulsPhase.Active;
+                LocomotionInput keys = idle;
+                if (dHeld)
+                {
+                    keys.Move = combat.IsCommitted ? SwingAim.Reframe(Vector2.right, 0.0f, combat.SwingYaw) : Vector2.right;
+                    keys.YawDegrees = combat.IsCommitted ? combat.SwingYaw : 0.0f;   // (as PlayerInputReader gives them)
+                    combat.SteerSwing(steered);
+                }
+                combat.Tick(Dt);
+                vitals.TickHitstun(Dt);
+                locomotion.Tick(combat.TakesTheBody ? idle : keys, Dt);
+                yield return null;
+                if (f % EveryFrames == 0)
+                {
+                    BuildingShapeCapture.Shoot(camera, directory, $"bat-turn-{shot++:00}", eye, at);
+                }
+            }
+            Object.Destroy(bat.gameObject);
+            Object.Destroy(player);
+            Object.Destroy(camera.gameObject);
+            Object.Destroy(sun.gameObject);
+            Object.Destroy(ground);
+            Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>
         /// THE HANDS ON THE HANDLE through each swing (owner, 2026-11-27: "work on the grip too make sure he is gripping it properly"): close in on the
         /// bat's handle at the carry, the coil, the blow, the follow-through and after, from the body's front right and from its front left.
         /// Output: bat-hands-swing.png, bat-hands-backswing.png.

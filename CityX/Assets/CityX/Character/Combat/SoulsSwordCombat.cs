@@ -289,7 +289,7 @@ namespace CityX.Character
     /// only thing that advances anything, so all of it is testable without a
     /// scene.
     /// </summary>
-    public sealed class SoulsSwordCombat : MonoBehaviour
+    public sealed partial class SoulsSwordCombat : MonoBehaviour
     {
         // --- the moveset ---------------------------------------------------
 
@@ -1167,6 +1167,7 @@ namespace CityX.Character
 
                 if (_phase == SoulsPhase.Active)
                 {
+                    Redirect(deltaTime);
                     ApplyLunge();
                     SweepBlade();
                     if (_phaseTime < _current.Active)
@@ -1179,6 +1180,7 @@ namespace CityX.Character
 
                 if (_phase == SoulsPhase.Recovery)
                 {
+                    Redirect(deltaTime);
                     if (_buffered != Buffered.None && _current.Recovery > 0.0f
                         && _phaseTime >= _current.Recovery * _current.ChainAt)
                     {
@@ -1362,6 +1364,7 @@ namespace CityX.Character
             _phase = SoulsPhase.Idle;
             _phaseTime = 0.0f;
             _turningIntoSwing = false;
+            _redirecting = false;
             _chainIndex = -1;
             _currentIsLight = false;
             if (_vitals != null)
