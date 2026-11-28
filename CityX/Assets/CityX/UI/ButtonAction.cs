@@ -288,11 +288,6 @@ namespace CityX.UI
                         && Value < CharacterHair.ValidStyles.Length)
                     {
                         Creator.SetHairStyle(CharacterHair.ValidStyles[Value]);
-                        // For now a hairstyle picked has the body look itself over (LookAtHands): the look is meant for when the drawing is done.
-                        if (Creator.TryGetComponent(out CreatorLife life))
-                        {
-                            life.LookAtItsHands();
-                        }
                     }
                     break;
 
@@ -318,7 +313,7 @@ namespace CityX.UI
                 case Kind.CreatorTab:
                     if (Tabs != null)
                     {
-                        Tabs.Show(Value);
+                        Tabs.Press(Value);
                     }
                     break;
 

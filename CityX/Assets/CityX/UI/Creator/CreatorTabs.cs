@@ -34,6 +34,20 @@ namespace CityX.UI
             Show(Current);
         }
 
+        /// <summary>
+        /// A tab pressed: put up, and the HAIR tab has the body look itself over (LookAtHands; owner, 2026-11-27: "make it so it plays that
+        /// animation when you press the hair tab not the hairstyles"). The look is meant for when the drawing is done; this is where it plays
+        /// for now.
+        /// </summary>
+        public void Press(int index)
+        {
+            Show(index);
+            if (index == Hair && Creator != null && Creator.TryGetComponent(out CreatorLife life))
+            {
+                life.LookAtItsHands();
+            }
+        }
+
         /// <summary>Puts the tab <paramref name="index"/> up and its page on show.</summary>
         public void Show(int index)
         {

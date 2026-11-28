@@ -13,6 +13,8 @@
 # degrees), across to his left over the backs (51 to 63, about 8 to 10), back through the middle as the hands turn over (65 to 71), to his right palm and further than before (79
 # to 103, about 19 at 89), and straight again as the head comes up (105 to 113).
 # The standing still at the start is cut to a beat: the clip answers a click.
+# The head bows half as far as his (owner, 2026-11-27: "he looks too far down it looks like his head is coming off his body make it a more
+# casual looking down position"): this body's big round head on its short neck read as tipping off it at his angle.
 #
 # Needs the rig (../Octaslash/octaslash_rig.py), octaslash_pose.py's solver (with OCTASLASH_NO_BAKE set), ../planted_feet.py and ../FistCombo/fist_pose.py (its body_pose)
 # loaded first; look_build.py does all of it.
@@ -69,20 +71,20 @@ def _at(frame):
 LOOK_KEYS = [
     (0.0, IDLE),
     (_at(25), IDLE),
-    (_at(33), look_key((0.55, 1.07, 0.18), fingers=(0.10, -0.97, 0.20), palm=(-0.55, 0.0, -0.83), lean=2.0, chin=14.0, nod=-9.0, turn=8.0)),
-    (_at(41), look_key((0.60, 1.12, 0.20), fingers=(0.02, -0.80, 0.60), palm=(-0.15, -0.58, -0.80), pole=ELBOWS_OUT, lean=3.5, chin=27.0, turn=12.0)),
-    (_at(45), look_key((0.55, 1.22, 0.27), fingers=(-0.18, -0.50, 0.85), palm=(0.0, -0.86, -0.50), pole=ELBOWS_OUT, lean=4.5, chin=33.0, turn=12.0)),
-    (_at(49), look_key((0.38, 1.33, 0.33), lean=5.0, chin=37.0, turn=2.0, **BACKS_UP)),
-    (_at(53), look_key((0.27, 1.36, 0.36), lean=5.5, chin=39.0, turn=-9.0, **BACKS_UP)),
-    (_at(63), look_key((0.27, 1.365, 0.365), lean=5.5, chin=40.0, turn=-10.0, **BACKS_UP)),
-    (_at(69), look_key((0.29, 1.385, 0.35), lean=5.5, chin=41.0, turn=-2.0, **THUMBS_UP)),
-    (_at(77), look_key((0.31, 1.41, 0.34), lean=6.0, chin=43.0, turn=10.0, **PALMS_UP)),
-    (_at(89), look_key((0.31, 1.413, 0.343), lean=6.0, chin=44.0, turn=19.0, **PALMS_UP)),
-    (_at(101), look_key((0.31, 1.415, 0.345), lean=6.0, chin=44.0, turn=17.0, **PALMS_UP)),
-    (_at(109), look_key((0.33, 1.36, 0.31), fingers=(-0.10, -0.22, 0.97), palm=(-1.0, 0.05, -0.10), pole=ELBOWS_OUT, lean=5.0, chin=34.0, turn=5.0)),
-    (_at(113), look_key((0.41, 1.26, 0.21), fingers=(-0.05, -0.62, 0.78), palm=(-0.95, -0.05, -0.30), pole=ELBOWS_OUT, lean=3.5, chin=21.0, turn=1.0)),
-    (_at(117), look_key((0.48, 1.15, 0.18), fingers=(0.05, -0.88, 0.47), palm=(-0.90, -0.10, -0.42), pole=(0.6, -0.2, -1.0), lean=2.0, chin=8.0, nod=-4.0, turn=1.0)),
-    (_at(122), look_key((0.53, 1.07, 0.15), pole=(0.6, -0.2, -1.0), lean=1.0, chin=1.0, nod=-9.0, turn=3.0)),
+    (_at(33), look_key((0.55, 1.07, 0.18), fingers=(0.10, -0.97, 0.20), palm=(-0.55, 0.0, -0.83), lean=2.0, chin=7.0, nod=-9.0, turn=8.0)),
+    (_at(41), look_key((0.60, 1.12, 0.20), fingers=(0.02, -0.80, 0.60), palm=(-0.15, -0.58, -0.80), pole=ELBOWS_OUT, lean=3.5, chin=13.5, turn=12.0)),
+    (_at(45), look_key((0.55, 1.22, 0.27), fingers=(-0.18, -0.50, 0.85), palm=(0.0, -0.86, -0.50), pole=ELBOWS_OUT, lean=4.5, chin=16.5, turn=12.0)),
+    (_at(49), look_key((0.38, 1.33, 0.33), lean=5.0, chin=18.5, turn=2.0, **BACKS_UP)),
+    (_at(53), look_key((0.27, 1.36, 0.36), lean=5.5, chin=19.5, turn=-9.0, **BACKS_UP)),
+    (_at(63), look_key((0.27, 1.365, 0.365), lean=5.5, chin=20.0, turn=-10.0, **BACKS_UP)),
+    (_at(69), look_key((0.29, 1.385, 0.35), lean=5.5, chin=20.5, turn=-2.0, **THUMBS_UP)),
+    (_at(77), look_key((0.31, 1.41, 0.34), lean=6.0, chin=21.5, turn=10.0, **PALMS_UP)),
+    (_at(89), look_key((0.31, 1.413, 0.343), lean=6.0, chin=22.0, turn=19.0, **PALMS_UP)),
+    (_at(101), look_key((0.31, 1.415, 0.345), lean=6.0, chin=22.0, turn=17.0, **PALMS_UP)),
+    (_at(109), look_key((0.33, 1.36, 0.31), fingers=(-0.10, -0.22, 0.97), palm=(-1.0, 0.05, -0.10), pole=ELBOWS_OUT, lean=5.0, chin=17.0, turn=5.0)),
+    (_at(113), look_key((0.41, 1.26, 0.21), fingers=(-0.05, -0.62, 0.78), palm=(-0.95, -0.05, -0.30), pole=ELBOWS_OUT, lean=3.5, chin=10.5, turn=1.0)),
+    (_at(117), look_key((0.48, 1.15, 0.18), fingers=(0.05, -0.88, 0.47), palm=(-0.90, -0.10, -0.42), pole=(0.6, -0.2, -1.0), lean=2.0, chin=4.0, nod=-4.0, turn=1.0)),
+    (_at(122), look_key((0.53, 1.07, 0.15), pole=(0.6, -0.2, -1.0), lean=1.0, chin=0.5, nod=-9.0, turn=3.0)),
     (_at(131), look_key((0.53, 1.05, 0.14), pole=(0.5, -0.2, -1.0), lean=0.5, chin=-1.0, nod=-13.0, turn=IDLE_TURN)),
     (_at(149), look_key((0.53, 1.06, 0.11), pole=(0.5, -0.2, -1.0), lean=-2.5, chin=-8.0, nod=IDLE_NOD, turn=IDLE_TURN, drop=0.010)),
     (_at(161), look_key((0.53, 1.06, 0.11), pole=(0.5, -0.2, -1.0), lean=-2.5, chin=-8.0, nod=IDLE_NOD, turn=IDLE_TURN, drop=0.010)),

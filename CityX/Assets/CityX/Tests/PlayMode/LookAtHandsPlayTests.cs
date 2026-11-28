@@ -9,10 +9,10 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The creator's body looks at both sides of its hands when a hairstyle is picked (LookAtHands, CreatorLife.LookAtItsHands,
+    /// The creator's body looks at both sides of its hands when the HAIR tab is pressed (LookAtHands, CreatorLife.LookAtItsHands,
     /// docs/LOOK_AT_HANDS.md; owner, 2026-11-27: "this is meant to play after you finish drawing your character so lets just have it play
-    /// when you select hair for now"): the backs first with the head bowed, then the palms, the head turning from one hand to the other, and back to standing as it stood. In the real
-    /// title scene, the hairstyle picked by its own tile.
+    /// when you select hair for now", then "when you press the hair tab not the hairstyles"): the backs first with the head bowed, then the palms, the head turning from one hand to the other, and back to standing as it stood. In the real
+    /// title scene, the tab pressed by its own button.
     /// </summary>
     public sealed class LookAtHandsPlayTests
     {
@@ -41,6 +41,20 @@ namespace CityX.Tests
             {
                 yield return SceneManager.UnloadSceneAsync(_title);
             }
+        }
+
+        /// <summary>Presses the creator's HAIR tab by its own button.</summary>
+        private void PressTheHairTab()
+        {
+            foreach (ButtonAction action in Object.FindObjectsByType<ButtonAction>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (action.Action == ButtonAction.Kind.CreatorTab && action.Value == CreatorTabs.Hair && action.Tabs != null && action.Tabs.Creator == _creator)
+                {
+                    action.Invoke();
+                    return;
+                }
+            }
+            Assert.Fail("no HAIR tab to press");
         }
 
         /// <summary>Picks a hairstyle the head does not wear by its own tile on the HAIR tab.</summary>
@@ -81,7 +95,7 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator AHairstylePickedItLooksAtTheBacksOfItsHandsThenThePalmsAndStandsAsItStood()
+        public IEnumerator TheHairTabPressedItLooksAtTheBacksOfItsHandsThenThePalmsAndStandsAsItStood()
         {
             _life.ComeAlive(atOnce: true);
             for (int i = 0; i < 5; i++)
@@ -94,7 +108,10 @@ namespace CityX.Tests
             Assert.Less(leftStood.y, 1.2f, "the idle does not stand with its arms down");
 
             PickAHairstyle();
-            Assert.IsTrue(_life.LookingAtItsHands, "picking a hairstyle did not start the look");
+            yield return null;
+            Assert.IsFalse(_life.LookingAtItsHands, "picking a hairstyle started the look (owner: \"when you press the hair tab not the hairstyles\")");
+            PressTheHairTab();
+            Assert.IsTrue(_life.LookingAtItsHands, "pressing the HAIR tab did not start the look");
             float began = Time.time;
 
             // Frames 41 to 45: as the hands come up it looks to its right hand first (the owner: "follow his nose ... when he looks down he turns his head and looks at
@@ -113,7 +130,7 @@ namespace CityX.Tests
                 Assert.Greater(at.z, 0.28f, $"{hand} is not out in front of the body");
                 Assert.Less(Mathf.Abs(at.x), 0.35f, $"{hand} is not inside the shoulders");
             }
-            Assert.Greater(Bowed(), bowedStanding + 30.0f, "the head is not bowed over the hands");
+            Assert.Greater(Bowed(), bowedStanding + 12.0f, "the head is not bowed over the hands");
             Assert.Less(TurnedRight(), -3.0f, "over the backs it does not look across to its left hand");
 
             // Frames 81 to 101: turned over, the palms up and tipped toward the face.
@@ -123,7 +140,8 @@ namespace CityX.Tests
                 Assert.Greater(Vector3.Dot(Palm(hand), Vector3.up), 0.8f, $"{hand}: its palm is not up as it is looked at");
                 Assert.Less(Vector3.Dot(Palm(hand), Vector3.forward), 0.0f, $"{hand}: its palm is tipped away from the face");
             }
-            Assert.Greater(Bowed(), bowedStanding + 33.0f, "the head is not bowed over the palms");
+            Assert.Greater(Bowed(), bowedStanding + 14.0f, "the head is not bowed over the palms");
+            Assert.Less(Bowed(), 30.0f, "the head is bowed so far it looks to come off the body (owner: \"make it a more casual looking down position\")");
             Assert.Greater(TurnedRight(), 9.0f, "over the palms it does not look to its right hand, further than before");
 
             // The feet never leave their spots under it.
@@ -202,9 +220,9 @@ namespace CityX.Tests
             _life.LookAtItsHands();
             yield return Until(1.0f);
             float into = _life.LookSeconds;
-            PickAHairstyle();
+            PressTheHairTab();
             yield return null;
-            Assert.GreaterOrEqual(_life.LookSeconds, into, "picking another hairstyle began the look again");
+            Assert.GreaterOrEqual(_life.LookSeconds, into, "pressing the HAIR tab again began the look again");
             _life.HoldStill();
             Assert.IsFalse(_life.LookingAtItsHands, "told to hold still, it went on looking at its hands");
             for (float waited = 0.0f; !_life.Still && waited < 5.0f; waited += Time.deltaTime)
