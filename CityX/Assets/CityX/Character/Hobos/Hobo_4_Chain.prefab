@@ -171,7 +171,7 @@ GameObject:
   - component: {fileID: 7684878459271683017}
   - component: {fileID: 76627061850295388}
   - component: {fileID: 8816028847030936023}
-  - component: {fileID: 7414597992072238224}
+  - component: {fileID: 109950066379818185}
   m_Layer: 0
   m_Name: Hobo_4_Chain
   m_TagString: Untagged
@@ -540,7 +540,9 @@ MonoBehaviour:
   - {fileID: 8185852258123393053, guid: 899fd4895c807d049a2d3eade3ff29d4, type: 3}
   - {fileID: 8343226988097854766, guid: 55eb22987f2a36948833f8d4742cb379, type: 3}
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
---- !u!114 &7414597992072238224
+  - {fileID: 0}
+  - {fileID: 0}
+--- !u!114 &109950066379818185
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

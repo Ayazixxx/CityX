@@ -30,6 +30,8 @@ namespace CityX.Items
             [ItemRegistry.BoStaff] = Rarity.Common,   // a metal pole: my placement
             [ItemRegistry.Chain] = Rarity.Rare,   // my placement: beside the Giant Boomerang, a weapon of its own kind
             [ItemRegistry.GlassBottle] = Rarity.Common,
+            [ThrowingStoneKinds.Brick] = Rarity.Common,
+            [ThrowingStoneKinds.Rock] = Rarity.Common,
             [ItemRegistry.TShirt] = Rarity.Common,
             [ItemRegistry.LongSleeveTShirt] = Rarity.Common,
             [ItemRegistry.Slingshot] = Rarity.Common,

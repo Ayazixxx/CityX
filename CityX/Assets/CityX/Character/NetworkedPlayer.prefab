@@ -212,7 +212,7 @@ PrefabInstance:
       addedObject: {fileID: 6609228567548558024}
     - targetCorrespondingSourceObject: {fileID: 8412405609517267180, guid: c573dea59fa2558478b70344c659896a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7241120703043356870}
+      addedObject: {fileID: 457120071976655062}
   m_SourcePrefab: {fileID: 100100000, guid: c573dea59fa2558478b70344c659896a, type: 3}
 --- !u!1 &5771231832799346164 stripped
 GameObject:
@@ -645,6 +645,10 @@ MonoBehaviour:
     Prefab: {fileID: 6553023325100973909, guid: 57bcc4a8933a266488342cbc5048e8ad, type: 3}
   - ItemId: soda_bottle
     Prefab: {fileID: 5856580927085859850, guid: e84953df37d57be43b40f57a778a569c, type: 3}
+  - ItemId: brick
+    Prefab: {fileID: 9080384474771550762, guid: 1dc4f1852a1f0f34f816fe697183885c, type: 3}
+  - ItemId: rock
+    Prefab: {fileID: 7847766972630034923, guid: 67a60065fcdaff04d8ee7aa00cd52607, type: 3}
   - ItemId: black_fingerless_gloves
     Prefab: {fileID: 5931533627893786738, guid: fdb0894c2a877f243b6090be9d0fefd6, type: 3}
   - ItemId: brown_fingerless_gloves
@@ -1142,6 +1146,8 @@ MonoBehaviour:
   - {fileID: 8185852258123393053, guid: 899fd4895c807d049a2d3eade3ff29d4, type: 3}
   - {fileID: 8343226988097854766, guid: 55eb22987f2a36948833f8d4742cb379, type: 3}
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
+  - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
+  - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
 --- !u!114 &2936329158269984373
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1259,7 +1265,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a919571c41435f49a262b5d9cb4a57a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.BulletRicochet
---- !u!114 &7241120703043356870
+--- !u!114 &457120071976655062
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

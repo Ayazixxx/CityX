@@ -620,6 +620,9 @@ namespace CityX.UI
                 case "rocket":
                 case "rocketlauncher": return ItemRegistry.RPG;
                 case "glock": return ItemRegistry.Pistol;
+                case "brick": return ThrowingStoneKinds.Brick;
+                case "rock":
+                case "stone": return ThrowingStoneKinds.Rock;
                 case "knight_helmet":
                 case "knighthelmet":
                 case "helmet": return ItemRegistry.KnightHelmet;

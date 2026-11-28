@@ -111,6 +111,10 @@ namespace CityX.CharacterEditor
             {
                 all.Add((kind.ItemId, GlassBottleKinds.PrefabPath(kind.ItemId)));
             }
+            foreach ((string id, _) in ThrowingStoneKinds.All)
+            {
+                all.Add((id, ThrowingStoneKinds.PrefabPath(id)));
+            }
             foreach (FingerlessGloveColourways.Colourway colourway in FingerlessGloveColourways.All)
             {
                 all.Add((colourway.ItemId, FingerlessGloveColourways.PrefabPath(colourway.ItemId)));

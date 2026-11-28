@@ -724,6 +724,8 @@ namespace CityX.ViewEditor
                 withGloves.AddRange(CityX.WearablesEditor.FittedCapBuilder.BuildAll());
                 // Every colourway of the cape (CapeColourways, docs/CAPE.md).
                 withGloves.AddRange(CityX.WearablesEditor.CapeBuilder.BuildAll());
+                // The brick and the rock (ThrowingStoneKinds, docs/BRICK_AND_ROCK.md).
+                withGloves.AddRange(CityX.WeaponsEditor.ThrowingStoneBuilder.BuildAll());
                 // The other glass bottles (GlassBottleKinds; the first is listed above).
                 foreach (CityX.Items.GlassBottleKinds.Kind kind in CityX.Items.GlassBottleKinds.All)
                 {

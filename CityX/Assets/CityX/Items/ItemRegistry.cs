@@ -132,7 +132,7 @@ namespace CityX.Items
         public const int ShotgunShellStack = 60;
         public const int RpgRocketStack = 6;
 
-        private static readonly Dictionary<string, ItemDefinition> Items = WithCapes(WithCaps(WithBottles(WithGloves(new Dictionary<string, ItemDefinition>
+        private static readonly Dictionary<string, ItemDefinition> Items = WithCapes(WithCaps(WithStones(WithBottles(WithGloves(new Dictionary<string, ItemDefinition>
         {
             [HoodedCloak] = new ItemDefinition(HoodedCloak, "Hooded Cloak", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
             [MidnightCoat] = new ItemDefinition(MidnightCoat, "Midnight Coat", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
@@ -265,7 +265,7 @@ namespace CityX.Items
             [RifleAmmo] = new ItemDefinition(RifleAmmo, "Rifle Ammo", AmmoCategory, string.Empty, RifleAmmoStack),
             [ShotgunShells] = new ItemDefinition(ShotgunShells, "Shotgun Shells", AmmoCategory, string.Empty, ShotgunShellStack),
             [RpgRockets] = new ItemDefinition(RpgRockets, "RPG Rockets", AmmoCategory, string.Empty, RpgRocketStack),
-        }))));
+        })))));
 
         /// <summary>The glass bottles, one item a shape (GlassBottleKinds): a one-handed club that breaks, thrown whole.</summary>
         private static Dictionary<string, ItemDefinition> WithBottles(Dictionary<string, ItemDefinition> items)
@@ -273,6 +273,16 @@ namespace CityX.Items
             foreach (GlassBottleKinds.Kind kind in GlassBottleKinds.All)
             {
                 items[kind.ItemId] = new ItemDefinition(kind.ItemId, kind.DisplayName, "weapon", EquipSlots.Primary, 1);
+            }
+            return items;
+        }
+
+        /// <summary>The brick and the rock (ThrowingStoneKinds): a one-handed club that does not break, thrown to lie where it lands.</summary>
+        private static Dictionary<string, ItemDefinition> WithStones(Dictionary<string, ItemDefinition> items)
+        {
+            foreach ((string id, string name) in ThrowingStoneKinds.All)
+            {
+                items[id] = new ItemDefinition(id, name, "weapon", EquipSlots.Primary, 1);
             }
             return items;
         }

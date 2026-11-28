@@ -225,7 +225,8 @@ namespace CityX.CharacterEditor
             {
                 string id = BottleThrower.Throwables[i];
                 string path = id == ItemRegistry.PhizzCan ? PhizzCan.ThrownPrefabPath
-                    : id == ItemRegistry.PhizzBottle ? FullBottle.ThrownPrefabPath : GlassBottleKinds.ThrownPrefabPath(id);
+                    : id == ItemRegistry.PhizzBottle ? FullBottle.ThrownPrefabPath
+                    : ThrowingStoneKinds.IsStone(id) ? ThrowingStoneKinds.ThrownPrefabPath(id) : GlassBottleKinds.ThrownPrefabPath(id);
                 thrownBottles[i] = Load(path) ?? (i < bottles.ThrownPrefabs.Length ? bottles.ThrownPrefabs[i] : null);
             }
             bottles.ThrownPrefabs = thrownBottles;

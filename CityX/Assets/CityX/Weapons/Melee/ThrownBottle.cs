@@ -40,6 +40,12 @@ namespace CityX.Weapons
         [Tooltip("What is left where it lands, if anything (a can bursts open and lies there empty).")]
         public GameObject LeftBehind;
 
+        [Tooltip("A brick or a rock (ThrowingStone): it does not break but lands as this item, lying where it fell for anyone to pick up.")]
+        public string LandsAsItem;
+
+        /// <summary>How much of its speed a thrown brick keeps off what it hit, as it falls away to lie there.</summary>
+        public const float KeptOffAHit = 0.3f;
+
         /// <summary>How hard a drink splashes where it lands (BloodBurst's strength: a heavy blow's).</summary>
         public const float SplashStrength = 1.8f;
         public AudioClip ImpactCharacterSound;
@@ -199,6 +205,19 @@ namespace CityX.Weapons
                 DamageContext.Strike(target, damage, transform.position, CombatTuning.HitstunSeconds, DamageKind.Physical, _penetration, null, _striker);
             }
 
+            if (!string.IsNullOrEmpty(LandsAsItem) && !Harmless)
+            {
+                // The thrower's machine lays it down, shared: every other machine is told of it and shows it there (their copy of the throw
+                // only flies), and the server gives it to the first player to take it (DroppedItems).
+                DroppedItems.Shared.Drop(new ItemDrop
+                {
+                    ItemId = LandsAsItem,
+                    Position = transform.position,
+                    Rotation = transform.rotation,
+                    Velocity = Vector3.Reflect(_velocity, normal) * KeptOffAHit,
+                    Spin = _rigidbody != null ? _rigidbody.angularVelocity * KeptOffAHit : Vector3.zero,
+                }, PlayerBodies.IsPlayer(_striker), _striker);
+            }
             Shattered?.Invoke(point);
             Destroy(gameObject);
         }

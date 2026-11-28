@@ -32,7 +32,7 @@ namespace CityX.Weapons
 
         public event System.Action<AbilityEvent> Fired;
 
-        /// <summary>What this body can throw, in the order of <see cref="ThrownPrefabs"/> and of a throw's N: the bottles (GlassBottleKinds.All), then the drinks.</summary>
+        /// <summary>What this body can throw, in the order of <see cref="ThrownPrefabs"/> and of a throw's N: the bottles (GlassBottleKinds.All), then the drinks, then the brick and the rock (ThrowingStoneKinds: last, so the others keep their numbers).</summary>
         public static readonly string[] Throwables = BuildThrowables();
 
         private static string[] BuildThrowables()
@@ -44,6 +44,10 @@ namespace CityX.Weapons
             }
             ids.Add(ItemRegistry.PhizzCan);
             ids.Add(ItemRegistry.PhizzBottle);
+            foreach ((string id, _) in ThrowingStoneKinds.All)
+            {
+                ids.Add(id);
+            }
             return ids.ToArray();
         }
 
