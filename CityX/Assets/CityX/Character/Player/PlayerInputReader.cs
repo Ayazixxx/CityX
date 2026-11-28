@@ -1285,11 +1285,11 @@ namespace CityX.Character
                 _orbitCamera.IsSprinting = sprinting;   // the view widens a touch at a sprint (ThirdPersonCamera.SprintFieldOfViewScale)
             }
 
-            // A SWING THE KEYS AIM (a bat: SwingAim) faces where it goes until it is over: walked through, the body is not turned back to the
+            // A SWING THE KEYS AIM (a bat: SwingAim), OR HELD ON SOMEONE RIGHT THERE (MeleeLock), faces where it goes until it is over: walked through, the body is not turned back to the
             // camera under it, and the keys still walk the ways they point.
             float walkYaw = yawDegrees;
             Vector2 walk = move;
-            if (soulsArmed && soulsNow.KeysAimSwings && soulsNow.IsCommitted && !(_orbitCamera != null && _orbitCamera.IsLockedOn))
+            if (soulsArmed && soulsNow.FacesItsAim && soulsNow.IsCommitted && !(_orbitCamera != null && _orbitCamera.IsLockedOn))
             {
                 walkYaw = soulsNow.SwingYaw;
                 walk = SwingAim.Reframe(move, yawDegrees, walkYaw);

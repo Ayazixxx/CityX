@@ -10,6 +10,14 @@ namespace CityX.Character
     {
         private float _lastYawDegrees;
 
+        /// <summary>The nearest living body within reach of a swing of a weapon <paramref name="weaponMetres"/> long (0: fists), or null (MeleeLock).</summary>
+        private Transform NearestInReach(float weaponMetres)
+        {
+            float height = _locomotion != null ? _locomotion.WorldHeight : BodyRig.StandingHeight;
+            Vector3 middle = transform.position + Vector3.up * (height * 0.55f);
+            return MeleeLock.Nearest(gameObject, middle, MeleeLock.Reach(weaponMetres, height), ~0);
+        }
+
         /// <summary>
         /// A punch goes where the body faces, and the body only turned to the camera while MOVING: standing still after turning the camera the punch went
         /// the way you used to face. So a punch turns the body, quickly, to the nearest enemy near where the camera looks (punch magnetism), else to the camera.
@@ -22,7 +30,10 @@ namespace CityX.Character
             }
             Transform yawSource = YawSource != null ? YawSource : (Camera.main != null ? Camera.main.transform : null);
             float cameraYaw = yawSource != null ? yawSource.eulerAngles.y : _lastYawDegrees;
-            float yaw = _melee.TryFindMagnetYaw(cameraYaw, out float toTarget) ? toTarget : cameraYaw;
+            // Someone right there first, the nearest (MeleeLock: "locks onto the closest target to you"); else the nearest near where the camera looks.
+            Transform near = _orbitCamera != null && _orbitCamera.IsLockedOn ? null : NearestInReach(0.0f);
+            float yaw = near != null ? MeleeLock.YawTo(transform.position, near)
+                : _melee.TryFindMagnetYaw(cameraYaw, out float toTarget) ? toTarget : cameraYaw;
             _locomotion.SetFacingOverride(yaw, 1200.0f, 0.22f);
         }
 
@@ -573,6 +584,14 @@ namespace CityX.Character
             float swingYaw = yaw;
             bool keysAim = souls.KeysAimSwings && !(_orbitCamera != null && _orbitCamera.IsLockedOn)
                 && SwingAim.FromKeys(controls.Move, KeysReadFrom(yaw), out swingYaw);
+            // SOMEONE RIGHT THERE has the swing, without Tab (MeleeLock): the nearest body within the weapon's reach. Nobody that near, it goes as above.
+            bool tabLocked = _orbitCamera != null && _orbitCamera.IsLockedOn;
+            Transform near = !tabLocked && (controls.Attack.Pressed || _swordClickHeld || souls.IsCommitted) ? NearestInReach(souls.BladeMetres) : null;
+            if (near != null)
+            {
+                swingYaw = MeleeLock.YawTo(transform.position, near);
+                keysAim = false;
+            }
 
             souls.Locked = _locomotion != null && _locomotion.IsDashing;
 
@@ -650,7 +669,13 @@ namespace CityX.Character
 
             // Keys held while a swing plays turn it their way ("if you click swing but then hold a directional key after, then it will turn in
             // that direction").
-            if (keysAim)
+            // The one it was swung at keeps the swing while it lasts (turned to as either moves); else whoever is right there now.
+            Transform held = !tabLocked && MeleeLock.Alive(souls.LockedBody) ? souls.LockedBody : near;
+            if (held != null && souls.IsCommitted)
+            {
+                souls.HoldOn(held);
+            }
+            else if (keysAim)
             {
                 souls.SteerSwing(swingYaw);
             }

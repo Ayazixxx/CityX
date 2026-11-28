@@ -15,6 +15,25 @@ back".
 - **Stride warping**: the steps stretched to the real speed (ours: PacedGait and the foot locks).
 - **Physics reactions** (GTA's and Red Dead's Euphoria): ours are the ragdolls and the hit reactions.
 
+## A swing locks onto whoever is right there (2026-11-28)
+
+Owner: "make it so melee locks onto an opponent when there is one close by (really closeby like within distance from the swing so theres no
+accidental lock ons), even when tab isnt pressed. make it so it locks onto the closest target to you. this is so if you run at someone and start
+swinging. you dont just start swinging passed them and moving passed where they are stood. kind of like gta's melee combat lock on system"; and
+"i should still be able to swing into the air with no target".
+
+- **Who** (`MeleeLock.Nearest`): the nearest living body (anything that can be hurt: enemies, hobos, civilians, other players, a dummy) whose nearest
+  point is within the swing's reach of the striker's middle: a third of its height for the arm, the weapon's length, 30 cm more
+  (`MeleeLock.Reach`: about 2.2 m with the bat, 1.2 m bare-handed). Not one walled off, nor its own summons, nor a story character (the old guy).
+  Nobody that near: the swing goes as before (the camera, or the bat's keys).
+- **A sword's or a bat's swing** is aimed at them, and held on them while it lasts (`SoulsSwordCombat.HoldOn`): turned to as either moves, the keys
+  not steering it, the body facing them under the walk. Close (1.6 m middle to middle, `MeleeLock.StandOffMetres`) its carry and its step stop,
+  so a bat swung on the run does not take the body on past them. Each swing, and each chained after, takes the nearest again if the last is gone.
+- **A punch** turns to the nearest right there first, then to the punch magnet's (near where the camera looks) as before.
+- Tab's lock wins over it. The camera is left alone. Other players see the body turn as any turn of it.
+- Tests: `MeleeLockRealInputPlayTests` (someone beside has the swing; nobody near, it swings into the air; running at someone it stops short; a punch
+  turns to someone beside).
+
 ## Turned to walk where the keys point (2026-11-28)
 
 Owner: "make it so the character turns and walks in the direction of the wasd key you are pressing. so if you holding S, then your character will

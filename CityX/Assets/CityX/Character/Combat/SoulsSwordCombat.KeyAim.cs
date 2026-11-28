@@ -16,6 +16,7 @@ namespace CityX.Character
         public const float SteerLeastDegrees = 1.0f;
 
         private bool _redirecting;
+        private Transform _locked;
 
         /// <summary>The movement keys aim this weapon's swings (SwingAim): a bat.</summary>
         public bool KeysAimSwings => _bat && _equipped;
@@ -26,7 +27,54 @@ namespace CityX.Character
         /// <summary>Keys held point <paramref name="yawDegrees"/>: the swing under way comes round to it (nothing without a swing, or for a weapon the keys do not aim).</summary>
         public void SteerSwing(float yawDegrees)
         {
-            if (!KeysAimSwings || !IsCommitted || Mathf.Abs(Mathf.DeltaAngle(_swingYaw, yawDegrees)) < SteerLeastDegrees)
+            if (KeysAimSwings && _locked == null)
+            {
+                Steer(yawDegrees);
+            }
+        }
+
+        /// <summary>
+        /// Holds the swing under way on <paramref name="body"/> (MeleeLock: someone right there as it is swung): aimed at it and turned to it as either
+        /// moves, the keys no longer steering it, and its carry and its step stopping short of it, until the swing is over. Any weapon.
+        /// </summary>
+        public void HoldOn(Transform body)
+        {
+            if (!IsCommitted || body == null)
+            {
+                return;
+            }
+            _locked = body;
+            Steer(MeleeLock.YawTo(transform.position, body));
+        }
+
+        /// <summary>How long the weapon in hand is, base to tip, metres (0 with none).</summary>
+        public float BladeMetres => _equipped && _sword != null ? Vector3.Distance(_sword.BladeBaseWorld, _sword.BladeTipWorld) : 0.0f;
+
+        /// <summary>The body the swing under way is held on, or null.</summary>
+        public Transform LockedBody => _locked;
+
+        /// <summary>The body faces where the swing goes until it is over (the walk under it is not turned back to the camera).</summary>
+        public bool FacesItsAim => KeysAimSwings || _locked != null;
+
+        /// <summary>Held on a body and already close to it: carried and stepped no nearer.</summary>
+        private bool HeldShortOfIt
+        {
+            get
+            {
+                if (_locked == null)
+                {
+                    return false;
+                }
+                Vector3 apart = _locked.position - transform.position;
+                apart.y = 0.0f;
+                float scale = _locomotion != null ? _locomotion.WorldHeight / BodyRig.StandingHeight : 1.0f;
+                return apart.magnitude <= MeleeLock.StandOffMetres * scale;
+            }
+        }
+
+        private void Steer(float yawDegrees)
+        {
+            if (!IsCommitted || Mathf.Abs(Mathf.DeltaAngle(_swingYaw, yawDegrees)) < SteerLeastDegrees)
             {
                 return;
             }

@@ -597,6 +597,10 @@ namespace CityX.Character
             }
             _carriedSeconds += deltaTime * _swingSpeed;   // the swing's own clock: its clip's strides are timed by it
             float pace = CarriedPace;
+            if (HeldShortOfIt)
+            {
+                pace = 0.0f;   // held on someone right there (MeleeLock): not carried on past them
+            }
             if (pace <= 0.05f || !_bat || !_equipped)
             {
                 _carriedSpeed = 0.0f;
@@ -1365,6 +1369,7 @@ namespace CityX.Character
             _phaseTime = 0.0f;
             _turningIntoSwing = false;
             _redirecting = false;
+            _locked = null;
             _chainIndex = -1;
             _currentIsLight = false;
             if (_vitals != null)
@@ -1715,6 +1720,11 @@ namespace CityX.Character
             float elapsed = _phase == SoulsPhase.Startup ? _phaseTime : _current.Startup + _phaseTime;
             float wanted = SwordStrikes.StepShare(_current.Startup, window, elapsed) * _current.LungeMetres;
             float step = wanted - _lungeDone;
+            if (step > 0.0f && HeldShortOfIt)
+            {
+                _lungeDone = wanted;   // already up against the body it is held on: no step into it
+                return;
+            }
             if (step > 0.0f)
             {
                 _lungeDone = wanted;
