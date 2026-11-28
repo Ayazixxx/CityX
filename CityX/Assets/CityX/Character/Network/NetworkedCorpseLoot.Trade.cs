@@ -93,6 +93,39 @@ namespace CityX.Character
             _carriedTold = items.Length;
         }
 
+        public void TellTalking(UnityEngine.GameObject talker, bool open)
+        {
+            int id = SessionBodies.IdOf(talker);
+            if (id >= 0)
+            {
+                SendTalkingToServer(id, open);
+            }
+        }
+
+        /// <summary>Passed on only for a body the sender drives, and, opening, one standing near him.</summary>
+        [ServerRpc(RequireOwnership = false)]
+        private void SendTalkingToServer(int talkerId, bool open, NetworkConnection sender = null)
+        {
+            if (sender == null || !ServerManager.Objects.Spawned.TryGetValue(talkerId, out NetworkObject talker) || talker == null || talker.Owner != sender
+                || (open && UnityEngine.Vector3.Distance(talker.transform.position, transform.position) > TradeReachMetres))
+            {
+                return;
+            }
+            BroadcastTalking(talkerId, open);
+        }
+
+        /// <summary>Who talks to him, on every machine: his owner's, which turns him to face them (SwordsmanBrain), and the rest.</summary>
+        [ObserversRpc]
+        private void BroadcastTalking(int talkerId, bool open)
+        {
+            UnityEngine.GameObject talker = SessionBodies.Find(talkerId, gameObject);
+            var talk = GetComponent<NpcTalk>();
+            if (talker != null && talk != null)
+            {
+                talk.HearTalking(talker.transform, open);
+            }
+        }
+
         [TargetRpc]
         private void AnswerTrade(NetworkConnection target, bool accepted)
         {

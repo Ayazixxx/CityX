@@ -100,6 +100,7 @@ namespace CityX.Character
             Offer.Clear();
             Showing = Page.Talking;
             _hold.Take(transform, this);
+            npc.TellTalking(gameObject, true);   // he stops and faces the player
         }
 
         /// <summary>"Tell me about yourself": his story.</summary>
@@ -139,6 +140,10 @@ namespace CityX.Character
                 return;
             }
             Showing = Page.Closed;
+            if (Current != null)
+            {
+                Current.TellTalking(gameObject, false);   // he goes back to his wandering
+            }
             Current = null;
             Offer.Clear();
             _hold.Give();

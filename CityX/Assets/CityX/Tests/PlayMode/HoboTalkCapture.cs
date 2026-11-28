@@ -11,7 +11,8 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: the hobos dressed at random (six in a row, each look and persona), the talk window over a hobo after "Tell me about yourself",
+    /// Not a test: the hobos dressed at random (six in a row, each look and persona), a hobo turning to the player who talks to him and then
+    /// facing them (seen from the side: hobotalk-faced), the talk window over him after "Tell me about yourself",
     /// and the trade window with an offer on both sides (docs/HOBO_TALK.md). Written to Logs/CityShots/hobotalk-*.png. Explicit; needs -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]
@@ -57,9 +58,9 @@ namespace CityX.Tests
             BuildingShapeCapture.Shoot(camera, folder, "hobotalk-outfits", row + new Vector3(0.0f, 1.0f, -14.0f), row);
 
             // ---- the talk and the trade, over a hobo ----
+            // (He faces away to the side, his brain on: talked to, he comes round to face the player.)
             GameObject npcBody = Object.Instantiate(Load("Assets/CityX/Character/Hobos/Hobo_3_Bottle.prefab"), new Vector3(0.0f, 0.05f, 3.0f),
-                Quaternion.LookRotation(Vector3.back));
-            npcBody.GetComponent<SwordsmanBrain>().enabled = false;
+                Quaternion.LookRotation(Vector3.right));
             npcBody.GetComponent<NpcPersona>().Settle(77);
             made.Add(npcBody);
             GameObject player = Object.Instantiate(Load("Assets/CityX/Character/Player.prefab"), new Vector3(0.0f, 0.05f, 0.0f), Quaternion.identity);
@@ -83,7 +84,12 @@ namespace CityX.Tests
             Vector3 eye = new Vector3(0.87f, 3.0f, -4.0f), at = npcBody.transform.position + Vector3.up * 1.6f;
             var npc = npcBody.GetComponent<NpcTalk>();
             talker.Talk(npc);
-            for (int i = 0; i < 3; i++) yield return null;
+            for (int i = 0; i < 20; i++) yield return null;
+            BuildingShapeCapture.Shoot(camera, folder, "hobotalk-turning", eye, npcBody.transform.position + Vector3.up * 1.6f);
+            for (int i = 0; i < 70; i++) yield return null;
+            at = npcBody.transform.position + Vector3.up * 1.6f;
+            Vector3 between = Vector3.Lerp(player.transform.position, npcBody.transform.position, 0.5f) + Vector3.up * 1.4f;
+            BuildingShapeCapture.Shoot(camera, folder, "hobotalk-faced", between + new Vector3(7.0f, 1.0f, 0.0f), between);
             BuildingShapeCapture.Shoot(camera, folder, "hobotalk-greeting", eye, at);
             talker.AskAboutHim();
             for (int i = 0; i < 3; i++) yield return null;

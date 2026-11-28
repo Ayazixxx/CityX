@@ -107,5 +107,54 @@ namespace CityX.Tests
             yield break;
 #endif
         }
+
+        /// <summary>Owner, 2026-11-28: "make it so hobos stop and face you". Talked to, a wandering hobo stands and turns to the player; let go, he wanders on.</summary>
+        [UnityTest]
+        public IEnumerator TalkedToHeStopsAndFacesThePlayerThenWandersOn()
+        {
+#if UNITY_EDITOR
+            Time.captureFramerate = 60;
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0.0f, -0.5f, 0.0f);
+            ground.transform.localScale = new Vector3(100.0f, 1.0f, 100.0f);
+            _made.Add(ground);
+            // He faces away to the side, and has been wandering a while.
+            GameObject hobo = Make("Assets/CityX/Character/Hobos/Hobo_1_Bottle.prefab", new Vector3(0.0f, 0.05f, 3.0f), Quaternion.LookRotation(Vector3.right));
+            GameObject player = Player(new Vector3(0.0f, 0.05f, 0.0f));
+            player.GetComponent<PlayerInputReader>().enabled = false;
+            for (int i = 0; i < 60; i++) yield return null;
+
+            var npc = hobo.GetComponent<NpcTalk>();
+            NpcTalker talker = player.GetComponent<NpcTalker>();
+            talker.Talk(npc);
+            Assert.AreEqual(player.transform, npc.Listener, "talking to him, the player is not who he listens to");
+            for (int i = 0; i < 90; i++) yield return null;   // a second and a half to turn and come to a stand
+            Vector3 stood = hobo.transform.position;
+            for (int i = 0; i < 60; i++) yield return null;
+            Vector3 toPlayer = player.transform.position - hobo.transform.position;
+            toPlayer.y = 0.0f;
+            Assert.Greater(Vector3.Dot(hobo.transform.forward, toPlayer.normalized), 0.95f, "talked to, he does not face the player");
+            Vector3 moved = hobo.transform.position - stood;
+            moved.y = 0.0f;
+            Assert.Less(moved.magnitude, 0.1f, "talked to, he walks on instead of standing");
+
+            talker.Close();
+            Assert.IsNull(npc.Listener, "the talk is over and he still listens");
+            Vector3 left = hobo.transform.position;
+            float yawLeft = hobo.transform.eulerAngles.y;
+            bool wandered = false;
+            for (int i = 0; i < 600 && !wandered; i++)
+            {
+                yield return null;
+                Vector3 since = hobo.transform.position - left;
+                since.y = 0.0f;
+                wandered = since.magnitude > 0.3f || Mathf.Abs(Mathf.DeltaAngle(yawLeft, hobo.transform.eulerAngles.y)) > 20.0f;
+            }
+            Assert.IsTrue(wandered, "let go, he never wandered on");
+#else
+            Assert.Ignore("needs the editor to load the prefabs.");
+            yield break;
+#endif
+        }
     }
 }

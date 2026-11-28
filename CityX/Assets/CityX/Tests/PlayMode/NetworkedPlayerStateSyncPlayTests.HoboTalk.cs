@@ -13,7 +13,8 @@ namespace CityX.Tests
     /// <summary>
     /// A HOBO IS THE SAME MAN ON EVERY SCREEN (docs/HOBO_TALK.md; owner, 2026-11-27: "work on the netcoding of all these new features make sure
     /// the hobos give the same dialogue to different players"): spawned by player A, B's copy of him wears the same random outfit and tells the
-    /// same story; a trade B makes with him goes through the server, and both machines then agree on what he carries, as B's bag does.
+    /// same story; B talking to him is heard on A's machine, which runs him (so he stops and faces B on every screen); a trade B makes with him
+    /// goes through the server, and both machines then agree on what he carries, as B's bag does.
     /// </summary>
     public sealed partial class NetworkedPlayerStateSyncPlayTests
     {
@@ -44,6 +45,9 @@ namespace CityX.Tests
             _bOnB.transform.position = onB.transform.position + new Vector3(0.0f, 0.0f, -2.0f);
             var talker = _bOnB.GetComponent<NpcTalker>() ?? _bOnB.gameObject.AddComponent<NpcTalker>();
             talker.Talk(talkOnB);
+            // A's machine runs him: it must know B is talking to him, or he would not stop and face B there (or on anyone's screen).
+            yield return WaitUntil(() => talkOnA.Listener == _bOnA.transform, "A's machine to hear that B is talking to the hobo");
+            Assert.AreEqual(_bOnB.transform, talkOnB.Listener, "B's own machine does not have the hobo listening to B");
             talker.StartTrade();
             List<string> mine = talker.Mine;
             Assert.IsTrue(talker.PutMine(mine.IndexOf(ThrowingStoneKinds.Brick)), "the brick would not go in B's offer");
@@ -60,6 +64,7 @@ namespace CityX.Tests
             Assert.AreEqual(bottlesBefore - 1, onA.GetComponent<CarriedLoot>().Count(GlassBottleKinds.Classic), "A's hobo still has the bottle B took");
             CollectionAssert.AreEquivalent(onA.GetComponent<CarriedLoot>().Items, onB.GetComponent<CarriedLoot>().Items, "the two machines disagree on what he carries");
             talker.Close();
+            yield return WaitUntil(() => talkOnA.Listener == null, "A's machine to hear that B stopped talking, so the hobo wanders on");
 #else
             Assert.Ignore("needs the editor to load the networked prefabs.");
             yield break;

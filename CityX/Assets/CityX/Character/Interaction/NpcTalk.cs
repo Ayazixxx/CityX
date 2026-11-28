@@ -3,13 +3,16 @@ using UnityEngine;
 
 namespace CityX.Character
 {
-    /// <summary>The way an NPC's trades go through the server in a session (NetworkedCorpseLoot.Trade). Null offline.</summary>
+    /// <summary>The way an NPC's trades, and who talks to him, go through the server in a session (NetworkedCorpseLoot.Trade). Null offline.</summary>
     public interface INpcTradeRelay
     {
         bool IsShared { get; }
 
         /// <summary>Asks for the trade; <paramref name="answered"/> is told whether it went through.</summary>
         void AskTrade(string[] give, string[] take, System.Action<bool> answered);
+
+        /// <summary><paramref name="talker"/> opened (or closed) a talk with him: every machine is told, so he faces them on each.</summary>
+        void TellTalking(GameObject talker, bool open);
     }
 
     /// <summary>
@@ -48,6 +51,43 @@ namespace CityX.Character
             {
                 var locomotion = GetComponent<PlayerLocomotion>();
                 return transform.position + Vector3.up * ((locomotion != null ? locomotion.StandingHeight : BodyRig.StandingHeight) * 0.65f);
+            }
+        }
+
+        /// <summary>Further than this from him, metres, a talker is no longer listened to (one who left without the word reaching him).</summary>
+        public const float ListenMetres = 12.0f;
+
+        private Transform _listener;
+
+        /// <summary>
+        /// Who is talking to him now, or null: he stops and faces them (owner, 2026-11-28: "make it so hobos stop and face you"; SwordsmanBrain).
+        /// The same on every machine, so every player sees him turn to the one talking.
+        /// </summary>
+        public Transform Listener =>
+            _listener != null && _listener.gameObject.activeInHierarchy && (_listener.position - transform.position).sqrMagnitude <= ListenMetres * ListenMetres
+                ? _listener : null;
+
+        /// <summary>The talker's machine: <paramref name="talker"/> opened or closed a talk with him. Offline he hears it here; in a session every machine does, through the server.</summary>
+        public void TellTalking(GameObject talker, bool open)
+        {
+            if (Relay != null && Relay.IsShared)
+            {
+                Relay.TellTalking(talker, open);
+                return;
+            }
+            HearTalking(talker != null ? talker.transform : null, open);
+        }
+
+        /// <summary>A talk with <paramref name="talker"/> opened or closed. One closing does not end another player's talk begun since.</summary>
+        public void HearTalking(Transform talker, bool open)
+        {
+            if (open)
+            {
+                _listener = talker;
+            }
+            else if (_listener == talker)
+            {
+                _listener = null;
             }
         }
 

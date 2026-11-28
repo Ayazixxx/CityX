@@ -71,6 +71,10 @@ and they all have a random chance of having any of these answers"
 - **E on a hobo** (alive, in reach, looked at: `NpcTalker` on the player, `NpcTalk` on him) opens a box low on the screen: "Hobo", one of the
   greetings at random, and the answers **1 Let's trade**, **2 Tell me about yourself**, **Bye [Tab]** (keys or clicks). While it is open the
   controls are the window's (`WindowHold`, shared with the loot window); Tab, Space or walking away closes it.
+- **He stops and faces you** (owner, 2026-11-28: "make it so hobos stop and face you"): while talked to (`NpcTalk.Listener`) his wandering
+  gives way (`SwordsmanBrain.Act`): a body turns only as it moves, so he shuffles round as a stroll comes round from a wall
+  (`NpcWander.ShuffleShare`) until he faces the talker within 8 degrees (`FacesListenerDegrees`), then stands. The talk closed, he wanders on.
+  A second player talking to him takes him over; the first closing does not end the second's.
 - **Tell me about yourself**: his story. Each hobo has one, picked from his persona (`NpcPersona`, `HoboLines.StoryOf`), so asking again, or
   another player asking, gets the same answer.
 - **Let's trade** opens the trade window (`TradeWindowView`), Steam's layout and colours: the inventory on the left with a tab for yours and his,
@@ -86,6 +90,9 @@ and they all have a random chance of having any of these answers"
 
 - **One number a hobo** (`NpcPersona`): made from his network object's id, which every machine is given with him (late arrivals too), so
   nothing is sent for it; offline it is rolled. His outfit, his hood and his story are picked from it.
+- **Who talks to him**: the talker's machine tells the server (`NetworkedCorpseLoot.TellTalking`: only for a body the sender drives, within 12 m),
+  which tells every machine; his owner's turns him, and every copy is moved as the owner's body moves, so all see him face the talker. A
+  talker who leaves without a word (gone, or more than 12 m off) is no longer listened to.
 - **Greetings** are at random on each tap, on each player's own screen (the owner's "play at random").
 - **A trade** goes through the server (`NetworkedCorpseLoot.Trade`): it checks he still has what was asked for, the items are real, at most 20 a
   side, and the trader stands within 12 m; then tells every machine what he carries now (his owner's too, and the buffered list late arrivals get)
@@ -96,12 +103,12 @@ and they all have a random chance of having any of these answers"
 
 `HoboTalkTests` (the lines; a story his alone and kept; greetings at random; outfits one a slot and varied; the hood only on the bald look and only
 in the brown or black coat; a trade put together and taken apart; every hobo prefab and networked copy dressed at random, talking, trading through
-the server), `HoboTalkPlayTests` (greets, the same story to two players, a trade offline, the given brick on his body), `HoboPlayTests`
+the server), `HoboTalkPlayTests` (greets, the same story to two players, a trade offline, the given brick on his body; talked to he stops and faces the
+player, then wanders on), `HoboPlayTests`
 (`OnlyTheBaldHoboWearsAHoodUp`, his rolled shirt, coat and trousers are loot), `NetworkedPlayerStateSyncPlayTests.AHoboWearsTheSameOutfitAndTells
-TheSameStoryOnEveryScreenAndATradeWithHimReachesThemAll`. Pictures: `HoboTalkCapture` (`hobotalk-*.png`).
+TheSameStoryOnEveryScreenAndATradeWithHimReachesThemAll` (also: B talking to him is heard on A's machine, which runs him). Pictures: `HoboTalkCapture` (`hobotalk-*.png`).
 
 ## Not done
 
-- He does not stop and turn to the player while talked to.
 - Only hobos talk; no prices or refusals yet ("always accept for now").
 - No item icons in the trade window (names in their rarity's colour, as the inventory shows them).

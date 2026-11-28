@@ -163,6 +163,10 @@ namespace CityX.Weapons
         private float _facingYaw;
         private bool _facingSet;
         private bool _spotChecked;
+        private NpcTalk _talk;
+
+        /// <summary>Talked to, he has come round to the talker once he faces within this of them, degrees, and stands.</summary>
+        public const float FacesListenerDegrees = 8.0f;
 
         private void Awake()
         {
@@ -171,6 +175,7 @@ namespace CityX.Weapons
             _ragdoll = GetComponent<Ragdoll>();
             _audio = GetComponent<PlayerAudio>();
             _driver = GetComponent<PlayerAnimationDriver>();
+            _talk = GetComponent<NpcTalk>();
             if (_vitals != null)
             {
                 _vitals.Damaged += OnDamaged;
@@ -518,7 +523,18 @@ namespace CityX.Weapons
             bool wandering = !Opponents.Alive(_target) && !stunned && (_combat == null || !_combat.IsCommitted) && !_locomotion.IsDashing;
             NpcWander.Step stroll = default;
             float yaw;
-            if (wandering)
+            Transform listener = wandering && _talk != null ? _talk.Listener : null;
+            if (listener != null)
+            {
+                // TALKED TO (owner, 2026-11-28: "make it so hobos stop and face you"): he stands and turns to whoever talks to him, then wanders
+                // on. A body turns only as it moves, so he shuffles round, as a stroll comes round from a wall (NpcWander.ShuffleShare), then stands.
+                _wander?.Reset();
+                float toListener = YawTo(listener.position);
+                yaw = Facing(toListener, deltaTime);
+                bool faced = Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, toListener)) <= FacesListenerDegrees;
+                stroll = new NpcWander.Step { YawDegrees = yaw, Move = faced ? 0.0f : NpcWander.ShuffleShare };
+            }
+            else if (wandering)
             {
                 _wander ??= new NpcWander(GetInstanceID(), turnsOnTheSpot: false);
                 // (Standing, he is steered the way he faces: a stroll sets off from there and comes round.)
