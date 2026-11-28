@@ -236,8 +236,12 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// Owner, 2026-11-28 ("the clicking swing while moving feels bad", "do what you think would be best"): a swing out of a sprint steps the body in
+        /// about two metres and plants it, at a stand as the blow is over; then the keys have it again and, held, the run goes on.
+        /// </summary>
         [UnityTest]
-        public IEnumerator SwungAtASprintTheSwingTakesTheBodyWithALittleBoostAndTheRunGoesOnAfter()
+        public IEnumerator SwungAtASprintTheSwingStepsInAndPlantsAndTheRunGoesOnAfterWhenAsked()
         {
 #if UNITY_EDITOR
             MakeBody(false);
@@ -255,7 +259,7 @@ namespace CityX.Tests
             }
             combat.RequestLight(0.0f);
             Vector3 began = _body.transform.position, last = began;
-            float wentWhileTaken = 0.0f, slowestTaken = float.MaxValue, fastestTaken = 0.0f, fastestAfter = 0.0f, slowestAfter = float.MaxValue;
+            float wentWhileTaken = 0.0f, lastTaken = 0.0f, fastestTaken = 0.0f, fastestAfter = 0.0f, takenSeconds = 0.0f;
             bool taken = false, freed = false;
             for (int f = 0; f < 110; f++)
             {
@@ -267,7 +271,8 @@ namespace CityX.Tests
                     taken = true;
                     Assert.IsFalse(freed, "the swing took the body a second time with no click");
                     wentWhileTaken = _body.transform.position.z - began.z;
-                    slowestTaken = Mathf.Min(slowestTaken, pace);
+                    lastTaken = pace;
+                    takenSeconds += Dt;
                     fastestTaken = Mathf.Max(fastestTaken, pace);
                     Assert.AreEqual(SwordStrikeKind.BatSwingRun, poser.Kind, "at a sprint the bat does not open with its swing, striding");
                     if (poser.Progress > 0.25f)
@@ -279,17 +284,16 @@ namespace CityX.Tests
                 {
                     freed = true;
                     fastestAfter = Mathf.Max(fastestAfter, pace);
-                    slowestAfter = Mathf.Min(slowestAfter, pace);
                 }
             }
-            TestContext.WriteLine($"taken: went {wentWhileTaken:0.00} m, pace {fastestTaken:0.0} down to {slowestTaken:0.0} m/s; after, {slowestAfter:0.0} up to {fastestAfter:0.0} m/s");
+            TestContext.WriteLine($"taken {takenSeconds:0.00} s: went {wentWhileTaken:0.00} m, pace {fastestTaken:0.0} down to {lastTaken:0.0} m/s; after, up to {fastestAfter:0.0} m/s");
             Assert.IsTrue(taken, "the swing never took the body");
-            // A little boost into the blow, and the momentum kept: never a stand, in the swing or as the run takes it up again.
-            Assert.Greater(fastestTaken, locomotion.SprintSpeed * 1.1f, "the swing gave the run no boost");
-            Assert.Less(fastestTaken, locomotion.SprintSpeed * 1.4f, "the swing threw the body forward: a little boost was asked for");
-            Assert.Greater(slowestTaken, locomotion.SprintSpeed * 0.5f, "the momentum stopped in the swing");
+            // The same step every time, braked from the sprint to a stand by the end of the blow: no boost, and not run on through.
+            Assert.That(wentWhileTaken, Is.InRange(1.7f, 2.5f), "out of a sprint the swing does not step the body in about two metres");
+            Assert.Less(fastestTaken, locomotion.SprintSpeed * 1.1f, "the swing threw the body forward faster than it came in");
+            Assert.Less(lastTaken, 2.0f, "the body was still running on as the blow ended: it is to plant");
+            Assert.That(takenSeconds, Is.InRange(0.35f, 0.50f), "the keys do not have the body again as the blow is over");
             Assert.IsTrue(freed, "the swing never gave the body back");
-            Assert.Greater(slowestAfter, locomotion.SprintSpeed * 0.5f, "the body came to a stand between the swing and the run");
             Assert.Greater(fastestAfter, locomotion.SprintSpeed * 0.95f, "with the keys still held, the run did not go on after the swing");
 #else
             yield break;

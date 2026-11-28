@@ -640,7 +640,7 @@ namespace CityX.Character
         {
             if (IsBatOnTheMove(kind))
             {
-                return MadeForPace(kind) * CarriedSecondsWorth(TimingOf(kind).Contact, Mathf.Min(seconds, KeysBackAt(kind)));
+                return MadeForPace(kind) * SteppedInSecondsWorth(KeysBackAt(kind), seconds);
             }
             float total = Seconds(kind);
             return StepMetres(kind) * StepShare(total * ActiveStart(kind), total * ActiveEnd(kind), seconds);

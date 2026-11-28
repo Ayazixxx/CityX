@@ -30,7 +30,7 @@ swinging. you dont just start swinging passed them and moving passed where they 
   are being pressed ... he will continue to swing at the opponent he is facing not the camera is facing"). Aimed away mid-swing, the lock lets go.
   Nobody there: the swing goes as before (the camera, or the bat's keys).
 - **A sword's or a bat's swing** is aimed at them, and held on them while it lasts (`SoulsSwordCombat.HoldOn`): turned to as either moves, the keys
-  not steering it, the body facing them under the walk. Close (1.6 m middle to middle, `MeleeLock.StandOffMetres`) its carry and its step stop,
+  not steering it, the body facing them under the walk. Its step-in closes on them only to 1.6 m middle to middle (`MeleeLock.StandOffMetres`), eased to it (`ClosingRate`), and a standing swing's step stops there,
   so a bat swung on the run does not take the body on past them. Each swing, and each chained after, takes the nearest again if the last is gone.
 - **A punch** turns to the nearest right there first, then to the punch magnet's (near where the camera looks) as before.
 - Tab's lock wins over it. The camera is left alone. Other players see the body turn as any turn of it.

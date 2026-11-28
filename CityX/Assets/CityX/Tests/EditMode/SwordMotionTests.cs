@@ -333,7 +333,7 @@ namespace CityX.Tests
             {
                 if (SwordStrikes.IsBatOnTheMove(kind))
                 {
-                    continue;   // carried on at the pace it came in at, not stepped (BatSwingOnTheMoveTests)
+                    continue;   // stepped in at its clip's pace, not by the standing step (BatSwingOnTheMoveTests)
                 }
                 float total = SwordStrikes.Seconds(kind);
                 Assert.AreEqual(0.0f, SwordStrikes.Stepped(kind, 0.0f), 1e-5f, $"{kind} steps the body before it has begun");

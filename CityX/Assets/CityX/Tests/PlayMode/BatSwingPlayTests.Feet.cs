@@ -138,13 +138,14 @@ namespace CityX.Tests
             yield return MeasureSwings(pace, clicks, slide => measured = slide);
             TestContext.WriteLine($"pace {pace}, {clicks} click(s): the body went {measured.Went:0.00} m with a swing on it; feet that were down slid {measured.Slid:0.000} m, and came down {measured.Footfalls} times");
             TestContext.WriteLine(measured.Log.ToString());
-            Assert.Greater(measured.Went, pace == 0 ? 0.3f : 1.5f * clicks, "the swings did not move the body");
+            Assert.Greater(measured.Went, pace == 0 ? 0.3f : 0.5f * clicks, "the swings did not move the body");
             // (Before: 0.6 m standing, 3 m out of a walk and 7 m out of a sprint, a swing.)
             Assert.Less(measured.Slid, 0.05f * clicks, "a foot that was down on the ground was dragged over it");
             if (pace > 0)
             {
-                // Two long strides a swing (owner: three quick ones "moved a bit rapidly"); the first may land under the clip's fade-in.
-                Assert.GreaterOrEqual(measured.Footfalls, 2 * clicks - 1,"on the move the legs did not stride through the swing: the body was slid along on them");
+                // The swing out of the walk or the run strides (its first foot may land under the clip's fade-in); the ones mashed after it are
+                // standing swings, a foot down each.
+                Assert.GreaterOrEqual(measured.Footfalls, clicks, "on the move the legs did not stride through the swing: the body was slid along on them");
             }
 #else
             yield break;
@@ -162,11 +163,11 @@ namespace CityX.Tests
                 yield return Frame(default, true);
             }
             var slide = new FootSlide(_body);
-            // The copy is moved as its owner's moments have it: at a walk, then as the swing carries it.
+            // The copy is moved as its owner's moments have it: at a walk, then as the swing steps it in.
             float swung = -1.0f;
             for (int f = 0; f < 110; f++)
             {
-                float pace = SwordStrikes.WalkPace * (swung < 0.0f ? 1.0f : SwordStrikes.CarriedPaceShare(SwordStrikes.TimingOf(SwordStrikeKind.BatSwingWalk).Contact, swung));
+                float pace = SwordStrikes.WalkPace * (swung < 0.0f ? 1.0f : SwordStrikes.SteppedInShare(SwordStrikes.KeysBackAt(SwordStrikeKind.BatSwingWalk), swung));
                 _body.transform.position += Vector3.forward * (pace * Dt);
                 if (f == 50)
                 {
@@ -187,7 +188,7 @@ namespace CityX.Tests
             }
             TestContext.WriteLine($"the copy went {slide.Went:0.00} m with the swing on it; feet that were down slid {slide.Slid:0.000} m, and came down {slide.Footfalls} times");
             TestContext.WriteLine(slide.Log.ToString());
-            Assert.Greater(slide.Went, 1.5f);
+            Assert.Greater(slide.Went, 0.5f);
             Assert.Less(slide.Slid, 0.05f, "on another player's screen the feet were dragged over the ground");
             Assert.GreaterOrEqual(slide.Footfalls, 2, "on another player's screen the legs did not stride");
 #else

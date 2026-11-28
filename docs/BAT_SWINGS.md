@@ -38,7 +38,7 @@ single swings on the run (311-523).
 | The swing | A batter's coil, 0.24 s: the chest turned right round to the right, the knees bent deep, the bat up and back over the right shoulder. The left foot strides, the hips unwind first, the shoulders after them and the barrel last and fastest, right round the right side and through the front at head height as the body rises; it lands 0.35 s after the click. The left hand lets go as it comes through, and the right arm carries the bat on round to the left hip, the barrel up behind. If no click follows, the bat swings back down across the front to hang low on the right in the right hand alone, the left arm bent up before the chest, and then both hands take it up again. |
 | The backswing | The bat taken round behind on the left, the body sunk over it; the right foot lunges through and the barrel comes up through the front and on round to the right, into the swing's own coil, which is held: the next swing goes from there. |
 | The step | 0.50 m for the swing, 0.65 m for the backswing, on feet that stride and stay planted (the body is not slid). |
-| On the move | **Swing mode** (owner, the same day, after playing it with the legs running on under the swing: "there isnt any movement felt in the swing when holding W and swinging", "you cant just run and swing while running it goes its 'swing mode' once you swing, and you can keep clicking to swing from there or do whatever your going to do but the running movement stops until started again"). A swing takes the whole body, legs and all, however it came in. The keys do not move it then: the swing does. Standing, by its own step; on the move, by the pace it came in at, **with a little boost** (owner, of a first version that spent the pace and stood the body still at the blow: "the momentum just stops when moving and clicking swing thats not what i want. if you swing while moving it should get a little boost"): a quarter faster as the blow lands (7.5 to 9.4 m/s out of a sprint), easing after it, never under 6.5 m/s in the swing. Once the swing's recovery is in its tail the keys have the body again and its own movement is handed the pace: held, the run goes straight on; let go, it slows to a stand as from any run. The next click chains from there, carried no faster than a walk (`SoulsSwordCombat.CarryOn`, `SwordStrikes.CarriedBoost`, my numbers). At a sprint the bat no longer has the greatsword's running attack: it opens with its swing. **On the move the legs stride**: see "The feet" below. |
+| On the move | **Swing mode, stepping in** (owner, 2026-11-28: "the clicking swing while moving feels bad and the animation looks bad", then "im fine from drifting away from saints row, do what you think would be best"). A swing takes the whole body, legs and all, until its blow is over (0.43 s in); the keys do not move it then. Standing, it takes its own short step. Thrown on the move it **steps in and plants**: whatever pace the body came in at, the swing takes it at a walk's pace (4 m/s; from 5.5 m/s, a sprint's 7.5) and brakes it to a stand by the end of the blow (`SwordStrikes.SteppedInShare`: the pace times 1 - (t / 0.43)^2), so it covers the same ground every time, 1.1 m out of a walk and 2.1 m out of a sprint, nearly all of it by the blow: the blow lands the same way ahead of where it was clicked and can be placed. With the blow over the keys have the body again (`KeysBackAt`; it was 0.62 s), unless the next swing is already clicked for: then the swing keeps the body until that one chains, at 0.62 s as before (handed to the keys for the fifth of a second between, the walk's legs took over and gave straight back, and the feet skated). Held on someone (the swing's lock, docs/MOVEMENT.md) the step closes on them only to 1.6 m, eased to it (`MeleeLock.ClosingRate`), the pace the body came in at braked with it. A swing chained on is the standing one, unless the body has been walked on since the last blow (then the walk's step-in); never the sprint's. At a sprint the bat does not have the greatsword's running attack: it opens with its swing. **History**: 2026-11-27 the swing carried the pace it came in at on through, a quarter faster by the blow (out of a sprint 3 m to the blow, 5 m before the keys came back, on strides drawn out or in to fit), made after the owner said of a first version that stood the body still at the blow "the momentum just stops when moving and clicking swing thats not what i want. if you swing while moving it should get a little boost". If the plant reads as that again, the brake in `SteppedInShare` is the place. **On the move the legs stride**: see "The feet" below. |
 | Held click, right-click, dash | As before: the two-handed heavy slam, the guard, the dash. |
 | Damage, stamina, stun | Each swing costs and does what the two-handed chain's first two cuts did (22 stamina, 1.23 and 1.29 times the bat's blow), stuns 0.66 s (longer than the next takes to arrive, as the swords' lights do). The chain of three's finisher is gone with the third blow; with a blow every 0.62 s the bat does a second about what it did. My numbers (`SoulsSwordCombat.BatLight1`, `BatLight2`). |
 
@@ -77,33 +77,33 @@ slid 0.6 m a swing: at the start and the end, and in every swing chained on anot
 
 - **A swing thrown on the move is its own attack**, the same swing over legs that stride: `bat_swing_walk`, `bat_swing_run`, `bat_backswing_walk`
   (`SwordStrikes.IsBatOnTheMove`, picked by the pace the body came in at, `BatAtPace`: standing under 2 m/s, the walk's legs from there, the
-  sprint's from 5.5 m/s; the backswing is only ever chained, at a walk at most). Two long strides a swing: the left foot down ahead as the body
-  coils and sinks over it, then a bound through the blow onto the right foot, landing wide as the bat goes round; the feet stand a hand wider than
-  standing (27 cm out). The backswing at a walk has the same feet, so swings mashed on the move stride on foot after foot. (The first version had
-  three quick steps a swing with the feet 18 cm out; owner: "the moving swings came out bad", "the legs moved a bit rapidly": five footfalls a
-  second, and the knees knocked and crossed in the coil.) Out of a sprint each is a sprint's step, short on the ground with the body in the air
-  between.
-- **The clips' feet stand on the ground the game carries the body over.** The carry's pace is one formula (`SwordStrikes.CarriedPaceShare`, and
-  `CarriedSecondsWorth` for the ground covered), and `bat_pose.py` plants the feet by the same one (`seconds_worth`: keep the two in step;
-  `BatSwingOnTheMoveTests` checks the clips against it). A pace between the two the clips are made for draws the stride out or in
-  (`SwordPoseDriver.StrideNow`, 0.4 to 1.4 of the clip's).
+  sprint's from 5.5 m/s; the backswing is only ever chained, at a walk at most). **A batter's stride at the end of a walk or a run** (2026-11-28,
+  with the step-in): the foot in the air comes down under the coiling body (0.12 s); the front foot (the left for the swing, the right for the
+  backswing, as standing) strides through and is planted ahead before the blow (0.29 s; 0.31 out of a sprint, from a short bound), the body
+  braking onto it as the bat comes round; then the back foot is brought up. The feet stand a hand wider than standing (27 cm out). (Before:
+  2026-11-27 two long strides a swing at the pace carried on, a bound through the blow; before that three quick steps with the feet 18 cm out,
+  owner: "the moving swings came out bad", "the legs moved a bit rapidly".)
+- **The clips' feet stand on the ground the game takes the body over.** The step-in's pace is one formula (`SwordStrikes.SteppedInShare`, and
+  `SteppedInSecondsWorth` for the ground covered), and `bat_pose.py` plants the feet by the same one (`seconds_worth`: keep the two in step;
+  `BatSwingOnTheMoveTests` checks the clips against it). The stride is the clip's own: the body always steps in at the pace the clip is made
+  for (2026-11-27 it went at the pace it came in at, and the stride was drawn out or in to fit, 0.4 to 1.4 of the clip's). It is drawn in only
+  for a body stopped short of where the step takes it: a wall, somebody held on (`SwordPoseDriver.StrideNow`).
 - **A foot that is down stays where it came down** (`PlantedFoot`, `ClipFootfalls`): each clip names the moments its feet lift and land
   (`ev_lift_l`, `ev_plant_r`... markers, exported as events), and while a foot is down the leg reaches to the spot it landed on, whatever the body
   does over it. That takes up the frame between the two clocks, the blend from the stance before, and a pace a little off the clip's; a spot the
   body has left more than 0.35 m behind is drawn along. The standing swings name their footfalls too.
-- **The carry is the body's own movement** (`PlayerLocomotion.CarryAt`), not a push on top of a body told to stand: the Animator's run goes on
-  under the swing's legs, so it is in full stride when the keys have the body again (told a stand, it took a fifth of a second to pick the run
-  up, and the feet were dragged meanwhile).
-- **The legs are the swing's until the keys have the body again** (`SwordStrikes.KeysBackAt`, 0.62 s), then the walk's or the run's if it is
-  moving. The clip's legs stride on a little past that and then come to a stand, for a body that was stopped.
+- **The step-in is the body's own movement** (`PlayerLocomotion.CarryAt`), not a push on top of a body told to stand: the Animator's walk goes
+  on under the swing's legs as the body does.
+- **The legs are the swing's until the keys have the body again** (`SwordStrikes.KeysBackAt`, 0.43 s: as the blow is over), then the walk's or
+  the run's if it is moving. Left standing, the clip's own legs bring the back foot up beside the front one.
 - A clip that has ended holds its own last frame (it held the first frame of the clip baked after it: with five clips in the file, a foot in the
   air).
 
 Measured now: 0 to 5 mm of slide while a swing has the body, standing, walking or sprinting, one swing or three, and on another player's copy.
 
 Still there: for about a tenth of a second as the run's own legs take over from the swing's (and as the first swing takes over from the run's)
-the legs are a blend of two strides that are not in step, so a foot can skim low for a few frames. And a body that lets go of the keys in a swing
-stops as it does from any run, on the run's legs.
+the legs are a blend of two strides that are not in step, so a foot can skim low for a few frames. The moving swings' legs are still built by
+hand from footfalls, not from a person moving (the heavy is): recorded clips of a stepping and a running two-handed swing would replace them.
 
 ## The heavy: the owner's recorded strike (2026-11-27)
 

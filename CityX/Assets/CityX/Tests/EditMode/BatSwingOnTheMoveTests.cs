@@ -9,7 +9,9 @@ namespace CityX.Tests
     /// THE BAT SWUNG ON THE MOVE (owner, 2026-11-27: "the feet kind of glide across the floor in some of those bat swing animations especially moving to
     /// swing hits ... it registers as if their legs are making them move instead of gliding across the floor"; docs/BAT_SWINGS.md): a swing thrown at a
     /// walk or a sprint is its own attack, the standing swing's body over legs that stride, and its clip's feet stand on the very ground the game
-    /// carries the body over. The feet on the real body are BatSwingPlayTests'.
+    /// takes the body over. It steps in and plants (owner, 2026-11-28: "the clicking swing while moving feels bad and the animation looks bad", "do what
+    /// you think would be best"): the same step every time, about 1.1 m out of a walk and 2.1 m out of a sprint, at a stand as the blow is over and
+    /// the keys have the body again. The feet on the real body are BatSwingPlayTests'.
     /// </summary>
     public sealed class BatSwingOnTheMoveTests
     {
@@ -31,13 +33,16 @@ namespace CityX.Tests
                 Assert.IsTrue(SwordStrikes.TryGet(SwordStrikes.NameOf(kind), out SwordStrikeKind back) && back == kind, kind + "'s name does not travel to the other players");
                 Assert.AreNotEqual(SwordStrikes.NameOf(standing), SwordStrikes.NameOf(kind));
                 Assert.Contains(kind, SwordStrikes.All);
-                // The same swing: its timing to the frame, and no step of its own (the pace it came in at carries it).
+                // The same swing: its timing to the frame, and no step of the standing kind (it steps in: SteppedInShare).
                 Assert.AreEqual(SwordStrikes.TimingOf(standing).Contact, SwordStrikes.TimingOf(kind).Contact);
                 Assert.AreEqual(SwordStrikes.Seconds(standing), SwordStrikes.Seconds(kind));
                 Assert.AreEqual(0.0f, SwordStrikes.StepMetres(kind));
                 // The swing has the legs until the keys have the body again; from then a moving body's are its walk's or its run's.
+                // (As the blow is over: bat_pose.py's keys_back.)
                 float keysBack = SwordStrikes.KeysBackAt(kind);
-                Assert.AreEqual(0.62f, keysBack, 0.01f, "bat_pose.py's KEYS_BACK is not the game's");
+                SwordStrikes.StrikeTiming timing = SwordStrikes.TimingOf(kind);
+                Assert.AreEqual(timing.Contact + timing.Follow * SwordStrikes.LiveToFollowShare, keysBack, 0.001f, "the keys do not have the body again as the blow is over");
+                Assert.That(keysBack, Is.InRange(0.40f, 0.46f));
                 Assert.AreEqual(1.0f, SwordStrikes.ClipLegs(kind, SwordStrikes.SprintPace, keysBack - 0.02f));
                 Assert.AreEqual(0.0f, SwordStrikes.ClipLegs(kind, SwordStrikes.SprintPace, keysBack + 0.02f));
                 Assert.AreEqual(1.0f, SwordStrikes.ClipLegs(kind, 0.0f, keysBack + 0.02f), "stopped, the body stands on its clip's legs");
@@ -45,26 +50,36 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void TheGroundACarriedSwingCoversIsItsPaceSummed()
+        public void ASwingOnTheMoveStepsInTheSameWayEveryTimeAndStandsAsTheKeysHaveTheBodyAgain()
         {
-            const float contact = 0.35f, dt = 0.0005f;
+            const float step = 0.43f, dt = 0.0005f;
             float summed = 0.0f;
             for (float t = 0.0f; t < 1.2f; t += dt)
             {
-                if (Mathf.Abs(t - 0.2f) < dt * 0.5f || Mathf.Abs(t - contact) < dt * 0.5f || Mathf.Abs(t - 0.62f) < dt * 0.5f || Mathf.Abs(t - 1.0f) < dt * 0.5f)
+                if (Mathf.Abs(t - 0.2f) < dt * 0.5f || Mathf.Abs(t - 0.35f) < dt * 0.5f || Mathf.Abs(t - step) < dt * 0.5f || Mathf.Abs(t - 1.0f) < dt * 0.5f)
                 {
-                    Assert.AreEqual(summed, SwordStrikes.CarriedSecondsWorth(contact, t), 0.002f, $"at {t:0.00} s");
+                    Assert.AreEqual(summed, SwordStrikes.SteppedInSecondsWorth(step, t), 0.002f, $"at {t:0.00} s");
                 }
-                summed += SwordStrikes.CarriedPaceShare(contact, t + dt * 0.5f) * dt;
+                summed += SwordStrikes.SteppedInShare(step, t + dt * 0.5f) * dt;
             }
-            // The pace it came in at, a little faster as the blow lands, never a stand before the keys have the body again.
-            Assert.AreEqual(1.0f, SwordStrikes.CarriedPaceShare(contact, 0.0f), 1e-4f);
-            Assert.AreEqual(1.0f + SwordStrikes.CarriedBoost, SwordStrikes.CarriedPaceShare(contact, contact), 1e-4f);
-            Assert.Greater(SwordStrikes.CarriedPaceShare(contact, 0.62f), 1.0f);
+            // The pace its clip is made for at the start, braked all the way: at a stand as the step is over, and never faster than it began.
+            Assert.AreEqual(1.0f, SwordStrikes.SteppedInShare(step, 0.0f), 1e-4f);
+            Assert.AreEqual(0.0f, SwordStrikes.SteppedInShare(step, step), 1e-4f);
+            Assert.AreEqual(0.0f, SwordStrikes.SteppedInShare(step, 1.0f), 1e-4f);
+            for (float t = 0.0f; t < step; t += 0.02f)
+            {
+                Assert.LessOrEqual(SwordStrikes.SteppedInShare(step, t + 0.02f), SwordStrikes.SteppedInShare(step, t), "the step-in sped up");
+            }
+            // About a metre out of a walk and two out of a sprint, whatever pace the body came in at, nearly all of it by the blow.
+            Assert.That(SwordStrikes.Stepped(SwordStrikeKind.BatSwingWalk, 5.0f), Is.InRange(1.0f, 1.25f));
+            Assert.That(SwordStrikes.Stepped(SwordStrikeKind.BatBackswingWalk, 5.0f), Is.InRange(1.0f, 1.25f));
+            Assert.That(SwordStrikes.Stepped(SwordStrikeKind.BatSwingRun, 5.0f), Is.InRange(1.9f, 2.3f));
+            float byTheBlow = SwordStrikes.Stepped(SwordStrikeKind.BatSwingRun, SwordStrikes.TimingOf(SwordStrikeKind.BatSwingRun).Contact);
+            Assert.Greater(byTheBlow, 0.9f * SwordStrikes.Stepped(SwordStrikeKind.BatSwingRun, 5.0f), "the body is still running on as the blow lands");
         }
 
         [Test]
-        public void OnTheMoveEachFootComesDownAheadAndStandsOnItsSpotWhileTheBodyIsCarriedOverIt()
+        public void OnTheMoveEachFootComesDownAheadAndStandsOnItsSpotWhileTheBodyIsTakenOverIt()
         {
             BakedMotion motion = SwordStrikes.BatMotion;
             Assert.IsNotNull(motion, "no BatMotion: run SourceArt/Bat/bat_build.py");

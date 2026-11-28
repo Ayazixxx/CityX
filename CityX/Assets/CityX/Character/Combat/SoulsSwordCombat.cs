@@ -113,7 +113,7 @@ namespace CityX.Character
 
         /// <summary>
         /// The attack thrown on the move as <paramref name="kind"/> (SwordStrikes.IsBatOnTheMove): what it costs and does is the same; its name and its clip
-        /// are that one's, and it is not stepped: the pace it came in at carries it.
+        /// are that one's, and it is not stepped as a standing one is: it steps in (SoulsSwordCombat.CarryOn).
         /// </summary>
         public SoulsAttack OnTheMoveAs(SwordStrikeKind kind)
         {
@@ -564,11 +564,11 @@ namespace CityX.Character
         private float _lungeDone;
         private float _carriedSpeed;
         private float _carriedSeconds;
-        private float _carriedToContact;
+        private float _stepInSeconds;
 
         /// <summary>
-        /// The pace a bat's swing is carrying the body at now, m/s: the pace it came in at, a little faster into the blow and easing away after
-        /// it (SwordStrikes.CarriedPaceShare, which its clip's feet stride by). 0 with nothing carried.
+        /// The pace a bat's swing thrown on the move is stepping the body in at now, m/s: the pace its clip is made for, all of it at the start
+        /// and none by the time the blow is over (SwordStrikes.SteppedInShare, which its clip's feet stride by). 0 with none.
         /// </summary>
         public float CarriedPace
         {
@@ -578,17 +578,17 @@ namespace CityX.Character
                 {
                     return 0.0f;
                 }
-                return _carriedSpeed * SwordStrikes.CarriedPaceShare(_carriedToContact, _carriedSeconds);
+                return _carriedSpeed * _swingSpeed * SwordStrikes.SteppedInShare(_stepInSeconds, _carriedSeconds);   // (a quicker swing steps as far, quicker)
             }
         }
 
         /// <summary>
-        /// THE PACE A BAT'S SWING CAME IN AT, carried on through it (owner, 2026-11-27, of the body brought to a stand by the blow: "the momentum
-        /// just stops when moving and clicking swing thats not what i want. if you swing while moving it should get a little boost"). The keys
-        /// are off the body while the swing has it (<see cref="TakesTheBody"/>), so the swing moves it: at the pace it came in at, a little
-        /// faster as the blow lands, easing away after. It is carried as its own movement (PlayerLocomotion.CarryAt), so the run goes on under
-        /// the swing's legs; and when the keys have the body again it goes on from that pace (TakeUpPace): held, with no stop between; let go,
-        /// it slows to a stand as it does from any run.
+        /// A BAT'S SWING THROWN ON THE MOVE STEPS THE BODY IN (SwordStrikes.SteppedInShare; owner, 2026-11-28). The keys are off the body while
+        /// the swing has it (<see cref="TakesTheBody"/>), so the swing moves it: at the pace its clip is made for, braked to a stand by the time
+        /// the blow is over and the keys have it again. As the body's own movement (PlayerLocomotion.CarryAt), so the Animator's walk goes on
+        /// under the swing's legs. Held on someone (MeleeLock) it closes on them only as far as its standing-off distance, eased to it, and the
+        /// pace the body came in at is braked with it: it does not run on into them. (2026-11-27 it carried the pace it came in at on through
+        /// the swing, a little faster by the blow: owner then, "the momentum just stops when moving and clicking swing thats not what i want".)
         /// </summary>
         private void CarryOn(float deltaTime)
         {
@@ -598,25 +598,21 @@ namespace CityX.Character
             }
             _carriedSeconds += deltaTime * _swingSpeed;   // the swing's own clock: its clip's strides are timed by it
             float pace = CarriedPace;
-            if (HeldShortOfIt)
+            if (pace <= 0.05f || !_bat || !_equipped || !TakesTheBody)
             {
-                pace = 0.0f;   // held on someone right there (MeleeLock): not carried on past them
-            }
-            if (pace <= 0.05f || !_bat || !_equipped)
-            {
-                _carriedSpeed = 0.0f;
+                _carriedSpeed = 0.0f;   // stepped in and standing: the keys have the body from here
                 return;
             }
             float own = _locomotion != null ? Mathf.Max(0.0f, _locomotion.GroundSpeedAlong(transform.forward)) : 0.0f;
-            if (!TakesTheBody)
+            float room = RoomToTheHeldBody;
+            if (!float.IsPositiveInfinity(room))
             {
-                // The keys have the body again: its own movement goes on from the pace the swing had it at.
-                if (pace > own && _locomotion != null)
+                pace = Mathf.Min(pace, Mathf.Max(0.0f, room) * MeleeLock.ClosingRate);
+                if (own > pace && _locomotion != null)
                 {
                     _locomotion.TakeUpPace(transform.forward * pace);
+                    own = pace;
                 }
-                _carriedSpeed = 0.0f;
-                return;
             }
             if (_locomotion != null)
             {
@@ -631,11 +627,14 @@ namespace CityX.Character
         /// <summary>
         /// SWING MODE (owner, 2026-11-27, of the bat: "you cant just run and swing while running it goes its 'swing mode' once you swing, and
         /// you can keep clicking to swing from there or do whatever your going to do but the running movement stops until started again"):
-        /// true from a bat's swing's first frame to its recovery's tail. The keys do not move the body then; the swing does, by its own step
-        /// standing, or on the move by the pace it came in at (<see cref="CarryOn"/>), on its clip's own legs. The next click chains from there; in the tail the
-        /// keys have the body again.
+        /// true from a bat's swing's first frame until its blow is over. The keys do not move the body then; the swing does, by its own step
+        /// standing, or on the move stepped in (<see cref="CarryOn"/>), on its clip's own legs. With the blow over the keys have the body again
+        /// (owner, 2026-11-28: it was a fifth of a second later, at the recovery's tail, where the next click still chains from). Unless the
+        /// next swing is already asked for: then this one keeps the body until that one chains (given to the keys for the fifth of a second
+        /// between, the walk's legs took the body from the swing's and gave it straight back, and the feet skated).
         /// </summary>
-        public bool TakesTheBody => _bat && _equipped && IsCommitted && !InRecoveryTail && _currentIsLight;
+        public bool TakesTheBody => _bat && _equipped && _currentIsLight
+            && (_phase == SoulsPhase.Startup || _phase == SoulsPhase.Active || (_phase == SoulsPhase.Recovery && _buffered != Buffered.None && !InRecoveryTail));
 
         // --- state ---------------------------------------------------------
 
@@ -1286,16 +1285,14 @@ namespace CityX.Character
             _swingYaw = yawDegrees;
             _turningIntoSwing = true;
             _lungeDone = 0.0f;
-            // A bat's swing takes the body over with the pace it has toward where it swings (its own feet's, or what the last swing still
-            // carries it at), and carries it on (CarryOn).
-            // (No faster than a sprint; and a swing chained on from another, no faster than a walk: the first swing out of a run surges, the
-            // ones mashed after it do not keep the body sprinting on planted legs.)
+            // A bat's swing takes the body over; the pace it has toward where it swings (its own feet's, or what the last swing still steps
+            // it in at) says which swing it throws: standing, out of a walk or out of a sprint (AtItsPace), and that one steps it in (CarryOn).
+            // (A swing chained on from another is never the sprint's: only the first swing out of a run is.)
             _carriedSpeed = _bat && _locomotion != null
                 ? Mathf.Min(Mathf.Max(CarriedPace, _locomotion.GroundSpeedAlong(Quaternion.Euler(0.0f, yawDegrees, 0.0f) * Vector3.forward)),
                     chained ? _locomotion.WalkSpeed : _locomotion.SprintSpeed)
                 : 0.0f;
             _carriedSeconds = 0.0f;
-            _carriedToContact = attack.ContactAt;
             if (_bat && light)
             {
                 attack = _current = AtItsPace(attack);
@@ -1320,7 +1317,7 @@ namespace CityX.Character
 
         /// <summary>
         /// A bat's swing as the pace the body came in at has it thrown (SwordStrikes.BatAtPace): on the move, the same swing over legs that
-        /// stride the ground it is carried over; under a walk's pace, the standing swing with its own step, and nothing carried.
+        /// stride the ground it steps in over, at the pace that swing's clip is made for; under a walk's pace, the standing swing with its own step.
         /// </summary>
         private SoulsAttack AtItsPace(SoulsAttack attack)
         {
@@ -1334,6 +1331,8 @@ namespace CityX.Character
                 _carriedSpeed = 0.0f;
                 return attack;
             }
+            _carriedSpeed = SwordStrikes.MadeForPace(thrown) * Mathf.Max(transform.lossyScale.y, 0.01f);
+            _stepInSeconds = SwordStrikes.KeysBackAt(thrown);
             string name = SwordStrikes.NameOf(thrown);
             if (!_batOnTheMove.TryGetValue(name, out SoulsAttack moving))
             {

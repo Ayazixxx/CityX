@@ -37,9 +37,9 @@ namespace CityX.Character
         // Owner, 2026-11-27, of the standing swings' legs slid along by a body still going at its walk or its sprint: "the feet kind of glide across the
         // floor in some of those bat swing animations especially moving to swing hits ... it registers as if their legs are making them move instead
         // of gliding across the floor". A swing thrown on the move is the same swing, body and arms, over legs that stride the ground the body is
-        // carried over: its own attack, with its own clip (SourceArt/Bat/bat_pose.py), told to the other players by its own name.
+        // taken over: its own attack, with its own clip (SourceArt/Bat/bat_pose.py), told to the other players by its own name.
 
-        /// <summary>A bat's swing thrown on the move: the body is carried on at the pace it came in at, on the clip's own striding legs.</summary>
+        /// <summary>A bat's swing thrown on the move: the body steps in and plants (<see cref="SteppedInShare"/>), on the clip's own striding legs.</summary>
         public static bool IsBatOnTheMove(SwordStrikeKind kind) =>
             kind == SwordStrikeKind.BatSwingWalk || kind == SwordStrikeKind.BatSwingRun || kind == SwordStrikeKind.BatBackswingWalk;
 
@@ -55,13 +55,13 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>A body coming in slower than this, m/s, swings standing: the swing's own step is as fast as that.</summary>
+        /// <summary>A body coming in slower than this, m/s, swings standing, with the swing's own short step.</summary>
         public const float CarriedFromSpeed = 2.0f;
 
         /// <summary>From this pace, m/s, the swing's legs are the sprint's clip's; under it the walk's.</summary>
         public const float SprintLegsFromSpeed = 5.5f;
 
-        /// <summary>The walk's and the sprint's pace on a body of the usual size, m/s (PlayerLocomotion.WalkSpeed, SprintSpeed), which the clips' strides are made for.</summary>
+        /// <summary>The walk's and the sprint's pace on a body of the usual size, m/s (PlayerLocomotion.WalkSpeed, SprintSpeed): what a swing out of each steps in at.</summary>
         public const float WalkPace = 4.0f;
 
         public const float SprintPace = 7.5f;
@@ -83,56 +83,47 @@ namespace CityX.Character
             return pace >= SprintLegsFromSpeed ? SwordStrikeKind.BatSwingRun : SwordStrikeKind.BatSwingWalk;
         }
 
-        /// <summary>The pace <paramref name="kind"/>'s striding legs are made for, m/s; the stride is drawn out or in for any other.</summary>
+        /// <summary>The pace <paramref name="kind"/> steps in at, m/s, whatever pace its body came in at: its clip's strides are made for it.</summary>
         public static float MadeForPace(SwordStrikeKind kind) => kind == SwordStrikeKind.BatSwingRun ? SprintPace : WalkPace;
 
-        /// <summary>A swing thrown on the move goes this much faster than it came in as the blow lands (owner, 2026-11-27: "if you swing while moving it should get a little boost").</summary>
-        public const float CarriedBoost = 0.25f;
-
-        /// <summary>After the blow the pace a swing carried eases away over this long, seconds, unless the body's own feet have taken it up by then.</summary>
-        public const float CarriedFadeSeconds = 1.0f;
-
         /// <summary>
-        /// The pace a swing thrown on the move carries the body at <paramref name="seconds"/> in, as a share of the pace it came in at: that
-        /// pace, <see cref="CarriedBoost"/> faster by the blow (<paramref name="contactSeconds"/>), easing away after it.
+        /// A SWING THROWN ON THE MOVE STEPS IN AND PLANTS (owner, 2026-11-28, of the swing that carried the body on at the pace it came in at: "the
+        /// clicking swing while moving feels bad and the animation looks bad", "im fine from drifting away from saints row, do what you think would be
+        /// best"). Whatever pace the body came in at, the swing takes it at the pace its clip is made for (<see cref="MadeForPace"/>) and brings it to
+        /// a stand by the time its blow is over (<see cref="KeysBackAt"/>): the same step every time, 1.1 m out of a walk and 2.1 m out of a sprint, so
+        /// the blow lands the same way ahead of where it was clicked and can be placed. (Carried on at its pace, a quarter faster by the blow, a body
+        /// went 3 m to the blow out of a sprint and 5 m before the keys had it again, on strides drawn out or in to fit.)
+        ///
+        /// The pace <paramref name="seconds"/> in, as a share of that pace: all of it at the start, none once <paramref name="stepSeconds"/> are up.
         /// </summary>
-        public static float CarriedPaceShare(float contactSeconds, float seconds)
+        public static float SteppedInShare(float stepSeconds, float seconds)
         {
-            float into = Mathf.SmoothStep(0.0f, 1.0f, seconds / Mathf.Max(contactSeconds, 0.01f));
-            float away = Mathf.SmoothStep(0.0f, 1.0f, (seconds - contactSeconds) / CarriedFadeSeconds);
-            return (1.0f + CarriedBoost * into) * (1.0f - away);
+            float u = Mathf.Clamp01(seconds / Mathf.Max(stepSeconds, 0.01f));
+            return 1.0f - u * u;
         }
 
         /// <summary>
-        /// How far that has carried the body by then, in seconds of the pace it came in at (<see cref="CarriedPaceShare"/> summed): what the
-        /// clips' feet are planted for (bat_pose.py's seconds_worth: keep the two in step).
+        /// How far that has taken the body by then, in seconds of that pace (<see cref="SteppedInShare"/> summed): what the clips' feet are
+        /// planted for (bat_pose.py's seconds_worth: keep the two in step).
         /// </summary>
-        public static float CarriedSecondsWorth(float contactSeconds, float seconds)
+        public static float SteppedInSecondsWorth(float stepSeconds, float seconds)
         {
-            float contact = Mathf.Max(contactSeconds, 0.01f);
-            if (seconds <= contact)
-            {
-                float u = Mathf.Clamp01(seconds / contact);
-                return Mathf.Max(seconds, 0.0f) + CarriedBoost * contact * (u * u * u - u * u * u * u * 0.5f);
-            }
-            float v = Mathf.Clamp01((seconds - contact) / CarriedFadeSeconds);
-            return contact * (1.0f + CarriedBoost * 0.5f) + (1.0f + CarriedBoost) * CarriedFadeSeconds * (v - v * v * v + v * v * v * v * 0.5f);
+            float step = Mathf.Max(stepSeconds, 0.01f);
+            float s = Mathf.Clamp(seconds, 0.0f, step);
+            return s - s * s * s / (3.0f * step * step);
         }
 
-        /// <summary>How far into its recovery a bat's swing may be chained, and the keys have the body again (SoulsAttack.ChainAt).</summary>
+        /// <summary>How far into its recovery a bat's swing may be chained (SoulsAttack.ChainAt).</summary>
         public const float BatSwingChainAt = 0.325f;
 
         public const float BatBackswingChainAt = 0.34f;
 
         /// <summary>
-        /// When the keys have the body again, seconds into a bat's swing (SoulsSwordCombat.TakesTheBody ends: its recovery's tail). Until then
-        /// the swing's clip has the legs; after it they are the walk's or the run's if the body is moving.
+        /// When the keys have the body again, seconds into a bat's swing: as its blow is over (SoulsSwordCombat.TakesTheBody ends with the live
+        /// window; owner, 2026-11-28: it was a fifth of a second later, at the recovery's tail). Until then the swing's clip has the legs; after it
+        /// they are the walk's or the run's if the body is moving. The next swing still chains no sooner than it did.
         /// </summary>
-        public static float KeysBackAt(SwordStrikeKind kind)
-        {
-            float end = ActiveEnd(kind);
-            return Seconds(kind) * (end + (1.0f - end) * (IsBatSwing(kind) ? BatSwingChainAt : BatBackswingChainAt));
-        }
+        public static float KeysBackAt(SwordStrikeKind kind) => Seconds(kind) * ActiveEnd(kind);
 
         /// <summary>The bat's swings as full-body clips with both arms, in Resources (SourceArt/Bat/bat_build.py): one segment a swing.</summary>
         public const string BatMotionPath = "Bat/BatMotion";

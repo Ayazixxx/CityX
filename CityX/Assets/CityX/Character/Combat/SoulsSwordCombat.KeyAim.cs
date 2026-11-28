@@ -62,21 +62,24 @@ namespace CityX.Character
         /// <summary>The body faces where the swing goes until it is over (the walk under it is not turned back to the camera).</summary>
         public bool FacesItsAim => KeysAimSwings || _locked != null;
 
-        /// <summary>Held on a body and already close to it: carried and stepped no nearer.</summary>
-        private bool HeldShortOfIt
+        /// <summary>How much nearer the swing may bring the body to the one it is held on before it stands off it, metres (infinity with nobody held).</summary>
+        private float RoomToTheHeldBody
         {
             get
             {
                 if (_locked == null)
                 {
-                    return false;
+                    return float.PositiveInfinity;
                 }
                 Vector3 apart = _locked.position - transform.position;
                 apart.y = 0.0f;
                 float scale = _locomotion != null ? _locomotion.WorldHeight / BodyRig.StandingHeight : 1.0f;
-                return apart.magnitude <= MeleeLock.StandOffMetres * scale;
+                return apart.magnitude - MeleeLock.StandOffMetres * scale;
             }
         }
+
+        /// <summary>Held on a body and already close to it: stepped no nearer.</summary>
+        private bool HeldShortOfIt => RoomToTheHeldBody <= 0.0f;
 
         private void Steer(float yawDegrees)
         {

@@ -1152,7 +1152,7 @@ namespace CityX.Character
             // (SwordPoseDriver, docs/SWORD_MOMENTUM.md). It was slowed to 0.65 of a walk until 2026-11-13 and rooted for a few hours of it.)
             // (A BAT'S SWING IS THE OTHER WAY ABOUT: owner, 2026-11-27, "you cant just run and swing while running it goes its 'swing mode' once
             // you swing, and you can keep clicking to swing from there ... the running movement stops until started again". The swing has the
-            // body, carrying it on with the pace it came in at, until its recovery's tail: SoulsSwordCombat.TakesTheBody.)
+            // body, stepping it in and planting it, until its blow is over: SoulsSwordCombat.TakesTheBody.)
             else if (soulsArmed && soulsNow.TakesTheBody)
             {
                 move = Vector2.zero;

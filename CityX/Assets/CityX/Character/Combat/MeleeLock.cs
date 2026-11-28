@@ -26,6 +26,9 @@ namespace CityX.Character
         /// <summary>A swing held on a body stops carrying the striker toward it this near, middle to middle, metres on a body of the usual size.</summary>
         public const float StandOffMetres = 1.6f;
 
+        /// <summary>A swing stepping in on a body it is held on goes no faster than this, m/s for each metre it still has to its standing-off distance: eased to it, not stopped dead.</summary>
+        public const float ClosingRate = 10.0f;
+
         /// <summary>How far a swing with a weapon <paramref name="weaponMetres"/> long locks on, for a striker <paramref name="height"/> tall.</summary>
         public static float Reach(float weaponMetres, float height) => height * ArmShare + weaponMetres + Margin * height / BodyRig.StandingHeight;
 
