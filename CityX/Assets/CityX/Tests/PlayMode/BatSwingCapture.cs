@@ -229,7 +229,7 @@ namespace CityX.Tests
                 }
                 log.AppendLine($"picture {column + page * Columns}: t={f * Dt:0.00} {combat.Phase}, right elbow {Opened(animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand):0}, " +
                                $"left elbow {Opened(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand):0}, " +
-                               $"right elbow {animator.GetBoneTransform(HumanBodyBones.RightLowerArm).position.y - animator.GetBoneTransform(HumanBodyBones.RightUpperArm).position.y:+0.00;-0.00} m above its shoulder");
+                               $"right elbow {animator.GetBoneTransform(HumanBodyBones.RightLowerArm).position.y - animator.GetBoneTransform(HumanBodyBones.RightUpperArm).position.y:+0.00;-0.00} m above its shoulder, right hand {animator.GetBoneTransform(HumanBodyBones.RightHand).position.y - animator.GetBoneTransform(HumanBodyBones.RightLowerArm).position.y:+0.00;-0.00} m above its elbow");
                 sheet ??= new Texture2D(SwordStrikeCapture.Cell * Columns, SwordStrikeCapture.Cell * rows.Length, TextureFormat.RGB24, false);
                 for (int row = 0; row < rows.Length; row++)
                 {

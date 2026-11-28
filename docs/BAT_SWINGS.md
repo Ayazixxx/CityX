@@ -122,7 +122,8 @@ if you think it would be good may not be necessary at all though you decide".
 - **The wind-up, a batter's load** (owner, 2026-11-28: "the right arm doesnt bend how i want it to in the heavy swing", "its bending the wrong
   way", "the elbow shouldnt be facing upward", "make the bat above the shoulder during the windup not under it", with stills of a batter's load
   to go by for the elbows only, not the whole pose): the hands just in front of the right shoulder, a little below it (`HEAVY_LOAD_FROM_SHOULDER`),
-  the right elbow bent 75-115 degrees and hanging below the shoulder; the bat back over the right shoulder, above it, 40 degrees up
+  the right elbow held hanging straight down under the hands (`HEAVY_LOAD_R_ELBOW`, said firmly: owner, "just make the right elbow bend the
+  other way"), the forearm rising from it to the bat; the bat back over the right shoulder, above it, 40 degrees up
   (`HEAVY_LOAD_PITCH`). It comes up out of the carry by the front (`HEAVY_LOAD_CONTROL`) and drops into the swing by the right side
   (`HEAVY_DROP_CONTROL`). Before, our swing's coil held the hands out at arm's length: both elbows locked straight (160 degrees, the most the
   rig gives), the bat flat behind the head. Every bat swing's elbows now bend downward, at most 20 degrees up from level (`ELBOW_UP_FREE`).

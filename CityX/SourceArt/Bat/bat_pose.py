@@ -36,7 +36,7 @@ OFF_UP, OFF_UP_POLE = (0.12, -0.36, 0.36), (-0.8, -1.0, -0.2)
 
 
 def bat_key(grip, heading, pitch_up, twist=0.0, hips=0.0, lean=2.0, hunch=0.0, tilt=0.0, drop=0.03, shift=(0.0, 0.0), look=0.4, chin=0.0, held=1.0,
-            off=OFF_UP, off_pole=OFF_UP_POLE, r_elbow=R_ELBOW, l_elbow=L_ELBOW, control=None, staged=False, fingers=None):
+            off=OFF_UP, off_pole=OFF_UP_POLE, r_elbow=R_ELBOW, l_elbow=L_ELBOW, control=None, staged=False, fingers=None, r_firm=1.0):
     """One moment of a swing. grip: the place on the handle under the right fist; heading, pitch_up: the way the bat points, degrees; twist, hips: the shoulders' and
     the hips' turn to the right; lean: forward, at what is ahead; hunch: forward over the turned chest's own front; tilt: the right side down; drop: how far the hips
     sink; shift: the hips' place over the feet (x, z); look: how much of the shoulders' turn the head takes; chin: the head tucked down; held: 1 with the left hand on
@@ -45,7 +45,8 @@ def bat_key(grip, heading, pitch_up, twist=0.0, hips=0.0, lean=2.0, hunch=0.0, t
     knuckles face, where the game says (its carry)."""
     return {"grip": V(*grip), "heading": heading, "pitch": pitch_up, "twist": twist, "hips": hips, "lean": lean, "hunch": hunch, "tilt": tilt, "drop": drop,
             "shift": V(shift[0], 0.0, shift[1]), "look": look, "chin": chin, "held": held, "off": V(*off), "off_pole": V(*off_pole), "r_elbow": V(*r_elbow),
-            "l_elbow": V(*l_elbow), "control": V(*control) if control is not None else None, "staged": staged, "fingers": V(*fingers) if fingers is not None else None}
+            "l_elbow": V(*l_elbow), "control": V(*control) if control is not None else None, "staged": staged, "fingers": V(*fingers) if fingers is not None else None,
+            "r_firm": r_firm}
 
 
 # THE CARRY (SwordStrikes.CarryKey2H), which the game holds the bat in before and after: the wrist, the bat's line and the side the knuckles face, and from them
@@ -203,7 +204,10 @@ HEAVY_HANDS_OUT = 1.3                                        # how much further 
 # where our swing's coil has them, both arms were locked straight; drawn in toward the neck, the left arm wrapped round the head. From the right shoulder,
 # in the chest's frame (turned with the shoulders). The bat keeps its way back over the right shoulder, angled up a little ("angled slightly upward not
 # facing straight up"): flat, it went through the shoulders. It comes up out of the carry by way of the front.
-HEAVY_LOAD_FROM_SHOULDER = (-0.10, -0.25, 0.28)
+HEAVY_LOAD_FROM_SHOULDER = (-0.10, -0.05, 0.37)
+# ... and the right elbow hangs straight down under them, beside the ribs, the forearm rising from it to the bat (owner: "just make the right elbow bend
+# the other way"): said firmly, in the chest's frame (down, a little out, a little ahead), and held to (an elbow away from it costs this many times more).
+HEAVY_LOAD_R_ELBOW, HEAVY_LOAD_R_FIRM = (0.2, -1.0, 0.2), 8.0
 HEAVY_LOAD_PITCH = 40.0
 HEAVY_LOAD_CONTROL = (0.55, 1.55, 0.40)
 # Out of the load into the swing the hands drop by way of the right side, out from the body (straight down to where the swing starts, the left arm went
@@ -299,6 +303,8 @@ def recorded_heavy():
         keys.append((at(fr), bat_key(grip, heading, pitch, twist=twists[i] - HEAVY_FINISH_TURN * finish, hips=hips[i], lean=fr["lean"], tilt=fr["tilt"],
                                      drop=fr["drop"], shift=tuple(fr["shift"]), look=0.5,
                                      control=HEAVY_LOAD_CONTROL if i == 0 else HEAVY_DROP_CONTROL if fr["frame"] == HEAVY_SWING_FRAME else None,
+                                     r_elbow=HEAVY_LOAD_R_ELBOW if fr["frame"] < HEAVY_SWING_FRAME else R_ELBOW,
+                                     r_firm=HEAVY_LOAD_R_FIRM if fr["frame"] < HEAVY_SWING_FRAME else 1.0,
                                      held=0.0 if HEAVY_LETS_GO_FRAME <= fr["frame"] < HEAVY_TAKES_HOLD_FRAME else fr["held"]), "smooth" if i == 0 else "linear"))
     # (Up into the carry by way of the front, as the swing goes back: straight there, the arms went through the belly.)
     back = keys[-1][1]["heading"]
@@ -406,7 +412,8 @@ def bat_sample(keys, seconds):
             "lean": mix("lean", shoulders_u), "hunch": mix("hunch", shoulders_u), "tilt": mix("tilt", shoulders_u), "drop": mix("drop", hips_u),
             "shift": a["shift"].lerp(b["shift"], hips_u), "look": mix("look", shoulders_u), "chin": mix("chin", shoulders_u), "held": held,
             "off": a["off"].lerp(b["off"], u), "off_pole": a["off_pole"].lerp(b["off_pole"], u), "r_elbow": a["r_elbow"].lerp(b["r_elbow"], hands_u),
-            "l_elbow": a["l_elbow"].lerp(b["l_elbow"], hands_u), "fingers": said, "fingers_weight": said_weight}
+            "l_elbow": a["l_elbow"].lerp(b["l_elbow"], hands_u), "fingers": said, "fingers_weight": said_weight,
+            "r_firm": a.get("r_firm", 1.0) + (b.get("r_firm", 1.0) - a.get("r_firm", 1.0)) * hands_u}
 
 
 def bat_line(heading, pitch_up):
@@ -509,8 +516,9 @@ def arm_on_the_bat(side, shoulder, on_handle, line, knuckles, out_toward, natura
             "bent": math.degrees(forearm.angle(hand_line)), "turned": turned, "over": over, "room": room}
 
 
-def places_on_the_bat(side, shoulder, on_handle, line, natural, front, pos, said, said_weight):
-    """The places one arm could hold the bat this frame, cheapest first."""
+def places_on_the_bat(side, shoulder, on_handle, line, natural, front, pos, said, said_weight, firm=1.0):
+    """The places one arm could hold the bat this frame, cheapest first. `firm`: how many times as much an elbow away from `natural` costs (a key
+    that says where an elbow is to be)."""
     e1 = unit(line.orthogonal())
     e2 = line.cross(e1)
     found = []
@@ -526,6 +534,9 @@ def places_on_the_bat(side, shoulder, on_handle, line, natural, front, pos, said
             ring = 2.0 * math.pi * j / ROUND_THE_ARM
             place = arm_on_the_bat(side, shoulder, on_handle, line, knuckles, ring_a * math.cos(ring) + ring_b * math.sin(ring), natural, front, pos)
             place["cost"] += said_cost
+            if firm > 1.0:
+                easy = natural - along * natural.dot(along)
+                place["cost"] += ELBOW_AWAY * (firm - 1.0) * (1.0 - place["out"].dot(unit(easy)))
             found.append(place)
     found.sort(key=lambda place: place["cost"])
     return found[:KEPT]
@@ -601,7 +612,7 @@ def swing_poses(move, stats):
             on_handle = pos["grip"] if side == "r" else pos["grip"] - pos["bat_line"] * HANDS_APART
             said = unit(U(*s["fingers"])) if side == "r" and s["fingers"] is not None else None
             places.append(places_on_the_bat(side, pos["arm_" + side], on_handle, pos["bat_line"], D["spine"] @ U(*s[side + "_elbow"]), D["spine"] @ FWD, pos,
-                                            said, s["fingers_weight"]))
+                                            said, s["fingers_weight"], s.get("r_firm", 1.0) if side == "r" else 1.0))
         way = smoothest_way(places)
         knuckles = eased_through([place["knuckles"] for place in way])
         outs = eased_through([place["out"] for place in way])
