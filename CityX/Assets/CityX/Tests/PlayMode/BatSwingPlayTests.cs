@@ -15,7 +15,7 @@ namespace CityX.Tests
     /// by the end; the bat stays out of the head and off the ground; at a sprint the swing takes nothing from the pace; and another player's copy
     /// swings as it is told.
     /// </summary>
-    public sealed class BatSwingPlayTests
+    public sealed partial class BatSwingPlayTests
     {
         private const float Dt = 1.0f / 60.0f;
         private readonly List<Object> _made = new List<Object>();
@@ -260,7 +260,7 @@ namespace CityX.Tests
                     wentWhileTaken = _body.transform.position.z - began.z;
                     slowestTaken = Mathf.Min(slowestTaken, pace);
                     fastestTaken = Mathf.Max(fastestTaken, pace);
-                    Assert.AreEqual(SwordStrikeKind.BatSwing, poser.Kind, "at a sprint the bat does not open with its swing");
+                    Assert.AreEqual(SwordStrikeKind.BatSwingRun, poser.Kind, "at a sprint the bat does not open with its swing, striding");
                     if (poser.Progress > 0.25f)
                     {
                         Assert.Greater(poser.ClipLegs, 0.95f, "the swing does not have the legs: they run on under it");

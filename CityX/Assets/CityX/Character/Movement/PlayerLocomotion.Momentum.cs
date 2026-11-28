@@ -29,6 +29,44 @@ namespace CityX.Character
             }
         }
 
+        private Vector3 _carriedAt;
+        private bool _isCarried;
+
+        /// <summary>
+        /// This tick the body goes no slower along <paramref name="velocity"/> than that, by its own movement: a bat's swing thrown on the
+        /// move carries it on with the keys off (SoulsSwordCombat.CarryOn). Its own movement, not a push on top of it, so the Animator's walk
+        /// or run goes on under the swing's legs and is in full stride when it has the legs again (told a stand, it took a fifth of a second
+        /// to pick the run up, the feet dragged along meanwhile). Asked again every tick it lasts; nothing in the air.
+        /// </summary>
+        public void CarryAt(Vector3 velocity)
+        {
+            velocity.y = 0.0f;
+            _carriedAt = velocity;
+            _isCarried = velocity.sqrMagnitude > 1e-6f;
+        }
+
+        /// <summary>The tick's horizontal velocity with the pace the body is carried at (<see cref="CarryAt"/>) made up.</summary>
+        private Vector3 Carried(Vector3 horizontal)
+        {
+            if (!_isCarried)
+            {
+                return horizontal;
+            }
+            _isCarried = false;
+            if (_controller == null || !_controller.isGrounded || _dashRemaining > 0.0f)
+            {
+                return horizontal;
+            }
+            Vector3 along = _carriedAt.normalized;
+            float shortBy = _carriedAt.magnitude - Vector3.Dot(_horizontalVelocity, along);
+            if (shortBy <= 0.0f)
+            {
+                return horizontal;
+            }
+            _horizontalVelocity += along * shortBy;
+            return _horizontalVelocity;
+        }
+
         /// <summary>How fast the body is going along <paramref name="direction"/> on its own feet, m/s (0 in the air: a jump's pace is not a walk's).</summary>
         public float GroundSpeedAlong(Vector3 direction)
         {

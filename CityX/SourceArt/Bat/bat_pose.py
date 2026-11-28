@@ -101,7 +101,136 @@ BAT_MOVES = {
         right=[(0.06, 0.24, (0.22, 0.72), 0.12)],
         left=[(0.44, 0.66, (-0.20, 0.60), 0.06)]),
 }
-ORDER_OF_BAT_MOVES = ("bat_swing", "bat_backswing")
+
+
+# ---- SWUNG ON THE MOVE ---------------------------------------------------------------------------------------------------------------------------------------------
+# Owner, 2026-11-27, of the standing swings' legs slid over the ground by a body still going at its walk or its sprint: "the feet kind of glide across the floor in
+# some of those bat swing animations especially moving to swing hits. try to match the foot/leg movements of those saints row vids", "look at the walking to step
+# specifically", "it registers as if their legs are making them move instead of gliding across the floor".
+#
+# The recording's swings on the run (frames 343-370, 482-504): the stride he is in goes straight into the swing. The left foot comes down ahead as the body turns
+# and sinks deep over it, the right leg trailing long behind; the right foot kicks up behind and comes through as the body rises into the blow; and he lands low
+# and wide on the next step with the bat round at his left hip. The ground goes by at his run's pace through the coil, half as fast again as the blow lands, then
+# slower.
+#
+# So a swing thrown on the move has its own legs: the same body and arms, over three steps that cover the ground the game carries the body over
+# (SoulsSwordCombat.CarryOn: the pace it came in at, CARRIED_BOOST faster by the blow, easing away after). One made for the walk's pace and one for the sprint's;
+# the game draws the stride out or in for the pace between (SwordPoseDriver). A little after the keys have the body again the legs come to a stand
+# (coming_to_a_stand).
+CARRIED_BOOST, CARRIED_FADE = 0.25, 1.0          # SwordStrikes.CarriedBoost, CarriedFadeSeconds: keep them in step
+WALK_PACE, SPRINT_PACE = 4.0, 7.5                # PlayerLocomotion.WalkSpeed, SprintSpeed; SwordStrikes.MadeForPace
+KEYS_BACK = 0.62                                 # SwordStrikes.KeysBackAt: the swing's and the backswing's both
+# COMING TO A STAND. The legs stride on a little past the keys having the body again (STRIDES_ON): held, the walk's or the run's own legs take over from legs
+# still striding, and the stand is never seen. Then the foot in the air comes down a little ahead, to stop on; the one that was down trails as the body goes on
+# over it, and is brought up beside the other.
+STRIDES_ON = 0.12                                # seconds past KEYS_BACK
+STOPS_ON_AT, STOPS_ON_AHEAD = 0.08, 0.12         # seconds after that; metres ahead of the body
+TRAILS, TRAILING_LIFTS, TRAILING_LANDS = 0.15, 0.10, 0.22
+EASES_OVER = 0.05                                # from the stride's own pose into the stand's
+
+
+def seconds_worth(contact, seconds):
+    """How far a swing thrown on the move has carried the body by then, in seconds of the pace it came in at (SwordStrikes.CarriedSecondsWorth: keep the two in step)."""
+    def into(u):                                 # smooth's integral
+        u = max(0.0, min(1.0, u))
+        return u ** 3 - u ** 4 / 2.0
+
+    def away(u):                                 # 1 - smooth's
+        u = max(0.0, min(1.0, u))
+        return u - u ** 3 + u ** 4 / 2.0
+
+    if seconds <= contact:
+        return seconds + CARRIED_BOOST * contact * into(seconds / contact)
+    return contact * (1.0 + CARRIED_BOOST * 0.5) + (1.0 + CARRIED_BOOST) * CARRIED_FADE * away((seconds - contact) / CARRIED_FADE)
+
+
+def travelled(move, seconds):
+    """How far the game has moved the body by then: carried at its pace, or stepped standing."""
+    return move["pace"] * seconds_worth(move["contact"], seconds) if "pace" in move else stepped(move, seconds)
+
+
+def strides(pace, contact, landings):
+    """A foot's steps on the stage from where it comes down by the body: [(lifts at, lands at, x, how far ahead of the body's middle it lands, how high it lifts)]."""
+    return [(t0, t1, (x, ahead + pace * seconds_worth(contact, t1)), lift) for t0, t1, x, ahead, lift in landings]
+
+
+def on_the_move(base, pace, left_from, left, right_from, right):
+    """A swing thrown at `pace`: the standing swing's body and arms over legs that stride. Each foot: where it is on the stage at the start, then its landings."""
+    contact = BAT_MOVES[base]["contact"]
+    return dict(BAT_MOVES[base], pace=pace, stands=KEYS_BACK + STRIDES_ON, toe_out=6.0, starts={"l": left_from, "r": right_from},
+                left=strides(pace, contact, left), right=strides(pace, contact, right))
+
+
+# A foot that starts in the air left the ground behind the body before the swing began: it is stepped from there.
+BAT_MOVES.update({
+    # Out of a walk: the left foot down as the body coils and sinks over it; the right through, down as the blow lands; the left again as the bat goes round.
+    "bat_swing_walk": on_the_move(
+        "bat_swing", WALK_PACE,
+        (-0.17, -0.85), [(-0.13, 0.11, -0.18, 0.30, 0.22), (0.29, 0.52, -0.18, 0.26, 0.26), (0.66, 0.90, -0.18, 0.2, 0.2)],
+        (0.17, -0.12), [(0.12, 0.32, 0.18, 0.26, 0.30), (0.45, 0.71, 0.18, 0.26, 0.26)]),
+    # Out of a sprint: the same three steps, each a sprint's: shorter on the ground and with the body in the air between them.
+    "bat_swing_run": on_the_move(
+        "bat_swing", SPRINT_PACE,
+        (-0.16, -1.45), [(-0.10, 0.10, -0.17, 0.32, 0.30), (0.20, 0.47, -0.18, 0.30, 0.38), (0.56, 0.80, -0.18, 0.2, 0.3)],
+        (0.16, -0.05), [(0.06, 0.28, 0.17, 0.28, 0.36), (0.35, 0.68, 0.18, 0.28, 0.36)]),
+    # The backswing chained on a swing thrown at a walk: its mirror, the right foot first (the swing before it leaves the right foot in the air).
+    "bat_backswing_walk": on_the_move(
+        "bat_backswing", WALK_PACE,
+        (-0.17, -0.14), [(0.12, 0.32, -0.18, 0.26, 0.30), (0.45, 0.71, -0.18, 0.26, 0.26)],
+        (0.17, -0.85), [(-0.13, 0.11, 0.18, 0.30, 0.22), (0.29, 0.52, 0.18, 0.26, 0.26), (0.66, 0.90, 0.18, 0.2, 0.2)]),
+})
+ORDER_OF_BAT_MOVES = ("bat_swing", "bat_backswing", "bat_swing_walk", "bat_swing_run", "bat_backswing_walk")
+
+
+# A foot coming through under hips sunk in the coil is kept this far from its hip, metres (the knee open about 70 degrees): lower, never under the ground.
+LEG_LEAST = 0.44
+
+
+def no_tighter(leg, hip):
+    x, y, z = leg["foot"]
+    length = math.sqrt(x * x + y * y + z * z)
+    if length >= LEG_LEAST:
+        return leg
+    down = -math.sqrt(max(LEG_LEAST ** 2 - x * x - z * z, 0.0))
+    return dict(leg, foot=(x, max(min(y, down), ANKLE - hip.y), z))
+
+
+def footfalls(move, side):
+    """When a foot leaves the ground and when it is down on it again, [("lift" or "plant", seconds)], for the game to keep a foot that is down where it came down
+    (PlayerLocomotion's clip feet). Once a swing on the move stops striding its feet are coming_to_a_stand's."""
+    end = move.get("stands", move["seconds"])
+    falls = []
+    for t0, t1, _, _ in move["left" if side == "l" else "right"]:
+        if t0 < end:
+            falls.append(("lift", max(0.0, t0)))
+        if 0.0 < t1 < end:
+            falls.append(("plant", t1))
+    if "stands" in move:
+        falls += [("plant", end + STOPS_ON_AT)] if in_the_air(move, side, end) else [("lift", end + TRAILING_LIFTS), ("plant", end + TRAILING_LANDS)]
+    return falls
+
+
+def in_the_air(move, side, seconds):
+    return foot_on_stage(move["left" if side == "l" else "right"], move["starts"][side], seconds)[2] > 0.0
+
+
+def coming_to_a_stand(move, side, hip, x, seconds, hips_z, striding):
+    """A leg of a swing on the move once it stops striding: `striding` is its leg as the stride left it (from this moment's hip)."""
+    since = seconds - move["stands"]
+    was = V(*striding["foot"]) + hip                                  # the ankle, from the body's middle on the ground
+    if in_the_air(move, side, move["stands"]):
+        down = smooth(since / STOPS_ON_AT)
+        ahead = STOPS_ON_AHEAD * (1.0 - smooth((since - STOPS_ON_AT) / (TRAILING_LANDS - STOPS_ON_AT)))
+        at, lift = (was.x + (x - was.x) * down, was.z + (ahead - was.z) * down), (was.y - ANKLE) * (1.0 - down)
+    elif since < TRAILING_LIFTS:
+        at, lift = (was.x, was.z - TRAILS * smooth(since / TRAILING_LIFTS)), 0.0
+    else:
+        up = min(1.0, (since - TRAILING_LIFTS) / (TRAILING_LANDS - TRAILING_LIFTS))
+        at, lift = (was.x + (x - was.x) * smooth(up), (was.z - TRAILS) * (1.0 - smooth(up))), 0.10 * math.sin(math.pi * up)
+    leg = planted_leg(side, hip, [], at, seconds, 0.0, hips_z, 6.0, {"reach": 0.0})
+    leg["foot"] = (leg["foot"][0], leg["foot"][1] + lift, leg["foot"][2])
+    eased = smooth(since / EASES_OVER)
+    return dict(leg, **{part: tuple(V(*striding[part]).lerp(V(*leg[part]), eased)) for part in ("foot", "knee", "toe")})
 
 
 # Into a staged key: the lower the power, the sooner that part is under way. The barrel comes last (a bat lags the hands and whips through).
@@ -310,9 +439,14 @@ def trunk_at(move, seconds, stats):
     neck = chest.slerp(head, 0.5)
     P = {"hips": tuple(hips_at), "body": body, "spine": body.inverted() @ chest, "neck": chest.inverted() @ neck, "head": neck.inverted() @ head,
          "right": {"hand": (0.5, 1.0, 0.2), "space": "world"}, "free": {"hand": (-0.5, 1.0, 0.2), "space": "world"}}
+    striding = min(seconds, move["stands"]) if "stands" in move else seconds
     for side, steps, x in (("l", move["left"], -BAT_STANCE_X), ("r", move["right"], BAT_STANCE_X)):
         hip_b = U(*hips_at) + body @ (HEAD["thigh_" + side] - HEAD["hips"])
-        P[side + "_leg"] = within_reach(planted_leg(side, to_unity(hip_b), steps, (x, 0.0), seconds, stepped(move, seconds), hips_at.z, 28.0, stats), stats)
+        start = move["starts"][side] if "starts" in move else (x, 0.0)
+        leg = planted_leg(side, to_unity(hip_b), steps, start, striding, travelled(move, striding), hips_at.z, move.get("toe_out", 28.0), stats)
+        if striding < seconds:
+            leg = coming_to_a_stand(move, side, to_unity(hip_b), x, seconds, hips_at.z, leg)
+        P[side + "_leg"] = within_reach(no_tighter(leg, to_unity(hip_b)), stats)
     D, pos = solve(P)
     pos["head_centre"] = pos["head"]
     line = unit(U(*bat_line(s["heading"], s["pitch"])))
@@ -415,6 +549,9 @@ def bake_bat():
     for name in ORDER_OF_BAT_MOVES:
         move = BAT_MOVES[name]
         scene.timeline_markers.new(name, frame=start)
+        for side in ("l", "r"):
+            for what, at in footfalls(move, side):
+                scene.timeline_markers.new("ev_%s_%s" % (what, side), frame=start + int(round(at * FPS)))
         stats = {"reach": 0.0}
         poses = swing_poses(move, stats)
         tightest_knee, tightest_elbow = 180.0, (180.0, 0.0, "")
@@ -455,7 +592,7 @@ def bake_bat():
                 if PARENT[n] is None:
                     pb.keyframe_insert("location", frame=f, group=n)
             # The preview's step forward: the game moves the body; the export ignores this.
-            rig.location = U(0.0, 0.0, stepped(move, seconds))
+            rig.location = U(0.0, 0.0, travelled(move, seconds))
             rig.keyframe_insert("location", frame=f)
         frames = len(poses)
         print("%-14s %3d frames | barrel at most %4.0f deg/s | tightest elbow %3.0f deg (%s at %.2f s), knee %3.0f deg | furthest ankle %.2f m of a %.2f m leg | "

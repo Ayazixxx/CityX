@@ -112,19 +112,35 @@ namespace CityX.Character
         }
 
         /// <summary>
+        /// The same, with a frame's grace: a body that has gone as far as the clip meant <paramref name="meantAFrameAgo"/> is in step (the
+        /// clip of an attack chained on another runs a frame ahead of the step that moves the body, and its stride was drawn in for it).
+        /// </summary>
+        public float StrideShareSince(Vector3 beganAt, float meantMetres, float meantAFrameAgo)
+        {
+            float share = StrideShareSince(beganAt, meantMetres);
+            if (share >= 1.0f || meantAFrameAgo < LeastStepToMeasure)
+            {
+                return share;
+            }
+            return Mathf.Min(1.0f, Mathf.Max(share, StrideShareSince(beganAt, meantAFrameAgo)));
+        }
+
+        /// <summary>
         /// Right after the baked pose: the legs of a clip drawn in (or out) to the stride the body really took. Each foot keeps its height and
         /// its turn and goes <see cref="_clipStride"/> of its distance ahead of or behind the body; the knee bends for it.
         /// </summary>
         private void ApplyClipStride()
         {
             float legs = BakedLegsWeight;
-            if (_bakedPoseWeight <= 0.0f || legs <= 0.0f || Mathf.Abs(_clipStride - 1.0f) < 0.02f)
+            bool clipHasLegs = _bakedPoseWeight > 0.0f && legs > 0.0f;
+            if (clipHasLegs && Mathf.Abs(_clipStride - 1.0f) >= 0.02f)
             {
-                return;
+                float share = Mathf.Lerp(1.0f, _clipStride, _bakedPoseWeight * legs);
+                DrawFootToStride(_leftUpperLeg, _leftLowerLeg, _leftFoot, share);
+                DrawFootToStride(_rightUpperLeg, _rightLowerLeg, _rightFoot, share);
             }
-            float share = Mathf.Lerp(1.0f, _clipStride, _bakedPoseWeight * legs);
-            DrawFootToStride(_leftUpperLeg, _leftLowerLeg, _leftFoot, share);
-            DrawFootToStride(_rightUpperLeg, _rightLowerLeg, _rightFoot, share);
+            KeepFootWhereItCameDown(_leftPlant, clipHasLegs && _clipLeftDown, _leftUpperLeg, _leftLowerLeg, _leftFoot);
+            KeepFootWhereItCameDown(_rightPlant, clipHasLegs && _clipRightDown, _rightUpperLeg, _rightLowerLeg, _rightFoot);
         }
 
         private void DrawFootToStride(Transform thigh, Transform shin, Transform foot, float share)
@@ -135,11 +151,54 @@ namespace CityX.Character
             }
             Vector3 place = transform.InverseTransformPoint(foot.position);
             place.z *= share;
+            PutClipFootAt(thigh, shin, foot, transform.TransformPoint(place));
+        }
+
+        /// <summary>The leg reached to <paramref name="place"/>, the foot's turn and the way the knee bows kept as the clip had them.</summary>
+        private void PutClipFootAt(Transform thigh, Transform shin, Transform foot, Vector3 place)
+        {
             Quaternion turn = foot.rotation;
-            // The knee keeps bowing the way the clip had it.
             Vector3 knee = shin.position - (thigh.position + foot.position) * 0.5f;
-            TwoBoneIK.Solve(thigh, shin, foot, transform.TransformPoint(place), knee.sqrMagnitude > 1e-6f ? knee : transform.forward);
+            TwoBoneIK.Solve(thigh, shin, foot, place, knee.sqrMagnitude > 1e-6f ? knee : transform.forward);
             foot.rotation = turn;
+        }
+
+        private readonly PlantedFoot _leftPlant = new PlantedFoot();
+        private readonly PlantedFoot _rightPlant = new PlantedFoot();
+        private bool _clipLeftDown;
+        private bool _clipRightDown;
+
+        /// <summary>A foot the clip has down is taken to be on the ground once its ankle is within this of where a standing one is, metres on a body of the usual size.</summary>
+        private const float ComesDownWithin = 0.10f;
+
+        /// <summary>
+        /// Which of a clip's feet are down on the ground this frame (ClipFootfalls): each is kept on the spot it came down on while the body
+        /// moves over it (PlantedFoot), not dragged along with the body. Told every frame the clip has the legs; false for both lets go.
+        /// </summary>
+        public void SetClipFeetDown(bool left, bool right)
+        {
+            _clipLeftDown = left;
+            _clipRightDown = right;
+        }
+
+        /// <summary>Whether a clip's foot is being held on its spot (for tests).</summary>
+        public bool ClipFootHeld(bool left) => (left ? _leftPlant : _rightPlant).Down;
+
+        private void KeepFootWhereItCameDown(PlantedFoot plant, bool down, Transform thigh, Transform shin, Transform foot)
+        {
+            if (thigh == null || shin == null || foot == null || (!down && plant.Free))
+            {
+                return;
+            }
+            float scale = transform.lossyScale.y;
+            Vector3 clip = foot.position;
+            // (A foot the clip has down while the walk it is fading in over still has it in the air is not on the ground yet.)
+            bool onTheGround = plant.Down || clip.y - transform.position.y < (BodyRig.FootY + ComesDownWithin) * scale;
+            Vector3 place = plant.Place(down && onTheGround, clip, Time.deltaTime, scale);
+            if ((place - clip).sqrMagnitude > 1e-8f)
+            {
+                PutClipFootAt(thigh, shin, foot, place);
+            }
         }
 
         /// <summary>

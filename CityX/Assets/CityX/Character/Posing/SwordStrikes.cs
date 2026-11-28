@@ -91,6 +91,15 @@ namespace CityX.Character
 
         /// <summary>The bat's backswing: left to right, ending in the swing's coil. The two alternate for as long as the clicks come.</summary>
         BatBackswing,
+
+        /// <summary>The bat's swing thrown at a walk: the same swing over legs that stride on (SwordStrikes.IsBatOnTheMove).</summary>
+        BatSwingWalk,
+
+        /// <summary>The bat's swing thrown at a sprint.</summary>
+        BatSwingRun,
+
+        /// <summary>The bat's backswing with the body still carried on by the swing before it.</summary>
+        BatBackswingWalk,
     }
 
     /// <summary>
@@ -263,6 +272,7 @@ namespace CityX.Character
             SwordStrikeKind.StaffChop, SwordStrikeKind.StaffSweep, SwordStrikeKind.StaffRising, SwordStrikeKind.StaffSpin,
             SwordStrikeKind.ChainLash, SwordStrikeKind.ChainBackhand, SwordStrikeKind.ChainAir, SwordStrikeKind.ChainGround,
             SwordStrikeKind.BatSwing, SwordStrikeKind.BatBackswing,
+            SwordStrikeKind.BatSwingWalk, SwordStrikeKind.BatSwingRun, SwordStrikeKind.BatBackswingWalk,
         };
 
         public static bool TryGet(string animation, out SwordStrikeKind kind)
@@ -296,6 +306,9 @@ namespace CityX.Character
                 case ChainGroundName: kind = SwordStrikeKind.ChainGround; return true;
                 case BatSwingName: kind = SwordStrikeKind.BatSwing; return true;
                 case BatBackswingName: kind = SwordStrikeKind.BatBackswing; return true;
+                case BatSwingWalkName: kind = SwordStrikeKind.BatSwingWalk; return true;
+                case BatSwingRunName: kind = SwordStrikeKind.BatSwingRun; return true;
+                case BatBackswingWalkName: kind = SwordStrikeKind.BatBackswingWalk; return true;
                 default: kind = SwordStrikeKind.Slash1H; return false;
             }
         }
@@ -341,6 +354,9 @@ namespace CityX.Character
                 case SwordStrikeKind.ChainGround: return ChainGroundName;
                 case SwordStrikeKind.BatSwing: return BatSwingName;
                 case SwordStrikeKind.BatBackswing: return BatBackswingName;
+                case SwordStrikeKind.BatSwingWalk: return BatSwingWalkName;
+                case SwordStrikeKind.BatSwingRun: return BatSwingRunName;
+                case SwordStrikeKind.BatBackswingWalk: return BatBackswingWalkName;
                 default: return Slam2HName;
             }
         }
@@ -444,8 +460,11 @@ namespace CityX.Character
                 // THE BAT (docs/BAT_SWINGS.md): quick into the coil and through (the recording's swings land a quarter of a second after they start), then a long
                 // follow-through held: the swing's at the left hip before the bat is let fall back, the backswing's in the coil the next swing goes from.
                 // The clips are made to these (SourceArt/Bat/bat_pose.py).
-                case SwordStrikeKind.BatSwing: return new StrikeTiming(0.20f, 0.04f, 0.11f, 0.11f, 0.16f, 0.40f);
-                case SwordStrikeKind.BatBackswing: return new StrikeTiming(0.20f, 0.04f, 0.11f, 0.12f, 0.15f, 0.36f);
+                case SwordStrikeKind.BatSwing:
+                case SwordStrikeKind.BatSwingWalk:
+                case SwordStrikeKind.BatSwingRun: return new StrikeTiming(0.20f, 0.04f, 0.11f, 0.11f, 0.16f, 0.40f);
+                case SwordStrikeKind.BatBackswing:
+                case SwordStrikeKind.BatBackswingWalk: return new StrikeTiming(0.20f, 0.04f, 0.11f, 0.12f, 0.15f, 0.36f);
                 default: return new StrikeTiming(0.42f, 0.38f, 0.16f, 0.13f, 0.18f, 0.38f);
             }
         }
@@ -566,6 +585,9 @@ namespace CityX.Character
             {
                 case SwordStrikeKind.Run1H:
                 case SwordStrikeKind.Run2H:
+                case SwordStrikeKind.BatSwingWalk:
+                case SwordStrikeKind.BatSwingRun:
+                case SwordStrikeKind.BatBackswingWalk:
                 case SwordStrikeKind.ChainAir:
                 case SwordStrikeKind.SpearRun: return 0.0f;
                 case SwordStrikeKind.ChainLash: return 0.45f;
@@ -607,6 +629,10 @@ namespace CityX.Character
         /// <summary>How far <paramref name="kind"/>'s clip has had the body stepped <paramref name="seconds"/> into it, metres.</summary>
         public static float Stepped(SwordStrikeKind kind, float seconds)
         {
+            if (IsBatOnTheMove(kind))
+            {
+                return MadeForPace(kind) * CarriedSecondsWorth(TimingOf(kind).Contact, Mathf.Min(seconds, KeysBackAt(kind)));
+            }
             float total = Seconds(kind);
             return StepMetres(kind) * StepShare(total * ActiveStart(kind), total * ActiveEnd(kind), seconds);
         }
@@ -731,12 +757,13 @@ namespace CityX.Character
 
         /// <summary>
         /// How much of an attack's clip the LEGS take, 0 to 1, for a body going at <paramref name="ownSpeed"/> m/s by its own movement (not
-        /// counting the attack's step): all of it standing, none of it on the move. The running attack's legs are always the run's.
+        /// counting the attack's step), <paramref name="seconds"/> into it: all of it standing, none of it on the move. The running attack's legs are always the run's.
         /// </summary>
-        public static float ClipLegs(SwordStrikeKind kind, float ownSpeed)
+        public static float ClipLegs(SwordStrikeKind kind, float ownSpeed, float seconds = 0.0f)
         {
-            // (In the air there is no walk to give the legs to; and a bat's swing has the whole body, however it came in: SoulsSwordCombat.TakesTheBody.)
-            return IsRunningAttack(kind) ? 0.0f : kind == SwordStrikeKind.ChainAir || IsBat(kind) ? 1.0f : StandingShare(ownSpeed);
+            // (In the air there is no walk to give the legs to; and a bat's swing has the whole body, however it came in, until the keys have
+            // it again: SoulsSwordCombat.TakesTheBody. From then its legs are the walk's or the run's if it is moving, as any attack's.)
+            return IsRunningAttack(kind) ? 0.0f : kind == SwordStrikeKind.ChainAir || (IsBat(kind) && seconds < KeysBackAt(kind)) ? 1.0f : StandingShare(ownSpeed);
         }
 
         /// <summary>The first light of a body that is sprinting: thrown only on the run, so its legs are never its clip's.</summary>
@@ -1211,6 +1238,9 @@ namespace CityX.Character
                     return BuildChainKeys(kind);
                 case SwordStrikeKind.BatSwing:
                 case SwordStrikeKind.BatBackswing:
+                case SwordStrikeKind.BatSwingWalk:
+                case SwordStrikeKind.BatSwingRun:
+                case SwordStrikeKind.BatBackswingWalk:
                     return BuildBatKeys(kind);
                 case SwordStrikeKind.Sweep2H:
                 {

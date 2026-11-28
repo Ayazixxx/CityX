@@ -1,5 +1,5 @@
 # EVERYTHING FOR THE BAT'S CLIPS, headless:
-#   blender --background --factory-startup --python bat_build.py -- [--sheets <out_dir>] [--export <json path>] [--only <move>,<move>] [--every <frames>]
+#   blender --background --factory-startup --python bat_build.py -- [--sheets <out_dir>] [--export <json path>] [--only <move>,<move>] [--every <frames>] [--views side,behind] [--cell <pixels>]
 # Builds the body rig, puts the bat in its hands as the game holds it (bat_hold.py), loads Octaslash's pose solver, the planted feet and the shared keys' helpers,
 # bakes the two swings (bat_pose.py), writes a sheet of each swing's moments from the side, from the front and from behind (where the game's camera is), and the JSON
 # BakedMotion reads (the game's copy is Character/Resources/Bat/BatMotion.json). --every writes a sheet of every so many frames instead of the keys' moments.
@@ -45,7 +45,7 @@ if "--sheets" in args:
     every = int(args[args.index("--every") + 1]) if "--every" in args else 0
     os.makedirs(out_dir, exist_ok=True)
     scene = bpy.context.scene
-    CELL = 430
+    CELL = int(args[args.index("--cell") + 1]) if "--cell" in args else 430
     _workbench(scene, size=(CELL, CELL))
     floor = bpy.data.meshes.new("Floor")
     floor.from_pydata([(-12, -12, 0), (12, -12, 0), (12, 12, 0), (-12, 12, 0)], [], [(0, 1, 2, 3)])
@@ -58,6 +58,8 @@ if "--sheets" in args:
     )
     COLUMNS = 6
     shot = os.path.join(out_dir, "_cell.png")
+    views = args[args.index("--views") + 1].split(",") if "--views" in args else None
+    VIEWS = tuple(v for v in VIEWS if views is None or v[0] in views)
     for name, (first, last, move) in SPANS.items():
         if only is not None and name not in only:
             continue

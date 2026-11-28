@@ -111,6 +111,18 @@ namespace CityX.Character
             return attack;
         }
 
+        /// <summary>
+        /// The attack thrown on the move as <paramref name="kind"/> (SwordStrikes.IsBatOnTheMove): what it costs and does is the same; its name and its clip
+        /// are that one's, and it is not stepped: the pace it came in at carries it.
+        /// </summary>
+        public SoulsAttack OnTheMoveAs(SwordStrikeKind kind)
+        {
+            var moving = (SoulsAttack)MemberwiseClone();
+            moving.Animation = SwordStrikes.NameOf(kind);
+            moving.LungeMetres = 0.0f;
+            return moving;
+        }
+
         /// <summary>The attack as a chain's finisher: it lands as a heavy blow whatever its stun (DamageContext.HeavyBlow), a longer hit-stop included.</summary>
         public static SoulsAttack AsFinisher(SoulsAttack attack)
         {
@@ -384,8 +396,8 @@ namespace CityX.Character
         // finisher). Each costs and does what the two-handed chain's first two cuts do, and the next can go about a quarter of a second after one
         // lands (a blow every 0.6 s, as the chain of three ran), so a bat does a second what it did. The stun outlasts the gap, as theirs do. My numbers.
         [Header("Bat (left click): the swing and the backswing")]
-        public SoulsAttack BatLight1 = SoulsAttack.FromStrike(SwordStrikeKind.BatSwing, 0.325f, 22.0f, 1.23f, 0.66f, SwordStrikes.StepMetres(SwordStrikeKind.BatSwing), 25.0f, false);
-        public SoulsAttack BatLight2 = SoulsAttack.FromStrike(SwordStrikeKind.BatBackswing, 0.34f, 22.0f, 1.29f, 0.66f, SwordStrikes.StepMetres(SwordStrikeKind.BatBackswing), 25.0f, false);
+        public SoulsAttack BatLight1 = SoulsAttack.FromStrike(SwordStrikeKind.BatSwing, SwordStrikes.BatSwingChainAt, 22.0f, 1.23f, 0.66f, SwordStrikes.StepMetres(SwordStrikeKind.BatSwing), 25.0f, false);
+        public SoulsAttack BatLight2 = SoulsAttack.FromStrike(SwordStrikeKind.BatBackswing, SwordStrikes.BatBackswingChainAt, 22.0f, 1.29f, 0.66f, SwordStrikes.StepMetres(SwordStrikeKind.BatBackswing), 25.0f, false);
 
         [Header("Feel")]
         [Tooltip("How long an early attack press is remembered. Long enough that a click during a light swing still chains at its window, " +
@@ -551,15 +563,9 @@ namespace CityX.Character
         private float _carriedSeconds;
         private float _carriedToContact;
 
-        /// <summary>A bat's swing thrown on the move goes this much faster than it came in as the blow lands (owner, 2026-11-27: "if you swing while moving it should get a little boost").</summary>
-        public const float CarriedBoost = 0.25f;
-
-        /// <summary>After the blow the pace a swing carried eases away over this long, seconds, unless the body's own feet have taken it up by then.</summary>
-        public const float CarriedFadeSeconds = 1.0f;
-
         /// <summary>
-        /// The pace a bat's swing is carrying the body at now, m/s: the pace it came in at, rising by <see cref="CarriedBoost"/> into the blow and
-        /// easing away after it. 0 with nothing carried.
+        /// The pace a bat's swing is carrying the body at now, m/s: the pace it came in at, a little faster into the blow and easing away after
+        /// it (SwordStrikes.CarriedPaceShare, which its clip's feet stride by). 0 with nothing carried.
         /// </summary>
         public float CarriedPace
         {
@@ -569,9 +575,7 @@ namespace CityX.Character
                 {
                     return 0.0f;
                 }
-                float into = Mathf.SmoothStep(0.0f, 1.0f, _carriedSeconds / Mathf.Max(_carriedToContact, 0.01f));
-                float away = Mathf.SmoothStep(0.0f, 1.0f, (_carriedSeconds - _carriedToContact) / CarriedFadeSeconds);
-                return _carriedSpeed * (1.0f + CarriedBoost * into) * (1.0f - away);
+                return _carriedSpeed * SwordStrikes.CarriedPaceShare(_carriedToContact, _carriedSeconds);
             }
         }
 
@@ -579,9 +583,9 @@ namespace CityX.Character
         /// THE PACE A BAT'S SWING CAME IN AT, carried on through it (owner, 2026-11-27, of the body brought to a stand by the blow: "the momentum
         /// just stops when moving and clicking swing thats not what i want. if you swing while moving it should get a little boost"). The keys
         /// are off the body while the swing has it (<see cref="TakesTheBody"/>), so the swing moves it: at the pace it came in at, a little
-        /// faster as the blow lands, easing away after. Only what the body's own feet are not already doing is added; and when the keys have the
-        /// body again its own movement is handed the pace (PlayerLocomotion.TakeUpPace): held, the run goes on from it with no stop between; let
-        /// go, the body slows to a stand as it does from any run.
+        /// faster as the blow lands, easing away after. It is carried as its own movement (PlayerLocomotion.CarryAt), so the run goes on under
+        /// the swing's legs; and when the keys have the body again it goes on from that pace (TakeUpPace): held, with no stop between; let go,
+        /// it slows to a stand as it does from any run.
         /// </summary>
         private void CarryOn(float deltaTime)
         {
@@ -589,7 +593,7 @@ namespace CityX.Character
             {
                 return;
             }
-            _carriedSeconds += deltaTime;
+            _carriedSeconds += deltaTime * _swingSpeed;   // the swing's own clock: its clip's strides are timed by it
             float pace = CarriedPace;
             if (pace <= 0.05f || !_bat || !_equipped)
             {
@@ -607,7 +611,11 @@ namespace CityX.Character
                 _carriedSpeed = 0.0f;
                 return;
             }
-            if (pace > own)
+            if (_locomotion != null)
+            {
+                _locomotion.CarryAt(transform.forward * pace);
+            }
+            else if (pace > own)
             {
                 _controller.Move(transform.forward * ((pace - own) * deltaTime));
             }
@@ -730,7 +738,7 @@ namespace CityX.Character
             }
             if (_bat)
             {
-                return BatLight1;   // (the recording's swing on the run is the standing one, the legs running on under it)
+                return BatLight1;   // (thrown on the move it becomes its striding one as it starts: AtItsPace)
             }
             switch (SwordStrikes.OpenerFor(_oneHanded, forwardSpeed))
             {
@@ -1278,7 +1286,11 @@ namespace CityX.Character
                     chained ? _locomotion.WalkSpeed : _locomotion.SprintSpeed)
                 : 0.0f;
             _carriedSeconds = 0.0f;
-            _carriedToContact = attack.ContactAt / Mathf.Max(_swingSpeed, 0.01f);
+            _carriedToContact = attack.ContactAt;
+            if (_bat && light)
+            {
+                attack = _current = AtItsPace(attack);
+            }
             TurnIntoSwing(0.0f);
 
             // The attack, by name: a SwordStrikes attack is posed by the driver's SwordPoseDriver (speed 1, from its start); a clip, if one
@@ -1293,6 +1305,33 @@ namespace CityX.Character
                 }
             }
             AttackStarted?.Invoke(attack);
+        }
+
+        private readonly System.Collections.Generic.Dictionary<string, SoulsAttack> _batOnTheMove = new System.Collections.Generic.Dictionary<string, SoulsAttack>();
+
+        /// <summary>
+        /// A bat's swing as the pace the body came in at has it thrown (SwordStrikes.BatAtPace): on the move, the same swing over legs that
+        /// stride the ground it is carried over; under a walk's pace, the standing swing with its own step, and nothing carried.
+        /// </summary>
+        private SoulsAttack AtItsPace(SoulsAttack attack)
+        {
+            if (!SwordStrikes.TryGet(attack.Animation, out SwordStrikeKind standing) || !SwordStrikes.IsBat(standing))
+            {
+                return attack;
+            }
+            SwordStrikeKind thrown = SwordStrikes.BatAtPace(standing, _carriedSpeed / Mathf.Max(transform.lossyScale.y, 0.01f));
+            if (!SwordStrikes.IsBatOnTheMove(thrown))
+            {
+                _carriedSpeed = 0.0f;
+                return attack;
+            }
+            string name = SwordStrikes.NameOf(thrown);
+            if (!_batOnTheMove.TryGetValue(name, out SoulsAttack moving))
+            {
+                moving = attack.OnTheMoveAs(thrown);
+                _batOnTheMove[name] = moving;
+            }
+            return moving;
         }
 
         /// <summary>Lets the swing's clip run again after a hit-stop (a no-op when none is running).</summary>

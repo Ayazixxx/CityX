@@ -1428,6 +1428,7 @@ namespace CityX.Character
                 _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, targetHorizontal, acceleration * deltaTime);
                 horizontal = _horizontalVelocity;
             }
+            horizontal = Carried(horizontal);
 
             CurrentSpeed = horizontal.magnitude;
 

@@ -127,6 +127,26 @@ namespace CityX.Character
         private bool _clipPlaying;
         private bool _holdsBody;
         private Vector3 _beganAt;
+        private ClipFootfalls _footfalls;
+        private float _stride = 1.0f;
+        private Vector3 _stoodAt;
+        private bool _stoodAnywhere;
+        private float _pace;
+        private float _paceIn;
+
+        /// <summary>
+        /// A bat's swing thrown on the move strides for the pace its body came in at, between these shares of the pace its clip was made for
+        /// (SwordStrikes.MadeForPace): a leg is only so long, and steps drawn in any shorter patter.
+        /// </summary>
+        public const float ShortestCarriedStride = 0.4f;
+
+        public const float LongestCarriedStride = 1.4f;
+
+        /// <summary>The pace a swing on the move strides for is the body's own over this long from its start, seconds: before its first foot comes down.</summary>
+        public const float PaceTakenOver = 0.07f;
+
+        /// <summary>A carried body this far short of where its clip strides to, metres, has been stopped (a wall, somebody stood in the way): the stride is drawn in to what it covered.</summary>
+        public const float StoppedShortMetres = 0.4f;
 
         /// <summary>
         /// The blade has been driven into the ground: sparks from the ground under its tip (on this body, owner or copy, so every player
@@ -404,6 +424,9 @@ namespace CityX.Character
             _clipSeconds = 0.0f;
             _beganAt = transform.position;
             _walkedUnderClip = false;
+            _footfalls = ClipFootfalls.Of(motion, SwordStrikes.NameOf(kind));
+            _paceIn = _pace;
+            _stride = 1.0f;
         }
 
         /// <summary>This frame of the attack's clip on the body, or the body let go of once the clip has faded out.</summary>
@@ -416,6 +439,7 @@ namespace CityX.Character
                 _clipPlaying = false;
                 _clipWeight = 0.0f;
                 _locomotion.SetClipStride(1.0f);
+                _locomotion.SetClipFeetDown(false, false);
             }
             bool playing = _clipPlaying && _striking;
             // A clip with the sword arm hands the arm back as the stance does, over the time the hand takes to come down to the thigh; a two-handed
@@ -433,21 +457,62 @@ namespace CityX.Character
                 _clipSeconds = _elapsed;
             }
             // An attack that is over holds the frame it reached (its last, standing ready, when it ran out) while it hands the body back.
-            _motion.Sample(SwordStrikes.NameOf(_clipKind), _clipSeconds, false, _pose);
+            // (Its own last frame: sampled past it, a clip gives the first frame of whichever clip is baked after it.)
+            string clip = SwordStrikes.NameOf(_clipKind);
+            _motion.Sample(clip, Mathf.Min(_clipSeconds, _motion.SegmentSeconds(clip) - 1.0f / _motion.FramesPerSecond), false, _pose);
             if (_crossfadeRemaining > 0.0f)
             {
                 _crossfadeRemaining -= deltaTime;
                 _pose.MixBodyFrom(_crossfadeFrom, Mathf.SmoothStep(0.0f, 1.0f, 1.0f - _crossfadeRemaining / ClipCrossfadeSeconds));
             }
             _holdsBody = true;
-            _clipLegs = Mathf.MoveTowards(_clipLegs, SwordStrikes.ClipLegs(_clipKind, _locomotion.OwnGroundSpeed), deltaTime / ClipLegsSeconds);
-            // (Only a body that stands is stepped by the attack: on the move the keys carry it, and there is no stride of the clip's to draw in.)
+            _clipLegs = Mathf.MoveTowards(_clipLegs, SwordStrikes.ClipLegs(_clipKind, _locomotion.OwnGroundSpeed, _clipSeconds), deltaTime / ClipLegsSeconds);
+            // (Only a body that stands is stepped by the attack: on the move the keys carry it, and there is no stride of the clip's to draw in.
+            // A bat's swing keeps the stride it had as its legs are given back to the walk.)
             _walkedUnderClip |= _clipLegs < 1.0f;
-            float stepped = SwordStrikes.Stepped(_clipKind, _clipSeconds);
-            float stride = _walkedUnderClip ? 1.0f : _locomotion.StrideShareSince(_beganAt, stepped);
+            if (!_walkedUnderClip)
+            {
+                _stride = StrideNow(deltaTime);
+            }
+            else if (!SwordStrikes.IsBat(_clipKind))
+            {
+                _stride = 1.0f;
+            }
             _pose.LegsWeight = _clipLegs;
             _locomotion.SetBakedPose(_pose, Mathf.SmoothStep(0.0f, 1.0f, _clipWeight));
-            _locomotion.SetClipStride(stride);
+            _locomotion.SetClipStride(_stride);
+            // A foot the clip has down stays where it came down (PlantedFoot), while the clip has the legs.
+            bool feet = playing && _footfalls != null && _clipLegs >= 1.0f;
+            _locomotion.SetClipFeetDown(feet && _footfalls.IsDown(true, _clipSeconds), feet && _footfalls.IsDown(false, _clipSeconds));
+        }
+
+        /// <summary>
+        /// How long the clip's stride really is this frame, as a share of the clip's. Standing, the share of its step the body has really
+        /// taken (a frame's grace: a chained attack's clip runs a frame ahead of its step). A bat's swing on the move: the pace the body came
+        /// in at over the pace its clip strides for, drawn in if the body has been stopped short of where that takes it.
+        /// </summary>
+        private float StrideNow(float deltaTime)
+        {
+            float stepped = SwordStrikes.Stepped(_clipKind, _clipSeconds);
+            if (!SwordStrikes.IsBatOnTheMove(_clipKind))
+            {
+                return _locomotion.StrideShareSince(_beganAt, stepped, SwordStrikes.Stepped(_clipKind, _clipSeconds - deltaTime * _speed));
+            }
+            if (_clipSeconds < PaceTakenOver)
+            {
+                _paceIn = _pace;   // (a swing chained on a faster one is carried slower from its first frame)
+            }
+            float scale = Mathf.Max(transform.lossyScale.y, 0.01f);
+            float pace = Mathf.Clamp(_paceIn / (SwordStrikes.MadeForPace(_clipKind) * Mathf.Max(_speed, 0.01f) * scale), ShortestCarriedStride, LongestCarriedStride);
+            float meant = stepped * pace * scale;
+            float slack = StoppedShortMetres * scale;
+            if (meant <= slack)
+            {
+                return pace;
+            }
+            Vector3 gone = transform.position - _beganAt;
+            gone.y = 0.0f;
+            return pace * Mathf.Clamp01((Vector3.Dot(gone, transform.forward) + slack) / meant);
         }
 
         /// <summary>Lets go of the body, if the clip has it: the baked pose is one slot, and a spin or a reload may have it next.</summary>
@@ -461,6 +526,7 @@ namespace CityX.Character
                     _locomotion.SetBakedPose(null, 0.0f);
                 }
                 _locomotion.SetClipStride(1.0f);
+                _locomotion.SetClipFeetDown(false, false);
             }
             _holdsBody = false;
         }
@@ -660,6 +726,23 @@ namespace CityX.Character
                     || (!_holdsBody && _locomotion.BakedPoseWeight > 0.01f) || _locomotion.ClipOwnsTheBody));
         }
 
+        /// <summary>
+        /// How fast the body is really going forward over the ground, m/s, eased over a few frames: whatever moves it (the keys, a swing
+        /// carrying it, the owner's moments played back on a copy). What a swing thrown on the move strides for.
+        /// </summary>
+        private void MeasurePace(float deltaTime)
+        {
+            Vector3 stands = transform.position;
+            if (_stoodAnywhere && deltaTime > 1e-5f)
+            {
+                Vector3 gone = stands - _stoodAt;
+                gone.y = 0.0f;
+                _pace = Mathf.Lerp(_pace, Vector3.Dot(gone, transform.forward) / deltaTime, 0.5f);
+            }
+            _stoodAt = stands;
+            _stoodAnywhere = true;
+        }
+
         private void Update()
         {
             Step(Time.deltaTime);
@@ -668,6 +751,7 @@ namespace CityX.Character
         /// <summary>Advances by <paramref name="deltaTime"/> and gives the locomotion this frame's pose. Public so a test can step it without frames.</summary>
         public void Step(float deltaTime)
         {
+            MeasurePace(deltaTime);
             ISwordBlade held = _locomotion != null ? _locomotion.HeldSword : null;
             bool busy = BodyIsBusy();
             if (busy && (_striking || _guarding || _rebounding || _engage > 0.0f))

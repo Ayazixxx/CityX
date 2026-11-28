@@ -331,6 +331,10 @@ namespace CityX.Tests
         {
             foreach (SwordStrikeKind kind in SwordStrikes.All)
             {
+                if (SwordStrikes.IsBatOnTheMove(kind))
+                {
+                    continue;   // carried on at the pace it came in at, not stepped (BatSwingOnTheMoveTests)
+                }
                 float total = SwordStrikes.Seconds(kind);
                 Assert.AreEqual(0.0f, SwordStrikes.Stepped(kind, 0.0f), 1e-5f, $"{kind} steps the body before it has begun");
                 Assert.AreEqual(0.0f, SwordStrikes.Stepped(kind, total * SwordStrikes.ActiveStart(kind) * SwordStrikes.StepStartShare), 1e-4f,

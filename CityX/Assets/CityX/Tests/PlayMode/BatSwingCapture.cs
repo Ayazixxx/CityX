@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using CityX.Character;
@@ -62,10 +63,23 @@ namespace CityX.Tests
             var idle = new LocomotionInput { SwordEquipped = true };
             var log = new StringBuilder();
 
-            foreach ((string what, float seconds, bool sprint, float clickUntil) in new[] { ("standing", 2.4f, false, 1.3f), ("run", 1.5f, true, 0.0f) })
+            // Lines across the ground a metre apart: a foot that is down stays by its line.
+            var lines = new List<GameObject>();
+            for (int metre = -4; metre < 90; metre++)
+            {
+                var line = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.Destroy(line.GetComponent<Collider>());
+                line.transform.position = new Vector3(0.0f, 0.0f, metre);
+                line.transform.localScale = new Vector3(6.0f, 0.01f, 0.04f);
+                line.GetComponent<Renderer>().material.color = new Color(0.15f, 0.15f, 0.18f);
+                lines.Add(line);
+            }
+
+            foreach ((string what, float seconds, bool moving, bool sprint, float clickUntil) in new[]
+                     { ("standing", 2.4f, false, false, 1.3f), ("walk", 1.2f, true, false, 0.0f), ("walk-mashed", 2.0f, true, false, 1.3f), ("run", 1.2f, true, true, 0.0f) })
             {
                 LocomotionInput keys = idle;
-                keys.Move = sprint ? Vector2.up : Vector2.zero;
+                keys.Move = moving ? Vector2.up : Vector2.zero;
                 keys.Sprint = sprint;
                 for (int i = 0; i < 90; i++)
                 {
@@ -148,11 +162,16 @@ namespace CityX.Tests
             Object.Destroy(cameraObject);
             Object.Destroy(sun.gameObject);
             Object.Destroy(ground);
+            foreach (GameObject line in lines)
+            {
+                Object.Destroy(line);
+            }
             Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
 #else
             yield break;
 #endif
         }
+
         /// <summary>
         /// THE HANDS ON THE HANDLE through each swing (owner, 2026-11-27: "work on the grip too make sure he is gripping it properly"): close in on the
         /// bat's handle at the carry, the coil, the blow, the follow-through and after, from the body's front right and from its front left.

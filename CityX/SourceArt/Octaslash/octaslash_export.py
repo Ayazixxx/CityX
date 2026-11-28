@@ -4,7 +4,7 @@
 #
 # Run inside Blender after the bake:   exec(open(r"<this file>").read())
 # Writes CityX/Assets/CityX/Character/Resources/Octaslash/OctaslashMotion.json, which BakedMotion reads. Another move sets EXPORT_PATH and
-# EXPORT_SEGMENTS (its segment markers, in timeline order) before running it; EXPORT_BONES, if it writes only some of the bones (the hips first: BakedMotion
+# EXPORT_SEGMENTS (its segment markers, in timeline order) before running it; markers named "ev_..." are written as events (BakedMotion.EventsIn); EXPORT_BONES, if it writes only some of the bones (the hips first: BakedMotion
 # asks for them), each still as its turn from its parent on the rig.
 #
 # THE TRIP BACK TO UNITY'S BONES.
@@ -56,6 +56,8 @@ def export():
     for i, name in enumerate(SEGMENTS):
         segments.append({"name": name, "start": starts[i] - first, "end": ends[i] - first})
     cuts = sorted(m.frame - first for m in scene.timeline_markers if m.name.startswith("cut"))
+    # Moments a move names for the game ("ev_" markers: a bat swing's footfalls), in timeline order; several may share a name.
+    events = sorted(({"name": m.name[3:], "frame": m.frame - first} for m in scene.timeline_markers if m.name.startswith("ev_")), key=lambda e: e["frame"])
 
     hips, rotations = [], []
     previous = {}
@@ -83,6 +85,7 @@ def export():
         "bones": written,
         "segments": segments,
         "cutFrames": cuts,
+        "events": events,
         "hips": hips,
         "rotations": rotations,
     }

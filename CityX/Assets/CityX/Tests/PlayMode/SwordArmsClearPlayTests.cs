@@ -125,6 +125,11 @@ namespace CityX.Tests
         /// every attack with each kind of sword, under the attack's own clip of the legs and torso: the arms on the handle stay out of the
         /// torso and out of the head, and no wrist goes deeper into the body than the stance rests it.
         /// </summary>
+        private static bool IsThatBatSwingOnTheMove(string thrown, string standing)
+        {
+            return SwordStrikes.TryGet(thrown, out SwordStrikeKind kind) && SwordStrikes.IsBatOnTheMove(kind) && SwordStrikes.NameOf(SwordStrikes.BatStanding(kind)) == standing;
+        }
+
         [UnityTest]
         public IEnumerator ThroughEverySwingTheArmsStayOutOfTheBodyAndTheHead()
         {
@@ -258,7 +263,8 @@ namespace CityX.Tests
                     string which = pass == 0 ? "light chain" : pass == 1 ? "heavy" : pass == 2 ? "first light at a walk" : pass == 3 ? "running attack" : "light chain at a walk";
                     // (At a sprint, the weapon's running attack; a staff has none and opens with its chop: owner, 2026-11-23.)
                     string expected = pass == 2 ? combat.LightAttack(0).Animation : combat.OpenerAt(locomotion.SprintSpeed).Animation;
-                    if (pass >= 2 && pass <= 3 && lastThrown != expected) failures.Add($"{weapon} {which}: {lastThrown} was thrown, not {expected}");
+                    // (A bat thrown on the move throws the same swing over legs that stride, under its own name.)
+                    if (pass >= 2 && pass <= 3 && lastThrown != expected && !IsThatBatSwingOnTheMove(lastThrown, expected)) failures.Add($"{weapon} {which}: {lastThrown} was thrown, not {expected}");
                     report.AppendLine($"{weapon} {which}: arms clear the torso by {worstTorso * 100.0f:0} cm at the least ({torsoWhen}), the wrists by {worstHand * 100.0f:0} cm ({handWhen}), the head by {worstHead * 100.0f:0} cm ({headWhen})");
                     if (!clipHeld) failures.Add($"{weapon} {which}: the attack's clip never held the body");
                     if (worstTorso < -SwingTouch) failures.Add($"{weapon} {which}: an arm is {-worstTorso * 100.0f:0.0} cm inside the torso ({torsoWhen})");

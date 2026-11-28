@@ -46,9 +46,9 @@ namespace CityX.Tests
             }
             // Each hold: its lights, its heavy and its running attack (the one-handed has the knife's thrust besides; the two-handed, the hammer's smash);
             // the spear's five and the bo staff's four (no running attack: it opens with its chop at a sprint), posed
-            // with both hands on them; the chain's four, thrown with one; and the bat's two, in both.
+            // with both hands on them; the chain's four, thrown with one; and the bat's two, in both, with the three thrown on the move.
             Assert.AreEqual(10, oneHanded);
-            Assert.AreEqual(27, SwordStrikes.All.Length);
+            Assert.AreEqual(30, SwordStrikes.All.Length);
             Assert.AreEqual(SwordStrikeKind.Slash1H, SwordStrikes.All[0]);
         }
 
@@ -251,6 +251,10 @@ namespace CityX.Tests
                     if (SwordStrikes.IsRunningAttack(SwordStrikes.All[i]) || SwordStrikes.IsRunningAttack(SwordStrikes.All[j]))
                     {
                         continue;   // a running attack is the chain's last cut, its own arm, brought down over a body that runs on
+                    }
+                    if (SwordStrikes.BatStanding(SwordStrikes.All[i]) == SwordStrikes.BatStanding(SwordStrikes.All[j]))
+                    {
+                        continue;   // a bat's swing thrown on the move is the standing swing, over legs that stride
                     }
                     Vector3 a = SwordStrikes.Evaluate(SwordStrikes.All[i], 0.35f).Hand;
                     Vector3 b = SwordStrikes.Evaluate(SwordStrikes.All[j], 0.35f).Hand;
