@@ -353,6 +353,7 @@ namespace CityX.Tests
         /// </summary>
         [TestCase(CharacterHair.KickHair)]
         [TestCase(CharacterHair.IdkNeedsWork)]
+        [TestCase(CharacterHair.Hair1)]   // the bob cut (owner, 2026-11-27, of hobo4 from under the chin: "there is a visible white line in between the hair and the skin")
         public void EveryOpenEdgeOfTheHairEndsInsideTheHead(string style)
         {
             Mesh mesh = BakedMesh(style);

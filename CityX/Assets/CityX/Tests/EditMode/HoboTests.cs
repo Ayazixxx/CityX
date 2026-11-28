@@ -19,7 +19,7 @@ namespace CityX.Tests
         [Test]
         public void EveryLookComesWithEveryWeapon()
         {
-            Assert.AreEqual(15, HoboKinds.All.Length);
+            Assert.AreEqual(20, HoboKinds.All.Length);
             CollectionAssert.AllItemsAreUnique(HoboKinds.All);
             CollectionAssert.Contains(HoboKinds.All, "hobo_1_pole");
             CollectionAssert.Contains(HoboKinds.All, "hobo_2_plank");
@@ -149,7 +149,7 @@ namespace CityX.Tests
         [Test]
         public void EachLookWearsItsBeard()
         {
-            string[] beards = { CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.SpikyBeard };
+            string[] beards = { CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.SpikyBeard, CharacterHair.FullBeard };
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)
@@ -171,6 +171,7 @@ namespace CityX.Tests
                 new[] { "green_fur_hooded_parka", "black_jeans", "bw_sneakers", "black_fingerless_gloves" },
                 new[] { "green_fur_hooded_parka", "khakis", "black_sneakers", "black_fingerless_gloves", "t_shirt" },
                 new[] { "brown_coat", "black_fingerless_gloves", "black_sneakers", "black_t_shirt", "grey_jeans" },   // brack guy (owner, 2026-11-24)
+                new[] { "black_coat", "black_fingerless_gloves", "black_jeans", "black_sneakers" },   // hobo4 (owner, 2026-11-27)
             };
             Inventory.ItemPrefabEntry[] clothes = CityX.CharacterEditor.NetworkedPlayerWiring.ItemPrefabEntries(definition => definition.IsWearable);
             for (int look = 0; look < HoboKinds.Looks.Length; look++)

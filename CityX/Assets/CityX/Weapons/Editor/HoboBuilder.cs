@@ -17,16 +17,17 @@ namespace CityX.WeaponsEditor
     {
         public const string Folder = "Assets/CityX/Character/Hobos";
 
-        /// <summary>Each look's save, in HoboKinds.Looks' order: the owner's "Hobo", "hobo2", then "brack guy".</summary>
+        /// <summary>Each look's save, in HoboKinds.Looks' order: the owner's "Hobo", "hobo2", "brack guy", then "hobo4".</summary>
         public static readonly string[] LookPaths =
         {
             "Assets/CityX/Character/NpcLooks/Hobo.json",
             "Assets/CityX/Character/NpcLooks/Hobo2.json",
             "Assets/CityX/Character/NpcLooks/BrackGuy.json",
+            "Assets/CityX/Character/NpcLooks/Hobo4.json",
         };
 
         /// <summary>Each look's hood, in the same order: brack guy's up (owner, 2026-11-24: "make him wearing a brown coat ... and put the hood on").</summary>
-        public static readonly bool[] LookHoodUp = { false, false, true };
+        public static readonly bool[] LookHoodUp = { false, false, true, false };
 
         /// <summary>The bottle: the plain glass one, broken (BottleWeapon.DurabilityState.Broken).</summary>
         public const string Bottle = GlassBottleKinds.Classic;

@@ -215,6 +215,10 @@ namespace CityX.UIEditor
         [MenuItem("CityX/Rebake Kick Hair")]
         public static void RebakeKickHair() => Rebake(KickHairSource, KickHairBaked, "KickHairMesh");
 
+        /// <summary>The bob cut (hair1) baked again into the same asset, its edges rolled into the head (SourceArt/Hair1/hair1_roll_in.py).</summary>
+        [MenuItem("CityX/Rebake Bob Cut")]
+        public static void RebakeHair1() => Rebake(Hair1Source, Hair1Baked, "Hair1Mesh");
+
         /// <summary>The IDK hair baked again into the same asset, its edges rolled into the head (SourceArt/IdkNeedsWork/idk_roll_in.py).</summary>
         [MenuItem("CityX/Rebake IDK Hair")]
         public static void RebakeIdkNeedsWork() => Rebake(IdkNeedsWorkSource, IdkNeedsWorkBaked, "IdkNeedsWorkMesh");

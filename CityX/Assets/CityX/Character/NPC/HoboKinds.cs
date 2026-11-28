@@ -12,8 +12,8 @@ namespace CityX.Character
         public const string Any = "hobo";
 
         /// <summary>The owner's hobo characters (Character/NpcLooks): "Hobo", "hobo2", and "brack guy" (owner, 2026-11-24: "add my character
-        /// "brack guy" as one of the hobos that can spawn").</summary>
-        public static readonly string[] Looks = { "1", "2", "3" };
+        /// "brack guy" as one of the hobos that can spawn"), and "hobo4" (owner, 2026-11-27: "make \"hobo4\" one of the hobos that can spawn").</summary>
+        public static readonly string[] Looks = { "1", "2", "3", "4" };
 
         /// <summary>The weapons a hobo is found with: the bo staff ("metal pole"), a broken glass bottle, the chain, the machete, the wood plank (owner, 2026-11-24: "also make wood plank one of the weapons hobos can spawn with").</summary>
         public static readonly string[] Weapons = { "pole", "bottle", "chain", "machete", "plank" };

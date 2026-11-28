@@ -8,14 +8,14 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: brack guy (hobo look 3) walking about with nothing in hand, from the front, the side and behind, then hit, with his machete
-    /// out. Written to Logs/CityShots/hobo3-*.png. Explicit; needs -Graphics.
+    /// Not a test: a hobo look (3, brack guy; 4, hobo4) standing with nothing in hand, from the front, the side and behind, from under the chin
+    /// (where the bob cut showed the sky under its hem), then hit, with his machete out. Written to Logs/CityShots/hobo<look>-*.png. Explicit; needs -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]
     public sealed class HoboCapture
     {
         [UnityTest]
-        public IEnumerator RenderBrackGuy()
+        public IEnumerator RenderAHobo([Values(3, 4)] int look)
         {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
@@ -35,24 +35,25 @@ namespace CityX.Tests
             camera.backgroundColor = new Color(0.62f, 0.68f, 0.76f);
             string folder = BuildingShapeCapture.ShotsFolder;
 
-            GameObject hobo = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Hobos/Hobo_3_Machete.prefab"),
+            GameObject hobo = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/CityX/Character/Hobos/Hobo_{look}_Machete.prefab"),
                 new Vector3(0.0f, 0.05f, 0.0f), Quaternion.identity);
             var brain = hobo.GetComponent<SwordsmanBrain>();
             brain.CalmArmedShare = 0.0f;
             brain.enabled = false;   // standing still for the pictures
             for (int i = 0; i < 40; i++) yield return null;
             Vector3 chest = hobo.transform.position + Vector3.up * 1.5f;
-            BuildingShapeCapture.Shoot(camera, folder, "hobo3-front", chest + new Vector3(0.0f, 0.3f, 6.0f), chest);
-            BuildingShapeCapture.Shoot(camera, folder, "hobo3-side", chest + new Vector3(6.0f, 0.3f, 0.0f), chest);
-            BuildingShapeCapture.Shoot(camera, folder, "hobo3-back", chest + new Vector3(0.0f, 0.3f, -6.0f), chest);
+            BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-front", chest + new Vector3(0.0f, 0.3f, 6.0f), chest);
+            BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-side", chest + new Vector3(6.0f, 0.3f, 0.0f), chest);
+            BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-back", chest + new Vector3(0.0f, 0.3f, -6.0f), chest);
             Vector3 head = hobo.transform.position + Vector3.up * 2.3f;
-            BuildingShapeCapture.Shoot(camera, folder, "hobo3-face", head + new Vector3(0.6f, 0.1f, 2.4f), head);
+            BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-face", head + new Vector3(0.6f, 0.1f, 2.4f), head);
+            BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-under", head + new Vector3(0.3f, -1.1f, 1.0f), head + Vector3.up * 0.2f);
 
             brain.enabled = true;
             ((IDamageable)hobo.GetComponent<PlayerVitals>()).ApplyHit(5.0f, hobo.transform.position + Vector3.forward * 2.0f, 0.0f);
             for (int i = 0; i < 30; i++) yield return null;
             chest = hobo.transform.position + Vector3.up * 1.5f;
-            BuildingShapeCapture.Shoot(camera, folder, "hobo3-drawn", chest + new Vector3(4.0f, 0.5f, 4.0f), chest);
+            BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-drawn", chest + new Vector3(4.0f, 0.5f, 4.0f), chest);
 
             Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
             Object.Destroy(hobo);

@@ -198,6 +198,10 @@ under and in, to end inside the head (the head's place comes from the owner's fi
 the script run again. The model check's `--kind hat` budget does not suit hair; its holes are the openings left buried in the head. The rolling itself is
 `CityX/SourceArt/Hair/hair_roll_in.py`, shared with the IDK hair below.
 
+### The bob cut rolled in (2026-11-27)
+
+Owner, of hobo4 wearing it, from under the chin: "make it so it goes inward edges so you can see the transparency when you view from the bottom ... there is a visible white line in between the hair and the skin". Hair1, the bob cut, stood off the head round its hem, and the sky showed through the gap. `SourceArt/Hair1/hair1_roll_in.py` rolls every open edge into the head as the kick hair's are (head from the owner's fit, 0, -2.3, 0.02), from `Hair1-original.glb`; then `HairAssets.RebakeHair1`. 1,211 triangles to 1,840; every open edge left ends inside the head (`EveryOpenEdgeOfTheHairEndsInsideTheHead`). It is everyone's bob cut, not only hobo4's. The look up under the edges is `hair_roll_in.render_from_below` now, shared; `HoboCapture` shoots each hobo from under the chin.
+
 ### The IDK hair rolled in (2026-11-16)
 
 Owner, with the kick hair's fix as the model: "give this hairstyle the same treatment you gave the kick hairstyle where it goes inward in the spots that have visibility underneath",

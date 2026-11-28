@@ -147,3 +147,41 @@ def load(source):
 def export(out):
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_materials="NONE", export_texcoords=False, export_normals=True, use_selection=False)
     print("wrote " + out)
+
+
+def render_from_below(hair, head, radius, folder, prefix):
+    """Check pictures: looking up under the edges, against a sky the colour a gap showed, with the head in place, from all round."""
+    import math
+    import os
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=head, segments=48, ring_count=32)
+    sphere = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    skin = bpy.data.materials.new("skin")
+    skin.diffuse_color = (0.9, 0.75, 0.2, 1.0)
+    sphere.data.materials.append(skin)
+    dark = bpy.data.materials.new("hair")
+    dark.diffuse_color = (0.08, 0.05, 0.03, 1.0)
+    hair.data.materials.append(dark)
+    world = bpy.data.worlds.new("sky")
+    world.color = (0.45, 0.65, 0.95)
+    scene = bpy.context.scene
+    scene.world = world
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.show_backface_culling = True
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.background_type = "WORLD"
+    scene.render.resolution_x = 700
+    scene.render.resolution_y = 700
+    camera_data = bpy.data.cameras.new("cam")
+    camera_data.lens = 70
+    camera = bpy.data.objects.new("cam", camera_data)
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+    for name, azimuth, height in (("back-low", 0.0, -0.9), ("back-left-low", 50.0, -0.8), ("left-low", 95.0, -0.7), ("front-low", 180.0, -0.7), ("under", 180.0, -2.0),
+                                  ("back", 0.0, 0.1), ("right-low", -95.0, -0.7)):
+        a = math.radians(azimuth)
+        camera.location = head + Vector((math.sin(a) * 2.2, math.cos(a) * 2.2, height))
+        camera.rotation_euler = (head - camera.location).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = os.path.join(folder, prefix + "-" + name + ".png")
+        bpy.ops.render.render(write_still=True)
