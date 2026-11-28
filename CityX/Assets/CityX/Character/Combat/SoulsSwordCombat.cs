@@ -397,6 +397,8 @@ namespace CityX.Character
         // lands (a blow every 0.6 s, as the chain of three ran), so a bat does a second what it did. The stun outlasts the gap, as theirs do. My numbers.
         [Header("Bat (left click): the swing and the backswing")]
         public SoulsAttack BatLight1 = SoulsAttack.FromStrike(SwordStrikeKind.BatSwing, SwordStrikes.BatSwingChainAt, 22.0f, 1.23f, 0.66f, SwordStrikes.StepMetres(SwordStrikeKind.BatSwing), 25.0f, false);
+        /// <summary>The bat's heavy (held left click): the owner's recorded baseball strike, a two-handed heavy's numbers (owner, 2026-11-27).</summary>
+        public SoulsAttack BatHeavy = SoulsAttack.FromStrike(SwordStrikeKind.BatHeavy, 0.55f, 40.0f, 2.20f, 1.00f, SwordStrikes.StepMetres(SwordStrikeKind.BatHeavy), 60.0f, true);
         public SoulsAttack BatLight2 = SoulsAttack.FromStrike(SwordStrikeKind.BatBackswing, SwordStrikes.BatBackswingChainAt, 22.0f, 1.29f, 0.66f, SwordStrikes.StepMetres(SwordStrikeKind.BatBackswing), 25.0f, false);
 
         [Header("Feel")]
@@ -752,7 +754,7 @@ namespace CityX.Character
         public int LightChainLength => _knife || _wieldsChain || _bat ? 2 : 3;
 
         /// <summary>The heavy for the sword in hand.</summary>
-        public SoulsAttack HeavyAttack => _spear ? SpearHeavy : _staff ? StaffHeavy : _knife ? KnifeHeavy : (_oneHanded ? OneHandHeavy : Heavy);
+        public SoulsAttack HeavyAttack => _bat ? BatHeavy : _spear ? SpearHeavy : _staff ? StaffHeavy : _knife ? KnifeHeavy : (_oneHanded ? OneHandHeavy : Heavy);
 
         /// <summary>How much faster than its own timings the blade in hand swings: a knife's <see cref="KnifeRules.SwingSpeed"/>, else 1.</summary>
         public float BladeSwingSpeed => _knife ? KnifeRules.SwingSpeed : 1.0f;

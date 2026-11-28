@@ -23,11 +23,15 @@ namespace CityX.Character
         public const string BatSwingRunName = "bat_swing_run";
         public const string BatBackswingWalkName = "bat_backswing_walk";
 
+        /// <summary>The heavy: the owner's recorded baseball strike (2026-11-27).</summary>
+        public const string BatHeavyName = "bat_heavy";
+
         /// <summary>A bat's own swing, standing or on the move.</summary>
-        public static bool IsBat(SwordStrikeKind kind) => BatStanding(kind) == SwordStrikeKind.BatSwing || BatStanding(kind) == SwordStrikeKind.BatBackswing;
+        public static bool IsBat(SwordStrikeKind kind) =>
+            BatStanding(kind) == SwordStrikeKind.BatSwing || BatStanding(kind) == SwordStrikeKind.BatBackswing || kind == SwordStrikeKind.BatHeavy;
 
         /// <summary>The bat's swing (right to left), at any pace.</summary>
-        public static bool IsBatSwing(SwordStrikeKind kind) => BatStanding(kind) == SwordStrikeKind.BatSwing;
+        public static bool IsBatSwing(SwordStrikeKind kind) => BatStanding(kind) == SwordStrikeKind.BatSwing || kind == SwordStrikeKind.BatHeavy;
 
         // ---- swung on the move -------------------------------------------------------------------------------------------------------------------
         // Owner, 2026-11-27, of the standing swings' legs slid along by a body still going at its walk or its sprint: "the feet kind of glide across the

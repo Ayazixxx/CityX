@@ -105,6 +105,32 @@ Still there: for about a tenth of a second as the run's own legs take over from 
 the legs are a blend of two strides that are not in step, so a foot can skim low for a few frames. And a body that lets go of the keys in a swing
 stops as it does from any run, on the run's legs.
 
+## The heavy: the owner's recorded strike (2026-11-27)
+
+Owner, with Mixamo's "Baseball Strike" and "Baseball Idle": "use this strike animation for the heavy attach for the baseball bat. there is a few
+frames as the end where he is just stumbling around after swinging cut that out. i also included this idle animation that you can use for the charge
+if you think it would be good may not be necessary at all though you decide".
+
+- **What is used**: frames 1 to 52 of the strike (30 a second): the stance, the front leg lifted and held coiled, the stride, the bat low and level
+  through the front (frame 29), the finish over the left shoulder, the bat let down. From frame 67 he lets go with a hand and staggers off: cut.
+- **The idle is not used**: the heavy has no charge to fill. A held click becomes the heavy as soon as it has been held `HeavyHoldSeconds`
+  (`SoulsSwordCombat.HoldIntoHeavy`), as every weapon's does; the strike's own leg lift is its wind-up and its tell.
+- **How it is made**: `SourceArt/Bat/bat_heavy_read.py` reads the recording once into `bat_heavy_recording.json` (his hips' and chest's turn,
+  lean and tilt, where his hips stand and sink, each foot's place, the right palm and the bat's way across both fists' knuckles), turned so he
+  strides at what is straight ahead (a batter hits the way he strides). `bat_pose.py` (`recorded_heavy`) makes a key of every second frame and
+  our arms are solved onto our bat as for the swings. The recording's FBX is not kept in the project; re-read it to change the frames used.
+- **Where it differs from him, and why** (our body is a cartoon one, wider, with a bigger head): wound up, the bat lies back over the right
+  shoulder as our swing's coil does (his stands up behind his head: through ours); through the swing his hands are held 1.3 times as far out
+  from his hips, and his chest turns 25 degrees further into the finish; the left hand lets go after contact and the right finishes alone
+  (frames 31 to 50), as our swing does: with both hands on, his arms folded across our wider chest went into it. Back to the carry by way of the front.
+- **Timing** (`SwordStrikes.TimingOf(BatHeavy)` = bat_pose's `_heavy`): 0.45 s into the leg lift, held 0.35 s there (the heavy's pause at the top),
+  0.13 s to contact (0.93 s in), the finish 0.56 s, held 0.20 s, 0.35 s back. A two-handed heavy's damage, poise and stamina (`SoulsSwordCombat.BatHeavy`).
+- **The body**: it does not take the body as the lights' swing mode does (keys stay the player's); its legs are the clip's only standing, the
+  walk's or the run's when moving.
+- **Other players**: told by its name, `bat_heavy`, as every swing is (`BatSwingPlayTests.AnotherPlayersCopyThrowsTheStrikeWhenToldItsName`).
+- **OPEN**: coming back to the carry, as the left hand takes hold again, the left arm brushes up to 11 cm into the chest, and in the finish the
+  handle passes 2 cm from the body (the swings keep 6). `SwordArmsClearPlayTests` holds this one move to no worse than that.
+
 ## Where it differs from the recording, and why
 
 - **The coil holds the bat up over the shoulder, not flat along the side**, and **the blow lands with the hands low and the barrel rising**, not

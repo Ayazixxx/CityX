@@ -48,7 +48,7 @@ namespace CityX.Tests
             // the spear's five and the bo staff's four (no running attack: it opens with its chop at a sprint), posed
             // with both hands on them; the chain's four, thrown with one; and the bat's two, in both, with the three thrown on the move.
             Assert.AreEqual(10, oneHanded);
-            Assert.AreEqual(30, SwordStrikes.All.Length);
+            Assert.AreEqual(31, SwordStrikes.All.Length);   // (and the bat's heavy, the owner's recorded strike)
             Assert.AreEqual(SwordStrikeKind.Slash1H, SwordStrikes.All[0]);
         }
 
@@ -220,6 +220,10 @@ namespace CityX.Tests
             float heavyDrop = 0.0f, lightDrop = 0.0f;
             foreach (SwordStrikeKind kind in SwordStrikes.All)
             {
+                if (SwordStrikeKind.BatHeavy == kind)
+                {
+                    continue;   // (its body is the owner's recorded strike, its clip: these keys only trace its blow)
+                }
                 float most = 0.0f, lean = 0.0f;
                 for (int i = 0; i <= 100; i++)
                 {

@@ -100,6 +100,9 @@ namespace CityX.Character
 
         /// <summary>The bat's backswing with the body still carried on by the swing before it.</summary>
         BatBackswingWalk,
+
+        /// <summary>The bat's heavy: the owner's recorded baseball strike (SourceArt/Bat/bat_heavy_read.py).</summary>
+        BatHeavy,
     }
 
     /// <summary>
@@ -272,7 +275,7 @@ namespace CityX.Character
             SwordStrikeKind.StaffChop, SwordStrikeKind.StaffSweep, SwordStrikeKind.StaffRising, SwordStrikeKind.StaffSpin,
             SwordStrikeKind.ChainLash, SwordStrikeKind.ChainBackhand, SwordStrikeKind.ChainAir, SwordStrikeKind.ChainGround,
             SwordStrikeKind.BatSwing, SwordStrikeKind.BatBackswing,
-            SwordStrikeKind.BatSwingWalk, SwordStrikeKind.BatSwingRun, SwordStrikeKind.BatBackswingWalk,
+            SwordStrikeKind.BatSwingWalk, SwordStrikeKind.BatSwingRun, SwordStrikeKind.BatBackswingWalk, SwordStrikeKind.BatHeavy,
         };
 
         public static bool TryGet(string animation, out SwordStrikeKind kind)
@@ -309,6 +312,7 @@ namespace CityX.Character
                 case BatSwingWalkName: kind = SwordStrikeKind.BatSwingWalk; return true;
                 case BatSwingRunName: kind = SwordStrikeKind.BatSwingRun; return true;
                 case BatBackswingWalkName: kind = SwordStrikeKind.BatBackswingWalk; return true;
+                case BatHeavyName: kind = SwordStrikeKind.BatHeavy; return true;
                 default: kind = SwordStrikeKind.Slash1H; return false;
             }
         }
@@ -357,6 +361,7 @@ namespace CityX.Character
                 case SwordStrikeKind.BatSwingWalk: return BatSwingWalkName;
                 case SwordStrikeKind.BatSwingRun: return BatSwingRunName;
                 case SwordStrikeKind.BatBackswingWalk: return BatBackswingWalkName;
+                case SwordStrikeKind.BatHeavy: return BatHeavyName;
                 default: return Slam2HName;
             }
         }
@@ -371,7 +376,7 @@ namespace CityX.Character
         }
 
         public static bool IsHeavy(SwordStrikeKind kind) => kind == SwordStrikeKind.Overhead1H || kind == SwordStrikeKind.Slam2H || kind == SwordStrikeKind.SpearSweep
-            || kind == SwordStrikeKind.StaffSpin;
+            || kind == SwordStrikeKind.StaffSpin || kind == SwordStrikeKind.BatHeavy;
 
         /// <summary>A spear's attack (docs/SPEAR.md): thrusts, and the heavy's sweep. Held in both hands when the other is free, as the two-handed attacks are.</summary>
         public static bool IsSpear(SwordStrikeKind kind) => kind >= SwordStrikeKind.SpearJab && kind <= SwordStrikeKind.SpearRun;
@@ -465,6 +470,9 @@ namespace CityX.Character
                 case SwordStrikeKind.BatSwingRun: return new StrikeTiming(0.20f, 0.04f, 0.11f, 0.11f, 0.16f, 0.40f);
                 case SwordStrikeKind.BatBackswing:
                 case SwordStrikeKind.BatBackswingWalk: return new StrikeTiming(0.20f, 0.04f, 0.11f, 0.12f, 0.15f, 0.36f);
+                // The heavy, the owner's recorded strike (2026-11-27): into his stance, the front leg lifted and held coiled there (the heavy's pause
+                // at the top, its tell), the stride and the bat level through the front 0.93 s in, the finish over the left shoulder held, back to the carry.
+                case SwordStrikeKind.BatHeavy: return new StrikeTiming(0.45f, 0.35f, 0.13f, 0.56f, 0.20f, 0.35f);
                 default: return new StrikeTiming(0.42f, 0.38f, 0.16f, 0.13f, 0.18f, 0.38f);
             }
         }
@@ -588,6 +596,7 @@ namespace CityX.Character
                 case SwordStrikeKind.BatSwingWalk:
                 case SwordStrikeKind.BatSwingRun:
                 case SwordStrikeKind.BatBackswingWalk:
+                case SwordStrikeKind.BatHeavy:
                 case SwordStrikeKind.ChainAir:
                 case SwordStrikeKind.SpearRun: return 0.0f;
                 case SwordStrikeKind.ChainLash: return 0.45f;
@@ -763,7 +772,8 @@ namespace CityX.Character
         {
             // (In the air there is no walk to give the legs to; and a bat's swing has the whole body, however it came in, until the keys have
             // it again: SoulsSwordCombat.TakesTheBody. From then its legs are the walk's or the run's if it is moving, as any attack's.)
-            return IsRunningAttack(kind) ? 0.0f : kind == SwordStrikeKind.ChainAir || (IsBat(kind) && seconds < KeysBackAt(kind)) ? 1.0f : StandingShare(ownSpeed);
+            return IsRunningAttack(kind) ? 0.0f : kind == SwordStrikeKind.ChainAir || (IsBat(kind) && kind != SwordStrikeKind.BatHeavy && seconds < KeysBackAt(kind))
+                ? 1.0f : StandingShare(ownSpeed);   // (the heavy does not take the body: its legs are its clip's only standing)
         }
 
         /// <summary>The first light of a body that is sprinting: thrown only on the run, so its legs are never its clip's.</summary>
@@ -1241,6 +1251,7 @@ namespace CityX.Character
                 case SwordStrikeKind.BatSwingWalk:
                 case SwordStrikeKind.BatSwingRun:
                 case SwordStrikeKind.BatBackswingWalk:
+                case SwordStrikeKind.BatHeavy:
                     return BuildBatKeys(kind);
                 case SwordStrikeKind.Sweep2H:
                 {

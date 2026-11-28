@@ -20,7 +20,9 @@
 # arms are solved onto it (two_hands), the right fist the upper one and the left 20 cm below it, as the game holds it.
 
 import bpy
+import json
 import math
+import os
 from mathutils import Quaternion, Vector
 
 BAT_STANCE_X = 0.20
@@ -181,7 +183,118 @@ BAT_MOVES.update({
         (0.16, -0.05), [(0.06, 0.40, 0.28, 0.40, 0.42), (0.50, 0.85, 0.27, 0.30, 0.30)]),
     "bat_backswing_walk": on_the_move("bat_backswing", WALK_PACE, *WALK_LEFT, *WALK_RIGHT),
 })
-ORDER_OF_BAT_MOVES = ("bat_swing", "bat_backswing", "bat_swing_walk", "bat_swing_run", "bat_backswing_walk")
+# ---- THE HEAVY, FROM THE OWNER'S RECORDING -------------------------------------------------------------------------------------------------------------------------
+# Owner, 2026-11-27, with Mixamo's "Baseball Strike": "use this strike animation for the heavy attach for the baseball bat. there is a few frames as the end where he
+# is just stumbling around after swinging cut that out". bat_heavy_read.py read it once into bat_heavy_recording.json (frames 1 to 52: the stance, the front leg
+# lifted and the stride, the swing low through the front, the finish high over the left shoulder and the bat let down; from frame 67 he lets go with a hand and
+# staggers off, which is gone). Every second frame of it becomes a key: his body's turns, lean and tilt, where his hips stand and sink, the bat's way and the right
+# fist's place on it; his feet are steps on the stage where he put them. Our arms are solved onto our bat as for the other swings. It starts from the carry and
+# goes back to it after. Turned so the bat meets what is straight ahead: he strides at it, side-on, as a batter does.
+HEAVY_LEAD = 0.06          # seconds from the carry into his stance
+HEAVY_BACK = 0.35          # seconds from his last frame back to the carry
+HEAVY_SWING_FRAME = 25     # the stride is down and the hands start through
+HEAVY_CONTACT_FRAME = 29   # the bat level and low in front (the barrel is fastest a few frames later, whipping round)
+HEAVY_FOLLOWED_FRAME = 46  # the finish high over the left shoulder
+_heavy = phases(0.45, 0.35, 0.13, 0.56, 0.20, HEAVY_BACK)   # SwordStrikes.TimingOf(BatHeavy): keep them in step (the hold: his leg lifted, coiled)
+HEAVY_COIL_HEADING, HEAVY_COIL_PITCH = 228.0, 26.0           # our swing's coil (BAT_MOVES["bat_swing"]'s wound key)
+HEAVY_HANDS_OUT = 1.3                                        # how much further out from the hips his hands are held, through the swing
+HEAVY_FINISH_TURN = 25.0                                     # degrees further round his chest turns into the finish
+# The left hand lets go as the bat comes through and the right finishes alone, as our swing does (and many hitters): his left arm, folded
+# across the chest with both hands on, went into ours. Both hands are on it again for the way back to the carry.
+HEAVY_LETS_GO_FRAME, HEAVY_TAKES_HOLD_FRAME = 31, 50
+
+
+def _unwrapped(values):
+    out, last = [], None
+    for v in values:
+        if last is not None:
+            while v - last > 180.0:
+                v -= 360.0
+            while v - last < -180.0:
+                v += 360.0
+        out.append(v)
+        last = v
+    return out
+
+
+def _recorded_steps(frames, key, ground, at):
+    """A foot's steps from where it was, frame by frame: lifted while it moves or is off the ground, set down where it stops."""
+    start = (frames[0][key][0], frames[0][key][2])
+    steps, moving, t0, peak = [], False, 0.0, 0.0
+    for i in range(1, len(frames)):
+        a, b = frames[i - 1][key], frames[i][key]
+        speed = math.hypot(b[0] - a[0], b[2] - a[2]) * 30.0
+        up = b[1] - ground
+        now = speed > 0.25 or up > 0.05
+        if now and not moving:
+            t0, peak = at(frames[i - 1]), 0.0
+        if now:
+            peak = max(peak, up)
+        if moving and not now:
+            steps.append((t0, at(frames[i]), (b[0], b[2]), max(0.02, peak)))
+        moving = now
+    if moving:
+        last = frames[-1][key]
+        steps.append((t0, at(frames[-1]), (last[0], last[2]), max(0.02, peak)))
+    return start, steps
+
+
+def recorded_heavy():
+    with open(os.path.join(HERE, "bat_heavy_recording.json")) as f:
+        data = json.load(f)
+    frames = data["frames"]
+    first = frames[0]["frame"]
+
+    def at(fr):
+        return HEAVY_LEAD + (fr["frame"] - first) / float(data["fps"])
+
+    # Through the swing and the finish the bat goes round one way, right to left (the heading falls): read as the nearest way round, it flipped back.
+    headings, last = [], None
+    for fr in frames:
+        h = fr["heading"]
+        if last is not None:
+            h = h - 360.0 * round((h - last) / 360.0)
+            if HEAVY_SWING_FRAME <= fr["frame"] <= HEAVY_FOLLOWED_FRAME:
+                while h > last + 30.0:
+                    h -= 360.0
+        headings.append(h)
+        last = h
+    hips = _unwrapped([fr["hips"] for fr in frames])
+    twists = _unwrapped([fr["twist"] for fr in frames])
+    keys = [(0.0, CARRIED, None)]
+    for i, fr in enumerate(frames):
+        if i % 2 and i != len(frames) - 1:
+            continue
+        grip, heading, pitch = tuple(fr["grip"]), headings[i], fr["pitch"]
+        if fr["frame"] < HEAVY_SWING_FRAME:
+            # Wound up, his hands are by his chest and the bat stands up behind his head: through ours, which is bigger. Here the bat lies back
+            # over the right shoulder as our own swing's coil has it (COIL), turned with his chest; his body and legs are his.
+            a = math.radians(twists[i] - COIL["twist"])
+            g = COIL["grip"]
+            grip = (g[0] * math.cos(a) + g[2] * math.sin(a), g[1], -g[0] * math.sin(a) + g[2] * math.cos(a))
+            heading, pitch = HEAVY_COIL_HEADING + (twists[i] - COIL["twist"]), HEAVY_COIL_PITCH
+        else:
+            # His hands work close in front of a slim body: ours is a third wider, and his left arm, folded across the chest, sank into it.
+            # Held as much further out from the middle of the hips.
+            hx, hz = fr["shift"]
+            grip = (hx + (grip[0] - hx) * HEAVY_HANDS_OUT, grip[1], hz + (grip[2] - hz) * HEAVY_HANDS_OUT)
+        # Into the finish his right arm folds across his chest: across ours, which is wider, it went in. The chest turns a little further
+        # round, bringing the right shoulder through, as a batter's does who finishes hard.
+        finish = smooth((fr["frame"] - HEAVY_CONTACT_FRAME) / 4.0) * (1.0 - smooth((fr["frame"] - HEAVY_FOLLOWED_FRAME) / 6.0))
+        keys.append((at(fr), bat_key(grip, heading, pitch, twist=twists[i] - HEAVY_FINISH_TURN * finish, hips=hips[i], lean=fr["lean"], tilt=fr["tilt"],
+                                     drop=fr["drop"], shift=tuple(fr["shift"]), look=0.5,
+                                     held=0.0 if HEAVY_LETS_GO_FRAME <= fr["frame"] < HEAVY_TAKES_HOLD_FRAME else fr["held"]), "smooth" if i == 0 else "linear"))
+    # (Up into the carry by way of the front, as the swing goes back: straight there, the arms went through the belly.)
+    back = keys[-1][1]["heading"]
+    keys.append((at(frames[-1]) + HEAVY_BACK, dict(CARRIED, control=V(0.42, 1.22, 0.64),
+                                                    heading=CARRIED["heading"] - 360.0 * round((CARRIED["heading"] - back) / 360.0)), "smooth"))   # (the short way round)
+    left_from, left = _recorded_steps(frames, "foot_l", data["ground"], at)
+    right_from, right = _recorded_steps(frames, "foot_r", data["ground"], at)
+    return dict(_heavy, step=0.0, keys=keys, starts={"l": left_from, "r": right_from}, left=left, right=right)
+
+
+BAT_MOVES["bat_heavy"] = recorded_heavy()
+ORDER_OF_BAT_MOVES = ("bat_swing", "bat_backswing", "bat_swing_walk", "bat_swing_run", "bat_backswing_walk", "bat_heavy")
 
 
 # A foot coming through under hips sunk in the coil is kept this far from its hip, metres (the knee open about 70 degrees): lower, never under the ground.
