@@ -332,5 +332,34 @@ namespace CityX.Tests
             yield return null;
             Assert.AreEqual("Flours", hud.NameLabel.text, "the frame does not show the character's own name");
         }
+
+        /// <summary>
+        /// Owner, 2026-11-27: "my friend who entered my game was seeing his name as 'Player'". A friend's machine shows the HUD for the scene's
+        /// body first, which is not theirs and has no character; their own body is made their character and then the HUD is pointed at it
+        /// (LocalBodyBinder). Pointed at it, the HUD did not read the name again.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator PointedAtAnotherBodyAlreadyItsCharacterTheFrameShowsThatName()
+        {
+            PlayerHud hud = MakeHud(out PlayerVitals _);
+            hud.NameLabel = MakeText("NameLabel");
+            yield return null;
+            Assert.AreEqual(PlayerHud.DefaultName, hud.NameLabel.text);
+
+            var friendObject = new GameObject("FriendsBody");
+            try
+            {
+                var friend = friendObject.AddComponent<PlayerVitals>();
+                friendObject.AddComponent<CharacterIdentity>().Apply(CharacterSave.Create("Bigfoot", Color.white));
+                yield return null;
+                hud.Bind(friend);
+                yield return null;
+                Assert.AreEqual("Bigfoot", hud.NameLabel.text, "pointed at a body that is already its character, the frame still shows the default name");
+            }
+            finally
+            {
+                Object.DestroyImmediate(friendObject);
+            }
+        }
     }
 }

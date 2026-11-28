@@ -588,6 +588,7 @@ namespace CityX.UI
 
             _bound = vitals;
             Target = vitals;
+            ShowName();   // the new body's name (a friend joining is pointed at their own body after the scene's: it showed "Player")
             _boundInventory = vitals != null ? vitals.GetComponent<Inventory>() : null;
 
             if (_bound != null)
