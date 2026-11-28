@@ -1292,10 +1292,12 @@ namespace CityX.Character
             bool moving = direction.sqrMagnitude > 0.0001f;
             bool flying = input.FlightSpeed > 0.0f;
 
-            // A PLAYER'S BODY FACES THE CAMERA AS IT MOVES, and the keys walk it forward, sideways and back, as Skyrim's does (FreeMovement). A brain's body turns toward where it
-            // steers and goes where it faces, at a rate that falls with speed; a sharp turn brakes it (MovementTurn, below on the speed).
+            // A BODY TURNS TOWARD WHERE IT GOES and goes where it faces, at a rate that falls with speed; a sharp turn brakes it (MovementTurn,
+            // below on the speed): a brain's always, a player's as the keys ask (LocomotionInput.FacesWhereItGoes; owner, 2026-11-28). A
+            // player's body otherwise (locked on, mid-swing, guarding) faces the camera as it moves, and the keys walk it forward, sideways and
+            // back, as Skyrim's does (FreeMovement).
             bool onFoot = !FacesTheCamera(input) && !flying && !_facingOverride && _dashRemaining <= 0.0f;
-            bool facesMovement = onFoot && !_played;
+            bool facesMovement = onFoot && (!_played || input.FacesWhereItGoes);
             float turnOff = 0.0f;
             if (facesMovement && moving && !MovementRooted)
             {
@@ -1326,7 +1328,7 @@ namespace CityX.Character
             // of the walking rules below apply to it.
             float speed = flying ? input.FlightSpeed : sprinting ? SprintSpeed : WalkSpeed;
             speed *= MovementTurn.SpeedShare(turnOff);
-            if (_played && !flying)
+            if (_played && !flying && !facesMovement)   // (turned to walk where it goes, it never backs up)
             {
                 speed *= FreeMovement.SpeedShare(input.Move);
             }
@@ -1645,7 +1647,7 @@ namespace CityX.Character
                 Vector2 shown = _orientationWarp.Shown(LocalVelocity);
                 // The slower backward walk is shown as the full one and the foot locks take up the difference. Shown as it is, the blend took in the idle at its centre, whose long
                 // clip stretched the steps, and the planted feet slid at 2.6 m/s.
-                if (_played && !flying && _dashRemaining <= 0.0f)
+                if (_played && !flying && _dashRemaining <= 0.0f && !facesMovement)
                 {
                     shown /= FreeMovement.SpeedShare(input.Move);
                 }

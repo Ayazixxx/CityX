@@ -15,7 +15,31 @@ back".
 - **Stride warping**: the steps stretched to the real speed (ours: PacedGait and the foot locks).
 - **Physics reactions** (GTA's and Red Dead's Euphoria): ours are the ragdolls and the hit reactions.
 
+## Turned to walk where the keys point (2026-11-28)
+
+Owner: "make it so the character turns and walks in the direction of the wasd key you are pressing. so if you holding S, then your character will
+be facing you and moving \"toward the camera\" make it so you can still move your mouse around to look at different angles and it continues to do
+the same movement as long as the key is being held. but make it so when W is being held that it still moves dependent on where the camera is looking
+like it is now. make it so when you are locked onto an enemy however, then it moves just like it does now". Asked whether games treat W apart (GTA
+V, Saints Row and Red Dead read every key from the camera all the time; a held direction is a fixed-camera games' thing), they kept their version,
+then: "make it so W+A or W+D doesnt follow the camera Only W".
+
+- **The body turns to the way it walks** and walks forward that way, a brain's way (`LocomotionInput.FacesWhereItGoes`; `MovementTurn`'s rates,
+  braking on a sharp turn): S turns it round to face the camera. It sprints any way (it is always forward), and never backs up.
+- **Which way** (`MoveHeading`): W alone walks where the camera looks and is steered by it. Any other keys, W+A and W+D too, walk the way they pointed
+  from the camera when pressed and keep to it while the mouse looks round; pressing other keys reads the camera again. A stick within 20 degrees of
+  straight ahead is W alone. The keys are then handed on as the same way over the ground read from the camera (`SwingAim.Reframe`), so everything
+  that reads them (the dash, a swing's walk) goes the same way.
+- **Not while something faces the body somewhere** (`PlayerInputReader.TurnsToWalk`): locked on (Tab) the keys strafe and back up facing the target
+  and are read from the camera, as before; mid-swing or guarding with a sword or the fists, a shield up, a gun aimed, a spell cast, the body faces
+  the camera as it moves (Free movement, below). A bat swing on the way is aimed from the held way (docs/BAT_SWINGS.md).
+- Other players see the body's turn as any turn of it.
+- Tests: `MoveHeadingTests`, `MoveHeadingRealInputPlayTests` (S faces the camera and keeps its way as the camera turns; W turns with it; W+A keeps
+  its way); `LockOnRealInputPlayTests` still strafes.
+
 ## Free movement, as Skyrim's (2026-11-04)
+
+(Since 2026-11-28 only locked on, mid-swing, guarding, aiming or casting: above.)
 
 Owner, after playing GTA-style facing: "get rid of the gta style movement i dont think it works well i like our more free movement like minecraft", "the free movement like minecraft makes it feel a bit cheap and roblox like", "skyrims feels like a good example we should try to imitate", "i think its pretty similar to what we had before", "go ahead and make all of the improvements".
 

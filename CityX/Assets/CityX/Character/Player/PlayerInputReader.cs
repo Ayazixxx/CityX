@@ -1100,14 +1100,30 @@ namespace CityX.Character
             // last frame.)
             bool jetpackThrusting = EquippedFlightGear != null && EquippedFlightGear.IsFlying;
 
+            // THE BODY TURNS TO WALK THE WAY THE KEYS POINT (owner, 2026-11-28), unless something has it face the camera or a target
+            // (TurnsToWalk); there it strafes and backs up as before. The keys are read from MoveHeading's yaw: W alone from the camera, any
+            // other keys from where the camera looked when they were pressed. Given on as the same way over the ground read from the camera.
+            float cameraYawNow = yawSource != null ? yawSource.eulerAngles.y : 0.0f;
+            // (Read so through a swing or a guard too, so a bat swung on the way keeps to it; only a lock reads the keys from the camera.)
+            if (_orbitCamera != null && _orbitCamera.IsLockedOn)
+            {
+                _heading.Reset();
+            }
+            else
+            {
+                move = SwingAim.Reframe(move, _heading.From(move, cameraYawNow), cameraYawNow);
+            }
+            bool turnsToWalk = TurnsToWalk();
+
             // Sprint only forwards. Sprinting sideways or backwards has no
-            // animation and reads as a glitch rather than as speed.
+            // animation and reads as a glitch rather than as speed. (Turned to
+            // walk where the keys point, every way is forwards.)
             //
             // AIMING DOWN SIGHTS ENDS A SPRINT (and holding aim stops you
             // starting one) -- you cannot run flat out and hold a steady
             // sight picture (Fortnite's sprint puts the weapon away outright).
             bool wantsSprint = !jetpackThrusting && !ParachuteDrives && !_isAimingGun
-                && controls.Sprint.Held && move.y > 0.0f;
+                && controls.Sprint.Held && (move.y > 0.0f || (turnsToWalk && move.sqrMagnitude > 0.01f));
 
             // Stamina decides, not the key. Asking rather than checking a flag
             // keeps the exhaustion latch in one place.
@@ -1283,6 +1299,7 @@ namespace CityX.Character
             {
                 Move = chuteDrives ? Vector2.zero : walk,
                 YawDegrees = walkYaw,
+                FacesWhereItGoes = turnsToWalk && TurnsToWalk(),   // (asked again: a click this frame may have started a swing)
                 Sprint = sprinting && !chuteDrives,
                 Crouch = controls.Crouch.Held && !jetpackThrusting && !chuteDrives,   // flying, Ctrl sinks the body (FlightInput.DescendHeld)
                 ShieldRaised = _vitals != null && _vitals.ShieldRaised,

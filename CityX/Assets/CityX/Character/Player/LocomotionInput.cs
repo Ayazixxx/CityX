@@ -173,6 +173,13 @@ namespace CityX.Character
         public bool LockedOn;
 
         /// <summary>
+        /// A player's body turns to walk where <see cref="Move"/> points instead of facing <see cref="YawDegrees"/> and strafing (owner,
+        /// 2026-11-28: "make it so the character turns and walks in the direction of the wasd key you are pressing"; PlayerInputReader.Heading).
+        /// A brain's body always does. Aiming, casting, a throw's aim and a lock face the camera whatever this says.
+        /// </summary>
+        public bool FacesWhereItGoes;
+
+        /// <summary>
         /// True while the flight gear on the back (a jetpack, wings) has the body in the air under power -- see PlayerInputReader's own
         /// dispatch to IFlightGear.Tick. Drives the Animator's "JetpackThrusting" bool, which forces Idle over whatever Locomotion would
         /// otherwise show (see PlayerRigBuilder.AddJetpackIdleState): a walk/run/sprint cycle reads as wrong the instant the body actually

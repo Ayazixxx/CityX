@@ -572,7 +572,7 @@ namespace CityX.Character
             // (Tab), the target has the swing.
             float swingYaw = yaw;
             bool keysAim = souls.KeysAimSwings && !(_orbitCamera != null && _orbitCamera.IsLockedOn)
-                && SwingAim.FromKeys(controls.Move, yaw, out swingYaw);
+                && SwingAim.FromKeys(controls.Move, KeysReadFrom(yaw), out swingYaw);
 
             souls.Locked = _locomotion != null && _locomotion.IsDashing;
 
