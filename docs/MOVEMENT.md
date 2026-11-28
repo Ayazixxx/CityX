@@ -25,7 +25,10 @@ swinging. you dont just start swinging passed them and moving passed where they 
 - **Who** (`MeleeLock.Nearest`): the nearest living body (anything that can be hurt: enemies, hobos, civilians, other players, a dummy) whose nearest
   point is within the swing's reach of the striker's middle: a third of its height for the arm, the weapon's length, 30 cm more
   (`MeleeLock.Reach`: about 2.2 m with the bat, 1.2 m bare-handed). Not one walled off, nor its own summons, nor a story character (the old guy).
-  Nobody that near: the swing goes as before (the camera, or the bat's keys).
+  Only someone the swing is aimed toward, within 50 degrees (`MeleeLock.AimHalfArcDegrees`): the way the keys point from the camera, or with no keys
+  held the way the body faces (owner: "i want to be able to change swing directions mid fight based off where im looking + wasd"; "if no wasd keys
+  are being pressed ... he will continue to swing at the opponent he is facing not the camera is facing"). Aimed away mid-swing, the lock lets go.
+  Nobody there: the swing goes as before (the camera, or the bat's keys).
 - **A sword's or a bat's swing** is aimed at them, and held on them while it lasts (`SoulsSwordCombat.HoldOn`): turned to as either moves, the keys
   not steering it, the body facing them under the walk. Close (1.6 m middle to middle, `MeleeLock.StandOffMetres`) its carry and its step stop,
   so a bat swung on the run does not take the body on past them. Each swing, and each chained after, takes the nearest again if the last is gone.

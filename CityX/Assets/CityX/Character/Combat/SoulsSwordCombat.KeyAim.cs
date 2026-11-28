@@ -50,6 +50,12 @@ namespace CityX.Character
         /// <summary>How long the weapon in hand is, base to tip, metres (0 with none).</summary>
         public float BladeMetres => _equipped && _sword != null ? Vector3.Distance(_sword.BladeBaseWorld, _sword.BladeTipWorld) : 0.0f;
 
+        /// <summary>The swing under way is held on nobody now (aimed away from them).</summary>
+        public void LetGo()
+        {
+            _locked = null;
+        }
+
         /// <summary>The body the swing under way is held on, or null.</summary>
         public Transform LockedBody => _locked;
 
