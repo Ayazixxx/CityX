@@ -131,6 +131,10 @@ if you think it would be good may not be necessary at all though you decide".
   held 22 cm further out before the chest (the handle went 17 cm into the belly); round into the finish, the bat pointing back past the turned chest,
   they are held 20 cm off to its left side and 10 cm up (it went 14-20 cm straight through it); let down, 12 cm further out
   (`HEAVY_PAST_*`, `HEAVY_WRAP_*`, `HEAVY_END_*`). Left: the handle touches the belly by 5 cm on the way back to the carry, as before.
+- **The arm off the bat gives way to it** (owner, 2026-11-28: "the bat clips through the left arm/bicep. make it rest against it not go through"):
+  wherever the bat would go into the arm that has let go of it, the arm is moved to the side of the bat away from the body until it just touches
+  (`FREE_ARM_RADIUS`, `_bat_against_arm`; every bat swing). The build reports the bat's room off that arm ("free arm"); the heavy's is 0 to 1 cm.
+  Its elbow folds to about 48 degrees for a moment as it gives way.
   Still open: the left arm stays nearly straight in the load (the stills have it bent across the chest).
 - **Where it differs from him, and why** (our body is a cartoon one, wider, with a bigger head): through the swing his hands are held 1.3 times as far out
   from his hips, and his chest turns 25 degrees further into the finish; the left hand lets go after contact and the right finishes alone

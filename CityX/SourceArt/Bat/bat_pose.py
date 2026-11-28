@@ -650,6 +650,21 @@ def swing_poses(move, stats):
                 held_wrist, held_out = (shoulder + D["spine"] @ let_go[0], D["spine"] @ let_go[1]) if letting_go else (arm["wrist"], arm["out"])
                 elbow, wrist = two_bone(shoulder, (shoulder + D["spine"] @ U(*s["off"])).lerp(held_wrist, h), l1, l2,
                                          unit(D["spine"] @ U(*s["off_pole"])).lerp(held_out, h))
+                # The bat going by rests against the arm, which gives way to it, rather than going through it (owner, 2026-11-28): always to the side
+                # of the bat away from the body (the bat lies too close to the body for the arm to go between them), so the arm does not flick between
+                # the two sides from frame to frame.
+                middle = (pos["arm_l"] + pos["arm_r"]) * 0.5
+                for _ in range(FREE_ARM_PUSHES):
+                    upper, lower = _bat_against_arm(shoulder, elbow, pos), _bat_against_arm(elbow, wrist, pos)
+                    room, away, at, bat_thick = min(upper, lower, key=lambda found: found[0])
+                    if room >= 0.0 or away is None:
+                        break
+                    from_body = at - middle
+                    outward = away.x * from_body.x + away.y * from_body.y >= 0.0   # (level: the rig's up is z)
+                    thick = FREE_ARM_RADIUS + bat_thick
+                    way = away * (0.005 - room) if outward else -away * (2.0 * thick + room + 0.005)   # (room is the gap less both thicknesses)
+                    # (The upper arm in the way: the elbow is carried out with it, the hand following; the forearm: the hand.)
+                    elbow, wrist = two_bone(shoulder, wrist + way * (2.0 if upper[0] <= lower[0] else 1.0), l1, l2, unit(elbow + way * 2.0 - shoulder))
                 reach = unit(wrist - shoulder)
                 out = unit((elbow - shoulder) - reach * (elbow - shoulder).dot(reach))
                 Du, Df = _arm_turns(side, shoulder, elbow, wrist, out)
@@ -669,15 +684,46 @@ def swing_poses(move, stats):
     return frames
 
 
-def bat_room(pos):
-    """How far the bat is off the head, the trunk, the legs and the ground, metres (its own thickness taken off), nearest first along it."""
+# The arm off the bat, as thick as this either side of its bones, metres (owner, 2026-11-28: the bat "clips through the left arm/bicep. make it rest against
+# it not go through").
+FREE_ARM_RADIUS = 0.07
+FREE_ARM_PUSHES = 10       # times the arm is moved out of the bat's way in a frame, each time as far as it is in
+
+
+def _bat_thickness(along):
+    """The bat's half-thickness `along` its line from the root, metres: the handle's, swelling to the barrel's."""
+    return HANDLE_RADIUS if along < 0.25 else HANDLE_RADIUS + (BARREL_RADIUS - HANDLE_RADIUS) * min(1.0, (along - 0.25) / (BAT_TIP * 0.75 - 0.25))
+
+
+def _bat_against_arm(a, b, pos):
+    """How far the bat is off the arm's bone from `a` to `b`, both thicknesses taken off, metres; the way from the bat to the arm where they are nearest
+    (None if they meet in a point); that place on the bat; and the bat's thickness there."""
+    knob, tip = pos["bat_root"] + pos["bat_line"] * BAT_KNOB, pos["bat_root"] + pos["bat_line"] * BAT_TIP
+    ab = b - a
+    nearest, away, at, thick = 9.0, None, knob, BARREL_RADIUS
+    for i in range(25):
+        point = knob.lerp(tip, i / 24.0)
+        here = _bat_thickness(BAT_KNOB + (BAT_TIP - BAT_KNOB) * i / 24.0)
+        t = max(0.0, min(1.0, (point - a).dot(ab) / max(ab.length_squared, 1e-9)))
+        gap = a + ab * t - point
+        room = gap.length - FREE_ARM_RADIUS - here
+        if room < nearest:
+            nearest, away, at, thick = room, (unit(gap) if gap.length > 1e-6 else None), point, here
+    return nearest, away, at, thick
+
+
+def bat_room(pos, free=None):
+    """How far the bat is off the head, the trunk, the legs and the ground, metres (its own thickness taken off), nearest first along it; and off the arm
+    that has let go of it (`free`: its side), when one has."""
     root, line = pos["bat_root"], pos["bat_line"]
     rooms = {"head": 9.0, "trunk": 9.0, "legs": 9.0, "ground": 9.0}
+    if free is not None:
+        rooms["free arm"] = 9.0
     steps = 24
     for i in range(steps + 1):
         along = BAT_KNOB + (BAT_TIP - BAT_KNOB) * i / steps
         point = root + line * along
-        thick = HANDLE_RADIUS if along < 0.25 else HANDLE_RADIUS + (BARREL_RADIUS - HANDLE_RADIUS) * min(1.0, (along - 0.25) / (BAT_TIP * 0.75 - 0.25))
+        thick = _bat_thickness(along)
         rooms["head"] = min(rooms["head"], (point - pos["head_centre"]).length - HEAD_RADIUS - thick)
         rooms["trunk"] = min(rooms["trunk"], off_the_trunk(point, pos) - thick)
         rooms["ground"] = min(rooms["ground"], point.z - thick)
@@ -686,6 +732,11 @@ def bat_room(pos):
                 ab = pos[b] - pos[a]
                 t = max(0.0, min(1.0, (point - pos[a]).dot(ab) / ab.length_squared))
                 rooms["legs"] = min(rooms["legs"], (point - (pos[a] + ab * t)).length - 0.135 - thick)
+        if free is not None:
+            for a, b in (("arm_" + free, "forearm_" + free), ("forearm_" + free, "hand_" + free)):
+                ab = pos[b] - pos[a]
+                t = max(0.0, min(1.0, (point - pos[a]).dot(ab) / ab.length_squared))
+                rooms["free arm"] = min(rooms["free arm"], (point - (pos[a] + ab * t)).length - FREE_ARM_RADIUS - thick)
     return rooms
 
 
@@ -726,7 +777,7 @@ def bake_bat():
                 fore = pos["hand_" + side] - pos["forearm_" + side]
                 tightest_elbow = min(tightest_elbow, (math.degrees(upper.angle(fore)), seconds, side))
             phase = "winding up" if seconds < move["held"] else "the blow" if seconds <= move["settled"] else "after"
-            for what, room in bat_room(pos).items():
+            for what, room in bat_room(pos, "l" if s["held"] < 0.5 else None).items():
                 if (phase, what) not in rooms or room < rooms[(phase, what)][0]:
                     rooms[(phase, what)] = (room, seconds)
             if last_line is not None:
@@ -766,7 +817,7 @@ def bake_bat():
             print("%-14s the left arm off the bat: least room %+.2f m (%.2f s)" % ("", stats["free_room"][0], stats["free_room"][1]))
         for phase in ("winding up", "the blow", "after"):
             print("%-14s the bat's room %s: %s" % ("", phase, ", ".join("%s %+.2f m at %.2f s" % (what, rooms[(phase, what)][0], rooms[(phase, what)][1])
-                                                                    for what in ("head", "trunk", "legs", "ground"))))
+                                                                    for what in ("head", "trunk", "legs", "ground", "free arm") if (phase, what) in rooms)))
         spans[name] = (start, start + frames - 1, move)
         start += frames
     scene.timeline_markers.new("end", frame=start)    # one past the last frame: the exporter's segments end before their end marker
