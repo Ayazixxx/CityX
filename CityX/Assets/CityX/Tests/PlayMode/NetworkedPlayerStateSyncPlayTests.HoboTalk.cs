@@ -1,0 +1,69 @@
+using System.Collections;
+using System.Collections.Generic;
+using CityX.Character;
+using CityX.Items;
+using CityX.Weapons;
+using FishNet.Object;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace CityX.Tests
+{
+    /// <summary>
+    /// A HOBO IS THE SAME MAN ON EVERY SCREEN (docs/HOBO_TALK.md; owner, 2026-11-27: "work on the netcoding of all these new features make sure
+    /// the hobos give the same dialogue to different players"): spawned by player A, B's copy of him wears the same random outfit and tells the
+    /// same story; a trade B makes with him goes through the server, and both machines then agree on what he carries, as B's bag does.
+    /// </summary>
+    public sealed partial class NetworkedPlayerStateSyncPlayTests
+    {
+        [UnityTest]
+        public IEnumerator AHoboWearsTheSameOutfitAndTellsTheSameStoryOnEveryScreenAndATradeWithHimReachesThemAll()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            yield return StartEnemyNetworks();
+            NetworkObject onA = null, onB = null;
+            yield return SpawnFromA("hobo_1_bottle", new Vector3(0.0f, 0.0f, 4.0f), (a, b) => { onA = a; onB = b; });
+            onA.GetComponent<SwordsmanBrain>().enabled = false;
+            NpcPersona personaOnA = onA.GetComponent<NpcPersona>(), personaOnB = onB.GetComponent<NpcPersona>();
+            Assert.IsNotNull(personaOnA, "the networked hobo has no persona -- rebuild the massing scene");
+            yield return WaitUntil(() => personaOnA.Settled && personaOnB.Settled, "his persona to settle on both machines");
+            Assert.AreEqual(personaOnA.Seed, personaOnB.Seed, "the two machines made two different men of him");
+
+            RandomOutfit outfitOnA = onA.GetComponent<RandomOutfit>(), outfitOnB = onB.GetComponent<RandomOutfit>();
+            CollectionAssert.AreEqual(outfitOnA.Worn, outfitOnB.Worn, "B sees him in other clothes");
+            Assert.AreEqual(outfitOnA.HoodIsUp, outfitOnB.HoodIsUp);
+            Assert.Greater(outfitOnA.Worn.Length, 2, "he is dressed in next to nothing");
+            NpcTalk talkOnA = onA.GetComponent<NpcTalk>(), talkOnB = onB.GetComponent<NpcTalk>();
+            Assert.AreEqual(talkOnA.Story, talkOnB.Story, "he tells B a different story than A");
+
+            // B trades a brick for one of his bottles, through B's own talker, as a tap of E would.
+            var inventoryOnB = _bOnB.GetComponent<Inventory>();
+            Assert.IsTrue(inventoryOnB.AddItem(ThrowingStoneKinds.Brick, 1), "setup: B's bag would not take a brick");
+            _bOnB.transform.position = onB.transform.position + new Vector3(0.0f, 0.0f, -2.0f);
+            var talker = _bOnB.GetComponent<NpcTalker>() ?? _bOnB.gameObject.AddComponent<NpcTalker>();
+            talker.Talk(talkOnB);
+            talker.StartTrade();
+            List<string> mine = talker.Mine;
+            Assert.IsTrue(talker.PutMine(mine.IndexOf(ThrowingStoneKinds.Brick)), "the brick would not go in B's offer");
+            int bottlesBefore = onA.GetComponent<CarriedLoot>().Count(GlassBottleKinds.Classic);
+            Assert.Greater(bottlesBefore, 0, "setup: he carries no bottle to trade");
+            Assert.IsTrue(talker.PutHis(new List<string>(talker.His).IndexOf(GlassBottleKinds.Classic)), "his bottle would not go in the offer");
+            talker.MakeOffer();
+            yield return WaitUntil(() => !talker.Waiting, "the server to answer B's trade");
+            Assert.AreEqual("Trade accepted", talker.Outcome, "he did not accept the trade");
+            Assert.IsTrue(inventoryOnB.HasItem(GlassBottleKinds.Classic), "B's bag did not get the bottle");
+            Assert.IsFalse(inventoryOnB.HasItem(ThrowingStoneKinds.Brick), "B kept the brick");
+            yield return WaitUntil(() => onA.GetComponent<CarriedLoot>().Count(ThrowingStoneKinds.Brick) == 1,
+                "the hobo, as A's machine runs him, to carry the brick");
+            Assert.AreEqual(bottlesBefore - 1, onA.GetComponent<CarriedLoot>().Count(GlassBottleKinds.Classic), "A's hobo still has the bottle B took");
+            CollectionAssert.AreEquivalent(onA.GetComponent<CarriedLoot>().Items, onB.GetComponent<CarriedLoot>().Items, "the two machines disagree on what he carries");
+            talker.Close();
+#else
+            Assert.Ignore("needs the editor to load the networked prefabs.");
+            yield break;
+#endif
+        }
+    }
+}

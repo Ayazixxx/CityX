@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using CityX.Items;
 using UnityEditor;
 using UnityEngine;
@@ -40,6 +41,13 @@ namespace CityX.WeaponsEditor
 
         /// <summary>A skin if a look is missing: weathered.</summary>
         public static readonly Color Weathered = new Color(0.62f, 0.5f, 0.4f);
+
+        /// <summary>A look with no hair (brack guy): the only one a coat's hood goes up on, until hair no longer clips through hoods (the owner).</summary>
+        public static bool IsBald(string lookPath)
+        {
+            CharacterSave look = DuelistBuilder.Look(lookPath);
+            return look != null && (string.IsNullOrEmpty(look.HairStyle) || look.HairStyle == "none");
+        }
 
         public static string PrefabPath(int look, int weapon) => $"{Folder}/{HoboKinds.PrefabNameOf(look, weapon)}.prefab";
 
@@ -101,6 +109,11 @@ namespace CityX.WeaponsEditor
                 CalmArmedShare = HoboKinds.CalmArmedShare,
                 HoodUp = LookHoodUp[look],
                 Carried = carried,
+                // Owner, 2026-11-27: every hobo dressed at random from all the hobos' clothes, his own skin under them; the hood up only on the
+                // bald one; and he talks and trades (docs/HOBO_TALK.md).
+                OutfitFromLookPaths = LookPaths,
+                MayHoodUp = IsBald(LookPaths[look]),
+                TalksAs = "Hobo",
             });
         }
     }

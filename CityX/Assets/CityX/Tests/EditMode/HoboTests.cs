@@ -120,7 +120,9 @@ namespace CityX.Tests
                     Assert.IsNotNull(brain, prefab.name);
                     Assert.IsTrue(brain.PeacefulUntilHurt, $"{prefab.name} is hostile from the start");
                     Assert.AreEqual(HoboKinds.CalmArmedShare, brain.CalmArmedShare, $"{prefab.name} does not keep his weapon put away like most hobos");
-                    Assert.AreEqual(look == 2, brain.HoodUp, $"{prefab.name}'s hood");
+                    // Dressed at random now (RandomOutfit): the hood may go up on the bald look alone (owner, 2026-11-27).
+                    Assert.IsFalse(brain.HoodUp, $"{prefab.name}'s hood is always up");
+                    Assert.AreEqual(look == 2, prefab.GetComponent<RandomOutfit>().MayHoodUp, $"{prefab.name}'s hood");
                     Assert.AreEqual(weapons[HoboKinds.Weapons[weapon]], brain.BladeItemId, prefab.name);
                     Assert.IsNotNull(brain.SwordPrefab, prefab.name);
                     Assert.IsNotNull(brain.SwordPrefab.GetComponent<ISwordBlade>(), $"{prefab.name}'s weapon is not swung");
@@ -162,9 +164,13 @@ namespace CityX.Tests
             }
         }
 
-        /// <summary>Dressed as the owner's characters: hobo2 in the parka and khakis; Hobo in the parka and black jeans; brack guy in the Brown Coat, hood up, over a black T-shirt and grey jeans.</summary>
+        /// <summary>
+        /// Every hobo dresses at random from what the owner's hobo characters wear (owner, 2026-11-27: "make their outfits randomized ... from a
+        /// selection of all the different clothing items the various hobos have equipped now"): hobo2's parka and khakis, Hobo's parka and black
+        /// jeans, brack guy's Brown Coat over a black T-shirt and grey jeans, hobo4's black coat; each of them, and nothing else, for every look.
+        /// </summary>
         [Test]
-        public void EachLookWearsItsOutfit()
+        public void EveryHoboDressesFromAllTheHobosClothes()
         {
             string[][] outfits =
             {
@@ -173,18 +179,15 @@ namespace CityX.Tests
                 new[] { "brown_coat", "black_fingerless_gloves", "black_sneakers", "black_t_shirt", "grey_jeans" },   // brack guy (owner, 2026-11-24)
                 new[] { "black_coat", "black_fingerless_gloves", "black_jeans", "black_sneakers" },   // hobo4 (owner, 2026-11-27)
             };
-            Inventory.ItemPrefabEntry[] clothes = CityX.CharacterEditor.NetworkedPlayerWiring.ItemPrefabEntries(definition => definition.IsWearable);
+            var all = new HashSet<string>();
+            foreach (string[] outfit in outfits)
+            {
+                all.UnionWith(outfit);
+            }
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
-                var worn = new List<string>();
-                foreach (GameObject piece in Prefab(look, 0).GetComponent<SwordsmanBrain>().Wearing)
-                {
-                    worn.Add(System.Array.Find(clothes, entry => entry.Prefab == piece).ItemId);
-                }
-                foreach (string id in outfits[look])
-                {
-                    CollectionAssert.Contains(worn, id, $"look {HoboKinds.Looks[look]} does not wear {id}");
-                }
+                var choices = new HashSet<string>(Prefab(look, 0).GetComponent<RandomOutfit>().ItemIds);
+                CollectionAssert.AreEquivalent(all, choices, $"look {HoboKinds.Looks[look]} does not pick from all the hobos' clothes");
             }
         }
 #endif

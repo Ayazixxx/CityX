@@ -260,16 +260,28 @@ namespace CityX.Tests
             Assert.IsTrue(copy.Combat != null && copy.Combat.IsEquipped, "his copy has no machete in hand");
         }
 
-        /// <summary>Brack guy wears the owner's outfit with the Brown Coat's hood up (owner, 2026-11-24: "make him wearing a brown coat, black gloves ,sneakers and shirt. and grey jeans. and put the hood on").</summary>
+        /// <summary>
+        /// Dressed at random, a hobo in the Brown or Black Coat wears its hood up only if he is brack guy, the bald one (owner, 2026-11-27: "only
+        /// the bald guy can have the hood on version of the browncoat or blackcoat (for now because I havent fixed hair clipping yet)").
+        /// </summary>
         [UnityTest]
-        public IEnumerator BrackGuyWearsHisHoodUp()
+        public IEnumerator OnlyTheBaldHoboWearsAHoodUp([Values("Hobo_3_Pole", "Hobo_4_Pole")] string make)
         {
-            PlayerVitals vitals = SetUp("Hobo_3_Pole", 8.0f);
+            PlayerVitals vitals = SetUp(make, 8.0f);
+            var outfit = _hobo.GetComponent<RandomOutfit>();
+            // A persona that puts him in a hooded coat, the hood up if he may wear it so.
+            int seed = 0;
+            while (!(System.Array.Exists(RandomOutfit.Choose(outfit.Slots, seed), id => System.Array.IndexOf(RandomOutfit.HoodedCoats, id) >= 0)
+                     && RandomOutfit.HoodUpFor(seed, true, new[] { ItemRegistry.BrownCoat })))
+            {
+                seed++;
+            }
+            _hobo.GetComponent<NpcPersona>().Settle(seed);
             yield return null;
             var coat = _hobo.GetComponentInChildren<CityX.Wearables.HoodedCoat>();
-            Assert.IsNotNull(coat, "brack guy has no coat on");
-            Assert.AreEqual(ItemRegistry.BrownCoat, coat.ItemId);
-            Assert.IsTrue(coat.HoodUp, "brack guy's hood is down");
+            Assert.IsNotNull(coat, make + " has no coat on");
+            bool bald = make == "Hobo_3_Pole";
+            Assert.AreEqual(bald, coat.HoodUp, bald ? "brack guy's hood is down" : "a hobo with hair wears his hood up: it clips");
             Assert.IsNotNull(vitals);
         }
 
@@ -281,8 +293,19 @@ namespace CityX.Tests
         public IEnumerator HisShirtCoatAndTrousersAreLootAndComeOffHim()
         {
             PlayerVitals vitals = SetUp("Hobo_2_Pole", 3.0f);
+            // Dressed at random: a persona that gives him a shirt under his coat; his shirt, coat and trousers are what he rolled.
+            var outfit = _hobo.GetComponent<RandomOutfit>();
+            int seed = 0;
+            while (!System.Array.Exists(RandomOutfit.Choose(outfit.Slots, seed), id => id == ItemRegistry.TShirt || id == "black_t_shirt"))
+            {
+                seed++;
+            }
+            _hobo.GetComponent<NpcPersona>().Settle(seed);
             yield return null;
-            string[] clothes = { ItemRegistry.TShirt, ItemRegistry.GreenFurHoodedParka, ItemRegistry.Khakis };
+            string[] clothes = System.Array.FindAll(outfit.Worn, id => ItemRegistry.TryGet(id, out ItemDefinition item)
+                && (item.EquipSlot == EquipSlots.Torso || item.EquipSlot == EquipSlots.Legs));
+            Assert.AreEqual(3, clothes.Length, "he does not wear a shirt, a coat and trousers");
+            string shoes = System.Array.Find(outfit.Worn, id => ItemRegistry.TryGet(id, out ItemDefinition item) && item.EquipSlot == EquipSlots.Shoes);
             _hobo.GetComponent<PlayerVitals>().TakeDamage(10000.0f);
             yield return null;
             var loot = _hobo.GetComponent<CorpseLoot>();
@@ -291,7 +314,7 @@ namespace CityX.Tests
             {
                 CollectionAssert.Contains(loot.Container.Items, id, $"his {id} is not on his body to take");
             }
-            CollectionAssert.Contains(loot.Container.Items, ItemRegistry.BlackSneakers, "his shoes are no longer listed");
+            CollectionAssert.Contains(loot.Container.Items, shoes, "his shoes are no longer listed");
 
             var inventory = _player.GetComponent<Inventory>();
             if (inventory == null) inventory = _player.AddComponent<Inventory>();

@@ -346,6 +346,11 @@ namespace CityX.Character
             {
                 gameObject.AddComponent<LootSearcher>();
             }
+            // E on an NPC who talks (a hobo) greets him: answers, his story, a trade (docs/HOBO_TALK.md).
+            if (GetComponent<NpcTalker>() == null)
+            {
+                gameObject.AddComponent<NpcTalker>();
+            }
             // F opens the item looked at in its appraisal card beside it, the camera gliding in (docs/ITEM_INSPECT.md).
             if (GetComponent<ItemInspector>() == null)
             {

@@ -66,6 +66,42 @@ and they all have a random chance of having any of these answers"
 - Don’t even worry about it man.
 - That is none of your concern.
 
-## Status
+## How it plays
 
-Not built yet (queued after the brick and the rock).
+- **E on a hobo** (alive, in reach, looked at: `NpcTalker` on the player, `NpcTalk` on him) opens a box low on the screen: "Hobo", one of the
+  greetings at random, and the answers **1 Let's trade**, **2 Tell me about yourself**, **Bye [Tab]** (keys or clicks). While it is open the
+  controls are the window's (`WindowHold`, shared with the loot window); Tab, Space or walking away closes it.
+- **Tell me about yourself**: his story. Each hobo has one, picked from his persona (`NpcPersona`, `HoboLines.StoryOf`), so asking again, or
+  another player asking, gets the same answer.
+- **Let's trade** opens the trade window (`TradeWindowView`), Steam's layout and colours: the inventory on the left with a tab for yours and his,
+  "Your offer" and "Hobo's offer" on the right, Make offer. A click puts an item in the offer on its side, a click on an offered item takes
+  it back. He has what he carries (`CarriedLoot`: his empty bottles). He always accepts for now. What he is given he carries: he throws a
+  traded bottle like his own, and it is found on his body if he falls. Only the bag is traded (not what is worn or in hand); stacks go one by one.
+- **Outfits** (`RandomOutfit`): every hobo is dressed at random a slot at a time (gloves, shirt, coat, trousers, shoes) from what the owner's four
+  hobo characters wear: black fingerless gloves; the black or white T-shirt, or none (as hobo4); the green parka, the Brown Coat or the black coat;
+  black jeans, khakis or grey jeans; the black-and-white or black sneakers. His painted skin, hair and beard stay his look's. The hood goes up
+  only on brack guy, the bald one, in the Brown or black coat, half the time (`HoboBuilder.IsBald`).
+
+## Every screen the same
+
+- **One number a hobo** (`NpcPersona`): made from his network object's id, which every machine is given with him (late arrivals too), so
+  nothing is sent for it; offline it is rolled. His outfit, his hood and his story are picked from it.
+- **Greetings** are at random on each tap, on each player's own screen (the owner's "play at random").
+- **A trade** goes through the server (`NetworkedCorpseLoot.Trade`): it checks he still has what was asked for, the items are real, at most 20 a
+  side, and the trader stands within 12 m; then tells every machine what he carries now (his owner's too, and the buffered list late arrivals get)
+  and tells the trader it went through, so their bag takes what they asked for. Two players asking for his last bottle at once: the first gets it,
+  the second's trade falls through and their items come back.
+
+## Tests
+
+`HoboTalkTests` (the lines; a story his alone and kept; greetings at random; outfits one a slot and varied; the hood only on the bald look and only
+in the brown or black coat; a trade put together and taken apart; every hobo prefab and networked copy dressed at random, talking, trading through
+the server), `HoboTalkPlayTests` (greets, the same story to two players, a trade offline, the given brick on his body), `HoboPlayTests`
+(`OnlyTheBaldHoboWearsAHoodUp`, his rolled shirt, coat and trousers are loot), `NetworkedPlayerStateSyncPlayTests.AHoboWearsTheSameOutfitAndTells
+TheSameStoryOnEveryScreenAndATradeWithHimReachesThemAll`. Pictures: `HoboTalkCapture` (`hobotalk-*.png`).
+
+## Not done
+
+- He does not stop and turn to the player while talked to.
+- Only hobos talk; no prices or refusals yet ("always accept for now").
+- No item icons in the trade window (names in their rarity's colour, as the inventory shows them).

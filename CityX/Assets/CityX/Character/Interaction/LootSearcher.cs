@@ -22,9 +22,7 @@ namespace CityX.Character
         public LootList List { get; private set; }
 
         private PlayerInputReader _reader;
-        private ThirdPersonCamera _camera;
-        private bool _cameraWasEnabled;
-        private CursorLockMode _cursorWas;
+        private readonly WindowHold _hold = new WindowHold();
 
         private void Awake()
         {
@@ -113,17 +111,7 @@ namespace CityX.Character
             container.Open();
             Current = container;
             List = new LootList(container.Items);
-            if (_reader != null) _reader.Hold(this);
-            _camera = null;
-            foreach (ThirdPersonCamera camera in FindObjectsByType<ThirdPersonCamera>(FindObjectsSortMode.None))
-            {
-                if (camera.Target == transform) _camera = camera;
-            }
-            _cameraWasEnabled = _camera != null && _camera.enabled;
-            if (_camera != null) _camera.enabled = false;
-            _cursorWas = Cursor.lockState;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            _hold.Take(transform, this);
         }
 
         /// <summary>Closes the window (the container stays open, searched) and gives the controls back.</summary>
@@ -135,10 +123,7 @@ namespace CityX.Character
             }
             Current = null;
             List = null;
-            if (_reader != null) _reader.Release(this);
-            if (_camera != null) _camera.enabled = _cameraWasEnabled;
-            Cursor.lockState = _cursorWas;
-            Cursor.visible = _cursorWas != CursorLockMode.Locked;
+            _hold.Give();
         }
 
         public bool TakeSelected() => List != null && List.TakeSelected(Give);

@@ -23,6 +23,23 @@ namespace CityX.UI
             events.AddComponent<InputSystemUIInputModule>();
         }
 
+        /// <summary>A screen-space canvas of its own under <paramref name="parent"/>, scaled from the 1152 x 648 design size, that takes clicks.</summary>
+        public static RectTransform OverlayCanvas(Transform parent, string name, int sortingOrder)
+        {
+            var canvasObject = new GameObject(name, typeof(RectTransform));
+            canvasObject.transform.SetParent(parent, false);
+            var canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = sortingOrder;
+            var scaler = canvasObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1152.0f, 648.0f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasObject.AddComponent<GraphicRaycaster>();
+            EnsureEventSystem();
+            return (RectTransform)canvasObject.transform;
+        }
+
         /// <summary>Makes the rect fill its parent exactly.</summary>
         public static void Stretch(RectTransform rect)
         {

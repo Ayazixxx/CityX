@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CityX.Character;
 using CityX.CharacterEditor;
 using CityX.Core;
+using CityX.Items;
 using CityX.Weapons;
 using UnityEditor;
 using UnityEngine;
@@ -58,6 +59,18 @@ namespace CityX.WeaponsEditor
 
             /// <summary>What he carries besides (a hobo's three spare bottles, which he throws): lootable from his body.</summary>
             public string[] Carried = new string[0];
+
+            /// <summary>
+            /// Dressed at random from what all these looks wear, a slot at a time (RandomOutfit), instead of in his own look's clothes; empty to
+            /// wear his own. His skin, hair and beard stay his look's.
+            /// </summary>
+            public string[] OutfitFromLookPaths = new string[0];
+
+            /// <summary>Dressed at random, he may wear a coat's hood up (the bald look only: the owner).</summary>
+            public bool MayHoodUp;
+
+            /// <summary>Talks and trades when a player taps E on him (NpcTalk), under this name; empty for none.</summary>
+            public string TalksAs = "";
         }
 
         public static GameObject Build(Recipe recipe)
@@ -102,6 +115,20 @@ namespace CityX.WeaponsEditor
                 {
                     root.AddComponent<CarriedLoot>().Items = new List<string>(recipe.Carried);
                 }
+                if (recipe.OutfitFromLookPaths.Length > 0)
+                {
+                    brain.Wearing = new GameObject[0];
+                    brain.HoodUp = false;
+                    AddRandomOutfit(root, recipe.OutfitFromLookPaths, recipe.MayHoodUp);
+                }
+                if (!string.IsNullOrEmpty(recipe.TalksAs))
+                {
+                    if (root.GetComponent<NpcPersona>() == null)
+                    {
+                        root.AddComponent<NpcPersona>();
+                    }
+                    root.AddComponent<NpcTalk>().DisplayName = recipe.TalksAs;
+                }
                 if (blade.GetComponent<BottleWeapon>() != null || recipe.Carried.Length > 0)
                 {
                     PlayerAbilityWiring.AddBottleThrower(root);   // a bottle's moves, throws and breaking, here and on every other screen
@@ -116,6 +143,86 @@ namespace CityX.WeaponsEditor
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        /// <summary>
+        /// The slots a random outfit picks from (RandomOutfit): each slot's items from every look's clothes (a coat a slot of its own, over the
+        /// shirt), with going without as a choice where some look does.
+        /// </summary>
+        internal static void AddRandomOutfit(GameObject root, string[] lookPaths, bool mayHoodUp)
+        {
+            var slots = new List<string>();
+            var options = new Dictionary<string, List<string>>();
+            var looks = new List<CharacterSave>();
+            foreach (string path in lookPaths)
+            {
+                CharacterSave look = Look(path);
+                if (look?.Wearing != null)
+                {
+                    looks.Add(look);
+                }
+            }
+            foreach (CharacterSave look in looks)
+            {
+                foreach (string id in look.Wearing)
+                {
+                    string slot = OutfitSlotOf(id);
+                    if (slot == null)
+                    {
+                        continue;
+                    }
+                    if (!options.ContainsKey(slot))
+                    {
+                        slots.Add(slot);
+                        options[slot] = new List<string>();
+                    }
+                    if (!options[slot].Contains(id))
+                    {
+                        options[slot].Add(id);
+                    }
+                }
+            }
+            foreach (string slot in slots)
+            {
+                if (looks.Exists(look => !look.Wearing.Exists(id => OutfitSlotOf(id) == slot)))
+                {
+                    options[slot].Add(string.Empty);   // some hobo goes without
+                }
+            }
+            Inventory.ItemPrefabEntry[] clothes = NetworkedPlayerWiring.ItemPrefabEntries(definition => definition.IsWearable);
+            var ids = new List<string>();
+            var prefabs = new List<GameObject>();
+            foreach (string slot in slots)
+            {
+                foreach (string id in options[slot])
+                {
+                    GameObject prefab = string.IsNullOrEmpty(id) ? null : System.Array.Find(clothes, entry => entry.ItemId == id).Prefab;
+                    if (prefab != null && !ids.Contains(id))
+                    {
+                        ids.Add(id);
+                        prefabs.Add(prefab);
+                    }
+                }
+            }
+            if (root.GetComponent<NpcPersona>() == null)
+            {
+                root.AddComponent<NpcPersona>();
+            }
+            var outfit = root.AddComponent<RandomOutfit>();
+            outfit.Slots = slots.ConvertAll(slot => new RandomOutfit.Slot { Key = slot, Options = options[slot].ToArray() }).ToArray();
+            outfit.ItemIds = ids.ToArray();
+            outfit.Prefabs = prefabs.ToArray();
+            outfit.MayHoodUp = mayHoodUp;
+        }
+
+        /// <summary>The slot an item is worn in for a random outfit: a coat its own (over the shirt); null for no wearable.</summary>
+        internal static string OutfitSlotOf(string itemId)
+        {
+            if (!ItemRegistry.TryGet(itemId, out ItemDefinition definition) || string.IsNullOrEmpty(definition.EquipSlot))
+            {
+                return null;
+            }
+            return ItemRegistry.IsCoat(itemId) ? "coat" : definition.EquipSlot;
         }
 
         /// <summary>An owner's character copied out of their save, or null (with a warning) when it is not in the project.</summary>

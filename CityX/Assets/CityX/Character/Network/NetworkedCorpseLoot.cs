@@ -15,7 +15,7 @@ namespace CityX.Character
     /// <see cref="TakeReachMetres"/> of it. (Whether it fell is the asker's to see: a dedicated server's copy is never told.)
     /// </summary>
     [RequireComponent(typeof(CorpseLoot))]
-    public sealed class NetworkedCorpseLoot : NetworkBehaviour, ICorpseLootRelay
+    public sealed partial class NetworkedCorpseLoot : NetworkBehaviour, ICorpseLootRelay, INpcTradeRelay
     {
         /// <summary>How far from the body the asker's own body may be, metres (the ragdoll lies a little differently on each machine).</summary>
         public const float TakeReachMetres = 12.0f;
@@ -38,6 +38,11 @@ namespace CityX.Character
             _loot.Relay = this;
             _carried = GetComponent<CarriedLoot>();
             _carriedTold = _carried != null ? _carried.Items.Count : 0;
+            var talk = GetComponent<NpcTalk>();
+            if (talk != null)
+            {
+                talk.Relay = this;   // his trades go through the server (NetworkedCorpseLoot.Trade)
+            }
         }
 
         /// <summary>

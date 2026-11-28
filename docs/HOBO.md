@@ -38,6 +38,11 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
   did not throw**.
 - Worth 40 XP (the swordsman's 80: mine).
 
+## Talking, trading, random outfits (2026-11-27)
+
+E on a hobo talks to him, asks his story or trades; every hobo is dressed at random from all the hobos' clothes, the same on every screen: `docs/HOBO_TALK.md`.
+The fixed outfits above (each look in its own clothes, brack guy's hood always up) are replaced by that.
+
 ## Online
 
 - Each look with each weapon is a prefab of its own (fifteen, `Character/Hobos/Hobo_1_Pole` ... `Hobo_3_Plank`, and a networked

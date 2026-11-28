@@ -1113,6 +1113,9 @@ namespace CityX.ViewEditor
 
             // --- the loot window: what is in the drawer or cupboard the player opened (docs/LOOTING.md). Builds itself.
             new GameObject("LootWindow").AddComponent<CityX.UI.LootWindowView>();
+            // --- talking to an NPC and trading with him (docs/HOBO_TALK.md). Build themselves.
+            new GameObject("TalkWindow").AddComponent<CityX.UI.TalkWindowView>();
+            new GameObject("TradeWindow").AddComponent<CityX.UI.TradeWindowView>();
             // --- the prompt under the crosshair naming the item looked at, and the appraisal card F opens beside it (docs/ITEM_INSPECT.md).
             new GameObject("ItemPrompt").AddComponent<CityX.UI.ItemPromptView>();
             new GameObject("ItemCard").AddComponent<CityX.UI.ItemCardView>();

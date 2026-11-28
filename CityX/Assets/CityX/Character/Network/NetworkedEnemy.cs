@@ -56,6 +56,9 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>His id in the session, the same on every machine (an NPC's persona is made from it: NpcPersona).</summary>
+        public int SharedId => ObjectId;
+
         /// <summary>A copy here: it shows the enemy and decides nothing about it.</summary>
         public bool IsCopyHere => NetworkObject != null && IsSpawned && !IsOwner;
 
