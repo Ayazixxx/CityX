@@ -213,7 +213,11 @@ HEAVY_LOAD_CONTROL = (0.55, 1.55, 0.40)
 # Out of the load into the swing the hands drop by way of the right side, out from the body (straight down to where the swing starts, the left arm went
 # through the chest).
 HEAVY_DROP_CONTROL = (0.55, 1.30, -0.55)
-HEAVY_FINISH_TURN = 25.0                                     # degrees further round his chest turns into the finish
+HEAVY_PAST_FRAMES, HEAVY_PAST_OUT = (26, 33), 0.22          # just past contact (frames): the hands this much further out before the chest, metres
+HEAVY_WRAP_FRAMES = (35, 47)                                 # round into the finish, the bat pointing back past the chest (frames)
+HEAVY_END_FROM, HEAVY_END_OUT = 47, 0.12                   # let down at the end (from this frame): the hands this much further out before the chest, metres
+HEAVY_WRAP_OUT, HEAVY_WRAP_LIFT = 0.20, 0.10                 # ... the hands this far off to the chest's left side and up, metres
+HEAVY_FINISH_TURN = 25.0                                    # degrees further round his chest turns into the finish
 # The left hand lets go as the bat comes through and the right finishes alone, as our swing does (and many hitters): his left arm, folded
 # across the chest with both hands on, went into ours. Both hands are on it again for the way back to the carry.
 HEAVY_LETS_GO_FRAME, HEAVY_TAKES_HOLD_FRAME = 31, 50
@@ -300,6 +304,15 @@ def recorded_heavy():
         # Into the finish his right arm folds across his chest: across ours, which is wider, it went in. The chest turns a little further
         # round, bringing the right shoulder through, as a batter's does who finishes hard.
         finish = smooth((fr["frame"] - HEAVY_CONTACT_FRAME) / 4.0) * (1.0 - smooth((fr["frame"] - HEAVY_FOLLOWED_FRAME) / 6.0))
+        # The bat went through our wider body after the blow (owner, 2026-11-28: "the bat clips through the body at the end after the swing"): just
+        # past contact, level out in front, its handle behind the hands went into the belly; round into the finish, pointing back past the chest, it went
+        # straight through it from hands held at its middle. So the hands are held further out before the chest just past contact, and off to its left
+        # side (and a little up) round into the finish, the bat passing beside the body. In the chest's frame, turned with the shoulders.
+        a = math.radians(twists[i] - HEAVY_FINISH_TURN * finish)
+        past = smooth((fr["frame"] - HEAVY_PAST_FRAMES[0]) / 2.0) * (1.0 - smooth((fr["frame"] - HEAVY_PAST_FRAMES[1]) / 3.0))
+        wrap = smooth((fr["frame"] - HEAVY_WRAP_FRAMES[0]) / 4.0) * (1.0 - smooth((fr["frame"] - HEAVY_WRAP_FRAMES[1]) / 4.0))
+        side, ahead = -HEAVY_WRAP_OUT * wrap, HEAVY_PAST_OUT * past
+        grip = (grip[0] + side * math.cos(a) + ahead * math.sin(a), grip[1] + HEAVY_WRAP_LIFT * wrap, grip[2] - side * math.sin(a) + ahead * math.cos(a))
         keys.append((at(fr), bat_key(grip, heading, pitch, twist=twists[i] - HEAVY_FINISH_TURN * finish, hips=hips[i], lean=fr["lean"], tilt=fr["tilt"],
                                      drop=fr["drop"], shift=tuple(fr["shift"]), look=0.5,
                                      control=HEAVY_LOAD_CONTROL if i == 0 else HEAVY_DROP_CONTROL if fr["frame"] == HEAVY_SWING_FRAME else None,

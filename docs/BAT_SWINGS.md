@@ -127,6 +127,10 @@ if you think it would be good may not be necessary at all though you decide".
   (`HEAVY_LOAD_PITCH`). It comes up out of the carry by the front (`HEAVY_LOAD_CONTROL`) and drops into the swing by the right side
   (`HEAVY_DROP_CONTROL`). Before, our swing's coil held the hands out at arm's length: both elbows locked straight (160 degrees, the most the
   rig gives), the bat flat behind the head. Every bat swing's elbows now bend downward, at most 20 degrees up from level (`ELBOW_UP_FREE`).
+- **Past the blow, clear of the body** (owner, 2026-11-28: "the bat clips through the body at the end after the swing"): just past contact the hands are
+  held 22 cm further out before the chest (the handle went 17 cm into the belly); round into the finish, the bat pointing back past the turned chest,
+  they are held 20 cm off to its left side and 10 cm up (it went 14-20 cm straight through it); let down, 12 cm further out
+  (`HEAVY_PAST_*`, `HEAVY_WRAP_*`, `HEAVY_END_*`). Left: the handle touches the belly by 5 cm on the way back to the carry, as before.
   Still open: the left arm stays nearly straight in the load (the stills have it bent across the chest).
 - **Where it differs from him, and why** (our body is a cartoon one, wider, with a bigger head): through the swing his hands are held 1.3 times as far out
   from his hips, and his chest turns 25 degrees further into the finish; the left hand lets go after contact and the right finishes alone
