@@ -143,7 +143,8 @@ namespace CityX.Tests
             Assert.Less(measured.Slid, 0.05f * clicks, "a foot that was down on the ground was dragged over it");
             if (pace > 0)
             {
-                Assert.GreaterOrEqual(measured.Footfalls, 3 * clicks - 1, "on the move the legs did not stride through the swing: the body was slid along on them");
+                // Two long strides a swing (owner: three quick ones "moved a bit rapidly"); the first may land under the clip's fade-in.
+                Assert.GreaterOrEqual(measured.Footfalls, 2 * clicks - 1,"on the move the legs did not stride through the swing: the body was slid along on them");
             }
 #else
             yield break;

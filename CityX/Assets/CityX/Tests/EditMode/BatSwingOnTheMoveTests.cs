@@ -103,6 +103,10 @@ namespace CityX.Tests
                         {
                             spot = onTheGround;
                             began = f;
+                            if (f > 0)
+                            {
+                                stances++;   // (a long stride's foot can still be down as the keys come back)
+                            }
                         }
                         if (down)
                         {
@@ -111,7 +115,6 @@ namespace CityX.Tests
                         }
                         else if (was && began > 0)
                         {
-                            stances++;
                             Assert.Greater(cameDownAt, 0.1f, $"{kind}: {foot} did not come down ahead of the body (frame {began})");
                             Assert.Less(liftedAt, -0.2f, $"{kind}: the body was not carried over {foot} before it lifted");
                         }

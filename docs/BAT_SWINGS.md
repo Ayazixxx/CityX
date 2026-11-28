@@ -77,9 +77,11 @@ slid 0.6 m a swing: at the start and the end, and in every swing chained on anot
 
 - **A swing thrown on the move is its own attack**, the same swing over legs that stride: `bat_swing_walk`, `bat_swing_run`, `bat_backswing_walk`
   (`SwordStrikes.IsBatOnTheMove`, picked by the pace the body came in at, `BatAtPace`: standing under 2 m/s, the walk's legs from there, the
-  sprint's from 5.5 m/s; the backswing is only ever chained, at a walk at most). Three steps a swing, left, right, left for the swing and the
-  mirror for the backswing, so swings mashed on the move go on striding foot after foot: a foot down as the body coils and sinks over it, the next
-  down as the blow lands, the third as the bat goes round. Out of a sprint each is a sprint's step, short on the ground with the body in the air
+  sprint's from 5.5 m/s; the backswing is only ever chained, at a walk at most). Two long strides a swing: the left foot down ahead as the body
+  coils and sinks over it, then a bound through the blow onto the right foot, landing wide as the bat goes round; the feet stand a hand wider than
+  standing (27 cm out). The backswing at a walk has the same feet, so swings mashed on the move stride on foot after foot. (The first version had
+  three quick steps a swing with the feet 18 cm out; owner: "the moving swings came out bad", "the legs moved a bit rapidly": five footfalls a
+  second, and the knees knocked and crossed in the coil.) Out of a sprint each is a sprint's step, short on the ground with the body in the air
   between.
 - **The clips' feet stand on the ground the game carries the body over.** The carry's pace is one formula (`SwordStrikes.CarriedPaceShare`, and
   `CarriedSecondsWorth` for the ground covered), and `bat_pose.py` plants the feet by the same one (`seconds_worth`: keep the two in step;

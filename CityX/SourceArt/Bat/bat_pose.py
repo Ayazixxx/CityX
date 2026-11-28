@@ -162,22 +162,24 @@ def on_the_move(base, pace, left_from, left, right_from, right):
 
 
 # A foot that starts in the air left the ground behind the body before the swing began: it is stepped from there.
+#
+# Owner on the first version (three quick steps a swing, feet 18 cm out): "the moving swings came out bad", "the legs moved a bit rapidly". The feet came down
+# five times a second and stood close under hips turned 35 degrees, so the knees knocked and crossed in the coil. Now two long strides a swing, about a walk's
+# rhythm: one deep stride into the coil, a bound through the blow onto the other foot landing wide, and the feet a hand wider apart than standing.
+#
+# Swung out of a walk, and the backswing chained on it, have the same feet: the swing hands the backswing (and the backswing the next swing) the right foot down
+# and the left in the air coming through, so mashed swings stride on foot after foot.
+WALK_LEFT = ((-0.27, -1.82), [(-0.29, 0.12, -0.27, 0.38, 0.30), (0.30, 0.68, -0.27, 0.35, 0.30)])
+WALK_RIGHT = ((0.18, -0.27), [(0.06, 0.47, 0.28, 0.40, 0.38), (0.66, 0.95, 0.27, 0.35, 0.25)])
 BAT_MOVES.update({
-    # Out of a walk: the left foot down as the body coils and sinks over it; the right through, down as the blow lands; the left again as the bat goes round.
-    "bat_swing_walk": on_the_move(
-        "bat_swing", WALK_PACE,
-        (-0.17, -0.85), [(-0.13, 0.11, -0.18, 0.30, 0.22), (0.29, 0.52, -0.18, 0.26, 0.26), (0.66, 0.90, -0.18, 0.2, 0.2)],
-        (0.17, -0.12), [(0.12, 0.32, 0.18, 0.26, 0.30), (0.45, 0.71, 0.18, 0.26, 0.26)]),
-    # Out of a sprint: the same three steps, each a sprint's: shorter on the ground and with the body in the air between them.
+    # Out of a walk: the left foot down as the body coils and sinks over it; the right kicked through as the body rises into the blow, down wide as the bat goes round.
+    "bat_swing_walk": on_the_move("bat_swing", WALK_PACE, *WALK_LEFT, *WALK_RIGHT),
+    # Out of a sprint: the same two strides, each a sprint's: longer, with the body in the air between them.
     "bat_swing_run": on_the_move(
         "bat_swing", SPRINT_PACE,
-        (-0.16, -1.45), [(-0.10, 0.10, -0.17, 0.32, 0.30), (0.20, 0.47, -0.18, 0.30, 0.38), (0.56, 0.80, -0.18, 0.2, 0.3)],
-        (0.16, -0.05), [(0.06, 0.28, 0.17, 0.28, 0.36), (0.35, 0.68, 0.18, 0.28, 0.36)]),
-    # The backswing chained on a swing thrown at a walk: its mirror, the right foot first (the swing before it leaves the right foot in the air).
-    "bat_backswing_walk": on_the_move(
-        "bat_backswing", WALK_PACE,
-        (-0.17, -0.14), [(0.12, 0.32, -0.18, 0.26, 0.30), (0.45, 0.71, -0.18, 0.26, 0.26)],
-        (0.17, -0.85), [(-0.13, 0.11, 0.18, 0.30, 0.22), (0.29, 0.52, 0.18, 0.26, 0.26), (0.66, 0.90, 0.18, 0.2, 0.2)]),
+        (-0.16, -1.45), [(-0.10, 0.12, -0.26, 0.42, 0.30), (0.23, 0.62, -0.27, 0.35, 0.36)],
+        (0.16, -0.05), [(0.06, 0.40, 0.28, 0.40, 0.42), (0.50, 0.85, 0.27, 0.30, 0.30)]),
+    "bat_backswing_walk": on_the_move("bat_backswing", WALK_PACE, *WALK_LEFT, *WALK_RIGHT),
 })
 ORDER_OF_BAT_MOVES = ("bat_swing", "bat_backswing", "bat_swing_walk", "bat_swing_run", "bat_backswing_walk")
 
