@@ -173,6 +173,101 @@ namespace CityX.Tests
         }
 
         /// <summary>
+        /// THE HEAVY (the owner's recorded baseball strike) as a film strip, standing: behind the shoulder, the front and the right, a picture every
+        /// twentieth of a second; and in the log how far each elbow is open on every picture (180 straight). Output: bat-film-heavy-&lt;n&gt;.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FilmTheHeavy()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            Time.captureFramerate = 60;
+            string directory = BuildingShapeCapture.ShotsFolder;
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0, -0.5f, 0);
+            ground.transform.localScale = new Vector3(400, 1, 400);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.2f;
+            sun.transform.rotation = Quaternion.Euler(45, -35, 0);
+            Camera camera = new GameObject("Cam").AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.55f, 0.68f, 0.85f);
+            camera.nearClipPlane = 0.05f;
+            var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"), new Vector3(0, 0.05f, 0), Quaternion.identity);
+            player.GetComponent<PlayerInputReader>().enabled = false;
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            var vitals = player.GetComponent<PlayerVitals>();
+            vitals.InfiniteStamina = true;
+            var bat = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/BaseballBat.prefab"), new Vector3(10, 1, 10), Quaternion.identity)
+                .GetComponent<SwordWeapon>();
+            bat.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            var combat = player.GetComponent<SoulsSwordCombat>();
+            combat.HitStopSeconds = 0.0f;
+            var idle = new LocomotionInput { SwordEquipped = true };
+            Animator animator = player.GetComponentInChildren<Animator>();
+            for (int i = 0; i < 90; i++)
+            {
+                combat.Tick(Dt);
+                locomotion.Tick(idle, Dt);
+                yield return null;
+            }
+            int[] rows = { 2, 1, 0 };
+            var log = new StringBuilder();
+            combat.RequestHeavy(0.0f);
+            Texture2D sheet = null;
+            int column = 0, page = 0, frames = 150;
+            for (int f = 0; f < frames; f++)
+            {
+                combat.Tick(Dt);
+                vitals.TickHitstun(Dt);
+                locomotion.Tick(idle, Dt);
+                yield return null;
+                if (f % EveryFrames != 0)
+                {
+                    continue;
+                }
+                log.AppendLine($"picture {column + page * Columns}: t={f * Dt:0.00} {combat.Phase}, right elbow {Opened(animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand):0}, " +
+                               $"left elbow {Opened(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand):0}, " +
+                               $"right elbow {animator.GetBoneTransform(HumanBodyBones.RightLowerArm).position.y - animator.GetBoneTransform(HumanBodyBones.RightUpperArm).position.y:+0.00;-0.00} m above its shoulder");
+                sheet ??= new Texture2D(SwordStrikeCapture.Cell * Columns, SwordStrikeCapture.Cell * rows.Length, TextureFormat.RGB24, false);
+                for (int row = 0; row < rows.Length; row++)
+                {
+                    var cell = new Texture2D(SwordStrikeCapture.Cell, SwordStrikeCapture.Cell * 3, TextureFormat.RGB24, false);
+                    SwordStrikeCapture.Shoot(camera, cell, 0, player, rows[row]);
+                    sheet.SetPixels(column * SwordStrikeCapture.Cell, (rows.Length - 1 - row) * SwordStrikeCapture.Cell, SwordStrikeCapture.Cell, SwordStrikeCapture.Cell,
+                        cell.GetPixels(0, (2 - rows[row]) * SwordStrikeCapture.Cell, SwordStrikeCapture.Cell, SwordStrikeCapture.Cell));
+                    Object.Destroy(cell);
+                }
+                column++;
+                if (column == Columns || f + EveryFrames >= frames)
+                {
+                    SwordStrikeCapture.Save(sheet, Path.Combine(directory, $"bat-film-heavy-{page}.png"));
+                    sheet = null;
+                    column = 0;
+                    page++;
+                }
+            }
+            Debug.Log("CityX bat heavy elbows:\n" + log);
+            Object.Destroy(bat.gameObject);
+            Object.Destroy(player);
+            Object.Destroy(camera.gameObject);
+            Object.Destroy(sun.gameObject);
+            Object.Destroy(ground);
+            Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>How far open the joint at <paramref name="middle"/> is, degrees (180: straight).</summary>
+        private static float Opened(Animator animator, HumanBodyBones upper, HumanBodyBones middle, HumanBodyBones end)
+        {
+            Vector3 joint = animator.GetBoneTransform(middle).position;
+            return Vector3.Angle(animator.GetBoneTransform(upper).position - joint, animator.GetBoneTransform(end).position - joint);
+        }
+
+        /// <summary>
         /// A SWING TURNED BY THE KEYS (owner, 2026-11-28, with a clip of Saints Row's: a swing, then D held, and he comes round during it): from a camera
         /// that holds still behind, as the game's does, one click with nothing held, D held once the blow is live, and then walking on with D still
         /// held. Output: bat-turn-&lt;nn&gt;.png, a picture every twentieth of a second.

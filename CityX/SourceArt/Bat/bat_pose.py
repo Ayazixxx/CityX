@@ -198,6 +198,17 @@ HEAVY_FOLLOWED_FRAME = 46  # the finish high over the left shoulder
 _heavy = phases(0.45, 0.35, 0.13, 0.56, 0.20, HEAVY_BACK)   # SwordStrikes.TimingOf(BatHeavy): keep them in step (the hold: his leg lifted, coiled)
 HEAVY_COIL_HEADING, HEAVY_COIL_PITCH = 228.0, 26.0           # our swing's coil (BAT_MOVES["bat_swing"]'s wound key)
 HEAVY_HANDS_OUT = 1.3                                        # how much further out from the hips his hands are held, through the swing
+# Wound up, the hands are held just in front of the right shoulder, a little below it and in toward the middle (owner, 2026-11-28: "the right arm doesnt
+# bend how i want it to in the heavy swing ... its bending the wrong way", with a batter's load to go by for the elbows only): held out at arm's length,
+# where our swing's coil has them, both arms were locked straight; drawn in toward the neck, the left arm wrapped round the head. From the right shoulder,
+# in the chest's frame (turned with the shoulders). The bat keeps its way back over the right shoulder, angled up a little ("angled slightly upward not
+# facing straight up"): flat, it went through the shoulders. It comes up out of the carry by way of the front.
+HEAVY_LOAD_FROM_SHOULDER = (-0.10, -0.25, 0.28)
+HEAVY_LOAD_PITCH = 40.0
+HEAVY_LOAD_CONTROL = (0.55, 1.55, 0.40)
+# Out of the load into the swing the hands drop by way of the right side, out from the body (straight down to where the swing starts, the left arm went
+# through the chest).
+HEAVY_DROP_CONTROL = (0.55, 1.30, -0.55)
 HEAVY_FINISH_TURN = 25.0                                     # degrees further round his chest turns into the finish
 # The left hand lets go as the bat comes through and the right finishes alone, as our swing does (and many hitters): his left arm, folded
 # across the chest with both hands on, went into ours. Both hands are on it again for the way back to the carry.
@@ -269,10 +280,14 @@ def recorded_heavy():
         if fr["frame"] < HEAVY_SWING_FRAME:
             # Wound up, his hands are by his chest and the bat stands up behind his head: through ours, which is bigger. Here the bat lies back
             # over the right shoulder as our own swing's coil has it (COIL), turned with his chest; his body and legs are his.
-            a = math.radians(twists[i] - COIL["twist"])
-            g = COIL["grip"]
-            grip = (g[0] * math.cos(a) + g[2] * math.sin(a), g[1], -g[0] * math.sin(a) + g[2] * math.cos(a))
-            heading, pitch = HEAVY_COIL_HEADING + (twists[i] - COIL["twist"]), HEAVY_COIL_PITCH
+            a = math.radians(twists[i])
+            shoulder = HEAD["arm_r"]   # (the rig's own axes: Blender's, z up and the right side at -x)
+            sx = -shoulder.x + HEAVY_LOAD_FROM_SHOULDER[0]
+            sy = shoulder.z + HEAVY_LOAD_FROM_SHOULDER[1] - fr["drop"]
+            sz = -shoulder.y + HEAVY_LOAD_FROM_SHOULDER[2]
+            hx, hz = fr["shift"]
+            grip = (hx + sx * math.cos(a) + sz * math.sin(a), sy, hz - sx * math.sin(a) + sz * math.cos(a))
+            heading, pitch = HEAVY_COIL_HEADING + (twists[i] - COIL["twist"]), HEAVY_LOAD_PITCH
         else:
             # His hands work close in front of a slim body: ours is a third wider, and his left arm, folded across the chest, sank into it.
             # Held as much further out from the middle of the hips.
@@ -283,6 +298,7 @@ def recorded_heavy():
         finish = smooth((fr["frame"] - HEAVY_CONTACT_FRAME) / 4.0) * (1.0 - smooth((fr["frame"] - HEAVY_FOLLOWED_FRAME) / 6.0))
         keys.append((at(fr), bat_key(grip, heading, pitch, twist=twists[i] - HEAVY_FINISH_TURN * finish, hips=hips[i], lean=fr["lean"], tilt=fr["tilt"],
                                      drop=fr["drop"], shift=tuple(fr["shift"]), look=0.5,
+                                     control=HEAVY_LOAD_CONTROL if i == 0 else HEAVY_DROP_CONTROL if fr["frame"] == HEAVY_SWING_FRAME else None,
                                      held=0.0 if HEAVY_LETS_GO_FRAME <= fr["frame"] < HEAVY_TAKES_HOLD_FRAME else fr["held"]), "smooth" if i == 0 else "linear"))
     # (Up into the carry by way of the front, as the swing goes back: straight there, the arms went through the belly.)
     back = keys[-1][1]["heading"]
@@ -426,7 +442,10 @@ TURN_FREE, TURN_COST = 60.0, 2.0    # the hand's turn about the forearm's length
 FOLDED_ELBOW, FOLDED_COST = 75.0, 1.5  # an elbow shut tighter than this, degrees (owner, 2026-11-20: no elbow folded back on itself), and what a degree past it costs
 ROOM_WANTED, ROOM_COST = 0.09, 1200.0  # an arm kept this far off the trunk and the head, metres, and what a metre short of it costs
 BEHIND_FREE, BEHIND_COST = 0.25, 150.0   # an upper arm may point this far (a share of its length) behind the chest's own front; past it, this for all of it
-SAID_TURN = 1.0                     # a degree off the turn a key says (the game's carry)
+# An elbow bends downward (owner, 2026-11-28: "the elbow shouldnt be facing upward like that the bend isnt meant to face upward that looks bad"; "angled
+# slightly upward not facing straight up"): its bend may point up from level this far (a share: about 20 degrees), and past that costs this for all of it.
+ELBOW_UP_FREE, ELBOW_UP_COST = 0.34, 450.0
+SAID_TURN = 1.0                    # a degree off the turn a key says (the game's carry)
 OUT_OF_REACH = 4000.0               # a metre out of the arm's reach
 REACH_SHARE = 0.985                 # the arm is never locked straight
 CHANGE_TURN, CHANGE_ELBOW = 0.35, 70.0   # from one frame to the next: a degree of the hand's turn round the bat, and an elbow gone right round (twice this)
@@ -484,7 +503,8 @@ def arm_on_the_bat(side, shoulder, on_handle, line, knuckles, out_toward, natura
     open_elbow = math.degrees((shoulder - elbow).angle(wrist - elbow))
     cost = (OUT_OF_REACH * over + (_wrist_cost(leans, ULNAR) if leans >= 0.0 else _wrist_cost(-leans, RADIAL)) + _wrist_cost(folds, FOLD)
             + ELBOW_AWAY * (1.0 - out.dot(easy)) + TURN_COST * max(0.0, abs(turned) - TURN_FREE) + ROOM_COST * max(0.0, ROOM_WANTED - room)
-            + BEHIND_COST * max(0.0, -unit(elbow - shoulder).dot(front) - BEHIND_FREE) + FOLDED_COST * max(0.0, FOLDED_ELBOW - open_elbow))
+            + BEHIND_COST * max(0.0, -unit(elbow - shoulder).dot(front) - BEHIND_FREE) + FOLDED_COST * max(0.0, FOLDED_ELBOW - open_elbow)
+            + ELBOW_UP_COST * max(0.0, out.dot(UP) - ELBOW_UP_FREE))
     return {"cost": cost, "Du": Du, "Df": Df, "Dh": Dh, "wrist": wrist, "elbow": elbow, "out": out, "knuckles": knuckles,
             "bent": math.degrees(forearm.angle(hand_line)), "turned": turned, "over": over, "room": room}
 
