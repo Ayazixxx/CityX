@@ -65,6 +65,51 @@ namespace CityX.Weapons
         /// <summary>A copy of another player's throw: it breaks and hurts nothing.</summary>
         public bool Harmless { get; private set; }
 
+        /// <summary>Everything thrown and still in the air (a bat swung through one sends it back: BatDeflector).</summary>
+        public static readonly System.Collections.Generic.List<ThrownBottle> Flying = new System.Collections.Generic.List<ThrownBottle>();
+
+        /// <summary>Who threw it, as this machine holds their body.</summary>
+        public GameObject Thrower => _striker;
+
+        /// <summary>How it is going.</summary>
+        public Vector3 Velocity => _rigidbody != null ? _rigidbody.linearVelocity : _velocity;
+
+        /// <summary>A brick or a rock, sent back by a bat; glass and drinks burst on it.</summary>
+        public bool IsSolid => !string.IsNullOrEmpty(LandsAsItem);
+
+        private void OnEnable() => Flying.Add(this);
+
+        private void OnDisable() => Flying.Remove(this);
+
+        /// <summary>Gone from the air with nothing left of it (a bat sent it back: it flies on as the batter's own throw).</summary>
+        public void Vanish()
+        {
+            _consumed = true;
+            Destroy(gameObject);
+        }
+
+        /// <summary>Bursts here as on landing, hurting no one and leaving nothing (a bat swung through a bottle).</summary>
+        public void BurstHere(Vector3 normal)
+        {
+            if (_consumed)
+            {
+                return;
+            }
+            _consumed = true;
+            Transform pieces = ShatterAt != null ? ShatterAt : transform;
+            BottleShatter.Spawn(ShatterPrefab, pieces.position, pieces.rotation, _velocity, normal, float.NegativeInfinity, _reachesTo);
+            if (Splashes)
+            {
+                BloodBurst.Splash(transform.position, normal, SplashStrength, SplashColour);
+            }
+            if (ImpactTerrainSound != null)
+            {
+                AudioSource.PlayClipAtPoint(ImpactTerrainSound, transform.position);
+            }
+            Shattered?.Invoke(transform.position);
+            Destroy(gameObject);
+        }
+
         /// <summary>Raised as it shatters, with where.</summary>
         public event System.Action<Vector3> Shattered;
 

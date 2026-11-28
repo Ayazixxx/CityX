@@ -41,6 +41,15 @@ namespace CityX.Tests
                 if (made != null) Object.Destroy(made);
             }
             _made.Clear();
+            // (A thrown thing a bat sent back flies on, and lands to lie: not into the next test.)
+            foreach (CityX.Weapons.ThrownBottle flying in CityX.Weapons.ThrownBottle.Flying.ToArray())
+            {
+                if (flying != null) Object.Destroy(flying.gameObject);
+            }
+            foreach (DroppedItem lying in Object.FindObjectsByType<DroppedItem>(FindObjectsSortMode.None))
+            {
+                Object.Destroy(lying.gameObject);
+            }
         }
 
 #if UNITY_EDITOR

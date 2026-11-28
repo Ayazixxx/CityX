@@ -28,6 +28,9 @@ namespace CityX.Weapons
         public const int ShatteredInHand = 4;
         public const int ThrowCutShort = 5;
 
+        /// <summary>A bat struck something thrown out of the air (BatDeflector): N the thrower's session id, A 1 if it burst (glass), Origin where.</summary>
+        public const int StruckOutOfTheAir = 6;
+
         string IReplicatedAbility.AbilityId => Id;
 
         public event System.Action<AbilityEvent> Fired;
@@ -224,6 +227,41 @@ namespace CityX.Weapons
             return thrown;
         }
 
+        /// <summary>What <paramref name="itemId"/> is in the air, or null.</summary>
+        public GameObject ThrownPrefabFor(string itemId)
+        {
+            int index = System.Array.IndexOf(Throwables, itemId);
+            return index >= 0 && index < ThrownPrefabs.Length ? ThrownPrefabs[index] : null;
+        }
+
+        /// <summary>
+        /// This body's bat struck something <paramref name="thrower"/> threw, at <paramref name="at"/> (it burst, or flew back as this body's own
+        /// throw): every other machine takes that throw out of the air where it still flies, so its thrower's machine does not land it as well.
+        /// </summary>
+        public void TellStruckOutOfTheAir(GameObject thrower, Vector3 at, bool burst)
+        {
+            Fired?.Invoke(new AbilityEvent(StruckOutOfTheAir, at, Vector3.zero, burst ? 1.0f : 0.0f, 0.0f, SessionBodies.IdOf(thrower)));
+        }
+
+        /// <summary>The nearest thing <paramref name="thrower"/> threw still in the air within <paramref name="metres"/> of <paramref name="at"/>, or null.</summary>
+        public static ThrownBottle InTheAirNear(GameObject thrower, Vector3 at, float metres)
+        {
+            ThrownBottle nearest = null;
+            float best = metres * metres;
+            foreach (ThrownBottle thrown in ThrownBottle.Flying)
+            {
+                if (thrown != null && thrown.Thrower == thrower && (thrown.transform.position - at).sqrMagnitude <= best)
+                {
+                    best = (thrown.transform.position - at).sqrMagnitude;
+                    nearest = thrown;
+                }
+            }
+            return nearest;
+        }
+
+        /// <summary>How far from where it was struck the thrown thing may be on another machine, metres (it is shown a moment behind or ahead).</summary>
+        public const float StruckNearMetres = 4.0f;
+
         /// <summary>This body's bottle broke away to nothing in its hand, on a blow going <paramref name="way"/>: other players are told.</summary>
         public void TellShatteredInHand(Vector3 way)
         {
@@ -301,6 +339,16 @@ namespace CityX.Weapons
                 case ThrowCutShort:
                     ShowSpareInHand(false);
                     break;
+                case StruckOutOfTheAir:
+                {
+                    ThrownBottle struck = InTheAirNear(SessionBodies.Find(evt.N, gameObject), evt.Origin, StruckNearMetres);
+                    if (struck != null)
+                    {
+                        if (evt.A > 0.5f) struck.BurstHere(Vector3.up);
+                        else struck.Vanish();
+                    }
+                    break;
+                }
             }
         }
     }

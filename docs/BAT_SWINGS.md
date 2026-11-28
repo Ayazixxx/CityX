@@ -131,6 +131,24 @@ if you think it would be good may not be necessary at all though you decide".
 - **OPEN**: coming back to the carry, as the left hand takes hold again, the left arm brushes up to 11 cm into the chest, and in the finish the
   handle passes 2 cm from the body (the swings keep 6). `SwordArmsClearPlayTests` holds this one move to no worse than that.
 
+## Hitting thrown things back (2026-11-27)
+
+Owner: "make it so baseball bat deflects projectiles like bricks and rocks, not glass bottles those just shatter if. but make it so it deflects when
+swung and making contact with a thrown rock or brick. blocking just blocks it maybe bounces it back a little but swinging actually deflects it back like a
+baseball hit".
+
+- **Swung** (`BatDeflector`, on the body holding a bat, on the machine that plays it): while a swing's blow is live (light or heavy) the bat is traced
+  from last frame's line to this one's; anything thrown whose middle it passes within 35 cm of is struck. A **brick or a rock** flies back the way
+  the batter faces, 8 degrees up, at the speed it came times 1.25 and never under 18 m/s, as the batter's own throw: it hurts whoever it reaches,
+  its first thrower too, and lands to be picked up. **Glass and drinks** burst on the bat.
+- **Guarded** (the guard held up, not swung): a thrown brick is stopped as any blow is (a guard lets a fifth through: 2.5 of the brick's 12) and
+  drops by the batter with a little bounce back (`ThrownBottle.KeptOffAHit`).
+- **Other players**: the brick sent back is a throw like any (`BottleThrower.Thrown`: their copies fly it and hurt no one); and every machine is told
+  the old throw was struck (`BottleThrower.StruckOutOfTheAir`: its thrower's session id and where), and takes its own of it out of the air there
+  (bursts it, for glass), so its thrower's machine does not land it as well. A throw that reaches the batter on its thrower's screen before the word
+  arrives can still land there (a few hundredths of a second).
+- Tests: `BatSwingPlayTests.Deflect.cs`.
+
 ## Where it differs from the recording, and why
 
 - **The coil holds the bat up over the shoulder, not flat along the side**, and **the blow lands with the hands low and the barrel rising**, not

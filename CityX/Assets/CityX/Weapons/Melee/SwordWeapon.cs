@@ -503,10 +503,25 @@ namespace CityX.Weapons
                 souls = player.AddComponent<SoulsSwordCombat>();
             }
             souls.Equip(this);
+            if (_bat)
+            {
+                // A bat sends a thrown brick or rock back, and bursts a bottle, when its swing meets one (owner, 2026-11-27).
+                var deflector = player.GetComponent<BatDeflector>();
+                if (deflector == null)
+                {
+                    deflector = player.AddComponent<BatDeflector>();
+                }
+                deflector.Bat = this;
+            }
         }
 
         public void OnUnequip(GameObject player)
         {
+            var batDeflector = player.GetComponent<BatDeflector>();
+            if (batDeflector != null && ReferenceEquals(batDeflector.Bat, this))
+            {
+                batDeflector.Bat = null;
+            }
             var locomotion = player.GetComponent<PlayerLocomotion>();
             if (locomotion != null)
             {
