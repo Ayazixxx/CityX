@@ -11,7 +11,7 @@ namespace CityX.View
     /// cannot be tested without a scene.
     /// </summary>
     [ExecuteAlways]
-    public sealed class DayNightCycle : MonoBehaviour
+    public sealed class DayNightCycle : MonoBehaviour, ISkyClock
     {
         [Tooltip("The sun. Required.")]
         public Light Sun;
@@ -162,8 +162,26 @@ namespace CityX.View
         [Tooltip("Off goes back to the built-in linear fog instead of the haze pass (for a renderer without the CityXHaze feature).")]
         public bool HazeDrawn = true;
 
+        float ISkyClock.TimeOfDay { get => TimeOfDay; set => TimeOfDay = value; }
+
+        float ISkyClock.Pace => Running ? TimeScale : 0.0f;
+
+        float ISkyClock.CycleSeconds => SkyCycle.CycleSeconds;
+
+        private void OnEnable()
+        {
+            if (Application.isPlaying)
+            {
+                CurrentTimeOfDay.Clock = this;
+            }
+        }
+
         private void OnDisable()
         {
+            if (ReferenceEquals(CurrentTimeOfDay.Clock, this))
+            {
+                CurrentTimeOfDay.Clock = null;
+            }
             // Shader globals outlive the scene: a scene without a sky cycle (the title screen) must not inherit this one's air, or its dark.
             CityHaze.Clear();
             CurrentSky.Clear();

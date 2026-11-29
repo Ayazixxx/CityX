@@ -112,10 +112,14 @@ namespace CityX.UI
                 return;
             }
 
-            Cycle.TimeOfDay = seconds;
-            // Applied now rather than next frame, so the console reports a
-            // state that is already on screen.
-            Cycle.Apply(SkyCycle.At(seconds));
+            CurrentTimeOfDay.Order(seconds);   // in a session the server sets it, for everyone (this machine too)
+            if (CurrentTimeOfDay.Relay == null)
+            {
+                Cycle.TimeOfDay = seconds;
+                // Applied now rather than next frame, so the console reports a
+                // state that is already on screen.
+                Cycle.Apply(SkyCycle.At(seconds));
+            }
             Log($"time set to {which} -- {seconds / 60.0f:0.0} min into the " +
                 $"{SkyCycle.CycleSeconds / 60.0f:0} min cycle");
         }

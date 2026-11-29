@@ -1049,6 +1049,8 @@ namespace CityX.ViewEditor
             streamerObject.AddComponent<CityX.Character.NetworkedWeather>();
             // The traffic lights' clock (2026-11-05): the session's own, so every player sees the same light (docs/TRAFFIC_CONTROL.md).
             streamerObject.AddComponent<CityX.Character.NetworkedSignalClock>();
+            // The time of day (2026-11-28): the server's, every player's sky at the same hour, a joining one told it; /time changes it for all.
+            streamerObject.AddComponent<CityX.Character.NetworkedTimeOfDay>();
             // Enemies (2026-10-27): /spawn in a session asks the server, and every player sees and fights what it spawns.
             streamerObject.AddComponent<CityX.Character.EnemyNetwork>().Kinds = networkedEnemies;
             // The world's own enemies (2026-11-14, docs/MOB_SPAWNING.md): ghosts and monsters in the streets, humanoids in the buildings,
