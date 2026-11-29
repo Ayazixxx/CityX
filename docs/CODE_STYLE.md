@@ -25,6 +25,7 @@ conventions down and apply them every time.
      black-edged white italics, a yellow band and a little growth when pointed at or selected (`ArrowButtonLook`). Every button is to move to it.
    - `UI/Creator/CreatorKit`: the character creator's tool column, prompts and stage lights. The title screen's creator and ReDraw are both built
      from it, so they can no longer drift apart. They had drifted, which is how ReDraw's tools came to do nothing (fixed in fa8cefc).
+   - `UI/Menus/PixelShot` and `UI/Editor/PixelIconImport`: a camera's picture made pixel art (rendered big, halved down, hard blocks) and imported sharp; the hair icons and the item icons (docs/ITEM_ICONS.md) both use them.
    - `Character/Posing/StillPose`: fixed poses for a body shown without its Animator.
    - `Character/Movement/PlantedFoot` and `Character/Posing/ClipFootfalls`: a clip's foot kept on the spot it came down on while the body moves over it, from the lifts and landings the clip names (`ev_lift_l`, `ev_plant_r` markers in Blender). Any clip whose feet should not be dragged names its footfalls and has them for free (`SwordPoseDriver` passes them on).
    - `Character/Posing/BakedBones`: a `BakedPose` put on the bones of a body that has no PlayerLocomotion (the ragdoll getting up, the creator's body), whole or part of the way.

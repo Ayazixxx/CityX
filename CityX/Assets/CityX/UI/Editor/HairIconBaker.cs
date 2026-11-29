@@ -42,10 +42,6 @@ namespace CityX.UIEditor
         /// <summary>How far past the head a style's hair can be framed, in the head's own size.</summary>
         public const float HairReachHeads = 0.12f;
 
-        /// <summary>Rendered at twice the picture's size and averaged down, on top of the MSAA, so the small picture's edges are smooth.</summary>
-        private const int Supersample = 2;
-        private const int RenderSize = HairIcons.Size * Supersample;
-
         /// <summary>
         /// Pixelated (owner, 2026-11-05: "make the icons pixelated"): drawn this many pixels across, each shown as a hard square block of the
         /// <see cref="HairIcons.Size"/> picture and imported unsmoothed.
@@ -54,7 +50,6 @@ namespace CityX.UIEditor
 
         /// <summary>The black lines this many of those pixels wide.</summary>
         private const float LinePixels = 1.0f;
-        private const int MsaaSamples = 4;
 
         /// <summary>The height the game's own line width is given for (CityXOutline.shader): at that width the lines would thin to nothing at this size.</summary>
         private const float OutlineReferenceHeight = 1080.0f;
@@ -199,22 +194,13 @@ namespace CityX.UIEditor
             return new Pose(box.center + toCamera * distance, rotation);
         }
 
-        /// <summary>The camera's picture, halved a step at a time (each bilinear blit averaging 2x2 blocks) down to the pixel art's size.</summary>
-        private static Color[] Shoot(Camera camera, RenderTexture shot, RenderTexture half, RenderTexture quarter, RenderTexture small)
+        /// <summary>Every pixel solid: the picture's own backdrop is the tile's.</summary>
+        private static Color[] Opaque(Color[] colours)
         {
-            camera.Render();
-            Graphics.Blit(shot, half);
-            Graphics.Blit(half, quarter);
-            Graphics.Blit(quarter, small);
-            RenderTexture.active = small;
-            var read = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false);
-            read.ReadPixels(new Rect(0, 0, Pixels, Pixels), 0, 0);
-            Color[] colours = read.GetPixels();
             for (int i = 0; i < colours.Length; i++)
             {
                 colours[i].a = 1.0f;
             }
-            Object.DestroyImmediate(read);
             return colours;
         }
 
@@ -234,35 +220,14 @@ namespace CityX.UIEditor
         /// <summary><paramref name="pixels"/> blown up into <paramref name="picture"/> in hard blocks and written as a PNG at <paramref name="path"/>.</summary>
         private static void Write(Texture2D pixels, Texture2D picture, string path)
         {
-            Blocky(pixels, picture);
+            PixelShot.Blocky(pixels, picture);
             File.WriteAllBytes(OnDisk(path), picture.EncodeToPNG());
-        }
-
-        /// <summary>Each of <paramref name="pixels"/> as a square block of <paramref name="picture"/>, unblended.</summary>
-        public static void Blocky(Texture2D pixels, Texture2D picture)
-        {
-            int block = picture.width / pixels.width;
-            for (int y = 0; y < picture.height; y++)
-            {
-                for (int x = 0; x < picture.width; x++)
-                {
-                    picture.SetPixel(x, y, pixels.GetPixel(x / block, y / block));
-                }
-            }
-            picture.Apply();
         }
 
         /// <summary>Every style photographed and written as a PNG, in the game's cel look (which only play mode switches on, CelShading).</summary>
         private static void Render(CharacterCreator creator, Camera camera)
         {
-            var shot = new RenderTexture(RenderSize, RenderSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
-            {
-                antiAliasing = MsaaSamples,
-                filterMode = FilterMode.Bilinear,
-            };
-            var small = new RenderTexture(Pixels, Pixels, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            var half = new RenderTexture(RenderSize / 2, RenderSize / 2, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            var quarter = new RenderTexture(RenderSize / 4, RenderSize / 4, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var shot = new PixelShot(Pixels);
             var pixels = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false);
             var hairPixels = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false);
             var picture = new Texture2D(HairIcons.Size, HairIcons.Size, TextureFormat.RGBA32, false);
@@ -276,16 +241,15 @@ namespace CityX.UIEditor
                 ShaderUtil.allowAsyncCompilation = false;
                 View.CelShading.SetOutlineWidth(LinePixels * OutlineReferenceHeight / Pixels);
                 View.CelShading.Set(true);
-                camera.targetTexture = shot;
                 foreach (string style in CharacterHair.ValidStyles)
                 {
                     creator.SetHairStyle(style);
                     // The hair white, then black: the black picture is the base, and where the two differ is the hair, its white shading a layer
                     // the tile tints with the hair colour.
                     creator.SetHairColour(Color.white);
-                    Color[] white = Shoot(camera, shot, half, quarter, small);
+                    Color[] white = Opaque(shot.Shoot(camera));
                     creator.SetHairColour(Color.black);
-                    Color[] black = Shoot(camera, shot, half, quarter, small);
+                    Color[] black = Opaque(shot.Shoot(camera));
                     pixels.SetPixels(black);
                     pixels.Apply();
                     Write(pixels, picture, PathFor(style));
@@ -300,19 +264,11 @@ namespace CityX.UIEditor
             }
             finally
             {
-                camera.targetTexture = null;
                 RenderTexture.active = previous;
                 ShaderUtil.allowAsyncCompilation = asyncShaders;
                 View.CelShading.SetOutlineWidth(lineWidth);
                 View.CelShading.Set(celLook);
-                shot.Release();
-                small.Release();
-                half.Release();
-                quarter.Release();
-                Object.DestroyImmediate(shot);
-                Object.DestroyImmediate(small);
-                Object.DestroyImmediate(half);
-                Object.DestroyImmediate(quarter);
+                shot.Dispose();
                 Object.DestroyImmediate(pixels);
                 Object.DestroyImmediate(hairPixels);
                 Object.DestroyImmediate(picture);
@@ -339,15 +295,7 @@ namespace CityX.UIEditor
             {
                 throw new InvalidOperationException($"CityX: Unity did not import {path} (is another program holding the folder?).");
             }
-            importer.textureType = TextureImporterType.Default;
-            importer.sRGBTexture = true;
-            importer.mipmapEnabled = false;
-            importer.wrapMode = TextureWrapMode.Clamp;
-            importer.filterMode = FilterMode.Point;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.isReadable = false;
-            importer.maxTextureSize = HairIcons.Size;
-            importer.alphaIsTransparency = seeThrough;
+            PixelIconImport.Apply(importer, HairIcons.Size, seeThrough);
             importer.SaveAndReimport();
         }
 

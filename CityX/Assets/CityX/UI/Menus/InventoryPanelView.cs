@@ -74,10 +74,16 @@ namespace CityX.UI
 
         public Text[] StorageLabels = new Text[0];
 
+        [Tooltip("The picture in each storage slot (ItemIcons), same order; hidden in an empty slot.")]
+        public RawImage[] StorageIcons = new RawImage[0];
+
         [Tooltip("One button+label per EquipSlotKeys entry, same order.")]
         public Button[] EquipButtons = new Button[0];
 
         public Text[] EquipLabels = new Text[0];
+
+        [Tooltip("The picture in each equip slot, same order as EquipSlotKeys.")]
+        public RawImage[] EquipIcons = new RawImage[0];
 
         [Tooltip("Movement/combat input. Disabled while the panel is open.")]
         public PlayerInputReader InputReader;
@@ -298,6 +304,7 @@ namespace CityX.UI
                 StorageLabels[i].text = slot.IsEmpty
                     ? string.Empty
                     : SlotText(slot.ItemId, slot.Count);
+                ShowIcon(StorageIcons, i, slot.IsEmpty ? null : slot.ItemId);
             }
 
             for (int i = 0; i < EquipLabels.Length && i < EquipSlotKeys.Length; i++)
@@ -310,7 +317,20 @@ namespace CityX.UI
                 string name = string.IsNullOrEmpty(itemId) ? "--" : LoadoutPanelView.SlotText(itemId, Inventory.SecondItemId(EquipSlotKeys[i]));
                 bool inHand = !string.IsNullOrEmpty(itemId) && Inventory.IsWeaponSlot(EquipSlotKeys[i]) && Inventory.ActiveWeaponSlot == EquipSlotKeys[i] && !Inventory.IsHolstered(EquipSlotKeys[i]);
                 EquipLabels[i].text = inHand ? "> " + name : name;
+                ShowIcon(EquipIcons, i, itemId);
             }
+        }
+
+        /// <summary>The picture of <paramref name="itemId"/> in slot <paramref name="index"/> of <paramref name="icons"/>; none for an empty slot or an item with none baked.</summary>
+        private static void ShowIcon(RawImage[] icons, int index, string itemId)
+        {
+            if (index >= icons.Length || icons[index] == null)
+            {
+                return;
+            }
+            Texture2D icon = ItemIcons.For(itemId);
+            icons[index].texture = icon;
+            icons[index].enabled = icon != null;
         }
 
         private static string SlotText(string itemId, int count)

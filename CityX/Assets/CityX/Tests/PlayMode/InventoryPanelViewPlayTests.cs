@@ -237,5 +237,37 @@ namespace CityX.Tests
             Assert.AreEqual("--", labels[backIndex].text, "the back slot still shows the jetpack");
             Object.DestroyImmediate(jetpackPrefab);
         }
+
+        [UnityTest]
+        public IEnumerator AnItemShowsItsPictureInItsSlotAndAnEmptySlotNone()
+        {
+            // Owner, 2026-11-28: "generate an icon for each item that goes in inventory like how you did with the hairstyles" (ItemIcons).
+            InventoryPanelView panel = MakePanel(out _, out _, out Inventory inventory);
+            Assert.IsTrue(inventory.AddItem(ItemRegistry.BaseballBat, 1), "setup: the bat did not go in the bag");
+            int count = inventory.Storage.Length;
+            var labels = new Text[count];
+            var icons = new RawImage[count];
+            for (int i = 0; i < count; i++)
+            {
+                labels[i] = new GameObject("Label" + i).AddComponent<Text>();
+                labels[i].transform.SetParent(_panelObject.transform, false);
+                icons[i] = new GameObject("Icon" + i).AddComponent<RawImage>();
+                icons[i].transform.SetParent(_panelObject.transform, false);
+                icons[i].enabled = false;
+            }
+            panel.StorageLabels = labels;
+            panel.StorageIcons = icons;
+            ActivatePanel();
+            yield return null;
+
+            panel.Open();
+            int bat = System.Array.FindIndex(inventory.Storage, slot => slot.ItemId == ItemRegistry.BaseballBat);
+            Assert.GreaterOrEqual(bat, 0, "setup: the bat is not in any slot");
+            Assert.IsTrue(icons[bat].enabled, "the bat's slot shows no picture");
+            Assert.AreSame(ItemIcons.For(ItemRegistry.BaseballBat), icons[bat].texture, "the bat's slot does not show the bat's picture");
+            Assert.IsNotNull(icons[bat].texture, "the bat has no picture baked (ItemIconBake)");
+            int empty = bat == 0 ? 1 : 0;
+            Assert.IsFalse(icons[empty].enabled, "an empty slot shows a picture");
+        }
     }
 }

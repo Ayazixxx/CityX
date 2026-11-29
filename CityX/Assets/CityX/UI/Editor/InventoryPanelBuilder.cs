@@ -43,6 +43,17 @@ namespace CityX.UIEditor
         private const float EquipSlotSize = 68.0f;
         private const float EquipPitch = 84.0f;
 
+        /// <summary>The item pictures: a storage slot's a little above its middle, clear of the name under it; an equip slot's between its key and its name.</summary>
+        private const float StorageIconSize = 52.0f;
+        private const float StorageIconLift = 8.0f;
+        private const float EquipIconSize = 32.0f;
+        private const float EquipIconLift = 3.0f;
+
+        /// <summary>The name under a picture: one or two lines of small type, shrunk to fit.</summary>
+        private const float NameStripHeight = 18.0f;
+        private const int NameStripMaxFont = 10;
+        private const int NameStripMinFont = 7;
+
         public static InventoryPanelView AddToScene(Inventory inventory, GameObject player,
             PlayerInputReader inputReader, ThirdPersonCamera orbitCamera, DevConsoleView console,
             PauseMenuView pause, MapPanelView map)
@@ -145,6 +156,7 @@ namespace CityX.UIEditor
             string[] keys = InventoryPanelView.EquipSlotKeys;
             var buttons = new Button[keys.Length];
             var labels = new Text[keys.Length];
+            var icons = new RawImage[keys.Length];
 
             float totalWidth = (keys.Length - 1) * EquipPitch;
             float startX = 24.0f + EquipSlotSize * 0.5f;
@@ -176,22 +188,14 @@ namespace CityX.UIEditor
                 keyCaption.alignment = TextAnchor.UpperCenter;
                 keyCaption.raycastTarget = false;
 
-                Text itemCaption = UiKit.MakeText(go.transform, "Item", "--", 11, SlotTextColour);
-                var itemRect = (RectTransform)itemCaption.transform;
-                itemRect.anchorMin = Vector2.zero;
-                itemRect.anchorMax = Vector2.one;
-                itemRect.offsetMin = new Vector2(4.0f, 6.0f);
-                itemRect.offsetMax = new Vector2(-4.0f, -14.0f);
-                itemCaption.alignment = TextAnchor.MiddleCenter;
-                itemCaption.horizontalOverflow = HorizontalWrapMode.Wrap;
-                itemCaption.raycastTarget = false;
-
+                icons[i] = MakeIcon(go.transform, EquipIconSize, EquipIconLift);
                 buttons[i] = button;
-                labels[i] = itemCaption;
+                labels[i] = MakeNameStrip(go.transform, "--");
             }
 
             view.EquipButtons = buttons;
             view.EquipLabels = labels;
+            view.EquipIcons = icons;
         }
 
         /// <summary>
@@ -206,6 +210,7 @@ namespace CityX.UIEditor
             int count = Inventory.StorageSlotCount;
             var buttons = new Button[count];
             var labels = new Text[count];
+            var icons = new RawImage[count];
 
             float startX = 24.0f + StorageSlotSize * 0.5f;
 
@@ -230,22 +235,49 @@ namespace CityX.UIEditor
                 Button button = go.AddComponent<Button>();
                 button.targetGraphic = background;
 
-                Text caption = UiKit.MakeText(go.transform, "Label", string.Empty, 11, SlotTextColour);
-                var captionRect = (RectTransform)caption.transform;
-                captionRect.anchorMin = Vector2.zero;
-                captionRect.anchorMax = Vector2.one;
-                captionRect.offsetMin = new Vector2(4.0f, 4.0f);
-                captionRect.offsetMax = new Vector2(-4.0f, -4.0f);
-                caption.alignment = TextAnchor.MiddleCenter;
-                caption.horizontalOverflow = HorizontalWrapMode.Wrap;
-                caption.raycastTarget = false;
-
+                icons[i] = MakeIcon(go.transform, StorageIconSize, StorageIconLift);
                 buttons[i] = button;
-                labels[i] = caption;
+                labels[i] = MakeNameStrip(go.transform, string.Empty);
             }
 
             view.StorageButtons = buttons;
             view.StorageLabels = labels;
+            view.StorageIcons = icons;
+        }
+
+        /// <summary>The slot's item picture (ItemIcons, filled in by InventoryPanelView.Refresh), square, <paramref name="lift"/> above the slot's middle.</summary>
+        private static RawImage MakeIcon(Transform slot, float size, float lift)
+        {
+            var go = new GameObject("Icon", typeof(RectTransform));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(slot, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0.0f, lift);
+            rect.sizeDelta = new Vector2(size, size);
+            RawImage icon = go.AddComponent<RawImage>();
+            icon.raycastTarget = false;
+            icon.enabled = false;   // until an item is in the slot
+            return icon;
+        }
+
+        /// <summary>The item's name in small type along the slot's bottom edge, under its picture.</summary>
+        private static Text MakeNameStrip(Transform slot, string content)
+        {
+            Text caption = UiKit.MakeText(slot, "Label", content, NameStripMaxFont, SlotTextColour);
+            var rect = (RectTransform)caption.transform;
+            rect.anchorMin = new Vector2(0.0f, 0.0f);
+            rect.anchorMax = new Vector2(1.0f, 0.0f);
+            rect.pivot = new Vector2(0.5f, 0.0f);
+            rect.anchoredPosition = new Vector2(0.0f, 2.0f);
+            rect.sizeDelta = new Vector2(-6.0f, NameStripHeight);
+            caption.alignment = TextAnchor.LowerCenter;
+            caption.horizontalOverflow = HorizontalWrapMode.Wrap;
+            caption.verticalOverflow = VerticalWrapMode.Truncate;
+            caption.resizeTextForBestFit = true;   // a long name ("Iron Spiked Giant Boomerang") shrinks rather than running over the picture
+            caption.resizeTextMinSize = NameStripMinFont;
+            caption.resizeTextMaxSize = NameStripMaxFont;
+            caption.raycastTarget = false;
+            return caption;
         }
     }
 }
