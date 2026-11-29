@@ -74,7 +74,7 @@ namespace CityX.UI
                 _rows[i].alignment = TextAnchor.MiddleLeft;
                 _rows[i].raycastTarget = false;
             }
-            _hint = UiKit.MakeText(panel, "Hint", "[E] take   [R] take all   [Tab] close", 12, Hint);
+            _hint = UiKit.MakeText(panel, "Hint", "[E] take   [R] take all   [Esc] close", 12, Hint);
             var hint = (RectTransform)_hint.transform;
             hint.anchorMin = new Vector2(0.0f, 0.0f);
             hint.anchorMax = new Vector2(1.0f, 0.0f);

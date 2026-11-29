@@ -104,7 +104,7 @@ namespace CityX.UI
                 return;
             }
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && GameControls.Now.Cancel.Pressed)
+            if (keyboard != null && (GameControls.Now.Cancel.Pressed || GameControls.Now.PlayerMenu.Pressed))   // Escape, or C, the key that leads to it
             {
                 Close();
             }

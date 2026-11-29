@@ -53,7 +53,7 @@ namespace CityX.UI
             float y = -Height * 0.5f + 22.0f;
             UiKit.MakeButton(panel, "1  " + HoboLines.LetsTrade, new Vector2(-190.0f, y), new Vector2(190.0f, 30.0f), Face, Ink, () => _talker?.StartTrade());
             UiKit.MakeButton(panel, "2  " + HoboLines.TellMeAboutYourself, new Vector2(30.0f, y), new Vector2(230.0f, 30.0f), Face, Ink, () => _talker?.AskAboutHim());
-            UiKit.MakeButton(panel, "Bye  [Tab]", new Vector2(230.0f, y), new Vector2(130.0f, 30.0f), Face, Line, () => _talker?.Close());
+            UiKit.MakeButton(panel, "Bye  [Esc]", new Vector2(230.0f, y), new Vector2(130.0f, 30.0f), Face, Line, () => _talker?.Close());
             _panel.SetActive(false);
         }
 

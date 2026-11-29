@@ -20,7 +20,7 @@ decided there is **no durability**; on 2026-10-31 they chose **compare arrows** 
   through walls at certain angles").
 - **The glide.** The camera does not cut: over half a second it swings round to the card's side (so your own body is out of the way),
   comes in to 2.7 m and looks down a little, the card unfolding from nothing as it comes; at 50 degrees of view the card fills nearly half
-  the height, so it reads. F or Tab folds the card away and the camera glides back to exactly where it was. E takes the item and does the same.
+  the height, so it reads. F or Escape folds the card away (Tab before 2026-11-28) and the camera glides back to exactly where it was. E takes the item and does the same.
 - While the card is up the body does not move and the mouse does nothing (the controls are the card's, as the loot window's are).
 
 ## What the card lists
@@ -52,7 +52,7 @@ orange, godly red (`UI/RarityLook`).
 
 - `Character/Interaction/ItemInspector` (on the player, added with the pickup and the loot searcher): each frame finds what is looked at in
   reach (`Hovered`, `HoveredContainer`: the pickup's and the loot searcher's own rules, the item winning a draw); F opens the card; while
-  open it drives the camera and reads E, F and Tab; the input reader and the third-person camera are switched off meanwhile and given back.
+  open it drives the camera and reads E, F and Escape; the input reader and the third-person camera are switched off meanwhile and given back.
   A flashlight's F (its switch) stands aside when F would open a card (`ClaimsF`).
 - `Character/Interaction/InspectShot` (pure): where the card stands (0.9 x 1.15 m, 0.3 m to the viewer's right of the item, its bottom
   0.1 m over it, leaning to face the camera) and where the camera goes (swung 40 degrees to the card's side, 18 degrees down, 2.7 m from

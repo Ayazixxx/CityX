@@ -57,7 +57,7 @@ namespace CityX.UI
                 return;
             }
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && GameControls.Now.Cancel.Pressed)
+            if (keyboard != null && (GameControls.Now.Cancel.Pressed || GameControls.Now.Interact.Pressed))   // Escape, or E, the key that opened it
             {
                 Close();
             }

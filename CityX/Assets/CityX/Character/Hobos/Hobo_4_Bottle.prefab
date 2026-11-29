@@ -2259,7 +2259,7 @@ GameObject:
   - component: {fileID: 5459578225545916520}
   - component: {fileID: 5876034255722747775}
   - component: {fileID: 3203297680474455117}
-  - component: {fileID: 3026542435299255255}
+  - component: {fileID: 8029239498508791474}
   m_Layer: 0
   m_Name: Hobo_4_Bottle
   m_TagString: Untagged
@@ -2711,7 +2711,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &3026542435299255255
+--- !u!114 &8029239498508791474
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -35,7 +35,7 @@ namespace CityX.UIEditor
 
         private const float PanelMargin = 60.0f;
         private const string TitleText = "INVENTORY";
-        private const string HintText = "[I] close   ·   click a filled slot to equip or unequip it";
+        private const string HintText = "[I] or [Esc] close   ·   click a filled slot to equip or unequip it";
 
         private const int StorageColumns = 5;
         private const float StoragePitch = 84.0f;

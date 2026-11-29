@@ -108,9 +108,9 @@ namespace CityX.UI
                 return;
             }
 
-            if (keyboard.mKey.wasPressedThisFrame)
+            if (keyboard.mKey.wasPressedThisFrame || (IsOpen && GameControls.Now.Cancel.Pressed))
             {
-                Cycle();
+                Cycle();   // open, M or Escape closes the big map to the minimap
                 return;
             }
 

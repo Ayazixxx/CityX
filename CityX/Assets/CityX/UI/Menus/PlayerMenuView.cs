@@ -92,6 +92,11 @@ namespace CityX.UI
                 return;
             }
 
+            if (!IsOpen && (PlayerInputReader.AnyHeld || PlayerInputReader.KeysGivenBackOnFrame == Time.frameCount))
+            {
+                return;   // another menu has the keys, or C just closed one of its pages (the stats, the loadout...): not an opening
+            }
+
             if (GameControls.Now.PlayerMenu.Pressed)
             {
                 if (IsOpen)

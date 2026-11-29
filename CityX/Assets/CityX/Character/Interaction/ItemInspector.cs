@@ -91,7 +91,7 @@ namespace CityX.Character
             Hovered = null;
             HoveredContainer = null;
             HoveredTarget = null;
-            if (_reader == null || !_reader.TakesKeys || _picker == null)
+            if (_reader == null || !_reader.TakesNewPresses || _picker == null)
             {
                 return;
             }
@@ -239,7 +239,7 @@ namespace CityX.Character
                 return;
             }
             GameControls controls = GameControls.Now;
-            if (controls.Torch.Pressed || controls.LockOn.Pressed || controls.PadCancel.Pressed)
+            if (controls.Torch.Pressed || controls.Cancel.Pressed)   // F, the key that opened it, or Escape (a controller's B)
             {
                 Close();
                 return;

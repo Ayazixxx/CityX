@@ -157,7 +157,8 @@ namespace CityX.View
                 _nearby = null;
             }
 
-            if (_nearby == null || !GameControls.Now.Interact.Pressed)
+            if (_nearby == null || !GameControls.Now.Interact.Pressed
+                || PlayerInputReader.AnyHeld || PlayerInputReader.KeysGivenBackOnFrame == Time.frameCount)   // the E that closed the page (or any menu) does not open it again
             {
                 return;
             }

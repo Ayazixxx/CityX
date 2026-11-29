@@ -63,7 +63,7 @@ namespace CityX.Character
                 TickOpen();
                 return;
             }
-            if (_reader == null || !_reader.TakesKeys || !InteractKey.Tapped)
+            if (_reader == null || !_reader.TakesNewPresses || !InteractKey.Tapped)
             {
                 return;
             }
@@ -253,7 +253,7 @@ namespace CityX.Character
                 return;
             }
             GameControls controls = GameControls.Now;
-            if (controls.LockOn.Pressed || controls.Jump.Pressed || controls.PadCancel.Pressed)
+            if (controls.Cancel.Pressed || InteractKey.Tapped)   // Escape (a controller's B), or E, the key that opened it
             {
                 if (Showing == Page.Trading)
                 {

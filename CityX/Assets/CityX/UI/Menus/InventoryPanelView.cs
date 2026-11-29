@@ -151,6 +151,11 @@ namespace CityX.UI
                     Open();
                 }
             }
+            else if (IsOpen && GameControls.Now.Cancel.Pressed)
+            {
+                Close();
+                return;
+            }
 
             if (IsOpen)
             {

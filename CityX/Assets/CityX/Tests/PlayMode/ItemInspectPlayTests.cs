@@ -202,6 +202,20 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator EscapeClosesTheCardAndTabNoLongerDoes()
+        {
+            yield return Rig();
+            _inspector.Open(_knife);
+            yield return UntilOpen();
+            yield return Tap(_keyboard.tabKey);
+            Assert.IsTrue(_inspector.IsOpen, "Tab still closes the card (only Escape and F do)");
+            yield return Tap(_keyboard.escapeKey);
+            for (int i = 0; i < 120 && _inspector.IsOpen; i++) yield return null;
+            Assert.IsFalse(_inspector.IsOpen, "Escape did not close the card");
+            Assert.IsTrue(_player.GetComponent<PlayerInputReader>().TakesKeys, "the controls were not given back");
+        }
+
+        [UnityTest]
         public IEnumerator FWithAFlashlightInHandInspectsInsteadOfSwitchingTheLight()
         {
             yield return Rig();

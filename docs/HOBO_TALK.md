@@ -69,8 +69,8 @@ and they all have a random chance of having any of these answers"
 ## How it plays
 
 - **E on a hobo** (alive, in reach, looked at: `NpcTalker` on the player, `NpcTalk` on him) opens a box low on the screen: "Hobo", one of the
-  greetings at random, and the answers **1 Let's trade**, **2 Tell me about yourself**, **Bye [Tab]** (keys or clicks). While it is open the
-  controls are the window's (`WindowHold`, shared with the loot window); Tab, Space or walking away closes it.
+  greetings at random, and the answers **1 Let's trade**, **2 Tell me about yourself**, **Bye [Esc]** (keys or clicks). While it is open the
+  controls are the window's (`WindowHold`, shared with the loot window); Escape, E (the key that opened it; a controller's B) or walking away closes it (2026-11-28, owner: every menu closes with Escape and the key that opened it; Tab and Space did before). On the trade page Escape and E go back to the talk.
 - **He stops and faces you** (owner, 2026-11-28: "make it so hobos stop and face you"): while talked to (`NpcTalk.Listener`) his wandering
   gives way (`SwordsmanBrain.Act`): a body turns only as it moves, so he shuffles round as a stroll comes round from a wall
   (`NpcWander.ShuffleShare`) until he faces the talker within 8 degrees (`FacesListenerDegrees`), then stands. The talk closed, he wanders on.

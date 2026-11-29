@@ -89,7 +89,7 @@ namespace CityX.UI
             _status = Label(panel, "Status", 14, Muted, new Vector2(right - offerSize.x * 0.5f, -Height * 0.5f + 70.0f), new Vector2(offerSize.x, 22.0f));
             UiKit.MakeButton(panel, "Make offer", new Vector2(right + 70.0f, -Height * 0.5f + 34.0f), new Vector2(160.0f, 34.0f), Go, Color.white,
                 () => _talker?.MakeOffer());
-            UiKit.MakeButton(panel, "Back  [Tab]", new Vector2(right - 100.0f, -Height * 0.5f + 34.0f), new Vector2(140.0f, 34.0f), TabOff, Ink,
+            UiKit.MakeButton(panel, "Back  [Esc]", new Vector2(right - 100.0f, -Height * 0.5f + 34.0f), new Vector2(140.0f, 34.0f), TabOff, Ink,
                 () => _talker?.BackToTalk());
             _panel.SetActive(false);
         }

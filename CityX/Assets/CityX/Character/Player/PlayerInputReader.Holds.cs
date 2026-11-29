@@ -44,6 +44,12 @@ namespace CityX.Character
         /// <summary>The keys move this body: it is driven from this machine and no menu has them.</summary>
         public bool TakesKeys => enabled && !IsHeld;
 
+        /// <summary>
+        /// The keys are the player's, and no menu gave them back this frame: the press that closed a menu (E on a talk, Escape) does not also
+        /// open something in the world.
+        /// </summary>
+        public bool TakesNewPresses => TakesKeys && KeysGivenBackOnFrame != Time.frameCount;
+
         /// <summary><paramref name="holder"/> (a menu, opening) has the keys until it lets go; the body goes on with none.</summary>
         public void Hold(Object holder)
         {

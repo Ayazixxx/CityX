@@ -38,6 +38,11 @@ namespace CityX.Character
         /// <summary>Into <paramref name="player"/>'s inventory; taken, the <paramref name="model"/> on the ground goes. False with no inventory or no room in it.</summary>
         public static bool Take(Transform player, GameObject model, string itemId, ItemInstanceData instanceData = default)
         {
+            var reader = player.GetComponentInParent<PlayerInputReader>();
+            if (reader != null && !reader.TakesNewPresses)
+            {
+                return false;   // the E is a menu's (a talk, a loot window), or closed one this frame
+            }
             var inventory = player.GetComponentInParent<Inventory>();
             if (inventory == null || !inventory.PickUp(itemId, instanceData))
             {

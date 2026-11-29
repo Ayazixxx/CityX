@@ -49,6 +49,8 @@ namespace CityX.UI
         /// <summary>The frame it last closed on, so the Escape or Enter that closed it is not also read by another menu.</summary>
         public static int ClosedOnFrame { get; private set; } = -1;
 
+        private int _openedOnFrame = -1;
+
         public bool IsOpen => _root != null && _root.activeSelf;
 
         /// <summary>The paint being drawn (for tests).</summary>
@@ -137,7 +139,7 @@ namespace CityX.UI
 
         private void OnSprayRequested(PlayerInputReader reader)
         {
-            if (IsOpen || reader == null || IsAnyOpen)
+            if (IsOpen || reader == null || IsAnyOpen || ClosedOnFrame == Time.frameCount)   // (the right-click that closed it is not a new one)
             {
                 return;
             }
@@ -222,6 +224,7 @@ namespace CityX.UI
             UiKit.EnsureEventSystem();
             _root.SetActive(true);
             Current = this;
+            _openedOnFrame = Time.frameCount;
             Refresh();
             if (_reader != null)
             {
@@ -323,6 +326,11 @@ namespace CityX.UI
             }
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame && _openedOnFrame != Time.frameCount)
+            {
+                Close(apply: true);   // right-click, the button that opened it: done, the paint kept (Escape cancels)
+                return;
+            }
             if (keyboard != null)
             {
                 if (keyboard.escapeKey.wasPressedThisFrame)
@@ -580,7 +588,7 @@ namespace CityX.UI
             MakeButton(root, "CANCEL", new Vector2(354.0f, -206.0f), new Vector2(102.0f, 34.0f), ButtonColour, () => Close(apply: false));
 
             Text hint = MakeText("Hint", root,
-                "Drag on the wall to spray (hatched: not the wall, paint will not stick)   [ ] brush size   Enter done   Esc cancel", 13,
+                "Drag on the wall to spray (hatched: not the wall, paint will not stick)   [ ] brush size   Enter or right-click done   Esc cancel", 13,
                 TextAnchor.MiddleCenter);
             hint.color = new Color(Ink.r, Ink.g, Ink.b, 0.7f);
             UiKit.Place(hint.rectTransform, new Vector2(0.0f, -290.0f), new Vector2(900.0f, 22.0f));

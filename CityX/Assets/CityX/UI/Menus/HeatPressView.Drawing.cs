@@ -1,3 +1,4 @@
+using CityX.Character;
 using CityX.Wearables;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -63,6 +64,11 @@ namespace CityX.UI
                 if (_placing) CancelPicture();
                 else Close();
                 return !_placing && !IsOpen;
+            }
+            if (!_placing && GameControls.Now.Interact.Pressed && !TypingFocus.AnyTextBoxFocused())
+            {
+                Close();   // E, the key that opened it
+                return true;
             }
             bool control = keyboard.ctrlKey.isPressed;
             if (control && keyboard.zKey.wasPressedThisFrame)

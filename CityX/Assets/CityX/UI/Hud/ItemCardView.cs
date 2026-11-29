@@ -19,7 +19,7 @@ namespace CityX.UI
     {
         public const float UnitsPerMetre = 1000.0f;
         public const string Title = "Appraisal";
-        public const string Keys = "[E] Take          [F] Close";
+        public const string Keys = "[E] Take          [F] or [Esc] Close";
         public const string Better = "<color=#2E9E4F>▲</color>";
         public const string Worse = "<color=#D1382E>▼</color>";
 

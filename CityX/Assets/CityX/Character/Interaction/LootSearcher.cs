@@ -41,7 +41,7 @@ namespace CityX.Character
                 TickWindow();
                 return;
             }
-            if (_reader == null || !_reader.TakesKeys || !InteractKey.Tapped)
+            if (_reader == null || !_reader.TakesNewPresses || !InteractKey.Tapped)
             {
                 return;
             }
@@ -164,7 +164,7 @@ namespace CityX.Character
             if (controls.Forward.Pressed || controls.NavUp.Pressed) List.Move(-1);
             if (controls.Back.Pressed || controls.NavDown.Pressed) List.Move(1);
             if (controls.Reload.Pressed) TakeAll();   // R, or the controller's X held
-            if (controls.LockOn.Pressed || controls.Jump.Pressed || controls.PadCancel.Pressed)
+            if (controls.Cancel.Pressed)   // Escape (a controller's B); E, the key that opened it, takes, and closes an empty window
             {
                 CloseWindow();
                 return;

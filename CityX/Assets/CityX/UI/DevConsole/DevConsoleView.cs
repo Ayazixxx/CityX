@@ -206,6 +206,12 @@ namespace CityX.UI
                 return;
             }
 
+            if (IsOpen && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                Close();   // Escape, as every menu; or the backquote that opened it
+                return;
+            }
+
             if (IsOpen && keyboard.enterKey.wasPressedThisFrame && Input != null)
             {
                 Submit(Input.text);
