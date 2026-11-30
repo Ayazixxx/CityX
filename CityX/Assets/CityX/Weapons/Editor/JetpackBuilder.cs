@@ -58,6 +58,13 @@ namespace CityX.WeaponsEditor
         public static readonly Vector3 StrapTopEnd = new Vector3(0.18f, 0.21f, 0.0f);
         public static readonly Vector3 StrapBottomEnd = new Vector3(0.23f, -0.25f, 0.0f);
 
+        /// <summary>
+        /// The pack is this much bigger than the model is made (owner, 2026-11-30: "make the jetpack 1.1x bigger adjust the the straps as needed
+        /// dont scale them up just make them longer or shorter"): the pack and its flames scaled, its front kept on the back; the straps are
+        /// made on the body to its tanks wherever they now are, at their own width and thickness.
+        /// </summary>
+        public const float PackScale = 1.1f;
+
         /// <summary>The nozzles are the dark rings' part below this height in the pack's frame (a flame comes out under each).</summary>
         private const float NozzlesBelow = -0.30f;
 
@@ -92,6 +99,8 @@ namespace CityX.WeaponsEditor
                     else bounds.Encapsulate(mesh.bounds);
                     if (Parts[i] == "Rings") rings = mesh;
                 }
+                pack.localScale = Vector3.one * PackScale;
+                pack.localPosition = Vector3.back * (bounds.max.z * (PackScale - 1.0f));   // grown about its middle, its front would sink into the back
 
                 // A flame under each nozzle, pointed straight down (the way Jetpack pushes).
                 var flames = new FlameStreamLook[2];
@@ -121,7 +130,7 @@ namespace CityX.WeaponsEditor
                 straps.TopEnd = StrapTopEnd;
                 straps.BottomEnd = StrapBottomEnd;
                 straps.FrontMiddle = new Vector3(0.0f, bounds.center.y, bounds.max.z);
-                straps.FrontHalfWidth = bounds.extents.x;
+                straps.FrontHalfWidth = bounds.extents.x * PackScale;   // (the rest of the front is read through the pack's own scale)
                 straps.FrontBottom = bounds.min.y - bounds.center.y;
                 straps.FrontTop = bounds.max.y - bounds.center.y;
 

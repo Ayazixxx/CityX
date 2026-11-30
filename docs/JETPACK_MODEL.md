@@ -15,7 +15,9 @@ How it flies is unchanged (docs/FLIGHT.md).
 - 1,517,662 triangles down to 4,500 (a prop's budget is 5,000, `tools/model_qa.py`).
 - No texture: each face takes the colour Meshy's texture shows under it, and the model is split into three parts of one colour each, drawn in the
   game's cel look: Shell (silver tanks and bracket), Cones (red nose cones), Rings (the dark rings and nozzles).
-- 0.85 m tall on the 2.6 m body: the cones beside the head, the nozzles at the small of the back, as in the owner's picture.
+- 0.85 m tall as made, shown 1.1 times bigger (0.94 m; owner, 2026-11-30: "make the jetpack 1.1x bigger ... dont scale them up just make them
+  longer or shorter": `JetpackBuilder.PackScale`, the front kept on the back, the straps made to the tanks where they now are, their width as it
+  was): the cones beside the head, the nozzles at the small of the back, as in the owner's picture.
 - Meshy's own way round puts the bracket between the tanks, with its gate, at the back, away from the wearer (`JetpackStrapsPlayTests` checks it).
 
 `JetpackBuilder` makes the prefab: the three parts under a `Pack` child, a flame under each nozzle (`Jetpack.FlameEffect` and `TwinFlame`, burning
