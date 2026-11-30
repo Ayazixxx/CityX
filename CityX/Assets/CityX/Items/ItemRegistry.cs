@@ -132,7 +132,7 @@ namespace CityX.Items
         public const int ShotgunShellStack = 60;
         public const int RpgRocketStack = 6;
 
-        private static readonly Dictionary<string, ItemDefinition> Items = WithCapes(WithCaps(WithStones(WithBottles(WithGloves(new Dictionary<string, ItemDefinition>
+        private static readonly Dictionary<string, ItemDefinition> Items = WithHoodies(WithCapes(WithCaps(WithStones(WithBottles(WithGloves(new Dictionary<string, ItemDefinition>
         {
             [HoodedCloak] = new ItemDefinition(HoodedCloak, "Hooded Cloak", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
             [MidnightCoat] = new ItemDefinition(MidnightCoat, "Midnight Coat", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
@@ -265,7 +265,7 @@ namespace CityX.Items
             [RifleAmmo] = new ItemDefinition(RifleAmmo, "Rifle Ammo", AmmoCategory, string.Empty, RifleAmmoStack),
             [ShotgunShells] = new ItemDefinition(ShotgunShells, "Shotgun Shells", AmmoCategory, string.Empty, ShotgunShellStack),
             [RpgRockets] = new ItemDefinition(RpgRockets, "RPG Rockets", AmmoCategory, string.Empty, RpgRocketStack),
-        })))));
+        }))))));
 
         /// <summary>The glass bottles, one item a shape (GlassBottleKinds): a one-handed club that breaks, thrown whole.</summary>
         private static Dictionary<string, ItemDefinition> WithBottles(Dictionary<string, ItemDefinition> items)
@@ -301,7 +301,7 @@ namespace CityX.Items
         /// <summary>The capes, one item a colourway (CapeColourways): on the back.</summary>
         private static Dictionary<string, ItemDefinition> WithCapes(Dictionary<string, ItemDefinition> items)
         {
-            foreach (CapeColourways.Colourway colourway in CapeColourways.All)
+            foreach (ItemColourway colourway in CapeColourways.All)
             {
                 items[colourway.ItemId] = new ItemDefinition(colourway.ItemId, colourway.DisplayName, ItemDefinition.WearableCategory,
                     EquipSlots.Back, 1);
@@ -309,10 +309,21 @@ namespace CityX.Items
             return items;
         }
 
+        /// <summary>The hoodies, one item a colour (HoodieColourways): a top, printable at the heat press.</summary>
+        private static Dictionary<string, ItemDefinition> WithHoodies(Dictionary<string, ItemDefinition> items)
+        {
+            foreach (ItemColourway colourway in HoodieColourways.All)
+            {
+                items[colourway.ItemId] = new ItemDefinition(colourway.ItemId, colourway.DisplayName, ItemDefinition.WearableCategory,
+                    EquipSlots.Torso, 1);
+            }
+            return items;
+        }
+
         /// <summary>The fingerless gloves, one item a colour (FingerlessGloveColourways): on the hands, in the gloves slot.</summary>
         private static Dictionary<string, ItemDefinition> WithGloves(Dictionary<string, ItemDefinition> items)
         {
-            foreach (FingerlessGloveColourways.Colourway colourway in FingerlessGloveColourways.All)
+            foreach (ItemColourway colourway in FingerlessGloveColourways.All)
             {
                 items[colourway.ItemId] = new ItemDefinition(colourway.ItemId, colourway.DisplayName, ItemDefinition.WearableCategory,
                     EquipSlots.Gloves, 1);

@@ -103,7 +103,7 @@ namespace CityX.CharacterEditor
         });
 
         /// <summary>Every glass bottle (GlassBottleKinds), every colourway of the fingerless gloves (FingerlessGloveColourways) and of the fitted cap
-        /// (FittedCapColourways) and of the cape (CapeColourways) after the rest.</summary>
+        /// (FittedCapColourways), of the cape (CapeColourways) and of the hoodie (HoodieColourways) after the rest.</summary>
         private static (string id, string path)[] WithGloves((string id, string path)[] paths)
         {
             var all = new System.Collections.Generic.List<(string id, string path)>(paths);
@@ -115,7 +115,7 @@ namespace CityX.CharacterEditor
             {
                 all.Add((id, ThrowingStoneKinds.PrefabPath(id)));
             }
-            foreach (FingerlessGloveColourways.Colourway colourway in FingerlessGloveColourways.All)
+            foreach (ItemColourway colourway in FingerlessGloveColourways.All)
             {
                 all.Add((colourway.ItemId, FingerlessGloveColourways.PrefabPath(colourway.ItemId)));
             }
@@ -123,9 +123,13 @@ namespace CityX.CharacterEditor
             {
                 all.Add((colourway.ItemId, FittedCapColourways.PrefabPath(colourway.ItemId)));
             }
-            foreach (CapeColourways.Colourway colourway in CapeColourways.All)
+            foreach (ItemColourway colourway in CapeColourways.All)
             {
                 all.Add((colourway.ItemId, CapeColourways.PrefabPath(colourway.ItemId)));
+            }
+            foreach (ItemColourway colourway in HoodieColourways.All)
+            {
+                all.Add((colourway.ItemId, HoodieColourways.PrefabPath(colourway.ItemId)));
             }
             return all.ToArray();
         }

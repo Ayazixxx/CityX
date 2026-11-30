@@ -161,13 +161,15 @@ namespace CityX.Tests
             Assert.AreEqual(0, back[10 * ShirtDesignArea.Width + 10].a);
         }
 
-        /// <summary>Every T-shirt knows where a design goes on its texture: the print area's middle is on its front piece, at the chest.</summary>
+        /// <summary>Every top a design prints on knows where it goes on its texture: the print area's middle is on its front piece, at the chest.</summary>
         [TestCase("TShirt")]
         [TestCase("BlackTShirt")]
         [TestCase("LongSleeveTShirt")]
+        [TestCase("Hoodies/grey_hoodie")]
+        [TestCase("Hoodies/black_hoodie")]
         public void EveryShirtKnowsWhereADesignGoes(string prefab)
         {
-            var shirt = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/CityX/Wearables/{prefab}.prefab").GetComponent<TShirt>();
+            var shirt = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/CityX/Wearables/{prefab}.prefab").GetComponent<PrintableTop>();
             Assert.Greater(shirt.UvPerMetre, 0.1f, "no print fit: rebuild the scene");
             Vector2 centre = ShirtDesignArea.CentreUv(shirt.FrontMiddleUv, shirt.UvPerMetre);
             Assert.IsTrue(ShirtPrintLayout.FrontPiece.Contains(centre), $"the front's print area is at {centre}, off the front piece");

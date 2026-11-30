@@ -158,7 +158,7 @@ namespace CityX.Tests
         public void EveryColourwayIsAPairOfGlovesInTheGlovesSlotWithItsOwnColour()
         {
             var names = new HashSet<string>();
-            foreach (FingerlessGloveColourways.Colourway colourway in FingerlessGloveColourways.All)
+            foreach (ItemColourway colourway in FingerlessGloveColourways.All)
             {
                 Assert.IsTrue(ItemRegistry.TryGet(colourway.ItemId, out ItemDefinition definition), colourway.ItemId);
                 Assert.AreEqual(EquipSlots.Gloves, definition.EquipSlot);

@@ -169,7 +169,7 @@ namespace CityX.UI
             }
         }
 
-        /// <summary>Every T-shirt the player has: worn (the top, or under a coat), then the bag's.</summary>
+        /// <summary>Every top the player can print on (T-shirts, hoodies): worn (the top, or under a coat), then the bag's.</summary>
         public static List<ShirtChoice> ShirtsOf(Inventory inventory)
         {
             var shirts = new List<ShirtChoice>();
@@ -292,7 +292,7 @@ namespace CityX.UI
                 return look;
             }
             GameObject prefab = _inventory != null ? _inventory.PrefabForItem(itemId) : null;
-            var shirt = prefab != null ? prefab.GetComponent<TShirt>() : null;
+            var shirt = prefab != null ? prefab.GetComponent<PrintableTop>() : null;
             if (shirt == null || shirt.GarmentMesh == null || shirt.GarmentMaterial == null)
             {
                 return null;
@@ -303,7 +303,7 @@ namespace CityX.UI
         }
 
         /// <summary>The shirt from one side, at the stage's scale, in its own cloth.</summary>
-        private static Texture2D Draw(TShirt shirt, bool front)
+        private static Texture2D Draw(PrintableTop shirt, bool front)
         {
             Material material = shirt.GarmentMaterial;
             bool textured = material.HasProperty("_BaseMap") && material.GetTexture("_BaseMap") != null;

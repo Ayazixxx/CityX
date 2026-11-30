@@ -13,7 +13,8 @@ Items and art. This page is the press and the designs it prints. Dye, bleach and
 
 ## How to use it
 
-1. `/spawn heatpress` puts one down (on every machine in a session). Have a T-shirt, worn or in your bag (`/spawn tshirt`, any colour).
+1. `/spawn heatpress` puts one down (on every machine in a session). Have a T-shirt or a hoodie, worn or in your bag (`/spawn tshirt`,
+   `/spawn hoodie`, any colour; docs/HOODIE.md).
 2. Look at the press: "Heat Press, [E] Print a shirt". E opens the press screen.
 3. Left: your shirts (worn ones first, then the bag's; "PRINTED" when one has a design already). Click one.
 4. Middle: the shirt as it looks from the FRONT or the BACK (Tab turns it), its print area dotted round. Draw inside it.

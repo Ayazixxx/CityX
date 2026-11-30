@@ -27,6 +27,10 @@ conventions down and apply them every time.
      from it, so they can no longer drift apart. They had drifted, which is how ReDraw's tools came to do nothing (fixed in fa8cefc).
    - `UI/Menus/PixelShot` and `UI/Editor/PixelIconImport`: a camera's picture made pixel art (rendered big, halved down, hard blocks) and imported sharp; the hair icons and the item icons (docs/ITEM_ICONS.md) both use them.
    - `Wearables/BodyPoints`: the nearest of a body's (or its clothes') points, where a line crosses a face, and the faces in a box; for what is fitted onto a body (the cape, the back straps).
+   - `Items/ItemColourway`: one colour of a wearable made in several (its id, name, console name, colour) and the console-name lookup; the cape's,
+     the fingerless gloves' and the hoodie's lists are made of them. A new one-colour wearable's list uses it.
+   - `Wearables/Printing/PrintableTop`: a top a heat-press design prints on (the T-Shirts, the Hoodies): its print fit and its design shown worn,
+     on another player's copy and on the ground. A new printable top derives from it and lays its front and back out as `ShirtPrintLayout` says.
    - `Character/Posing/StillPose`: fixed poses for a body shown without its Animator.
    - `Character/Movement/PlantedFoot` and `Character/Posing/ClipFootfalls`: a clip's foot kept on the spot it came down on while the body moves over it, from the lifts and landings the clip names (`ev_lift_l`, `ev_plant_r` markers in Blender). Any clip whose feet should not be dragged names its footfalls and has them for free (`SwordPoseDriver` passes them on).
    - `Character/Posing/BakedBones`: a `BakedPose` put on the bones of a body that has no PlayerLocomotion (the ragdoll getting up, the creator's body), whole or part of the way.

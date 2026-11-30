@@ -34,7 +34,7 @@ namespace CityX.WearablesEditor
             }
             Mesh folded = SaveMesh(FoldedMesh());
             var entries = new List<Inventory.ItemPrefabEntry>();
-            foreach (CapeColourways.Colourway colourway in CapeColourways.All)
+            foreach (ItemColourway colourway in CapeColourways.All)
             {
                 GameObject prefab = Save(colourway, folded);
                 if (prefab != null)
@@ -46,7 +46,7 @@ namespace CityX.WearablesEditor
             return entries.ToArray();
         }
 
-        private static GameObject Save(CapeColourways.Colourway colourway, Mesh folded)
+        private static GameObject Save(ItemColourway colourway, Mesh folded)
         {
             Material fabric = BlenderGarmentMesh.PlainMaterial($"{Folder}/{colourway.ItemId}.mat", colourway.Colour, Smoothness);
             var root = new GameObject(colourway.ItemId);

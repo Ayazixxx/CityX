@@ -54,7 +54,7 @@ namespace CityX.Tests
                 return digits.ToArray();
             }
 
-            foreach (FingerlessGloveColourways.Colourway colourway in FingerlessGloveColourways.All)
+            foreach (ItemColourway colourway in FingerlessGloveColourways.All)
             {
                 GameObject pair = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
                     FingerlessGloveColourways.PrefabPath(colourway.ItemId)), new Vector3(30.0f, 0.5f, 30.0f), Quaternion.identity);
@@ -96,7 +96,7 @@ namespace CityX.Tests
 
             // The pairs lying on the ground.
             float x = 20.0f;
-            foreach (FingerlessGloveColourways.Colourway colourway in FingerlessGloveColourways.All)
+            foreach (ItemColourway colourway in FingerlessGloveColourways.All)
             {
                 Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(FingerlessGloveColourways.PrefabPath(colourway.ItemId)),
                     new Vector3(x, 0.0f, 20.0f), Quaternion.identity);

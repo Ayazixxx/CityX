@@ -21,7 +21,7 @@ namespace CityX.Wearables
         private static readonly Dictionary<string, Material> Made = new Dictionary<string, Material>();
 
         /// <summary>The shirt's material with <paramref name="blob"/> printed on it; null when the design is not a sane one.</summary>
-        public static Material MaterialFor(TShirt shirt, string designId, byte[] blob)
+        public static Material MaterialFor(PrintableTop shirt, string designId, byte[] blob)
         {
             if (shirt == null || shirt.GarmentMaterial == null || !ShirtDesignBlob.TryUnpack(blob, out byte[] front, out byte[] back))
             {

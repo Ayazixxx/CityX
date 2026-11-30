@@ -118,6 +118,15 @@ namespace CityX.WearablesEditor
             return Fabric(materialPath, AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath), Color.white, smoothness);
         }
 
+        /// <summary>
+        /// The garment's own URP material, its grey texture tinted <paramref name="colour"/>, both faces drawn: one detail texture (folds,
+        /// ribbing, seams) for every colour of it (the hoodie's).
+        /// </summary>
+        public static Material TintedMaterial(string materialPath, string texturePath, Color colour, float smoothness)
+        {
+            return Fabric(materialPath, AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath), colour, smoothness);
+        }
+
         /// <summary>The garment's own URP material in one colour and no texture (a design's texture goes in its base map), both faces drawn.</summary>
         public static Material PlainMaterial(string materialPath, Color colour, float smoothness)
         {

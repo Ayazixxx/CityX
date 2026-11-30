@@ -54,7 +54,7 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator WornTheyAreDrawnWithTheBodysBonesInTheirLeatherAndGoWhenTakenOff()
         {
-            foreach (FingerlessGloveColourways.Colourway colourway in FingerlessGloveColourways.All)
+            foreach (ItemColourway colourway in FingerlessGloveColourways.All)
             {
                 FingerlessGloves gloves = Spawn(colourway.ItemId);
                 Assert.IsNull(gloves.Worn, "gloves lying on the ground are drawn on someone");

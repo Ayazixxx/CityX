@@ -299,7 +299,7 @@ namespace CityX.Tests
             Assert.GreaterOrEqual(CapeColourways.All.Length, 1);
             CollectionAssert.AllItemsAreUnique(System.Array.ConvertAll(CapeColourways.All, c => c.ItemId));
             Assert.AreEqual(CapeColourways.RedItemId, CapeColourways.ItemIdForAlias("cape"));
-            foreach (CapeColourways.Colourway colourway in CapeColourways.All)
+            foreach (ItemColourway colourway in CapeColourways.All)
             {
                 Assert.IsTrue(ItemRegistry.TryGet(colourway.ItemId, out ItemDefinition definition), colourway.ItemId);
                 Assert.AreEqual(EquipSlots.Back, definition.EquipSlot);

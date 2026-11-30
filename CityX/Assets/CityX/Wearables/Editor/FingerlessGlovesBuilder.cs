@@ -38,7 +38,7 @@ namespace CityX.WearablesEditor
             }
             Mesh onGround = BuildGroundMesh();
             var entries = new List<Inventory.ItemPrefabEntry>();
-            foreach (FingerlessGloveColourways.Colourway colourway in FingerlessGloveColourways.All)
+            foreach (ItemColourway colourway in FingerlessGloveColourways.All)
             {
                 GameObject prefab = Save(colourway, onGround);
                 if (prefab != null)
@@ -50,7 +50,7 @@ namespace CityX.WearablesEditor
             return entries.ToArray();
         }
 
-        private static GameObject Save(FingerlessGloveColourways.Colourway colourway, Mesh onGround)
+        private static GameObject Save(ItemColourway colourway, Mesh onGround)
         {
             Material material = BlenderGarmentMesh.PlainMaterial(MaterialPath(colourway.ItemId), colourway.Colour, Smoothness);
             var root = new GameObject(colourway.ItemId);
