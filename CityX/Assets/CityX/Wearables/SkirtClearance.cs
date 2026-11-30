@@ -227,7 +227,11 @@ namespace CityX.Wearables
                 bool turns = radius.magnitude >= turnReach * scale && Vector3.Cross(radius.normalized, outward).magnitude > 0.5f;
                 if (turns)
                 {
-                    Quaternion delta = Quaternion.FromToRotation(radius, at + outward * depth - pivot);
+                    // A point only partly on the bones turned moves only that share of the way: turned for the whole depth, one held half by the
+                    // hips (the parka's front at the hip under a knee raised to it in the bo staff's swing) came a few centimetres out a pass and
+                    // the knee outran it.
+                    float carried = (onFront >= Carry ? onFront : 0.0f) + (onBack >= Carry ? onBack : 0.0f);
+                    Quaternion delta = Quaternion.FromToRotation(radius, at + outward * depth / Mathf.Max(carried, 0.25f) - pivot);
                     if (onFront >= Carry) pose.Front = delta * pose.Front;
                     if (onBack >= Carry) pose.Back = delta * pose.Back;
                 }
