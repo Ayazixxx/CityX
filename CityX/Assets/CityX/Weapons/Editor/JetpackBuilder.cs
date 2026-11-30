@@ -1,18 +1,14 @@
-using CityX.CharacterEditor;
 using CityX.Weapons;
+using CityX.Wearables;
 using UnityEditor;
 using UnityEngine;
 
 namespace CityX.WeaponsEditor
 {
     /// <summary>
-    /// Builds the jetpack prefab -- two tanks on a backplate, a downward
-    /// flame ParticleSystem, and a looping thrust AudioSource, all
-    /// procedural except the audio clip itself (matching BottleBuilder/
-    /// GrapplingHookBuilder's own reasoning: no glTF importer exists in
-    /// this project for a hand-authored jetpack mesh, so nothing here waits
-    /// on one). No Godot source to port numbers from -- see Jetpack.cs's
-    /// own doc comment.
+    /// Builds the jetpack prefab (docs/JETPACK_MODEL.md): the owner's twin rocket pack (owner, 2026-11-30, Meshy's "Twin Rocket Pack"), its bracket
+    /// with the gate turned away from the wearer; a flame under each nozzle; the engine and wind loops; and its two brown shoulder straps, made on
+    /// the body it is worn on (BackStraps).
     /// </summary>
     public static class JetpackBuilder
     {
@@ -44,69 +40,90 @@ namespace CityX.WeaponsEditor
         /// </summary>
         private const string WindClipPath = "Assets/CityX/Weapons/Audio/jetpack_wind_loop.wav";
 
-        private static readonly Color TankColour = new Color(0.55f, 0.56f, 0.58f);
-        private static readonly Color PlateColour = new Color(0.12f, 0.12f, 0.13f);
+        /// <summary>The model, made by SourceArt/Jetpack/jetpack_build.py from Meshy's "Twin Rocket Pack": its middle at the origin, up +Y, the side on the
+        /// wearer's back +Z, in three parts of one colour each.</summary>
+        public const string SourcePath = "Assets/CityX/Weapons/Jetpack/Jetpack.glb";
+        private const string Folder = "Assets/CityX/Weapons/Jetpack";
 
-        private const float TankRadius = 0.09f;
-        private const float TankHeight = 0.42f;
-        private const float TankSpacing = 0.13f;
-        private const float PlateWidth = 0.30f;
-        private const float PlateHeight = 0.40f;
-        private const float PlateThickness = 0.05f;
+        public static readonly string[] Parts = { "Shell", "Cones", "Rings" };
+
+        public static readonly Color Steel = new Color(0.74f, 0.75f, 0.78f);
+        public static readonly Color Red = new Color(0.80f, 0.06f, 0.05f);
+        public static readonly Color Dark = new Color(0.08f, 0.08f, 0.09f);
+
+        /// <summary>The straps' leather: the brown of the owner's picture.</summary>
+        public static readonly Color Leather = new Color(0.40f, 0.25f, 0.14f);
+
+        /// <summary>Where the right strap goes into the right tank, in the pack's frame: high on its inner side, and low on its outer side.</summary>
+        public static readonly Vector3 StrapTopEnd = new Vector3(0.18f, 0.21f, 0.0f);
+        public static readonly Vector3 StrapBottomEnd = new Vector3(0.23f, -0.25f, 0.0f);
+
+        /// <summary>The nozzles are the dark rings' part below this height in the pack's frame (a flame comes out under each).</summary>
+        private const float NozzlesBelow = -0.30f;
 
         [MenuItem("CityX/Rebuild Jetpack")]
         public static GameObject Build()
         {
+            if (!AssetDatabase.IsValidFolder(Folder))
+            {
+                AssetDatabase.CreateFolder("Assets/CityX/Weapons", "Jetpack");
+            }
+            Material[] materials =
+            {
+                HeldModelBaker.LitMaterial($"{Folder}/JetpackShell.mat", Steel, 0.85f, 0.55f),
+                HeldModelBaker.LitMaterial($"{Folder}/JetpackCones.mat", Red, 0.1f, 0.45f),
+                HeldModelBaker.LitMaterial($"{Folder}/JetpackRings.mat", Dark, 0.6f, 0.35f),
+            };
+            Material leather = HeldModelBaker.LitMaterial($"{Folder}/JetpackStraps.mat", Leather, 0.0f, 0.2f);
             var root = new GameObject("Jetpack");
             try
             {
-                Material plateMaterial = CharacterSkin.Ensure("JetpackPlate", PlateColour);
-                plateMaterial.SetFloat("_Metallic", 0.6f);
-                plateMaterial.SetFloat("_Smoothness", 0.35f);
+                // The model under a child of its own, which the straps push back off thick clothes; its flames go with it.
+                var pack = new GameObject("Pack").transform;
+                pack.SetParent(root.transform, false);
+                var bounds = new Bounds();
+                Mesh rings = null;
+                for (int i = 0; i < Parts.Length; i++)
+                {
+                    HeldModelBaker.LoadPart(SourcePath, Parts[i], out Vector3[] vertices, out Vector3[] normals, out int[] triangles, out Vector2[] uv);
+                    Mesh mesh = HeldModelBaker.Save($"{Folder}/Jetpack{Parts[i]}.asset", $"Jetpack{Parts[i]}", vertices, normals, triangles, uv);
+                    HeldModelBaker.Part(pack, Parts[i], mesh, materials[i]);
+                    if (i == 0) bounds = mesh.bounds;
+                    else bounds.Encapsulate(mesh.bounds);
+                    if (Parts[i] == "Rings") rings = mesh;
+                }
 
-                // A scaled Unity primitive, not a hand-copied mesh --
-                // GrapplingHookBuilder/BottleBuilder's own BoxMesh/
-                // CylinderMesh technique (new Mesh + copy the primitive's
-                // vertices/triangles by hand) produced renderers with
-                // exactly zero bounds here, confirmed directly by dumping
-                // MeshRenderer.bounds after the build -- the jetpack was
-                // parented correctly (worldPos matched expectations) but
-                // rendered nothing, on every part, every time. Scaling the
-                // primitive's own transform instead sidesteps whatever that
-                // was: Unity's builtin cube/cylinder meshes are known-good,
-                // so there is nothing left to copy wrong.
-                var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                plate.name = "Backplate";
-                Object.DestroyImmediate(plate.GetComponent<Collider>());
-                plate.transform.SetParent(root.transform, false);
-                plate.transform.localScale = new Vector3(PlateWidth, PlateHeight, PlateThickness);
-                plate.GetComponent<MeshRenderer>().sharedMaterial = plateMaterial;
-
-                Material tankMaterial = CharacterSkin.Ensure("JetpackTank", TankColour);
-                tankMaterial.SetFloat("_Metallic", 0.85f);
-                tankMaterial.SetFloat("_Smoothness", 0.55f);
-
-                Transform leftTank = BuildTank(root.transform, tankMaterial, -TankSpacing);
-                Transform rightTank = BuildTank(root.transform, tankMaterial, TankSpacing);
-
-                // Where the flame comes from -- the bottom of the tanks,
-                // pointed straight down, matching the thrust direction
-                // Jetpack.Tick actually applies (pure vertical velocity).
-                var flameObject = new GameObject("Flame");
-                flameObject.transform.SetParent(root.transform, false);
-                flameObject.transform.localPosition = new Vector3(0.0f, -TankHeight * 0.5f - 0.02f, PlateThickness * 0.5f);
-                flameObject.transform.localRotation = Quaternion.Euler(90.0f, 0.0f, 0.0f);
-                FlameStreamLook flame = FlamethrowerBuilder.BuildStream(flameObject.transform, Jetpack.FlameReach, Jetpack.FlameScale);
-                flame.Soots = false;
+                // A flame under each nozzle, pointed straight down (the way Jetpack pushes).
+                var flames = new FlameStreamLook[2];
+                for (int side = 0; side < 2; side++)
+                {
+                    var flameObject = new GameObject(side == 0 ? "Flame" : "TwinFlame");
+                    flameObject.transform.SetParent(pack, false);
+                    flameObject.transform.localPosition = Nozzle(rings, side == 0 ? -1.0f : 1.0f) + Vector3.down * 0.02f;
+                    flameObject.transform.localRotation = Quaternion.Euler(90.0f, 0.0f, 0.0f);
+                    flames[side] = FlamethrowerBuilder.BuildStream(flameObject.transform, Jetpack.FlameReach, Jetpack.FlameScale);
+                    flames[side].Soots = false;
+                }
 
                 var pickupTrigger = root.AddComponent<SphereCollider>();
                 pickupTrigger.isTrigger = true;
                 pickupTrigger.radius = Jetpack.InteractRange;
 
                 var jetpack = root.AddComponent<Jetpack>();
-                jetpack.FlameEffect = flame;
+                jetpack.FlameEffect = flames[0];
+                jetpack.TwinFlame = flames[1];
                 jetpack.ThrustAudio = BuildThrustAudio(root);
                 jetpack.WindAudio = BuildWindAudio(root);
+
+                var straps = root.AddComponent<BackStraps>();
+                straps.Pack = pack;
+                straps.Leather = leather;
+                straps.TopEnd = StrapTopEnd;
+                straps.BottomEnd = StrapBottomEnd;
+                straps.FrontMiddle = new Vector3(0.0f, bounds.center.y, bounds.max.z);
+                straps.FrontHalfWidth = bounds.extents.x;
+                straps.FrontBottom = bounds.min.y - bounds.center.y;
+                straps.FrontTop = bounds.max.y - bounds.center.y;
 
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 AssetDatabase.SaveAssets();
@@ -119,20 +136,22 @@ namespace CityX.WeaponsEditor
             }
         }
 
-        private static Transform BuildTank(Transform parent, Material material, float xOffset)
+        /// <summary>The bottom middle of the nozzle on one side (<paramref name="side"/> -1 or 1 across): the middle of the rings' points low down on it.</summary>
+        private static Vector3 Nozzle(Mesh rings, float side)
         {
-            GameObject tank = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            tank.name = xOffset < 0.0f ? "TankLeft" : "TankRight";
-            Object.DestroyImmediate(tank.GetComponent<Collider>());
-            tank.transform.SetParent(parent, false);
-            tank.transform.localPosition = new Vector3(xOffset, 0.0f, 0.0f);
-            tank.transform.localRotation = Quaternion.Euler(90.0f, 0.0f, 0.0f);
-            // Unity's primitive cylinder is 2 units tall with radius 1.
-            tank.transform.localScale = new Vector3(TankRadius * 2.0f, TankHeight * 0.5f, TankRadius * 2.0f);
-            tank.GetComponent<MeshRenderer>().sharedMaterial = material;
-            return tank.transform;
+            Vector3 sum = Vector3.zero;
+            int count = 0;
+            float lowest = float.MaxValue;
+            foreach (Vector3 v in rings.vertices)
+            {
+                if (v.y > NozzlesBelow || v.x * side <= 0.0f) continue;
+                sum += v;
+                count++;
+                lowest = Mathf.Min(lowest, v.y);
+            }
+            Vector3 middle = sum / Mathf.Max(1, count);
+            return new Vector3(middle.x, lowest, middle.z);
         }
-
 
         /// <summary>
         /// Directly on the root, not a positioned child the way Flame is --

@@ -46,8 +46,11 @@ namespace CityX.Weapons
 
         public const float JetpackMaxPitchDegrees = MaxPitchDegrees;
 
-        /// <summary>Flush against the spine between the shoulder blades: past the torso's own radius (-0.20 sank the tanks into the back).</summary>
-        public static readonly Vector3 BackPosition = new Vector3(0.0f, 0.02f, -0.34f);
+        /// <summary>
+        /// The pack's middle, on the Spine bone: its front on the back between the shoulder blades and the small of the back, its nose cones beside the
+        /// head (the owner's picture, 2026-11-30). Pushed further back over thick clothes by its straps (BackStraps).
+        /// </summary>
+        public static readonly Vector3 BackPosition = new Vector3(0.0f, 0.25f, -0.395f);
 
         public static readonly Vector3 BackRotationEuler = Vector3.zero;
 
@@ -67,8 +70,11 @@ namespace CityX.Weapons
         /// <summary>Seconds for the wind loop to fade in and out across its whole range (a rapid tap of Shift never sounds slower than a hold).</summary>
         public const float WindFadeSeconds = 0.5f;
 
-        [Tooltip("Set by JetpackBuilder -- its exhaust (the fire spells' stream, small: docs/FIRE.md), burning while flying, low in a hover.")]
+        [Tooltip("Set by JetpackBuilder -- the left nozzle's exhaust (the fire spells' stream, small: docs/FIRE.md), burning while flying, low in a hover.")]
         public FlameStreamLook FlameEffect;
+
+        [Tooltip("Set by JetpackBuilder -- the right nozzle's exhaust, burning as the left's does.")]
+        public FlameStreamLook TwinFlame;
 
         /// <summary>
         /// THE FLAMETHROWER'S FIRE, small (owner: "replace the flame effect... with the same one you used for the flamethrower it looks way
@@ -201,22 +207,28 @@ namespace CityX.Weapons
             }
         }
 
-        /// <summary>The flame burning at <paramref name="share"/> of its climb's strength (0 puts it out).</summary>
+        /// <summary>Both flames burning at <paramref name="share"/> of their climb's strength (0 puts them out).</summary>
         private void ShowFlame(float share)
         {
-            if (FlameEffect == null)
+            ShowFlame(FlameEffect, share);
+            ShowFlame(TwinFlame, share);
+        }
+
+        private static void ShowFlame(FlameStreamLook flame, float share)
+        {
+            if (flame == null)
             {
                 return;
             }
             if (share <= 0.0f)
             {
-                if (FlameEffect.IsOn)
+                if (flame.IsOn)
                 {
-                    FlameEffect.Stop();
+                    flame.Stop();
                 }
                 return;
             }
-            FlameEffect.Run(share);
+            flame.Run(share);
         }
     }
 }

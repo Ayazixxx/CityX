@@ -208,7 +208,7 @@ namespace CityX.Wearables
                 for (int i = 0; i < rest.Length; i++)
                 {
                     if (!IsOnBody(i)) continue;
-                    int k = Nearest(fitted[i], skin, near);
+                    int k = BodyPoints.Nearest(fitted[i], skin, near);
                     Vector3 n = normals[k].normalized;
                     Vector3 onSurface = fitted[i] - n * Vector3.Dot(fitted[i] - skin[k], n);
                     // The collar a little nearer the body than the yoke: where its ends tuck under the yoke the yoke covers them cleanly (at
@@ -377,7 +377,7 @@ namespace CityX.Wearables
             var way = new Vector3[points.Length];
             for (int i = GridIndex(0, YokeRows); i < GridPoints; i++)
             {
-                int k = Nearest(points[i], cover, near);
+                int k = BodyPoints.Nearest(points[i], cover, near);
                 if ((cover[k] - points[i]).sqrMagnitude > HangingReach * HangingReach) continue;
                 Vector3 n = coverNormals[k].normalized;
                 float off = Vector3.Dot(points[i] - cover[k], n);
@@ -414,22 +414,6 @@ namespace CityX.Wearables
                 cleared[i] += way[i] * lift[i];
             }
             return cleared;
-        }
-
-        private static int Nearest(Vector3 p, Vector3[] skin, System.Collections.Generic.List<int> among)
-        {
-            int best = among[0];
-            float bestDistance = float.MaxValue;
-            foreach (int i in among)
-            {
-                float d = (skin[i] - p).sqrMagnitude;
-                if (d < bestDistance)
-                {
-                    bestDistance = d;
-                    best = i;
-                }
-            }
-            return best;
         }
 
         /// <summary>How far out from behind the neck (as <see cref="Along"/>'s u) the yoke lies under the head.</summary>

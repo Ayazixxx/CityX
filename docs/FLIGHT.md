@@ -4,6 +4,8 @@ Requested 2026-09-25: "research 3rd person player flight mechanics to improve
 upon the jetpack flying ... like superhero game flying mechanics ... implement
 what you learn into the jetpack we created", with Shift left as the boost.
 
+The jetpack's model and its straps: docs/JETPACK_MODEL.md.
+
 The jetpack's SPEEDS, CONTROLS and BODY LEAN were tuned over many rounds of
 explicit feedback and are deliberately untouched. This adds the layer around
 them that the research says makes flying feel fast: how the camera, the sound
