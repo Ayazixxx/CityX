@@ -176,6 +176,10 @@ namespace CityX.Weapons
             _audio = GetComponent<PlayerAudio>();
             _driver = GetComponent<PlayerAnimationDriver>();
             _talk = GetComponent<NpcTalk>();
+            if (_talk != null)
+            {
+                _talk.Provoked += OnProvoked;
+            }
             if (_vitals != null)
             {
                 _vitals.Damaged += OnDamaged;
@@ -201,6 +205,10 @@ namespace CityX.Weapons
 
         private void OnDestroy()
         {
+            if (_talk != null)
+            {
+                _talk.Provoked -= OnProvoked;
+            }
             if (_vitals != null)
             {
                 _vitals.Damaged -= OnDamaged;
@@ -279,6 +287,27 @@ namespace CityX.Weapons
                         SetTarget(striker);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Talked into a fight (NpcTalk.Provoked: his threat, HoboLines.Threat): he turns on the one he threatened as on one who hurt him, weapon
+        /// out. Only where he is run: a copy of him on another machine moves as his owner's does.
+        /// </summary>
+        private void OnProvoked(Transform talker)
+        {
+            if (EnemySession.IsCopy(gameObject))
+            {
+                return;
+            }
+            WaitsToSee = false;
+            DrawWeapon();
+            _provoked = true;
+            _nextSearch = 0.0f;
+            if (talker != null && talker.TryGetComponent(out IOpponent threatened) && Opponents.Alive(threatened))
+            {
+                _grudge = true;
+                SetTarget(threatened);
             }
         }
 

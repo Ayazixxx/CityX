@@ -41,6 +41,12 @@ namespace CityX.Character
         /// <summary>What he said last: his greeting, or his story once asked.</summary>
         public string Said { get; private set; }
 
+        /// <summary>
+        /// He has just threatened the player (<see cref="HoboLines.Threat"/>): no answers, only going on (Enter, the triangle), and however the
+        /// talk then ends, he turns on them (owner, 2026-12-01: "when you press next he turns hostile ... and the dialogue window goes away").
+        /// </summary>
+        public bool Threatening => Showing == Page.Talking && Current != null && HoboLines.TurnsHostile(Said);
+
         public readonly TradeOffer Offer = new TradeOffer();
 
         /// <summary>A trade asked of the server and not answered yet.</summary>
@@ -152,10 +158,15 @@ namespace CityX.Character
             {
                 return;
             }
+            bool threatened = Threatening;
             Showing = Page.Closed;
             if (Current != null)
             {
-                Current.TellTalking(gameObject, false);   // he goes back to his wandering
+                Current.TellTalking(gameObject, false);   // he goes back to his wandering...
+                if (threatened && Current.CanTalk)
+                {
+                    Current.Provoke(gameObject);   // ...or, having threatened them, turns on them
+                }
             }
             Current = null;
             Offer.Clear();
@@ -298,6 +309,11 @@ namespace CityX.Character
             }
             if (Showing == Page.Talking)
             {
+                if (Threatening)
+                {
+                    if (controls.Confirm.Pressed) Close();   // going on from his threat: the window goes, and he comes at them
+                    return;
+                }
                 if (controls.ChoiceUp.Pressed) MoveChoice(-1);
                 if (controls.ChoiceDown.Pressed) MoveChoice(1);
                 if (controls.Confirm.Pressed) Answer(Chosen);

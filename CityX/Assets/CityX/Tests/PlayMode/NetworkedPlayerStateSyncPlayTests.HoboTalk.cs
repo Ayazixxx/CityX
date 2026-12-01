@@ -65,6 +65,13 @@ namespace CityX.Tests
             CollectionAssert.AreEquivalent(onA.GetComponent<CarriedLoot>().Items, onB.GetComponent<CarriedLoot>().Items, "the two machines disagree on what he carries");
             talker.Close();
             yield return WaitUntil(() => talkOnA.Listener == null, "A's machine to hear that B stopped talking, so the hobo wanders on");
+
+            // Threatened by him and going on, B is the one he turns on, on A's machine, which runs him.
+            Transform provokedOnA = null;
+            talkOnA.Provoked += by => provokedOnA = by;
+            talkOnB.Provoke(_bOnB.gameObject);
+            yield return WaitUntil(() => provokedOnA != null, "A's machine to hear that the hobo turned on B");
+            Assert.AreEqual(_bOnA.transform, provokedOnA, "on A's machine he turned on someone other than B");
 #else
             Assert.Ignore("needs the editor to load the networked prefabs.");
             yield break;

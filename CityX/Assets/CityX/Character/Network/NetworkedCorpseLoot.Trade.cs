@@ -126,6 +126,39 @@ namespace CityX.Character
             }
         }
 
+        public void TellProvoked(UnityEngine.GameObject talker)
+        {
+            int id = SessionBodies.IdOf(talker);
+            if (id >= 0)
+            {
+                SendProvokedToServer(id);
+            }
+        }
+
+        /// <summary>Passed on only for a body the sender drives, standing near him (as a talk is).</summary>
+        [ServerRpc(RequireOwnership = false)]
+        private void SendProvokedToServer(int talkerId, NetworkConnection sender = null)
+        {
+            if (sender == null || !ServerManager.Objects.Spawned.TryGetValue(talkerId, out NetworkObject talker) || talker == null || talker.Owner != sender
+                || UnityEngine.Vector3.Distance(talker.transform.position, transform.position) > TradeReachMetres)
+            {
+                return;
+            }
+            BroadcastProvoked(talkerId);
+        }
+
+        /// <summary>He turns on the talker, on every machine: his owner's brain fights them, and everyone sees it as they see him.</summary>
+        [ObserversRpc]
+        private void BroadcastProvoked(int talkerId)
+        {
+            UnityEngine.GameObject talker = SessionBodies.Find(talkerId, gameObject);
+            var talk = GetComponent<NpcTalk>();
+            if (talker != null && talk != null)
+            {
+                talk.HearProvoked(talker.transform);
+            }
+        }
+
         [TargetRpc]
         private void AnswerTrade(NetworkConnection target, bool accepted)
         {

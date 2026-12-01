@@ -36,6 +36,15 @@ namespace CityX.Character
         public const string LetsTrade = "Let's trade";
         public const string TellMeAboutYourself = "Tell me about yourself";
 
+        /// <summary>
+        /// The story that is a threat: told it, the player can only go on (the triangle), and going on he turns on them (owner, 2026-12-01: "make it so
+        /// when a hobo says the line ... he after that when you press next he turns hostile ... and the dialogue window goes away").
+        /// </summary>
+        public const string Threat = "Why do you even care. you fucking idiot loser. IM GONNA KILL YOU!!!!";
+
+        /// <summary>Whether a line he says ends the talk in a fight.</summary>
+        public static bool TurnsHostile(string line) => line == Threat;
+
         public static readonly string[] Stories =
         {
             "Idk I forgot long ago.",
@@ -45,7 +54,7 @@ namespace CityX.Character
             "I was shot in the face with a machine gun 5 times and didn’t die.",
             "I watched my entire family get murdered right in front of me and I didn’t even cry",
             "I once fought 50 giants and skinned their skin and made a tent that I lived in for years.",
-            "Why do you even care. you fucking idiot loser. IM GONNA KILL YOU!!!!",
+            Threat,
             "Im addicted to space meth.",
             "Im 23 years old and im on drugs and im gay and retarded.",
             "Im like a sketchy guy, you don’t want to mess with me.",

@@ -13,6 +13,9 @@ namespace CityX.Character
 
         /// <summary><paramref name="talker"/> opened (or closed) a talk with him: every machine is told, so he faces them on each.</summary>
         void TellTalking(GameObject talker, bool open);
+
+        /// <summary>He has threatened <paramref name="talker"/> and turns on them: every machine is told, and the one that runs him fights.</summary>
+        void TellProvoked(GameObject talker);
     }
 
     /// <summary>
@@ -89,6 +92,25 @@ namespace CityX.Character
             {
                 _listener = null;
             }
+        }
+
+        /// <summary>He has turned on the one he threatened (<see cref="HoboLines.Threat"/>), on this machine: his brain, where it runs him, fights them.</summary>
+        public event System.Action<Transform> Provoked;
+
+        /// <summary>The talker's machine: he turns on <paramref name="talker"/>. Offline here at once; in a session on every machine, through the server.</summary>
+        public void Provoke(GameObject talker)
+        {
+            if (Relay != null && Relay.IsShared)
+            {
+                Relay.TellProvoked(talker);
+                return;
+            }
+            HearProvoked(talker != null ? talker.transform : null);
+        }
+
+        public void HearProvoked(Transform talker)
+        {
+            Provoked?.Invoke(talker);
         }
 
         public string Greeting() => HoboLines.AnyGreeting(Chance);

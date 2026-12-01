@@ -124,6 +124,58 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>A persona whose story is the threat.</summary>
+        private static int ThreateningSeed()
+        {
+            for (int seed = 1; seed < 100000; seed++)
+            {
+                if (HoboLines.StoryOf(seed) == HoboLines.Threat) return seed;
+            }
+            throw new System.InvalidOperationException("no persona tells the threat");
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-01: "make it so when a hobo says the line "Why do you even care. you fucking idiot loser. IM GONNA KILL YOU!!!!" he after
+        /// that when you press next he turns hostile ... and the dialogue window goes away". Ended with Escape instead, he turns all the same.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AfterHisThreatGoingOnClosesTheTalkAndTheHoboTurnsOnThePlayer([Values(false, true)] bool escape)
+        {
+#if UNITY_EDITOR
+            Time.captureFramerate = 60;
+            Ground();
+            GameObject hobo = Made(Object.Instantiate(Load("Assets/CityX/Character/Hobos/Hobo_1_Bottle.prefab"), new Vector3(0.0f, 0.05f, 2.5f),
+                Quaternion.LookRotation(Vector3.back)));
+            hobo.GetComponent<NpcPersona>().Settle(ThreateningSeed());
+            var brain = hobo.GetComponent<SwordsmanBrain>();
+            GameObject player = Made(Object.Instantiate(Load("Assets/CityX/Character/Player.prefab"), new Vector3(0.0f, 0.05f, 0.0f), Quaternion.identity));
+            if (player.GetComponent<Inventory>() == null) player.AddComponent<Inventory>();
+            NpcTalker talker = player.GetComponent<NpcTalker>() ?? player.AddComponent<NpcTalker>();
+            var view = Made(new GameObject("TalkWindow")).AddComponent<TalkWindowView>();
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreEqual(HoboLines.Threat, hobo.GetComponent<NpcTalk>().Story, "setup: his story is not the threat");
+
+            yield return Tap(_keyboard.eKey);
+            Assert.AreEqual(NpcTalker.Page.Talking, talker.Showing, "setup: E did not start a talk");
+            Assert.IsNull(brain.Target, "he was hostile before he was asked anything");
+            yield return Tap(_keyboard.downArrowKey);
+            yield return Tap(_keyboard.enterKey);
+            Assert.AreEqual(HoboLines.Threat, talker.Said, "\"Tell me about yourself\" did not get his threat");
+            Assert.IsTrue(talker.Threatening);
+            Assert.AreEqual(0, view.Frame.AnswersShown, "the answers are still offered after his threat: only going on is");
+            Assert.IsNull(brain.Target, "he turned before the player went on");
+
+            yield return Tap(escape ? _keyboard.escapeKey : _keyboard.enterKey);
+            Assert.AreEqual(NpcTalker.Page.Closed, talker.Showing, "going on from his threat did not close the talk");
+            for (int i = 0; i < 600 && view.Frame.OnScreen; i++) yield return null;
+            Assert.IsFalse(view.Frame.OnScreen, "the talk window did not go away");
+            Assert.AreSame(player.GetComponent<PlayerVitals>(), brain.Target, "he did not turn on the player he threatened");
+#else
+            Assert.Ignore("needs the editor to load the prefabs.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator OldGuysTalkLeavesTheBodyFreeAndEndsOnEscapeOrWhenThePlayerWalksAway()
         {

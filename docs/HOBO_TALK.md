@@ -82,6 +82,11 @@ and they all have a random chance of having any of these answers"
   A second player talking to him takes him over; the first closing does not end the second's.
 - **Tell me about yourself**: his story. Each hobo has one, picked from his persona (`NpcPersona`, `HoboLines.StoryOf`), so asking again, or
   another player asking, gets the same answer.
+- **His threat** (owner, 2026-12-01: "when a hobo says the line 'Why do you even care. you fucking idiot loser. IM GONNA KILL YOU!!!!' he
+  after that when you press next he turns hostile ... and the dialogue window goes away"): told that story (`HoboLines.Threat`), the answers go
+  and only the triangle stays; Enter closes the talk and he turns on the player (`NpcTalk.Provoke`, `SwordsmanBrain.OnProvoked`: as if they had
+  hit him, weapon out). Ending it any other way (Escape, E, walking off) sets him off all the same: my call, so nobody slips a threat by closing
+  the window. In a session it goes through the server (`NetworkedCorpseLoot.TellProvoked`) to the machine that runs him.
 - **Let's trade** opens the trade window (`TradeWindowView`), Steam's layout and colours: the inventory on the left with a tab for yours and his,
   "Your offer" and "Hobo's offer" on the right, Make offer. A click puts an item in the offer on its side, a click on an offered item takes
   it back. He has what he carries (`CarriedLoot`: his empty bottles). He always accepts for now. What he is given he carries: he throws a
