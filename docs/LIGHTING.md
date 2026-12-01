@@ -123,7 +123,7 @@ Idea 2 of that list: docs/WET_STREETS.md.
 Owner, with a cartoon city under a full moon and a night skyline seen from a train: "make the sky a blue black gradient like this instead of
 just dark". The night dome was the night air's own near-black (sky energy 0.05), so the sky read as no colour at all.
 
-- **The dome has its own night** (`SkyCycle.DomeHorizonNight` (0.03, 0.06, 0.40), `DomeTopNight` (0.008, 0.016, 0.075), `DomeEnergyNight` 1):
+- **The dome has its own night** (`SkyCycle.DomeHorizonNight` (0.015, 0.03, 0.22), `DomeTopNight` (0.005, 0.010, 0.05), `DomeEnergyNight` 1):
   a deep blue at the horizon going up to blue-black overhead, the gradient spread over the whole sky (`DomeCurveNight` 0.5: a third of the
   way to black ten degrees up, half at thirty, nearly all at sixty; the day's 0.09 kept the colour to the sky's foot). Through dusk it turns
   from the day's blue through the sunset's purple to it. By day the dome is the air's own, exactly as before (`SkyCycleTests`).

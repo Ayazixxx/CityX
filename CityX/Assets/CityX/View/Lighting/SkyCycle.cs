@@ -172,14 +172,15 @@ namespace CityX.View
         // --- the dome and the air are one, as they always were.
 
         /// <summary>
-        /// The night dome at the horizon: a dark, saturated blue (it was 0.10, 0.17, 0.56 for a day, which the owner saw as "the light blue
-        /// visible at the bottom": "it should be dark blue all the way to the bottom and get darker maybe even to black"). The last ten degrees
-        /// over the horizon go on down to the near-black night air, which the haze closes the sky's foot onto.
+        /// The night dome at the horizon: a dark, saturated blue. The owner, 2026-12-01, three times: of 0.10, 0.17, 0.56 "get rid of the light
+        /// blue visible at the bottom it should be dark blue all the way to the bottom and get darker maybe even to black"; of 0.03, 0.06, 0.40
+        /// "i want the lightest the blue goes at night to be a bit darker, it still reads as daylight kinda", "toward the bottom its still a tad
+        /// too light". The last ten degrees over the horizon go on down to the near-black night air, which the haze closes the sky's foot onto.
         /// </summary>
-        public static readonly Color DomeHorizonNight = new Color(0.03f, 0.06f, 0.40f);
+        public static readonly Color DomeHorizonNight = new Color(0.015f, 0.03f, 0.22f);
 
         /// <summary>The night dome overhead: blue-black.</summary>
-        public static readonly Color DomeTopNight = new Color(0.008f, 0.016f, 0.075f);
+        public static readonly Color DomeTopNight = new Color(0.005f, 0.010f, 0.05f);
 
         /// <summary>The night dome's brightness: its colours are its brightness, as the reference's flat painted sky is.</summary>
         public const float DomeEnergyNight = 1.0f;
