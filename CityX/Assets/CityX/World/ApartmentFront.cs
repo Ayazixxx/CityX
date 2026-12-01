@@ -134,6 +134,11 @@ namespace CityX.World
             {
                 return None;
             }
+            // Balconies and walkways are a home's: an office block of the same windows has neither.
+            if (!BuildingTypes.IsHome(BuildingTypes.For(site)))
+            {
+                return None;
+            }
             // A house under a pitched roof (RoofShape) is a house, not an apartment block (and its eaves would meet the band's eave).
             if (RoofShape.For(site).Pitched)
             {

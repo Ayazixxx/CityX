@@ -79,6 +79,9 @@ namespace CityX.Tests
                 vitals.InfiniteStamina = true;
                 yield return null;
                 yield return null;
+                // A start with something standing in it (the ground behind the block coming up over its floor, a neighbour's stair) is no
+                // place to judge a climb from: the body is in it before it has moved.
+                if (!LedgeProbe.HasRoom(player.transform.position, BodyRig.StandingHeight, 0.3f, player.transform)) continue;
                 if (!climbing.TryStart(GrabIntent.AlreadyHeld(), true, 100.0f)) continue;
                 climbs++;
 

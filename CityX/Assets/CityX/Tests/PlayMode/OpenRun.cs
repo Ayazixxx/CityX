@@ -14,10 +14,10 @@ namespace CityX.Tests
     /// </summary>
     internal static class OpenRun
     {
-        /// <summary>Whether a body's run can pass over a place: no generated building within 3 m, nor Old Guy's house or the sky hub's landing, which are built by hand and not in the plan's list.</summary>
+        /// <summary>Whether a body's run can pass over a place: no generated building within 3 m, nor Old Guy's house, which is built by hand and not in the plan's list.</summary>
         public static bool ClearAt(CityWorld world, Vector3 p)
         {
-            if (world.Plan.BuildingAt(p.x, p.z, 3.0) >= 0 || world.Plan.SkyHub.OnLanding(p.x, p.z, 2.0))
+            if (world.Plan.BuildingAt(p.x, p.z, 3.0) >= 0)
             {
                 return false;
             }

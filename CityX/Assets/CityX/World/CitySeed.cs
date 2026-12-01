@@ -6,6 +6,6 @@ namespace CityX.World
     /// </summary>
     public static class CitySeed
     {
-        public const int Default = 48398181;
+        public const int Default = 50401637;
     }
 }

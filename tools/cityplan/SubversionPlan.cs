@@ -139,6 +139,7 @@ public static class SubversionPlan
                 if (b.IsMall) fill = Color.FromArgb(240, 220, 60, 220);
                 else if (b.IsParkingGarage) fill = Color.FromArgb(240, 60, 80, 200);
                 else if (b.IsOpenGround) fill = Color.FromArgb(240, 110, 110, 110);
+                else if (TypeColours) fill = TypeColour(CityX.World.BuildingTypes.For(b), shade);
                 using (var brush = new SolidBrush(fill))
                 using (var pen = new Pen(Color.FromArgb(240, 240, 240), 1f))
                 {
@@ -165,8 +166,41 @@ public static class SubversionPlan
     }
 
     /// <summary>The set pieces by the numbers: how many, how far apart, what share of the lots.</summary>
+    /// <summary>CITYPLAN_TYPES=1: buildings in the colour of their type (homes warm, offices blue, hotels purple, sheds grey-brown).</summary>
+    private static readonly bool TypeColours = Environment.GetEnvironmentVariable("CITYPLAN_TYPES") == "1";
+
+    private static Color TypeColour(CityX.World.BuildingType type, int shade)
+    {
+        double k = 0.55 + 0.45 * shade / 255.0;   // taller is brighter
+        (int r, int g, int b) c;
+        switch (type)
+        {
+            case CityX.World.BuildingType.Apartments: c = (240, 170, 60); break;
+            case CityX.World.BuildingType.HousingBlock: c = (235, 105, 50); break;
+            case CityX.World.BuildingType.OldWalkUp: c = (200, 60, 60); break;
+            case CityX.World.BuildingType.Hotel: c = (190, 90, 220); break;
+            case CityX.World.BuildingType.OfficeTower: c = (70, 150, 255); break;
+            case CityX.World.BuildingType.OfficeBlock: c = (70, 215, 225); break;
+            case CityX.World.BuildingType.Warehouse: c = (150, 135, 110); break;
+            case CityX.World.BuildingType.Workshop: c = (120, 190, 90); break;
+            default: c = (200, 200, 200); break;
+        }
+        return Color.FromArgb(235, (int)(c.r * k), (int)(c.g * k), (int)(c.b * k));
+    }
+
     private static void Stats(PlanWorld world)
     {
+        var byType = new SortedDictionary<string, (int n, double height)>();
+        var byZone = new SortedDictionary<string, (int n, double height)>();
+        foreach (BuildingSite site in world.Buildings)
+        {
+            if (!site.Exists || site.IsOpenGround) continue;
+            string type = CityX.World.BuildingTypes.For(site).ToString(), zone = site.Zone.ToString();
+            byType.TryGetValue(type, out var t); byType[type] = (t.n + 1, t.height + site.Params.Height);
+            byZone.TryGetValue(zone, out var z); byZone[zone] = (z.n + 1, z.height + site.Params.Height);
+        }
+        foreach (var kv in byZone) Console.WriteLine($"  district {kv.Key}: {kv.Value.n} buildings, mean height {kv.Value.height / kv.Value.n:F0} m");
+        foreach (var kv in byType) Console.WriteLine($"  type {kv.Key}: {kv.Value.n} buildings, mean height {kv.Value.height / kv.Value.n:F0} m");
         CityPlanData plan = world.Data;
         ExpresswayStats(world);
 

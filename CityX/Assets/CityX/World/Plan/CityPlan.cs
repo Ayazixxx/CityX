@@ -893,7 +893,7 @@ namespace CityX.World.Plan
             }
             else if (pop > 0.34)
             {
-                height = (10.0 + r1 * 28.0) * _h;
+                height = (data.Config.MidRiseLow + r1 * data.Config.MidRiseSpan) * _h;
             }
             else
             {

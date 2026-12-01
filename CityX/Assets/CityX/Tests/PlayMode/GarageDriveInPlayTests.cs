@@ -124,16 +124,16 @@ namespace CityX.Tests
                 // outside over the deck (seed 48398181's garage 262: 0.37 m). A body on that paving is too tall for it. Not a thing to walk in through; the other opening must be.
                 if (!e.HasDriveway && HighestPavingOutside(world, site, mid, front) > e.DeckY + 0.3)
                 {
-                    Assert.IsTrue(walkedIn || e.X0 > two[0].X0, "neither of the garage's openings can be walked in through");
-                    continue;
+                    continue;   // (whichever of the two it is: seed 50401637's garage 41 has it first, its other opening down a 35 m drive)
                 }
                 walkedIn = true;
                 CharacterController body = Body(World(site, mid, front + 1.5, e.SurfaceAt(-1.5f) + 0.1f));
                 Vector3 inward = World(site, mid, front - 1.0, 0.0f) - World(site, mid, front, 0.0f);
                 inward.y = 0.0f;
                 inward.Normalize();
-                float goal = front - e.Length - 3.0f;
-                for (float t = 0.0f, walk = (e.Length + 8.0f) / 2.0f; t < walk; t += dt)   // at 2 m/s, the whole ramp and on (one is 33 m long on some seeds)
+                // On past the drive's end by a stride or two: a long drive (35 m of a 45 m garage, seed 50401637) leaves 3 m of deck before the far wall.
+                float goal = front - e.Length - 1.5f;
+                for (float t = 0.0f, walk = (e.Length + 16.0f) / 2.0f; t < walk; t += dt)   // at 2 m/s, the whole ramp and on (one is 35 m long on some seeds, and a body is slower down it)
                 {
                     body.Move((inward * 2.0f + Vector3.down * 3.0f) * dt);
                     site.WorldToLocal(body.transform.position.x, body.transform.position.z, out _, out double lz);
@@ -146,6 +146,7 @@ namespace CityX.Tests
                 Assert.AreEqual(e.DeckY, body.transform.position.y, 0.35f, "the body is not on the lowest deck");
                 Object.DestroyImmediate(body.gameObject);
             }
+            Assert.IsTrue(walkedIn, "neither of the garage's openings can be walked in through");
         }
 
         [UnityTest]

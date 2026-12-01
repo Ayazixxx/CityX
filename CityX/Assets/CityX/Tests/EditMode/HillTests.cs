@@ -60,13 +60,14 @@ namespace CityX.Tests
                     for (double z = -3000.0; z <= 3000.0; z += 25.0)
                     {
                         lowest = System.Math.Min(lowest, fields.Height(x, z));
+                        if (!cfg.SurfaceWater) continue;   // the game's own city has no water to rise beside
                         if (!fields.IsWater(x, z) && System.Math.Abs(fields.RiverNoise(x, z)) >= cfg.RiverBand * 2.2) continue;
                         wet++;
                         Assert.AreEqual(0.0, fields.Hillock(x, z), 1e-9, $"{scale.Name}: a hill at ({x}, {z}) by the water");
                     }
                 }
                 Debug.Log($"CityX hills ({scale.Name}): {wet} points in or by the water, none on a hill; the lowest ground {lowest:F1} m");
-                Assert.Greater(wet, 0);
+                if (cfg.SurfaceWater) Assert.Greater(wet, 0);
                 Assert.That(lowest, Is.GreaterThan(PlayerLocomotion.FallThroughWorldY + 5.0f), $"{scale.Name}: the ground sinks toward the fall-through rescue");
             }
         }

@@ -5,8 +5,8 @@ is where things stand today.
 
 ## State of the repo
 
-- Branch `main`, nothing pushed since the owner last asked. Last commits: `4ae340d4` hoodie, `a2f76bb3` coat front clears a raised knee
-  (green parka, bo staff), `c74f1374` jetpack 1.1x with re-fitted straps.
+- Branch `main`, nothing pushed since the owner last asked. 2026-11-30: hoodie, coat fix, jetpack 1.1x, then the map remade (a
+  continuous megacity, districts, building types, seed 50401637, the hub without its stair: `docs/BUILDING_TYPES.md`, `docs/SKY_HUB.md`).
 - The playtest zip `CityX/Builds/CityX-playtest-2026-11-28.zip` was rebuilt after all three.
 - Uncommitted on purpose: about 56 asset files Unity re-saved with no real change (glass shards, hobo and NPC prefabs, `PlayerHud.prefab`,
   ...) and a leftover `InitTestScene*.unity` from an interrupted test run. Not work; leave them out of commits.
@@ -15,14 +15,11 @@ is where things stand today.
 
 ## Working on now: building types, districts, the train
 
-1. **Building types** (`docs/BUILDING_TYPES.md`). Decided 2026-11-30: every type on the list can occur; rooms mostly left as they were with
-   some ransacked; types spread by **districts**, and the city stays a megacity everywhere (living areas are big buildings, never suburbs).
-   My district proposal is in that doc (a use layer over the existing size zones, measured shares included). **Waiting on the owner's three
-   answers**: the district list, the low Outskirts, raising the Residential height.
-2. **The train** (`docs/LAYERED_CITY_PLAN.md` L4, photos in `docs/research/railway_2026_11_30/`). The owner wants it, going through
-   buildings like Chongqing's Liziba. Proposed order: districts, then the line and stations (with the through-building station), then
-   trains on a world-clock timetable, then building variants and furniture. **Open**: monorail beam as in the photos or a walkable metro
-   deck; the order.
+1. **The map is remade** (step 1, built): `docs/BUILDING_TYPES.md` has what was built, the chain from type to floors to rooms (a draft
+   the owner has not edited), and the plans for the lifts and stairwells.
+2. **Next, step 2: alleys, courts, plazas and walkways** (`docs/OPEN_SPACE.md` section 10; the owner: "we need much more variation all
+   around"), the sewer mouths as gated arches with them. Then step 3: apartments built fully, every storey entered, a stairwell and a
+   lift in the core. The monorail after that (`docs/LAYERED_CITY_PLAN.md`: decided and proposed, with the Chongqing research).
 3. After that: variants of each building type, then the furniture each spawns (`docs/LOOT_AND_BUILDING_LEVELS.md` 4.2, the kit), then
    loot, claimable rooms, trading and quests (the owner's 2026-11-27 list).
 

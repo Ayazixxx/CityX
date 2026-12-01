@@ -178,3 +178,66 @@ tower can be entered is open.
 2. The Outskirts (two-floor buildings with green between, 2% of the city): make them housing or industrial like the rest, or keep a few
    low edges?
 3. The Residential size (28 m, about four floors, on average): raise it so living districts are as big as the rest?
+
+## Built 2026-11-30: the map remade (step 1)
+
+Owner: "go ahead with step 1 but leave the water in the sewer". World seed 48398181 -> **50401637** (`tools/cityplan -- tutorialseeds`: a flat,
+sunny landing by the tutorial house). On the game scale only; the classic city the tests run on keeps its water and open country.
+
+- **No surface water** (`PlanConfig.SurfaceWater`, off for every scale but the classic): no dry channels, no bridges over them. The sewers
+  keep their water (`SewerPlan.Water.cs`, untouched). **Lost with the channels: the sewers walk-in mouths**, which came out under the
+  bridges (`SewerOutfall`); the open manholes are the ways in until mouths are given a new place (a gated arch in a wall, with the alleys).
+- **No open country between the centres** (`PlanConfig.PopulationFloor` 0.35, `PlanFields.FloorSlope`): low land is lifted to the floor, the
+  centres stay the size they were. No Outskirts district is left.
+- **Built up to the expressways** (a fix): an interchange kept clear one hull round ALL its ramps, up to 4.5 km2 at one crossing and
+  11.7 km2 in all, and every lot inside was dropped: whole street blocks beside the expressways stood bare. Now only the inside of each
+  loop and the sliver beside each ramp is kept (`ExpresswayPlanner.Ramps`); the rest is cut back from each deck by the usual 5 m. Street
+  blocks with no building at all: 6.3 km2 -> 0.7 km2 of 94.
+- **Districts** (`PlanWorld.ZoneFor`): dense land is a business district (`ZoneKind.Urban`) or a living one (`ZoneKind.Residential`) by a
+  noise 1.4 km across, so living districts are as tall as business ones; an old quarter and an industrial district are pockets that can lie
+  in among them (up to population 0.68 and 0.62), the old quarter held low (8-20 m at the classic scale). Mid-density buildings are taller
+  (`PlanConfig.MidRiseLow/Span` 16 + up to 48 m, was 10 + 28). On the new seed: Downtown 26 % of buildings (89 m on average), Business
+  26 % (59 m), Living 40 % (58 m), Old quarter 5 % (19 m), Industrial 3 % (22 m).
+- **Every building has a type** (`World/BuildingType.cs`, `BuildingTypes.For(site)`): from its district, size and seed. Apartments 35 %,
+  office blocks 19 %, housing blocks 17 %, office towers 17 %, hotels 8 %, old walk-ups 1.5 %, warehouses and workshops 1.6 %; car parks
+  and malls keep theirs. A walk-up is four storeys at most, an office tower 60 m at least, a hotel 25 m at least. **The outside follows
+  the type** (`WindowGrid.PickStyle`): homes mostly separate windows in a wall, offices mostly glass; balconies and walkways only on homes
+  (`ApartmentFront`). Not yet handed out: the rare buildings (police station, hospital, bank, substation) and the station tower.
+- **The lift rule** (`BuildingTypes.HasLift`): over three storeys, not a walk-up, a shed or a car park. Nothing is built from it yet.
+- `tools/cityplan`: `CITYPLAN_TYPES=1` colours the map by type; the report counts districts and types.
+- Tests: `BuildingTypeTests`, `MegacityPlanTests`.
+- Not in this step: the unbuilt middles of big blocks (they become courts and alleys in step 2).
+
+## Planning round the monorail and the lifts (owner, 2026-11-30: "start planning around monorails and elevators as well")
+
+**Monorail** (`docs/LAYERED_CITY_PLAN.md` L4; nothing built). It needs no land of its own: the line runs on piers down the middle of the
+boulevards and arterials, 12-16 m up, as much of Chongqing Line 2 does, so it is a pure function of the plan (`MonorailPlan.For(plan)`, like
+the sewers) and can be added without remaking the map. Planned shape: a loop round the downtown and lines out to the district centres
+(`CityPlanData.Centres`), a station every 700-900 m at a junction, one in every district centre. Where the line passes a tower of twelve
+storeys or more that fronts its street, the station is inside the tower on its 3rd or 4th storey (the station tower): that building keeps its
+type and its other floors, so the floor-plan generator needs a station floor it can put into any tall type. The trains run to a timetable
+worked out from the world clock, so nothing about them is sent. Open with the owner: the bare beam of their photos (a balance beam for
+parkour) or a walkable deck.
+
+**Lifts.** The floor-plan generator places a building core first: the stairs and, where `HasLift` says so, a lift shaft through every
+storey, opening onto each floor lobby or corridor. Every storey of a tower is entered ("everyfloor with a walkable way of getting there"),
+so the stairs go to the top as well (today a building is fitted out to ten storeys and sealed above: `BuildingInterior.MaxFloors`); a
+tower repeats one typical floor, and its floors are only meshed near the player. A lift runs where the building has power (`PowerGrid`); a
+dead one has doors that can be pried open and a ladder up the shaft. A station tower lift stops at the station floor.
+
+**Owner, 2026-11-30, on the lifts:** "buildings with elevators should still have a stairway option to go up and down buildings of that
+height will likely need a stairwell". So: every building with a lift has stairs as well (already the rule), and a tall one has them as a
+**stairwell**: an enclosed stair shaft with a door on every storey, beside the lift in the core, not open flights standing in the rooms.
+Proposed line: a building over four storeys has the stairwell; a lower one keeps open stairs in its rooms as today.
+
+### Found on the new city and mended with it (2026-11-30)
+
+- **Roof stairs on two arms of one L** stood in each other at the inner corner (classic seed 50401637, buildings 8658 and 8659): a tower
+  now also looks past each end of its stretch along the wall's own line for a lower-numbered block (`RoofStairs.RoomRoundIt`).
+- Tests that leaned on the old map: the sword's real-input walks now head down an open street (`OpenRun.Face`); the garage walk no longer
+  fails when the unusable opening is the first of the two, and ends a stride onto the deck; the balcony climb skips a start that has
+  something standing in it; the pedestrian street's height is read on one no expressway crosses; the fall's landing is tested in the
+  game's own city; the stair-less floors' allowance is 0.4 % (to be none with the floor plans).
+- **Open:** the green parka's front lets the knee through for 4 frames in the bo staff's first light swing (the test allows 3). The
+  ground at the spawn is flat: it is the coat, not the map. The point is 63 % on the hips, so the panel cannot carry it far enough; to
+  be mended in the parka's skinning or the solver. `SteadyFrameTime` still flags `LoadAndSelectBench.cs`, as before.

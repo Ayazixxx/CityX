@@ -178,7 +178,7 @@ namespace CityX.World
             }
             else
             {
-                style = PickStyle(WorldHash.Unit01(0, 0, StyleSalt, s), zone, building.Mass);
+                style = PickStyle(WorldHash.Unit01(0, 0, StyleSalt, s), zone, building.Mass, BuildingTypes.For(seed, zone, building));
             }
 
             // Detail draws: independent streams so retuning one never moves another.
@@ -275,22 +275,23 @@ namespace CityX.World
             return ratio >= 5.76f ? 2.4f : (float)System.Math.Sqrt(ratio);
         }
 
-        /// <summary>The style a roll in [0,1) picks, given where the building stands and how big it is.</summary>
-        public static FacadeStyle PickStyle(double roll, ZoneKind zone, BuildingMass mass)
+        /// <summary>The style a roll in [0,1) picks, given where the building stands, how big it is and what it is inside.</summary>
+        public static FacadeStyle PickStyle(double roll, ZoneKind zone, BuildingMass mass, BuildingType type)
         {
             double[] baseWeights = StyleWeightsByMass[(int)mass];
-            double[] bias = StyleBiasFor(zone);
+            double[] byZone = StyleBiasFor(zone);
+            double[] byType = BuildingTypes.StyleBias(type);
             double total = 0.0;
             for (int i = 0; i < baseWeights.Length; i++)
             {
-                total += baseWeights[i] * bias[i];
+                total += baseWeights[i] * byZone[i] * byType[i];
             }
 
             double target = roll * total;
             double cursor = 0.0;
             for (int i = 0; i < baseWeights.Length; i++)
             {
-                cursor += baseWeights[i] * bias[i];
+                cursor += baseWeights[i] * byZone[i] * byType[i];
                 if (target < cursor && baseWeights[i] > 0.0)
                 {
                     return (FacadeStyle)i;

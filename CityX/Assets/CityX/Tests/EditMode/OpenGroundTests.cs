@@ -1,5 +1,6 @@
 using CityX.Character;
 using CityX.World;
+using CityX.World.Plan;
 using NUnit.Framework;
 
 namespace CityX.Tests
@@ -12,10 +13,24 @@ namespace CityX.Tests
     {
         private const int Seed = CitySeed.Default;
 
+        /// <summary>In the game's own city, whose start and tutorial house the seed was chosen for (the classic one the other tests run on has its own).</summary>
         [Test]
         public void TheFallLandsNearTheStartFurtherFromEveryBuildingThanItsCamerasSwingOut()
         {
-            var world = new CityWorld(Seed);
+            CityScale before = CityScale.Active;
+            try
+            {
+                CityScale.Active = CityScale.Default;
+                TheFallLandsWell(new CityWorld(Seed));
+            }
+            finally
+            {
+                CityScale.Active = before;
+            }
+        }
+
+        private static void TheFallLandsWell(CityWorld world)
+        {
             Assert.IsTrue(world.Plan.TryFindSpawn(out double sx, out double sz), "the world has no start");
             (double x, double z, double clear) = OpenGround.Near(world, sx, sz, IntroCutscene.LandingReach);
 

@@ -14,12 +14,12 @@ namespace CityX.View
 
         public GameObject Built { get; private set; }
 
-        /// <summary>Puts the hub where the plan says, built afresh: the island's middle, level with the stair's foot.</summary>
+        /// <summary>Puts the hub where the plan says, built afresh: the middle of the island's top.</summary>
         public void PlaceOn(in SkyHubPlan hub)
         {
             Clear();
-            transform.SetPositionAndRotation(new Vector3((float)hub.CentreX, (float)hub.FootHeight, (float)hub.CentreZ), Quaternion.identity);
-            Built = SkyHubBuilder.Build(transform, Structure, hub);
+            transform.SetPositionAndRotation(new Vector3((float)hub.CentreX, (float)hub.IslandTop, (float)hub.CentreZ), Quaternion.identity);
+            Built = SkyHubBuilder.Build(transform, Structure);
             Physics.SyncTransforms();
         }
 

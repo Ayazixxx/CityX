@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using CityX.Character;
 using CityX.Items;
 using NUnit.Framework;
@@ -22,6 +23,7 @@ namespace CityX.Tests
     {
         private const string ScenePath = "Assets/CityX/Scenes/CityMassing.unity";
         private Scene _scene;
+        private readonly List<GameObject> _made = new List<GameObject>();
         private Keyboard _keyboard;
         private Mouse _mouse;
 
@@ -45,6 +47,8 @@ namespace CityX.Tests
                 yield return SceneManager.UnloadSceneAsync(_scene);
             }
             LogAssert.ignoreFailingMessages = false;
+            foreach (GameObject go in _made) if (go != null) Object.Destroy(go);
+            _made.Clear();
         }
 
         private IEnumerator LoadSceneWithASword()
@@ -145,6 +149,7 @@ namespace CityX.Tests
 #if UNITY_EDITOR
             yield return LoadSceneWithASword();
             _vitals.InfiniteStamina = true;   // a sprint that runs out of breath mid-swing is another slowdown, and not the sword's
+            OpenRun.Face(_vitals, _made, 40.0f);   // down an open street: from the spawn as the scene has it, a wall can stand in the way
             Time.captureFramerate = 60;
             try
             {

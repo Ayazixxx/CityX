@@ -279,7 +279,27 @@ namespace CityX.World
                     }
                 }
             }
+            // Past each end of the stretch, along the wall's own line: a lower-numbered block there is one this wall runs into (the other arm
+            // of an L), and its own tower on the wall round that inner corner would stand in this one (two arms of one lot, seed 50401637).
+            int beyond = Mathf.CeilToInt(reach / 0.5f);
+            for (int i = 1; i <= beyond; i++)
+            {
+                for (int k = 0; k <= across; k++)
+                {
+                    float o = Mathf.Max(0.3f, reach * k / across);
+                    if (ALowerBlockAt(world, site, Footbridges.ByWall(site, wall, u0 - i * 0.5f, o))
+                        || ALowerBlockAt(world, site, Footbridges.ByWall(site, wall, u1 + i * 0.5f, o)))
+                    {
+                        return false;
+                    }
+                }
+            }
             return true;
+        }
+
+        private static bool ALowerBlockAt(CityWorld world, BuildingSite site, Vector2 p)
+        {
+            return world.TryBuildingAt(p.x, p.y, out BuildingSite other) && other.Id < site.Id;
         }
     }
 }

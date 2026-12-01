@@ -306,3 +306,45 @@ both at each end, rails, posts to the ground), with a landing at the top outside
   again from nothing, far blocks first), `FootbridgePathWalkPlayTests.ARoofStairIsClimbedFromThePavingOntoTheRoof` (a body climbs one
   from the paving and walks through the opening onto the roof), `RoofStairCapture` (`roofstairs-*.png`, in the game's own city: from the
   street, along the wall, from the roof, down the tower, and one street without the stairs and with them).
+
+**Owner, 2026-11-30:** "for the monorails, have you determined how the stops will look and work and how often they will be? also will there
+be ends to the monorails or are they just infinite?" Proposed (mine, not decided, nothing built):
+
+- **The lines.** One loop round the downtown, which has no ends, and two or three lines across the city through it. A line across has an
+  **end station** at each end near the city's edge (the city is a region 10 km across today): the track stops at a buffer past the platform
+  and the train goes back the way it came. If the world is ever made endless, those lines carry on into the next region.
+- **How often.** A station every 700 to 900 m of line: about forty in the city, one in every district centre, one where two lines cross.
+  A train about every three minutes, stopping at every station for some fifteen seconds.
+- **Three kinds of station**, for variety: a **street station** (a roofed platform on the piers over the boulevard, stairs and an escalator
+  down to each pavement, a footbridge into the building beside it); a **station in a tower** (the line goes through the 3rd or 4th storey,
+  the platform inside, reached from the tower's own lobby, stairwell and lift); a **crossing station** where two lines meet, their
+  platforms one over the other with stairs between, on a plaza.
+- **How it works.** The trains run to a timetable worked out from the world clock, so every player sees the same train. Doors open at a
+  platform, players walk on, stand or sit, and walk off at any stop; the roof can be ridden too. A board at each station shows the lines.
+- Open: the bare beam of the photos or a walkable deck; whether trains run everywhere from the start or a line has to be given power.
+
+Owner, on the lines (2026-11-30): "around the downdown could work but shouldnt it take you to other districts?" Yes: the loop is only the
+middle of it. The lines across the city are laid from one district centre to the next (`CityPlanData.Centres`), through the downtown, so
+every district has a station at its centre and any district is reached from any other with one change at most (at the loop).
+
+**Decided by the owner, 2026-11-30:** "there should be atleast one connecting districts. maybe not every chunk of the megacity has a
+monorail, idk il let you figure it out" (the network is mine to lay out: the districts linked, not every street covered); "players should
+be able to walk on it , it would be funny getting hit with the train" (the track is walked on, and a train that meets a body on it hits
+it); "the trains should just run no turning on elec needed". So: the photos' beam, made wide enough to walk (1.1 m, the real 85 cm at the
+game's 1.3 times; a body needs 0.9 m), with real collision and a way on and off at every station; a train knocks a body off the beam
+(damage and a fling, the same for every player since the timetable is the world clock); trains run everywhere from the start.
+
+**The inside of a car** (owner, 2026-11-30, with a cartoon frame of a train car: "have the inside of the monorail look something like this
+(ignore the sleeping dude maybe we will add homeless people sleeping on the monorail later) and the advertisements make them images i can
+upload myself but just use some filler images for now"). The frame was pasted into the chat and is not on disk; what it shows: pale grey
+walls and ceiling, one long white light strip in the ceiling, black hand straps hanging from a rail, yellow poles from floor to ceiling, a
+bench of rounded blue seats along the side wall under a band of dark windows, a strip of advertisement panels over the windows (a green one
+with white and red lettering, a cream "no smoking" one with the red sign), pale grey sliding double doors each with a dark rounded window,
+a mid-grey floor. Flat colours, as the game's cel look draws them. The advertisement panels are textures in a folder the owner can drop
+pictures into (filler pictures until then). Later, maybe: homeless people asleep on the seats.
+
+**Chongqing's stations researched** (owner, 2026-11-30: "research the monorail stops in chongqing and maybe try to replicate how they do
+it"): `docs/research/railway_2026_11_30/chongqing_stations.md`. What changes in the proposal above: an ordinary station is three levels
+(street, a concourse deck over the street, two side platforms under one high open-sided roof, with platform gates); stations are 700 m to
+1.2 km apart in the middle and up to 2 km toward a line's ends; a station in a tower takes two storeys (concourse below, platforms above);
+a crossing has one line's platforms over the other's with an open-sided corridor between; trains of four cars every 3 to 6 minutes.

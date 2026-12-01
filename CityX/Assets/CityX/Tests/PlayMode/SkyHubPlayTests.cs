@@ -10,17 +10,17 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The sky hub built and walked on (SkyHubBuilder, docs/SKY_HUB.md): a body walks off the landing onto the stair and climbs it at the stair's slope, a
-    /// body at the stair's top walks round the flat and onto the island, the wall keeps a body on the stair, and the whole thing stands where the plan
-    /// says. The real body and a stair built on its own, so the city's streaming is not part of it.
+    /// The sky hub built and stood on (SkyHubBuilder, docs/SKY_HUB.md): the island alone, no stair to it (owner, 2026-11-30). A body set down in
+    /// its middle stands on it, the wall round its edge keeps a walking body on, the rock has no holes, and every piece collides. The real body
+    /// and an island built on its own, so the city's streaming is not part of it.
     /// </summary>
     public sealed class SkyHubPlayTests
     {
         private const float Step = 1.0f / 60.0f;
         private readonly List<GameObject> _made = new List<GameObject>();
 
-        /// <summary>A hub on open flat ground: its stair climbing with the angle from the +x side of an island at the origin.</summary>
-        private static readonly SkyHubPlan Plan = new SkyHubPlan(0.0, 0.0, 0.0, 1, 0.0, -0.2, 0);
+        /// <summary>A hub over open flat ground at the origin.</summary>
+        private static readonly SkyHubPlan Plan = new SkyHubPlan(0.0, 0.0, 0.0);
 
         [SetUp]
         public void SetUp()
@@ -57,96 +57,42 @@ namespace CityX.Tests
 #endif
         }
 
-        private static Vector3 World(in SkyHubPlan hub, double s, double across, double y)
-        {
-            Vec2 p = hub.PlaceAt(s, across);
-            return new Vector3((float)p.X, (float)y, (float)p.Y);
-        }
-
-        private static float YawOf(Vector3 direction) => Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
-
-        /// <summary>Walks a body round the island, the way the stair climbs (at <paramref name="radius"/>'s tangent), for <paramref name="seconds"/>.</summary>
-        private static IEnumerator WalkAlong(GameObject body, float seconds)
-        {
-            var locomotion = body.GetComponent<PlayerLocomotion>();
-            for (float t = 0.0f; t < seconds; t += Step)
-            {
-                Vector3 p = body.transform.position;
-                float angle = Mathf.Atan2(p.z, p.x);
-                var along = new Vector3(-Mathf.Sin(angle), 0.0f, Mathf.Cos(angle));
-                locomotion.Tick(new LocomotionInput { Move = Vector2.up, YawDegrees = YawOf(along) }, Step);
-                yield return null;
-            }
-        }
-
+        /// <summary>Where the tutorial's ending sets the player down: the middle of the island, a little over its floor.</summary>
         [UnityTest]
-        public IEnumerator ABodyWalksOffTheLandingAndClimbsTheStairAtItsSlope()
+        public IEnumerator ABodySetDownInTheMiddleStandsOnTheIsland()
         {
             Hub();
             Physics.SyncTransforms();
-            Vector3 tangent = new Vector3((float)Plan.FootTangent.X, 0.0f, (float)Plan.FootTangent.Y);
-            GameObject body = Body(World(Plan, -8.0, 0.0, 0.1), tangent);
-            yield return WalkAlong(body, 0.5f);
-            Assert.AreEqual(0.0f, body.transform.position.y, 0.3f, "not standing on the landing");
-
-            yield return WalkAlong(body, 8.0f);
-            Vector3 p = body.transform.position;
-            float radius = new Vector2(p.x, p.z).magnitude;
-            Assert.Greater(radius, SkyHubPlan.StairInnerRadius, "the body left the stair inward");
-            Assert.Less(radius, SkyHubPlan.StairOuterRadius, "the body left the stair outward");
-            double s = (float)(Mathf.Atan2(p.z, p.x) * SkyHubPlan.StairMidRadius);
-            Assert.Greater(s, 6.0, "the body did not get far up the stair: it is stuck");   // at a stair's pace (StairGait)
-            Assert.AreEqual(s * SkyHubPlan.Rise, p.y, 0.8, $"at {s:F1} m along the body is not on the stair");
+            GameObject body = Body(new Vector3(0.0f, (float)Plan.IslandTop + 0.5f, 0.0f), Vector3.forward);
+            var locomotion = body.GetComponent<PlayerLocomotion>();
+            for (float t = 0.0f; t < 2.0f; t += Step)
+            {
+                locomotion.Tick(new LocomotionInput { Move = Vector2.zero }, Step);
+                yield return null;
+            }
+            Assert.AreEqual((float)Plan.IslandTop, body.transform.position.y, 0.3f, "the body is not standing on the island's floor");
+            Assert.IsTrue(locomotion.IsGrounded, "the body is not on the ground");
         }
 
         [UnityTest]
-        public IEnumerator AtTheTopABodyWalksFromTheStairOntoTheIsland()
+        public IEnumerator TheWallRoundTheIslandKeepsAWalkingBodyOn()
         {
             Hub();
             Physics.SyncTransforms();
-            double top = Plan.HeightAt(SkyHubPlan.StairLength);
-            GameObject body = Body(World(Plan, SkyHubPlan.StairLength - 12.0, 0.0, Plan.HeightAt(SkyHubPlan.StairLength - 12.0) + 0.1), Vector3.forward);
-            yield return WalkAlong(body, 14.0f);   // 12 m at a stair's pace (StairGait)
-            Assert.AreEqual((float)top, body.transform.position.y, 0.3f, "the stair's top is not level with its flat");
-
-            // Off the stair's flat, inward, onto the island.
-            var locomotion = body.GetComponent<PlayerLocomotion>();
-            for (float t = 0.0f, walk = (float)(SkyHubPlan.StairMidRadius - SkyHubPlan.IslandRadius + 12.0) / locomotion.WalkSpeed + 1.0f; t < walk; t += Step)
+            foreach (float yaw in new[] { 0.0f, 90.0f, 180.0f, 270.0f })
             {
+                Vector3 outward = Quaternion.Euler(0.0f, yaw, 0.0f) * Vector3.forward;
+                GameObject body = Body(outward * ((float)SkyHubPlan.IslandRadius - 12.0f) + Vector3.up * ((float)Plan.IslandTop + 0.2f), outward);
+                var walker = body.GetComponent<PlayerLocomotion>();
+                for (float t = 0.0f; t < 4.0f; t += Step)
+                {
+                    walker.Tick(new LocomotionInput { Move = Vector2.up, YawDegrees = yaw }, Step);
+                    yield return null;
+                }
                 Vector3 p = body.transform.position;
-                locomotion.Tick(new LocomotionInput { Move = Vector2.up, YawDegrees = YawOf(new Vector3(-p.x, 0.0f, -p.z)) }, Step);
-                yield return null;
+                Assert.Less(new Vector2(p.x, p.z).magnitude, SkyHubPlan.IslandRadius, $"the wall let a body walking toward {yaw} degrees off the island");
+                Assert.Greater(p.y, (float)Plan.IslandTop - 0.5f, "the body fell");
             }
-            Vector3 end = body.transform.position;
-            Assert.Less(new Vector2(end.x, end.z).magnitude, SkyHubPlan.IslandRadius - 10.0, "the wall round the island is shut where the stair comes up");
-            Assert.AreEqual((float)top, end.y, 0.2f, "the body is not on the island's top");
-        }
-
-        [UnityTest]
-        public IEnumerator TheWallsKeepABodyOnTheStairAndTheIslandsEdgeKeepsItOn()
-        {
-            Hub();
-            Physics.SyncTransforms();
-            GameObject body = Body(World(Plan, 200.0, 0.0, Plan.HeightAt(200.0) + 0.2), Vector3.right);
-            var locomotion = body.GetComponent<PlayerLocomotion>();
-            for (float t = 0.0f; t < 3.0f; t += Step)
-            {
-                Vector3 p = body.transform.position;
-                locomotion.Tick(new LocomotionInput { Move = Vector2.up, YawDegrees = YawOf(new Vector3(p.x, 0.0f, p.z)) }, Step);
-                yield return null;
-            }
-            Assert.Less(new Vector2(body.transform.position.x, body.transform.position.z).magnitude, SkyHubPlan.StairOuterRadius, "the outer wall let a walking body off the stair");
-
-            // Across the island to its edge, away from where the stair comes up.
-            float middleOfGround = (float)Plan.IslandTop + 0.2f;
-            GameObject second = Body(new Vector3(0.0f, middleOfGround, -(float)SkyHubPlan.IslandRadius + 12.0f), Vector3.back);
-            var walker = second.GetComponent<PlayerLocomotion>();
-            for (float t = 0.0f; t < 4.0f; t += Step)
-            {
-                walker.Tick(new LocomotionInput { Move = Vector2.up, YawDegrees = 180.0f }, Step);
-                yield return null;
-            }
-            Assert.Less(new Vector2(second.transform.position.x, second.transform.position.z).magnitude, SkyHubPlan.IslandRadius, "the wall round the island let a walking body off");
         }
 
         /// <summary>The rock under the island has no holes: its faces look outward (one wound the wrong way lets the sky through; it was seen from the street).</summary>
@@ -178,22 +124,21 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator EverySolidPieceIsThereAndTheStairIsInLengthsOfItsOwn()
+        public IEnumerator EveryPieceCollidesAndThereIsNoStair()
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
             SkyHubSite site = Hub();
-            Debug.Log($"CityX sky hub built in {clock.ElapsedMilliseconds} ms");
             MeshRenderer[] parts = site.Built.GetComponentsInChildren<MeshRenderer>();
-            int stairs = 0, triangles = 0;
+            int triangles = 0;
             foreach (MeshRenderer part in parts)
             {
                 Assert.IsNotNull(part.GetComponent<MeshCollider>(), $"{part.name} has no collider: a body would fall through it");
-                if (part.name.StartsWith("Stair")) stairs++;
+                Assert.IsFalse(part.name.StartsWith("Stair") || part.name == "Landing", $"{part.name}: the hub has no stair for now");
+                Bounds bounds = part.bounds;
+                Assert.Greater(bounds.min.y, (float)Plan.IslandTop - SkyHubBuilder.RockDepth - 1.0f, $"{part.name} reaches down toward the city");
                 triangles += part.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3;
             }
-            Assert.Greater(stairs, 20, "the stair is one great mesh: it cannot be culled length by length");
-            Assert.Less(triangles, 90000, "the hub has grown past what it costs to draw now");
-            Debug.Log($"CityX sky hub: {parts.Length} parts, {stairs} stair lengths, {triangles} triangles");
+            Assert.AreEqual(2, parts.Length, "the island is its top and its rock");
+            Assert.Less(triangles, 5000, "the island has grown past what it costs to draw now");
             yield return null;
         }
     }

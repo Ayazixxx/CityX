@@ -112,7 +112,11 @@ namespace CityX.Tests
             foreach (RoadEdge e in Chosen())
             {
                 g = Plan.Geometry.Edges[e.Id];
-                if (g != null && g.Length - g.TrimA - g.TrimB > 20.0) { edge = e; break; }
+                if (g == null || g.Length - g.TrimA - g.TrimB <= 20.0) continue;
+                // Not one an expressway crosses over: its deck is in the same mesh, far above the street.
+                bool underADeck = false;
+                for (double t = 0.0; t <= 1.0 && !underADeck; t += 0.05) underADeck = Plan.Data.Expressways.Covers(g.A + g.Dir * (g.Length * t), g.HalfWidth);
+                if (!underADeck) { edge = e; break; }
             }
             Assert.IsNotNull(edge, "no pedestrian street with a ribbon to check");
             Vec2 mid = g.A + g.Dir * (g.Length * 0.5);

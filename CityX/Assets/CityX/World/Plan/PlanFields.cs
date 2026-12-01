@@ -46,8 +46,22 @@ namespace CityX.World.Plan
         /// <summary>Below this noise value the land is a lake or sea.</summary>
         public double LakeLevel = -0.62;
 
+        /// <summary>
+        /// Whether the land has rivers and lakes at all. The game's city has none (owner, 2026-11-30: "no rivers yet im not sure if there will be
+        /// much water if any at all in the city"): the dry channels were gaps a few hundred metres wide between its districts. The classic
+        /// city the tests run on keeps them, and with them the bridges and the sewers' mouths under them.
+        /// </summary>
+        public bool SurfaceWater = true;
+
         // ---- population ----
         public double PopulationWavelength = 1900.0;
+
+        /// <summary>
+        /// The least any land wants to be city, 0 to 1: land below it is lifted to it (and a little over, by <see cref="PlanFields.FloorSlope"/>,
+        /// so it still falls away from a centre), so the country between two centres dips but is never empty (owner, 2026-11-30: "i want to it to look like a giant continuous megacity"). Zero: open country
+        /// between the centres, as the classic city has.
+        /// </summary>
+        public double PopulationFloor = 0.0;
 
         /// <summary>How strongly the origin is pulled into a downtown (spawn is always downtown).</summary>
         public double OriginBoost = 0.75;
@@ -109,10 +123,20 @@ namespace CityX.World.Plan
 
         public double MinHeightScale = 1.0;
 
+        /// <summary>
+        /// The height of a building on moderately dense land (LotSubdivider), metres at the classic scale: from <see cref="MidRiseLow"/> up by as
+        /// much as <see cref="MidRiseSpan"/>. The game's city has them taller (owner, 2026-11-30: living areas as big as the rest).
+        /// </summary>
+        public double MidRiseLow = 10.0;
+        public double MidRiseSpan = 28.0;
+
         public bool Varied => MinScale != Scale || MinHeightScale != HeightScale;
 
         /// <summary>The wavelength of the districts, metres: how far across a stretch of the city is the same size of building.</summary>
         public double DistrictWavelength = 1500.0;
+
+        /// <summary><see cref="PopulationFloor"/> in the game's city: over the plan's lines for outskirts (PlanWorld.ZoneFor) and for its lowest buildings (LotSubdivider), so neither is left.</summary>
+        public const double MegacityPopulationFloor = 0.35;
 
         /// <summary>
         /// The configuration of the game's own city at a scale: the classic numbers with every length multiplied (roads only by the square root,
@@ -124,6 +148,13 @@ namespace CityX.World.Plan
             double r = scale.RoadWidth;
             var cfg = new PlanConfig { Scale = s, MinScale = scale.MinFootprint, HeightScale = scale.Height, MinHeightScale = scale.MinHeight };
             cfg.MaxNodes = scale.IsVaried ? 16000 : cfg.MaxNodes;
+            if (!scale.IsClassic)
+            {
+                cfg.SurfaceWater = false;
+                cfg.PopulationFloor = MegacityPopulationFloor;
+                cfg.MidRiseLow = 16.0;
+                cfg.MidRiseSpan = 48.0;
+            }
             cfg.Half = 2500.0 * r * r;   // r squared is the footprint for a uniform scale, and the geometric middle of the range for a varied one
             cfg.RingRadius = 1100.0 * r * r;   // the same share of the region at every scale
             cfg.HillAmplitude = 30.0 * r;
@@ -245,6 +276,10 @@ namespace CityX.World.Plan
 
         public bool IsWater(double x, double y)
         {
+            if (!_cfg.SurfaceWater)
+            {
+                return false;
+            }
             if (Math.Abs(RiverNoise(x, y)) < _cfg.RiverBand)
             {
                 return true;
@@ -261,7 +296,7 @@ namespace CityX.World.Plan
             double hills = PlanNoise.Fbm(x * k, y * k, 4, _seedHills);   // -1..1
             double h = _cfg.SeaLevel + 18.0 + hills * _cfg.HillAmplitude;
 
-            double river = Math.Abs(RiverNoise(x, y));
+            double river = _cfg.SurfaceWater ? Math.Abs(RiverNoise(x, y)) : double.MaxValue;
             h += Hillock(x, y, river);
             if (river < _cfg.RiverBand * 2.2)
             {
@@ -280,7 +315,7 @@ namespace CityX.World.Plan
         /// The hill a place stands on (<see cref="PlanConfig.HillockAmplitude"/>), metres over the rolling ground: none in the flat districts or
         /// by the water. The hill noise is shaped so the hills rise out of level ground (none where it is below zero) and round off at the top.
         /// </summary>
-        public double Hillock(double x, double y) => Hillock(x, y, Math.Abs(RiverNoise(x, y)));
+        public double Hillock(double x, double y) => Hillock(x, y, _cfg.SurfaceWater ? Math.Abs(RiverNoise(x, y)) : double.MaxValue);
 
         /// <summary>The noise value at which a hill reaches its full height (the rise is a smoothstep from zero up to this).</summary>
         private const double HillockCrest = 0.55;
@@ -297,7 +332,7 @@ namespace CityX.World.Plan
             double k = 1.0 / _cfg.HillockWavelength;
             double bump = Smooth(PlanNoise.Fbm(x * k, y * k, 2, _seedHillocks) / HillockCrest);
             if (bump <= 0.0) return 0.0;
-            double shore = Smooth((LakeNoise(x, y) - _cfg.LakeLevel) / 0.25);
+            double shore = _cfg.SurfaceWater ? Smooth((LakeNoise(x, y) - _cfg.LakeLevel) / 0.25) : 1.0;
             return _cfg.HillockAmplitude * bump * district * wet * shore;
         }
 
@@ -306,6 +341,9 @@ namespace CityX.World.Plan
             t = t < 0.0 ? 0.0 : t > 1.0 ? 1.0 : t;
             return t * t * (3.0 - 2.0 * t);
         }
+
+        /// <summary>How much of the land's own population still shows under <see cref="PlanConfig.PopulationFloor"/>.</summary>
+        public const double FloorSlope = 0.12;
 
         /// <summary>How much of a city this place wants to be, 0 to 1. Water is zero.</summary>
         public double Population(double x, double y)
@@ -323,6 +361,8 @@ namespace CityX.World.Plan
             double d2 = (x * x + y * y) / (_cfg.OriginRadius * _cfg.OriginRadius);
             double boost = _cfg.OriginBoost / ((1.0 + d2) * (1.0 + d2));
             double pop = n + boost * (1.0 - n * 0.35);
+            // Lifted only where it is low, so the centres stay the size they were and the land between them is filled.
+            pop = Math.Max(pop, _cfg.PopulationFloor + FloorSlope * pop);
 
             // Steep ground is not built on.
             return PlanMath.Clamp01(pop);

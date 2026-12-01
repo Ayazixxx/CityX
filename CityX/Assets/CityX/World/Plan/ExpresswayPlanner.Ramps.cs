@@ -576,14 +576,15 @@ namespace CityX.World.Plan
                     }
                 }
             }
-            // The land inside the interchange is the interchange's: no lot under or between its curves.
-            var hull = new List<Vec2>();
-            foreach (int id in ic.Paths)
+            // The land inside a loop is the interchange's: no lot within its curve. The rest of the land between its curves is city, cut back
+            // from each deck as anywhere (ExpresswayNetwork.CutBack): kept clear as one hull of the whole interchange, it was up to two
+            // kilometres of bare ground round a crossing (4.5 km2 at one in the game's city), where a megacity builds up to the ramps.
+            foreach ((Vec2 _, Vec2 _, ViaductPath loop) in loopsByCorner)
             {
-                ViaductPath c = _out.Paths[id];
-                for (int i = 0; i < c.Count; i += 3) hull.Add(c.P[i]);
+                var inside = new List<Vec2>();
+                for (int i = 0; i < loop.Count; i += 3) inside.Add(loop.P[i]);
+                if (inside.Count >= 3) _out.Infields.Add(PlanMath.ConvexHull(inside));
             }
-            if (hull.Count >= 3) _out.Infields.Add(PlanMath.ConvexHull(hull));
         }
 
         /// <summary>
@@ -975,6 +976,12 @@ namespace CityX.World.Plan
                 double ds = s1 - s0;
                 ds -= length * Math.Round(ds / length);
                 s1 = s0 + ds;
+            }
+            // A ramp runs beside its main line for no further than its own length: a longer stretch is a search that found the wrong part of
+            // the line, and its hull would clear the city between the two.
+            if (Math.Abs(s1 - s0) > ramp.Length)
+            {
+                return PlanMath.ConvexHull(points);
             }
             for (int k = 0; k <= 8; k++)
             {

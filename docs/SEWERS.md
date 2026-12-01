@@ -194,3 +194,10 @@ Pictures: `SewerCapture` (`sewer-*.png`; `sewer-6-dark-*` the dark alone and wit
 **Not built yet**: anything the dirty water does (owner, 2026-11-13: "no poison water yet"); drips, falls from pipes
 and the floating rubbish the research suggests; camps and their lamps; the deep level; opening a shut manhole; kerb drains; manholes along a street between junctions; mouths in hillsides and
 retaining walls; step streets' cascades; street names underground; sound.
+
+### 2026-11-30: no channels in the game's city, so no mouths
+
+The game's city lost its dry channels (owner: "no rivers yet", "leave the water in the sewer"; `docs/BUILDING_TYPES.md`, the map remade),
+and with them its bridges and the walk-in mouths under them (`SewerOutfall`). The tunnels' own water is as it was. The ways in are the
+open manholes until mouths are given a new place: a gated arch in a wall, planned with the alleys (`docs/OPEN_SPACE.md`, section 10). The
+classic city the tests run on keeps its channels, so the mouths' code and tests still run.

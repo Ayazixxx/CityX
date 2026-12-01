@@ -40,7 +40,7 @@ namespace CityX.Tests
                     }
                 }
                 UnityEngine.Debug.Log($"CityX plan fingerprint {print}");
-                UnityEngine.Debug.Log($"CityX plan places: house {world.TutorialHouse.OriginX:R} {world.TutorialHouse.OriginZ:R} {world.TutorialHouse.AxisX:R} {world.TutorialHouse.FloorHeight:R} hub {world.SkyHub.CentreX:R} {world.SkyHub.CentreZ:R} {world.SkyHub.StartAngle:R} {world.SkyHub.FootHeight:R} buildings {world.Buildings.Length}");
+                UnityEngine.Debug.Log($"CityX plan places: house {world.TutorialHouse.OriginX:R} {world.TutorialHouse.OriginZ:R} {world.TutorialHouse.AxisX:R} {world.TutorialHouse.FloorHeight:R} hub {world.SkyHub.CentreX:R} {world.SkyHub.CentreZ:R} {world.SkyHub.GroundHeight:R} buildings {world.Buildings.Length}");
                 UnityEngine.Debug.Log($"CityX plan time: generate {generate} ms, geometry {geometry - generate} ms, resolve {resolve - geometry} ms; whole {whole} ms " +
                     $"({world.Buildings.Length} buildings), again {again} ms");
             }

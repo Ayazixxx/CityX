@@ -104,7 +104,7 @@ namespace CityX.Tests
                 $"residential {Share(ZoneKind.Residential):F2} of {could[2]}, old town {Share(ZoneKind.OldTown):F2} of {could[3]}");
             Assert.That(could[(int)ZoneKind.Residential], Is.GreaterThan(30), "need a residential sample");
             Assert.That(Share(ZoneKind.Residential), Is.InRange(0.5f, 0.85f), "most homes in a residential zone are apartment blocks");
-            Assert.That(Share(ZoneKind.Core), Is.InRange(0.12f, 0.4f), "downtown has some among its offices, not all");
+            Assert.That(Share(ZoneKind.Core), Is.InRange(0.03f, 0.4f), "downtown has a few among its offices and hotels: only its homes have them (BuildingTypes.IsHome)");
             Assert.That(Share(ZoneKind.Residential), Is.GreaterThan(Share(ZoneKind.Urban)));
             Assert.That(Share(ZoneKind.Urban), Is.GreaterThan(Share(ZoneKind.Core)));
         }

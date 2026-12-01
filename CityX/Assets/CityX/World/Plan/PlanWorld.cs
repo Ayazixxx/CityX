@@ -27,7 +27,7 @@ namespace CityX.World.Plan
         /// <summary>Where Old Guy's house stands: the land nearest the spawn that holds it. The generated buildings on it are left out of <see cref="Buildings"/>.</summary>
         public readonly TutorialLot TutorialHouse;
 
-        /// <summary>Where the sky hub stands: its island over the city, its stair's landing in a block near the spawn (SkyHubPlan).</summary>
+        /// <summary>Where the sky hub stands: its island over the city, beside the spawn (SkyHubPlan).</summary>
         public readonly SkyHubPlan SkyHub;
 
         private readonly bool _hasSpawn;
@@ -98,14 +98,14 @@ namespace CityX.World.Plan
             {
                 TutorialHouse = TutorialLot.Find(Data, Fields, _spawnX, _spawnZ);
             }
-            // The sky hub's landing and stair go where they leave room for the spawn and the house.
+            // The sky hub floats beside the spawn, clear of it and of the house.
             if (_hasSpawn)
             {
-                SkyHub = SkyHubPlan.Find(Data, Fields, _spawnX, _spawnZ, TutorialHouse);
+                SkyHub = SkyHubPlan.Find(Fields, _spawnX, _spawnZ, TutorialHouse);
             }
-            if (TutorialHouse.Found || SkyHub.Found)
+            if (TutorialHouse.Found)
             {
-                Buildings = WithoutLotsUnder(Buildings, lotOf, TutorialHouse, SkyHub);
+                Buildings = WithoutLotsUnder(Buildings, lotOf, TutorialHouse);
                 IndexBuildings();
             }
             IndexAll();
@@ -113,15 +113,15 @@ namespace CityX.World.Plan
         }
 
         /// <summary>
-        /// The buildings with every lot that has a building on the tutorial house's land, or in the way of the sky hub's landing and stair, taken out
+        /// The buildings with every lot that has a building on the tutorial house's land taken out
         /// whole (an L's wing goes with its bar), numbered afresh so a building's id stays its place in the array.
         /// </summary>
-        private static BuildingSite[] WithoutLotsUnder(BuildingSite[] sites, int[] lotOf, in TutorialLot house, in SkyHubPlan hub)
+        private static BuildingSite[] WithoutLotsUnder(BuildingSite[] sites, int[] lotOf, in TutorialLot house)
         {
             var cleared = new HashSet<int>();
             for (int i = 0; i < sites.Length; i++)
             {
-                if (house.Overlaps(sites[i]) || hub.Overlaps(sites[i])) cleared.Add(lotOf[i]);
+                if (house.Overlaps(sites[i])) cleared.Add(lotOf[i]);
             }
             if (cleared.Count == 0)
             {
@@ -754,6 +754,11 @@ namespace CityX.World.Plan
                 {
                     height = (9.0 + rng.NextDouble() * 13.0) * hs;
                 }
+                else if (zone == ZoneKind.OldTown)
+                {
+                    // The old quarter is low among the towers: walk-ups, whatever the land round it has grown to.
+                    height = Math.Min(height, (OldTownLow + rng.NextDouble() * OldTownSpan) * hs);
+                }
                 height = Math.Min(height, MaxSlenderness * Math.Min(width, depth));
                 height = Math.Max(height, 6.0 * hs);
 
@@ -1074,7 +1079,7 @@ namespace CityX.World.Plan
 
         /// <summary>
         /// Building <paramref name="a"/> with the blank stretches of wall the buildings <paramref name="gone"/> made on it taken off: a building cleared
-        /// from the plan after the walls were blanked (Old Guy's house, the sky hub's landing) left its neighbours blind walls onto nothing.
+        /// from the plan after the walls were blanked (Old Guy's house) left its neighbours blind walls onto nothing.
         /// </summary>
         public static BuildingSite WithoutContactsFrom(in BuildingSite a, List<BuildingSite> gone)
         {
@@ -1350,16 +1355,41 @@ namespace CityX.World.Plan
             return BuildingMass.LowRise;
         }
 
+        /// <summary>An old quarter's buildings are at most this tall, metres at the classic scale: from the low figure up by as much as the span.</summary>
+        public const double OldTownLow = 8.0;
+        public const double OldTownSpan = 12.0;
+
+        /// <summary>The character noise beyond which moderately dense land is an old quarter (below the first) or an industrial district (above the second).</summary>
+        public const double OldTownCharacter = -0.28;
+        public const double IndustrialCharacter = 0.25;
+
+        /// <summary>The densest land an industrial district and an old quarter are found on (downtown is over 0.80).</summary>
+        public const double IndustrialUpTo = 0.62;
+        public const double OldTownUpTo = 0.68;
+
+        /// <summary>How far across a business or a living district is, metres (the wavelength of the noise that tells them apart).</summary>
+        public const double UseWavelength = 1400.0;
+
+        /// <summary>How much of that noise a single lot's own hash is worth: the width of the blur where two districts meet.</summary>
+        public const double UseBlur = 0.12;
+
         public static ZoneKind ZoneFor(PlanFields fields, double population, Vec2 p, uint characterSeed, double hash)
         {
             double character = PlanNoise.Fbm(p.X / 650.0, p.Y / 650.0, 2, characterSeed);
             if (population > 0.80) return ZoneKind.Core;
-            if (population > 0.55) return ZoneKind.Urban;
-            if (population < 0.50 && population > 0.10 && character > 0.30) return ZoneKind.Industrial;
-            if (population > 0.30)
+            // An industrial district or an old quarter is a pocket of its own character, and can lie in among the dense districts: low sheds
+            // and walk-ups with towers round them.
+            if (population < IndustrialUpTo && population > 0.10 && character > IndustrialCharacter) return ZoneKind.Industrial;
+            if (population < OldTownUpTo && population > 0.30 && character < OldTownCharacter) return ZoneKind.OldTown;
+            if (population > 0.55)
             {
-                return character < -0.35 ? ZoneKind.OldTown : ZoneKind.Residential;
+                // Dense land is a business district or a living one, in patches a kilometre or two across: the living ones are the same size of
+                // building as the business ones (owner, 2026-11-30: "the mostly residential areas arent going to look like a suburban
+                // neighborhood it will still be larger buildings"). The hash blurs the line between two patches.
+                double use = PlanNoise.Fbm(p.X / UseWavelength, p.Y / UseWavelength, 2, PlanNoise.Mix(characterSeed, 0x6C697665U));   // "live"
+                return use + (hash - 0.5) * UseBlur > 0.0 ? ZoneKind.Urban : ZoneKind.Residential;
             }
+            if (population > 0.30) return ZoneKind.Residential;
             return ZoneKind.Outskirts;
         }
 
