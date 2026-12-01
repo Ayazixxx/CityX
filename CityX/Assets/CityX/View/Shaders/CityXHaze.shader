@@ -6,7 +6,8 @@
 // (Wenzel, "Real-time atmospheric effects in games", 2006; Unreal's exponential height fog), so no ray marching:
 //   tau = Density * exp(-Falloff * (camY - BaseY)) * (1 - exp(-Falloff * dirY * L)) / (Falloff * dirY)
 // and the colour is scene * exp(-tau) + inscatter * (1 - exp(-tau)), the in-scattered light being the haze colour, brightened toward the sun.
-// Sky pixels (no depth) are hazed only in a band at and below the horizon, so the sky overhead keeps the dome's own colours.
+// Sky pixels (no depth) are hazed only in a band at and below the horizon, so the sky overhead keeps the dome's own colours. Where the dome's
+// sky is its own (the night's blue-black gradient over a near-black air) that band is the dome's sky above the horizon and the air below it.
 //
 // Every parameter is a global set by DayNightCycle; a Density of 0 (any scene that never sets them, like the title screen) leaves the image alone.
 Shader "CityX/Haze"
@@ -37,6 +38,28 @@ Shader "CityX/Haze"
             float4 _CityXHazeEdge;        // x: distance the streamed-city edge fade starts, y: where it is total (metres); 0 = none; z, w: the clear bubble round the camera (haze starts at z, full at w)
             float4 _CityXHazeSkyTop;      // rgb: the sky dome's zenith colour
             float4 _CityXHazeSky;         // x: the dome's gradient curve (SkyCycle.SkyGradientCurve), y: the dome's energy
+
+            // The dome's own sky half where it is not the air's (the night's blue-black gradient, SkyCycle.DomeHorizonNight; CityHaze.PushDome):
+            // rgb colours, and x: its gradient curve, y: its energy. A curve of 0 (never pushed) means the air's own sky.
+            float4 _CityXHazeDomeHorizon;
+            float4 _CityXHazeDomeTop;
+            float4 _CityXHazeDome;
+
+            // Over this much of the sine of the elevation (about 3 degrees) the air's colour at and under the horizon gives way to the dome's sky.
+            static const float DomeRise = 0.05;
+
+            // A sky's colour looking along a direction: its gradient from the horizon to the zenith, as the dome draws it (CityXProceduralSky).
+            float3 SkyAlong(float3 dir, float3 horizon, float3 top, float curve, float energy)
+            {
+                float3 colour = horizon;
+                if (dir.y > 0.0 && curve > 0.0)
+                {
+                    float above = 1.0 - acos(saturate(dir.y)) / (PI * 0.5);
+                    float blend = saturate(1.0 - pow(max(1.0 - above, 0.0), 1.0 / curve));
+                    colour = lerp(horizon, top, blend);
+                }
+                return colour * energy;
+            }
 
             // How high above the horizon (as the sine of the elevation, about 10 degrees) the haze still tints the sky.
             static const float SkyBand = 0.17;
@@ -107,14 +130,19 @@ Shader "CityX/Haze"
                 // In-scattering: the colour of the sky in the direction looked (the dome's own gradient, so a far tower fades into exactly the sky
                 // behind it rather than into a pale wall), brighter and warmer toward the sun (a broad glow and a tighter one).
                 float energy = _CityXHazeSky.y > 0.0 ? _CityXHazeSky.y : 1.0;
-                float3 skyColour = _CityXHazeColor.rgb;
-                if (dir.y > 0.0 && _CityXHazeSky.x > 0.0)
+                float3 skyColour = SkyAlong(dir, _CityXHazeColor.rgb, _CityXHazeSkyTop.rgb, _CityXHazeSky.x, energy);
+                // Where the dome's sky is its own (at night: blue over a near-black air), the band at the horizon closes onto the dome above it and
+                // the air's colour below, and the outermost streamed city melts into the dome too, rather than standing against it as a dark edge.
+                if (_CityXHazeDome.x > 0.0)
                 {
-                    float above = 1.0 - acos(saturate(dir.y)) / (PI * 0.5);
-                    float skyBlend = saturate(1.0 - pow(max(1.0 - above, 0.0), 1.0 / _CityXHazeSky.x));
-                    skyColour = lerp(_CityXHazeColor.rgb, _CityXHazeSkyTop.rgb, skyBlend);
+                    float3 domeSky = SkyAlong(dir, _CityXHazeDomeHorizon.rgb, _CityXHazeDomeTop.rgb, _CityXHazeDome.x, _CityXHazeDome.y);
+                    float towardDome = smoothstep(0.0, DomeRise, dir.y);
+                    if (!sky && _CityXHazeEdge.y > 0.0)
+                    {
+                        towardDome *= smoothstep(_CityXHazeEdge.x, _CityXHazeEdge.y, length_);
+                    }
+                    skyColour = lerp(skyColour, domeSky, towardDome);
                 }
-                skyColour *= energy;
                 float sunDot = saturate(dot(dir, _CityXHazeSunDir.xyz));
                 float glow = pow(sunDot, 6.0) * 0.6 + pow(sunDot, 48.0) * 0.4;
                 float3 inscatter = skyColour + (_CityXHazeSunColor.rgb - _CityXHazeColor.rgb) * glow;

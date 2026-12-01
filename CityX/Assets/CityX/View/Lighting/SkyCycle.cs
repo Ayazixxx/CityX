@@ -164,6 +164,28 @@ namespace CityX.View
         /// </summary>
         public const float SkyEnergyNight = 0.05f;
 
+        // --- THE NIGHT DOME, apart from the air. Owner, 2026-12-01, with a cartoon city under a full moon and a night skyline seen from a
+        // --- train: "make the sky a blue black gradient like this instead of just dark". The dome alone takes these at night: a deep blue at
+        // --- the horizon going up to blue-black overhead, the gradient spread over the whole sky (DomeCurveNight), not a band at its foot.
+        // --- The air (the haze, the fog, the camera's clear colour) and the fill light keep the near-black night above, so the city at night
+        // --- is dark shapes with lit windows against a blue sky, and the "greyish hue" of a lit night haze (2026-10-09) stays gone. By day
+        // --- the dome and the air are one, as they always were.
+
+        /// <summary>The night dome at the horizon: a deep, saturated blue.</summary>
+        public static readonly Color DomeHorizonNight = new Color(0.10f, 0.17f, 0.56f);
+
+        /// <summary>The night dome overhead: blue-black.</summary>
+        public static readonly Color DomeTopNight = new Color(0.008f, 0.016f, 0.075f);
+
+        /// <summary>The night dome's brightness: its colours are its brightness, as the reference's flat painted sky is.</summary>
+        public const float DomeEnergyNight = 1.0f;
+
+        /// <summary>
+        /// The night dome's gradient curve (the day's is <see cref="SkyGradientCurve"/>, 0.09: the blue only in the lowest few degrees). At
+        /// 0.5 the blue fades over the whole sky: a third of the way to black ten degrees up, half at thirty, nearly all at sixty.
+        /// </summary>
+        public const float DomeCurveNight = 0.5f;
+
         /// <summary>The ground half of the dome is dimmer than the sky half.</summary>
         public const float GroundEnergyRatio = 0.6f;
 
@@ -274,6 +296,16 @@ namespace CityX.View
             /// <summary>The dome underneath, which is what a rooftop reflects.</summary>
             public readonly Color GroundBottomColour;
 
+            /// <summary>
+            /// The dome's own sky half: its horizon, its zenith, its brightness and its gradient curve. By day these are the air's own
+            /// (<see cref="HorizonColour"/>, <see cref="SkyTopColour"/>, <see cref="SkyEnergy"/>, <see cref="SkyGradientCurve"/>); at night
+            /// the dome alone is the blue-black gradient and the air stays near black.
+            /// </summary>
+            public readonly Color DomeHorizonColour;
+            public readonly Color DomeTopColour;
+            public readonly float DomeEnergy;
+            public readonly float DomeCurve;
+
             public readonly float SkyEnergy;
             public readonly float GroundEnergy;
 
@@ -284,8 +316,13 @@ namespace CityX.View
                 float daylight, float sunset, Color sunColour, float sunIntensity,
                 Color moonColour, float moonIntensity, Color ambient,
                 Color horizon, Color skyTop, Color groundBottom,
-                float skyEnergy, float groundEnergy, bool sunShadow, bool moonShadow)
+                float skyEnergy, float groundEnergy, bool sunShadow, bool moonShadow,
+                Color domeHorizon, Color domeTop, float domeEnergy, float domeCurve)
             {
+                DomeHorizonColour = domeHorizon;
+                DomeTopColour = domeTop;
+                DomeEnergy = domeEnergy;
+                DomeCurve = domeCurve;
                 SkyTopColour = skyTop;
                 GroundBottomColour = groundBottom;
                 SkyEnergy = skyEnergy;
@@ -361,6 +398,14 @@ namespace CityX.View
             float groundEnergy =
                 Mathf.Lerp(SkyEnergyNight, SkyEnergyDay * GroundEnergyRatio, daylight);
 
+            // The dome's own sky: the night's blue-black gradient through dusk into the day's, the sunset's band over both.
+            Color domeHorizon = Color.Lerp(DomeHorizonNight, SkyHorizonDay, daylight);
+            domeHorizon = Color.Lerp(domeHorizon, SunsetTint, sunset);
+            Color domeTop = Color.Lerp(DomeTopNight, SkyTopDay, daylight);
+            domeTop = Color.Lerp(domeTop, SunsetTint, sunset * SunsetTopWeight);
+            float domeEnergy = Mathf.Lerp(DomeEnergyNight, SkyEnergyDay, daylight);
+            float domeCurve = Mathf.Lerp(DomeCurveNight, SkyGradientCurve, daylight);
+
             // ONLY THE BODY ACTUALLY ABOVE THE HORIZON CASTS. A light at zero
             // intensity still runs its shadow pass, so leaving both enabled
             // renders two overlapping shadow directions blended together
@@ -369,7 +414,8 @@ namespace CityX.View
             return new State(sunPitch, moonPitch, sunElevation, moonElevation,
                 daylight, sunset, sunColour, sunIntensity, MoonColour, moonIntensity,
                 ambient, horizon, skyTop, groundBottom, skyEnergy, groundEnergy,
-                sunElevation > MinShadowElevationSine, moonElevation > MinShadowElevationSine);
+                sunElevation > MinShadowElevationSine, moonElevation > MinShadowElevationSine,
+                domeHorizon, domeTop, domeEnergy, domeCurve);
         }
 
         /// <summary>How much of its luminance a fully overcast sky keeps: a storm's cloud deck is a dark lid, not a bright one.</summary>

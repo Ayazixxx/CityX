@@ -189,6 +189,42 @@ namespace CityX.Tests
                 AssertSaneColour(state.HorizonColour, "horizon", t);
                 AssertSaneColour(state.SkyTopColour, "sky top", t);
                 AssertSaneColour(state.GroundBottomColour, "ground bottom", t);
+                AssertSaneColour(state.DomeHorizonColour, "dome horizon", t);
+                AssertSaneColour(state.DomeTopColour, "dome top", t);
+            }
+        }
+
+        private static float Apart(Color a, Color b) => Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Max(Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b)));
+
+        /// <summary>
+        /// Owner, 2026-12-01, with a cartoon city under a full moon and a night skyline from a train: "make the sky a blue black gradient like
+        /// this instead of just dark". At night the dome is a deep blue at the horizon going up to blue-black, spread over the whole sky; the
+        /// air (the haze and fog, which the far city fades into) stays near black, so the city stands dark against the blue. By day the dome
+        /// and the air are one, as before.
+        /// </summary>
+        [Test]
+        public void TheNightDomeIsABlueBlackGradientAndTheAirStaysDark()
+        {
+            SkyCycle.State midnight = SkyCycle.At(SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.5f);
+            Color horizon = midnight.DomeHorizonColour * midnight.DomeEnergy, top = midnight.DomeTopColour * midnight.DomeEnergy;
+            Assert.Greater(horizon.b, 0.4f, "the night sky's horizon is not a deep blue: it is still just dark");
+            Assert.Greater(horizon.b, horizon.r * 3.0f, "the night sky's horizon is not blue");
+            Assert.Greater(horizon.b, horizon.g * 2.0f, "the night sky's horizon is not blue");
+            Assert.Less(top.maxColorComponent, 0.1f, "the night sky overhead is not blue-black");
+            Assert.Greater(top.b, Mathf.Max(top.r, top.g), "the night sky overhead is not a blue black");
+            Assert.Greater(horizon.b, top.b * 4.0f, "no gradient from the horizon up");
+            Assert.GreaterOrEqual(midnight.DomeCurve, 0.3f, "the blue is a band at the foot of the sky, not a gradient over it");
+            Assert.Less(midnight.SkyEnergy * midnight.HorizonColour.maxColorComponent, 0.01f, "the night air (haze, fog) is no longer near black");
+
+            for (int i = 0; i < Samples; i++)
+            {
+                float t = SkyCycle.CycleSeconds * i / Samples;
+                SkyCycle.State state = SkyCycle.At(t);
+                if (state.Daylight < 0.999f) continue;
+                Assert.Less(Apart(state.HorizonColour, state.DomeHorizonColour), 0.005f, $"by day the dome's horizon is not the air's at t={t}");
+                Assert.Less(Apart(state.SkyTopColour, state.DomeTopColour), 0.005f, $"by day the dome's top is not the air's at t={t}");
+                Assert.AreEqual(state.SkyEnergy, state.DomeEnergy, 0.005f);
+                Assert.AreEqual(SkyCycle.SkyGradientCurve, state.DomeCurve, 0.005f);
             }
         }
 
@@ -261,8 +297,9 @@ namespace CityX.Tests
             {
                 SkyCycle.State state = SkyCycle.At(t);
 
-                // The dome's horizon end IS HorizonColour -- DayNightCycle
-                // feeds the one value to both -- so what is left to check is
+                // The dome's ground half meets HorizonColour (and by day its sky
+                // half too) -- DayNightCycle feeds the one value to both of
+                // them and the fog -- so what is left to check is
                 // that the zenith is a DIFFERENT colour from it. A dome whose
                 // top and horizon had collapsed together would still hide the
                 // edge perfectly and would also be a flat card.

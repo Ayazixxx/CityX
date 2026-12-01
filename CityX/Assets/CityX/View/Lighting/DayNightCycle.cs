@@ -104,6 +104,7 @@ namespace CityX.View
         private static readonly int SkyTop = Shader.PropertyToID("_SkyTopColour");
         private static readonly int SkyHorizon = Shader.PropertyToID("_SkyHorizonColour");
         private static readonly int SkyEnergy = Shader.PropertyToID("_SkyEnergy");
+        private static readonly int SkyCurve = Shader.PropertyToID("_SkyCurve");
         private static readonly int GroundBottom = Shader.PropertyToID("_GroundBottomColour");
         private static readonly int GroundHorizon = Shader.PropertyToID("_GroundHorizonColour");
         private static readonly int GroundEnergy = Shader.PropertyToID("_GroundEnergy");
@@ -277,6 +278,10 @@ namespace CityX.View
                 CityHaze.Push(CityHaze.For(horizon, SkyCycle.Weathered(state.SkyTopColour, Overcast, Flash), state.SkyEnergy,
                     state.SunColour, state.SunIntensity, Overcast, 1.0f - Overcast * OvercastDiscHiding,
                     RenderSettings.fogStartDistance, RenderSettings.fogEndDistance), towardSun, aboveGround);
+                // The dome's own sky, where it is not the air's (the night's blue-black gradient): the air closes the horizon's band onto it, and
+                // the far edge of the streamed city melts into it rather than standing against it as a hard dark line.
+                CityHaze.PushDome(SkyCycle.Weathered(state.DomeHorizonColour, Overcast, Flash), SkyCycle.Weathered(state.DomeTopColour, Overcast, Flash),
+                    state.DomeCurve, state.DomeEnergy);
             }
             else
             {
@@ -297,12 +302,13 @@ namespace CityX.View
 
             if (SkyDome != null)
             {
-                // The dome's horizon end IS the fog colour, by construction
-                // rather than by two values being kept in step -- which is the
-                // only way that never drifts.
-                SkyDome.SetColor(SkyTop, SkyCycle.Weathered(state.SkyTopColour, Overcast, Flash));
-                SkyDome.SetColor(SkyHorizon, horizon);
-                SkyDome.SetFloat(SkyEnergy, state.SkyEnergy);
+                // The dome's ground half meets the fog colour at the horizon, by construction rather than by two values being kept in step --
+                // which is the only way that never drifts. Its sky half does too by day; at night it is the dome's own blue-black gradient
+                // (SkyCycle.DomeHorizonNight), and the haze closes the horizon's band onto it (CityHaze.PushDome).
+                SkyDome.SetColor(SkyTop, SkyCycle.Weathered(state.DomeTopColour, Overcast, Flash));
+                SkyDome.SetColor(SkyHorizon, SkyCycle.Weathered(state.DomeHorizonColour, Overcast, Flash));
+                SkyDome.SetFloat(SkyEnergy, state.DomeEnergy);
+                SkyDome.SetFloat(SkyCurve, state.DomeCurve);
                 SkyDome.SetColor(GroundHorizon, horizon);
                 SkyDome.SetColor(GroundBottom, SkyCycle.Weathered(state.GroundBottomColour, Overcast, Flash));
                 SkyDome.SetFloat(GroundEnergy, state.GroundEnergy);
