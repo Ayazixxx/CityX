@@ -68,9 +68,14 @@ and they all have a random chance of having any of these answers"
 
 ## How it plays
 
-- **E on a hobo** (alive, in reach, looked at: `NpcTalker` on the player, `NpcTalk` on him) opens a box low on the screen: "Hobo", one of the
-  greetings at random, and the answers **1 Let's trade**, **2 Tell me about yourself**, **Bye [Esc]** (keys or clicks). While it is open the
-  controls are the window's (`WindowHold`, shared with the loot window); Escape, E (the key that opened it; a controller's B) or walking away closes it (2026-11-28, owner: every menu closes with Escape and the key that opened it; Tab and Space did before). On the trade page Escape and E go back to the talk.
+- **E on a hobo** (alive, in reach, looked at: `NpcTalker` on the player, `NpcTalk` on him) opens the conversation every NPC shares
+  (`DialogueFrame`, see "The conversation screen" below): him at the left, "Hobo" and one of the greetings at random, and the answers **Let's
+  trade**, **Tell me about yourself**, **Bye** at the right, the orange one moved with the up and down arrows (a controller's D-pad) and taken
+  with Enter (A). **The talk takes nothing from the player** (owner, 2026-12-01: "you shouldnt be movement locked that would be bad for pvp"):
+  they walk, dash and fight through it, the mouse stays on the camera. Escape, E (the key that opened it) or walking away (8 m) ends it
+  (2026-11-28, owner: every menu closes with Escape and the key that opened it). The keys 1 and 2 no longer answer: they are the hotbar's
+  again now the body moves. The **trade** page does hold the controls (`WindowHold`, shared with the loot window): it is clicked through; there
+  Escape and E go back to the talk.
 - **He stops and faces you** (owner, 2026-11-28: "make it so hobos stop and face you"): while talked to (`NpcTalk.Listener`) his wandering
   gives way (`SwordsmanBrain.Act`): a body turns only as it moves, so he shuffles round as a stroll comes round from a wall
   (`NpcWander.ShuffleShare`) until he faces the talker within 8 degrees (`FacesListenerDegrees`), then stands. The talk closed, he wanders on.
@@ -98,6 +103,30 @@ and they all have a random chance of having any of these answers"
   side, and the trader stands within 12 m; then tells every machine what he carries now (his owner's too, and the buffered list late arrivals get)
   and tells the trader it went through, so their bag takes what they asked for. Two players asking for his last bottle at once: the first gets it,
   the second's trade falls through and their items come back.
+
+## The conversation screen (2026-12-01)
+
+Owner, with a picture of a game's dialogue (a robot at the bottom left over a wide grey text box, grey answer boxes at the right): "make the
+dialogue interface look something more like this, with the dude you are talking to on the left side with like the robot and grey boxes maybe
+transparent grey. and the dialogue options how they are as well with orange being the selecting indicator"; then "make the dialogue and options
+slide into frame from the right side and the guy on the left who you are talking to slide up from the bottom of the screen", "make them like 10%
+smaller than the image i showed you" and "make the chat boxes and dialogue boxes have rounded corners".
+
+- One look for every conversation (`UI/Hud/DialogueFrame`), Old Guy's (`DialogueBox`) and a hobo's (`TalkWindowView`), built in code on its own
+  canvas (nothing on it is clicked): see-through grey boxes with rounded corners (`HudArt.RoundedBox`), the speaker's name on a tab above the text
+  box, a bobbing triangle at its corner while there is more to read, the answers stacked at the right above it, the chosen one orange with dark text.
+  Everything is about 10 % smaller than the owner's picture: the text box spans 90 % of the screen's width.
+- The speaker (`SpeakerPortrait`) is a still picture of the NPC himself taken as the talk opens, head down to the chest, cut out of the world: his
+  body put on the portrait layer for one render, as the HUD portrait is. (Lesson: a camera removed while still drawing into a picture takes the
+  picture with it; let go of its target first.)
+- The text box and the answers slide in from the right, the speaker rises from the bottom (`DialogueSlide`: eased out, the answers a moment apart);
+  an answer leading straight into more talk only turns them round, nothing slides out and back.
+- Talking holds nothing (`Conversation`): the pause menu and the chat ask it whether Escape or Enter was the conversation's. Old Guy's talk ends
+  on Escape or when the player who started it is past 6 m (`UniqueNpc.LeaveRange`), a hobo's past 8 m.
+- The multiplayer chat's typing box has the same rounded corners.
+
+Tests: `ConversationLookTests`, `DialogueBoxTests`, `TalkingStaysFreePlayTests` (the body walks through a talk; arrows, Enter, orange; Escape and
+walking away end it; the speaker is shown). Pictures: `DialogueLookCapture` (`dialogue-*.png`).
 
 ## Tests
 

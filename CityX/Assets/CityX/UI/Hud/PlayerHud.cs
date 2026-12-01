@@ -48,6 +48,9 @@ namespace CityX.UI
         // distance cannot follow a hairstyle or hat, and showed a bare head with no shoulders.
 
         /// <summary>Near black behind the face, as WoW's portraits have it (was hud.gd's olive PORTRAIT_BG_COLOR, 0.26 0.21 0.07, until 2026-10-14).</summary>
+        /// <summary>The layer only portrait cameras draw: a body is put on it for the length of one shot (this HUD's, a speaker's).</summary>
+        public const string PortraitLayerName = "PlayerPortrait";
+
         public static readonly Color PortraitBackgroundColour = new Color(0.07f, 0.065f, 0.06f);
 
         [Tooltip("Whose vitals are shown. Found on the parent hierarchy if left empty.")]
@@ -412,7 +415,7 @@ namespace CityX.UI
         }
 
         /// <summary>A still copy of a skinned renderer in its bones' pose of this moment, on <paramref name="layer"/>, wearing what it wears.</summary>
-        private static GameObject StillCopy(SkinnedMeshRenderer skinned, int layer)
+        internal static GameObject StillCopy(SkinnedMeshRenderer skinned, int layer)
         {
             var mesh = new Mesh { name = skinned.name + " (portrait)" };
             skinned.BakeMesh(mesh, true);
@@ -484,7 +487,7 @@ namespace CityX.UI
         }
 
         /// <summary>The hand bones: whatever hangs off them is being held, not worn.</summary>
-        private static Transform[] HeldItemRoots(Transform body)
+        internal static Transform[] HeldItemRoots(Transform body)
         {
             Animator animator = body.GetComponentInChildren<Animator>();
             if (animator == null)
@@ -498,7 +501,7 @@ namespace CityX.UI
             };
         }
 
-        private static bool IsHeld(Transform renderer, Transform[] hands)
+        internal static bool IsHeld(Transform renderer, Transform[] hands)
         {
             foreach (Transform hand in hands)
             {
@@ -518,7 +521,7 @@ namespace CityX.UI
         /// current bounds ARE its current world position with nothing else
         /// to derive.
         /// </summary>
-        private static Renderer FindHeadRenderer(Transform root)
+        internal static Renderer FindHeadRenderer(Transform root)
         {
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {

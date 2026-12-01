@@ -69,23 +69,18 @@ namespace CityX.Character
     /// BuildingDoor.cs already both carry -- harmless there and here for
     /// the same reason: only the player ever actually presses a key.
     ///
-    /// INPUT GATING FOLLOWS MapPanelView/InventoryPanelView/PlayerChat'S
-    /// OWN PRECEDENT, not a shared counter -- none exists yet in this port
-    /// (see MapPanelView's own comment on why). This is now the fourth
-    /// consumer of the same disable-the-two-components pattern, which is
-    /// exactly the point that comment names as "the point at which that
-    /// should become a real shared gate instead" -- flagged rather than
-    /// silently worked around, since building that gate now would be a
-    /// cross-cutting change to three files that already ship and work.
-    /// A dialogue simply refuses to open while input is already gated by
-    /// something else (checked once, not mutually against every other
-    /// panel by name), and does not itself guard the other three against
-    /// opening while IT holds the gate.
+    /// TALKING TAKES NOTHING FROM THE PLAYER (owner, 2026-12-01: "you shouldnt be movement locked that would be bad for pvp"): the body moves,
+    /// dashes and fights through a conversation (Conversation); it ends on Escape (the box) or when the player who started it walks off past
+    /// <see cref="LeaveRange"/>. A conversation still refuses to open while the keys are held by something else (a menu), or over another one.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class UniqueNpc : MonoBehaviour, IDamageable
     {
         public const float InteractRange = 2.5f;
+
+        /// <summary>How far, from his feet, the player who started a conversation can go before it ends: room to step about, dodge and fight in it.</summary>
+        public const float LeaveRange = 6.0f;
+
         public const float WalkSpeed = 2.4f;
         public const float WalkArriveDistance = 0.8f;
         public const float WalkTimeoutSeconds = 120.0f;
@@ -111,9 +106,8 @@ namespace CityX.Character
         private Transform _spine;
         private IDialogueBox _dialogue;
         private Transform _nearbyPlayer;
-        private bool _gatedInput;
         private PlayerInputReader _inputReader;
-        private ThirdPersonCamera _orbitCamera;
+        private Transform _talkingTo;
 
         private Vector3 _walkTarget = Vector3Inf;
         private Vector3 _walkFacing = Vector3Inf;
@@ -197,7 +191,6 @@ namespace CityX.Character
         protected virtual void Start()
         {
             _inputReader = Object.FindFirstObjectByType<PlayerInputReader>();
-            _orbitCamera = Object.FindFirstObjectByType<ThirdPersonCamera>();
         }
 
         private void OnTriggerEnter(Collider other)
@@ -229,20 +222,24 @@ namespace CityX.Character
             }
             if (_nearbyPlayer != null && other.transform.IsChildOf(_nearbyPlayer.root))
             {
-                _nearbyPlayer = null;
-                // Walking off mid-sentence ends the conversation rather than
-                // leaving a box on screen for an NPC no longer in front of you.
-                if (_dialogue != null && _dialogue.IsOpen)
-                {
-                    _dialogue.Close();
-                }
+                _nearbyPlayer = null;   // (the conversation goes on until they are past LeaveRange: EndIfWalkedAway)
             }
         }
 
         protected virtual void Update()
         {
             DriveWalk(Time.deltaTime);
+            EndIfWalkedAway();
             HandleInteractInput();
+        }
+
+        /// <summary>Walking off mid-sentence ends the conversation rather than leaving a box on screen for an NPC no longer in front of you.</summary>
+        private void EndIfWalkedAway()
+        {
+            if (IsTalking && _talkingTo != null && InteractionReach.IsBeyond(Vector3.Distance(_talkingTo.position, transform.position), LeaveRange))
+            {
+                _dialogue.Close();
+            }
         }
 
         private void HandleInteractInput()
@@ -279,10 +276,11 @@ namespace CityX.Character
             // else (map, inventory, chat, another dialogue) -- see this
             // class's own doc comment on why that is one check rather than
             // an explicit guard against each panel by name.
-            if (_inputReader != null && !_inputReader.TakesKeys)
+            if ((_inputReader != null && !_inputReader.TakesKeys) || Conversation.HasTheKeys)
             {
                 return;
             }
+            _talkingTo = _nearbyPlayer;
             BeginTalking();
         }
 
@@ -442,7 +440,6 @@ namespace CityX.Character
             {
                 return;
             }
-            GateInput();
             _dialogue.Open(SpeakerName(), nodes);
         }
 
@@ -462,7 +459,6 @@ namespace CityX.Character
             {
                 return;
             }
-            GateInput();
             _dialogue.Open(SpeakerName(), nodes);
         }
 
@@ -488,46 +484,15 @@ namespace CityX.Character
             _dialogue.OptionChosen += HandleDialogueOptionChosen;
         }
 
-        private void GateInput()
-        {
-            if (_gatedInput)
-            {
-                return;
-            }
-            if (_inputReader != null) _inputReader.enabled = false;
-            if (_orbitCamera != null) _orbitCamera.enabled = false;
-            _gatedInput = true;
-        }
-
-        private void ReleaseInputGate()
-        {
-            if (!_gatedInput)
-            {
-                return;
-            }
-            _gatedInput = false;
-            if (_inputReader != null) _inputReader.enabled = true;
-            if (_orbitCamera != null) _orbitCamera.enabled = true;
-        }
-
         private void HandleDialogueFinished()
         {
-            ReleaseInputGate();
+            _talkingTo = null;
             OnDialogueFinished();
         }
 
         private void HandleDialogueOptionChosen(string id)
         {
-            // Released BEFORE the subclass runs: it will usually open the
-            // next stretch straight away, which re-gates. Doing it in this
-            // order keeps the gate held rather than flickering off and on.
-            ReleaseInputGate();
             OnDialogueOptionChosen(id);
-        }
-
-        private void OnDestroy()
-        {
-            ReleaseInputGate();
         }
 
         public string SpeakerName()

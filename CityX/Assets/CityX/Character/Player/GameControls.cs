@@ -92,6 +92,12 @@ namespace CityX.Character
         /// <summary>In a menu or a dialogue: choose (Enter, A), go back (Escape, B), and move through a list (the arrows, the D-pad, the left stick).</summary>
         public ControlState Confirm, Cancel, NavUp, NavDown, NavLeft, NavRight;
 
+        /// <summary>
+        /// Through a conversation's answers while the body moves on (Conversation): the up and down arrows or the D-pad, never the stick, which is
+        /// walking.
+        /// </summary>
+        public ControlState ChoiceUp, ChoiceDown;
+
         /// <summary>The controller's B alone: back out of a window the keyboard closes with its own key (a loot window, an item card).</summary>
         public ControlState PadCancel;
 
@@ -167,6 +173,8 @@ namespace CityX.Character
             NavDown = k != null ? ControlState.Of(k.downArrowKey) : default;
             NavLeft = k != null ? ControlState.Of(k.leftArrowKey) : default;
             NavRight = k != null ? ControlState.Of(k.rightArrowKey) : default;
+            ChoiceUp = NavUp;
+            ChoiceDown = NavDown;
             for (int slot = 0; slot < _slots.Length; slot++)
             {
                 _slots[slot] = k != null ? ControlState.Of(k[PlayerSkills.KeyFor(slot)]) : default;
@@ -229,7 +237,9 @@ namespace CityX.Character
             PadCancel = ControlState.Of(pad.buttonEast);
             Cancel |= PadCancel | ControlState.Of(pad.startButton);
             Throttle = pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();
-            NavUp |= ControlState.Of(pad.dpad.up) | Stepped(ref _wasNavUp, stick.y > PadLayout.StickAsKey);
+            ChoiceUp |= ControlState.Of(pad.dpad.up);
+            ChoiceDown |= ControlState.Of(pad.dpad.down);
+            NavUp |= ControlState.Of(pad.dpad.up) |Stepped(ref _wasNavUp, stick.y > PadLayout.StickAsKey);
             NavDown |= ControlState.Of(pad.dpad.down) | Stepped(ref _wasNavDown, stick.y < -PadLayout.StickAsKey);
             NavLeft |= ControlState.Of(pad.dpad.left) | Stepped(ref _wasNavLeft, stick.x < -PadLayout.StickAsKey);
             NavRight |= ControlState.Of(pad.dpad.right) | Stepped(ref _wasNavRight, stick.x > PadLayout.StickAsKey);

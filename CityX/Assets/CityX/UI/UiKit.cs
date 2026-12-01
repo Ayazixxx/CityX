@@ -23,8 +23,11 @@ namespace CityX.UI
             events.AddComponent<InputSystemUIInputModule>();
         }
 
-        /// <summary>A screen-space canvas of its own under <paramref name="parent"/>, scaled from the 1152 x 648 design size, that takes clicks.</summary>
-        public static RectTransform OverlayCanvas(Transform parent, string name, int sortingOrder)
+        /// <summary>
+        /// A screen-space canvas of its own under <paramref name="parent"/>, scaled from the 1152 x 648 design size, that takes clicks (unless
+        /// <paramref name="clickable"/> is false: a canvas only looked at, which then wants no EventSystem either).
+        /// </summary>
+        public static RectTransform OverlayCanvas(Transform parent, string name, int sortingOrder, bool clickable = true)
         {
             var canvasObject = new GameObject(name, typeof(RectTransform));
             canvasObject.transform.SetParent(parent, false);
@@ -35,8 +38,11 @@ namespace CityX.UI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1152.0f, 648.0f);
             scaler.matchWidthOrHeight = 0.5f;
-            canvasObject.AddComponent<GraphicRaycaster>();
-            EnsureEventSystem();
+            if (clickable)
+            {
+                canvasObject.AddComponent<GraphicRaycaster>();
+                EnsureEventSystem();
+            }
             return (RectTransform)canvasObject.transform;
         }
 

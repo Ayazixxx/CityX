@@ -19,13 +19,9 @@ namespace CityX.UI
     ///
     /// GUARDED AGAINST EVERY OTHER OVERLAY THAT ALSO READS ENTER OR ESCAPE,
     /// OR COVERS THE SAME PART OF THE SCREEN: the dev console (backtick),
-    /// the pause menu, the map (Escape/M), the inventory (I) and any open
-    /// DialogueBox -- see PauseMenuView's own new Chat guard, added
-    /// alongside this file, for the matching half of this same problem.
-    /// DialogueBox is read through its static AnyOpen rather than an
-    /// instance field like the others: there is one DialogueBox per NPC
-    /// prefab, not a single scene singleton, so nothing here can hold one
-    /// reference and ask it directly.
+    /// the pause menu, the map (Escape/M), the inventory (I) and any
+    /// conversation (Conversation, whoever's it is: it reads Enter) -- see
+    /// PauseMenuView's own Chat guard for the matching half of this problem.
     ///
     /// ALL LISTENERS WIRED IN AWAKE -- see PauseMenuView's doc comment for
     /// why an editor-time AddListener never survives the scene being saved.
@@ -61,11 +57,15 @@ namespace CityX.UI
 
         private readonly MenuFocus _focus = new MenuFocus();
 
+        /// <summary>How round the typing box's corners are beside a conversation box's (HudArt.BoxCorner): it is a thin box.</summary>
+        public const float ChatCorner = 0.6f;
+
         public bool IsOpen => Panel != null && Panel.activeSelf;
 
         private void Awake()
         {
             if (Input != null) Input.characterLimit = MaxMessageLength;
+            if (Panel != null) HudArt.Round(Panel.GetComponent<Image>(), ChatCorner);   // rounded like the conversation boxes (owner, 2026-12-01)
             if (Claim != null) Claim.BannerMessage += OnClaimBannerMessage;
             Close();
         }
@@ -90,7 +90,7 @@ namespace CityX.UI
 
             if ((Console != null && Console.IsOpen) || (Pause != null && Pause.IsOpen) ||
                 (Map != null && Map.IsOpen) || (Inventory != null && Inventory.IsOpen) ||
-                (Menu != null && Menu.IsOpen) || DialogueBox.AnyOpen)
+                (Menu != null && Menu.IsOpen) || Conversation.HasTheKeys)   // (Enter reads the conversation's lines and answers, and ends it)
             {
                 return;
             }

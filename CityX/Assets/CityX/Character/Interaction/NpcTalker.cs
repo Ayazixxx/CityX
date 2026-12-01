@@ -6,9 +6,11 @@ namespace CityX.Character
 {
     /// <summary>
     /// TALKING TO AN NPC AND TRADING WITH HIM (docs/HOBO_TALK.md; owner, 2026-11-27): a tap of E on one (<see cref="NpcTalk"/>) opens the talk:
-    /// his greeting, and the player's answers "Let's trade" and "Tell me about yourself" (keys 1 and 2, or a click). The trade is Steam's trade
-    /// window in our items (UI's TradeWindowView): the player's bag and his things, each a click to put on the table or take back, then "Make offer";
-    /// he always accepts for now. While either is open the controls are the window's (<see cref="WindowHold"/>); Tab, Space or walking away closes.
+    /// his greeting, and the player's answers (<see cref="Answers"/>: "Let's trade", "Tell me about yourself", "Bye"), the orange one moved with the
+    /// up and down arrows and taken with Enter. The talk takes nothing from the player (owner, 2026-12-01, <see cref="Conversation"/>): they walk,
+    /// dash and fight through it, and Escape, E (the key that opened it) or walking away ends it. The trade is Steam's trade window in our items
+    /// (UI's TradeWindowView): the player's bag and his things, each a click to put on the table or take back, then "Make offer"; he always
+    /// accepts for now. While the trade is open the controls are its window's (<see cref="WindowHold"/>).
     /// It acts only for the body this machine's player drives.
     /// </summary>
     public sealed class NpcTalker : MonoBehaviour
@@ -25,6 +27,14 @@ namespace CityX.Character
         }
 
         public Page Showing { get; private set; } = Page.Closed;
+
+        /// <summary>The player's answers in the talk, top to bottom.</summary>
+        public static readonly string[] Answers = { HoboLines.LetsTrade, HoboLines.TellMeAboutYourself, "Bye" };
+
+        public const int TradeAnswer = 0, AskAnswer = 1, ByeAnswer = 2;
+
+        /// <summary>The answer the orange marks.</summary>
+        public int Chosen { get; private set; }
 
         public NpcTalk Current { get; private set; }
 
@@ -63,7 +73,7 @@ namespace CityX.Character
                 TickOpen();
                 return;
             }
-            if (_reader == null || !_reader.TakesNewPresses || !InteractKey.Tapped)
+            if (_reader == null || !_reader.TakesNewPresses || !InteractKey.Tapped || Conversation.HasTheKeys)
             {
                 return;
             }
@@ -99,7 +109,8 @@ namespace CityX.Character
             Outcome = null;
             Offer.Clear();
             Showing = Page.Talking;
-            _hold.Take(transform, this);
+            Chosen = 0;
+            Conversation.Began(this);
             npc.TellTalking(gameObject, true);   // he stops and faces the player
         }
 
@@ -121,6 +132,7 @@ namespace CityX.Character
                 Offer.Clear();
                 Outcome = null;
                 Showing = Page.Trading;
+                _hold.Take(transform, this);   // the trade window is clicked through
             }
         }
 
@@ -130,6 +142,7 @@ namespace CityX.Character
             if (Current != null && !Waiting)
             {
                 Showing = Page.Talking;
+                _hold.Give();
             }
         }
 
@@ -147,6 +160,25 @@ namespace CityX.Character
             Current = null;
             Offer.Clear();
             _hold.Give();
+            Conversation.Ended(this);
+        }
+
+        /// <summary>Moves the orange <paramref name="step"/> answers on, rolling round past either end.</summary>
+        public void MoveChoice(int step)
+        {
+            Chosen = Conversation.Step(Chosen, step, Answers.Length);
+        }
+
+        /// <summary>Takes answer <paramref name="index"/>, as Enter takes the orange one.</summary>
+        public void Answer(int index)
+        {
+            Chosen = index;
+            switch (index)
+            {
+                case TradeAnswer: StartTrade(); break;
+                case AskAnswer: AskAboutHim(); break;
+                case ByeAnswer: Close(); break;
+            }
         }
 
         /// <summary>What the player has to trade: their bag, one entry an item.</summary>
@@ -253,7 +285,8 @@ namespace CityX.Character
                 return;
             }
             GameControls controls = GameControls.Now;
-            if (controls.Cancel.Pressed || InteractKey.Tapped)   // Escape (a controller's B), or E, the key that opened it
+            // Escape (a controller's Start), or E, the key that opened it; not a controller's B, which is a dash, and in the talk the body moves on
+            if ((Showing == Page.Trading ? controls.Cancel.Pressed : controls.Pause.Pressed) || InteractKey.Tapped)
             {
                 if (Showing == Page.Trading)
                 {
@@ -265,8 +298,9 @@ namespace CityX.Character
             }
             if (Showing == Page.Talking)
             {
-                if (controls.Slot(0).Pressed) StartTrade();
-                if (controls.Slot(1).Pressed) AskAboutHim();
+                if (controls.ChoiceUp.Pressed) MoveChoice(-1);
+                if (controls.ChoiceDown.Pressed) MoveChoice(1);
+                if (controls.Confirm.Pressed) Answer(Chosen);
             }
             else
             {

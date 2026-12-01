@@ -34,6 +34,33 @@ namespace CityX.UI
 
         public static Sprite RimShadow => _rimShadow != null ? _rimShadow : (_rimShadow = MakeRimShadow(256));
 
+        private static Sprite _roundedBox;
+        private static Sprite _moreMark;
+
+        /// <summary>How round a <see cref="RoundedBox"/>'s corners are, in design pixels at its full size.</summary>
+        public const float BoxCorner = 12.0f;
+
+        /// <summary>
+        /// A white box with rounded corners, nine-sliced, which its Image's colour tints (owner, 2026-12-01: "make the chat boxes and dialogue
+        /// boxes have rounded corners").
+        /// </summary>
+        public static Sprite RoundedBox => _roundedBox != null ? _roundedBox : (_roundedBox = MakeRoundedBox(64, BoxCorner));
+
+        /// <summary>The "more to read" mark at a conversation box's corner: a white triangle pointing down.</summary>
+        public static Sprite MoreMark => _moreMark != null ? _moreMark : (_moreMark = MakeDownTriangle(32));
+
+        /// <summary>Gives <paramref name="image"/> rounded corners, <paramref name="cornerScale"/> times <see cref="BoxCorner"/> round.</summary>
+        public static void Round(Image image, float cornerScale = 1.0f)
+        {
+            if (image == null)
+            {
+                return;
+            }
+            image.sprite = RoundedBox;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 1.0f / cornerScale;
+        }
+
         /// <summary>Puts the art on a HUD's frame (its Awake does; so does the editor's HUD capture, where nothing runs Awake).</summary>
         public static void Paint(PlayerHud hud)
         {
@@ -181,6 +208,39 @@ namespace CityX.UI
                 }
             }
             return Finish(texture, pixels, new Vector4(border, border, border, border), "HudPlate");
+        }
+
+        /// <summary>A white square with rounded corners, the edge softened over a pixel, sliced at the corners.</summary>
+        private static Sprite MakeRoundedBox(int size, float corner)
+        {
+            Texture2D texture = NewTexture(size, size, false);
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float inset = InsetInRoundedSquare(x + 0.5f, y + 0.5f, size, corner);
+                    pixels[y * size + x] = new Color(1.0f, 1.0f, 1.0f, Mathf.Clamp01(inset + 0.5f));
+                }
+            }
+            float border = Mathf.Ceil(corner) + 1.0f;
+            return Finish(texture, pixels, new Vector4(border, border, border, border), "RoundedBox");
+        }
+
+        /// <summary>A white triangle, point down: at height y it is y/size of its width across, the edges softened over a pixel.</summary>
+        private static Sprite MakeDownTriangle(int size)
+        {
+            Texture2D texture = NewTexture(size, size, false);
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float half = (y + 0.5f) * 0.5f;
+                for (int x = 0; x < size; x++)
+                {
+                    pixels[y * size + x] = new Color(1.0f, 1.0f, 1.0f, Mathf.Clamp01(half - Mathf.Abs(x + 0.5f - size * 0.5f) + 0.5f));
+                }
+            }
+            return Finish(texture, pixels, Vector4.zero, "MoreMark");
         }
 
         /// <summary>How far a point is inside a square with rounded corners, in pixels (negative outside).</summary>

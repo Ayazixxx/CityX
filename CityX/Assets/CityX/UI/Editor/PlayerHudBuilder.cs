@@ -59,7 +59,7 @@ namespace CityX.UIEditor
         /// one real mesh, visible to both cameras, and nothing else in the
         /// world visible to the portrait one.
         /// </summary>
-        public const string PortraitLayerName = "PlayerPortrait";
+        public const string PortraitLayerName = PlayerHud.PortraitLayerName;
 
         [MenuItem("CityX/Rebuild Player HUD")]
         public static GameObject Build()

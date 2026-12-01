@@ -123,6 +123,23 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void TheArrowsMoveTheChosenReplyRoundAndTheBoxIsTheConversationOnScreenWhileOpen()
+        {
+            _box.Open("Old Guy", new[]
+            {
+                new DialogueNode("Well?", new[] { new DialogueOption("Sure", "accept"), new DialogueOption("Nah", "decline") }),
+            });
+            Assert.IsTrue(Conversation.IsOpen, "the open box is not the conversation on screen");
+            Assert.AreEqual(0, _box.Selected);
+            _box.MoveSelection(-1);
+            Assert.AreEqual(1, _box.Selected, "up from the first reply did not roll round to the last");
+            _box.MoveSelection(1);
+            Assert.AreEqual(0, _box.Selected);
+            _box.Close();
+            Assert.IsFalse(Conversation.IsOpen, "the closed box is still the conversation on screen");
+        }
+
+        [Test]
         public void ReopeningAfterAChoiceStartsCleanNotStackedOnTheOldOptions()
         {
             _box.Open("Old Guy", new[]

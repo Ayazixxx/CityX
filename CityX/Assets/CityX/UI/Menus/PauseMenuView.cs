@@ -91,6 +91,12 @@ namespace CityX.UI
                 return;
             }
 
+            // A conversation ends on Escape: that press is not a pause (owner, 2026-12-01).
+            if (CityX.Character.Conversation.HasTheKeys)
+            {
+                return;
+            }
+
             // The skill menu closes on Escape the same way, so the press
             // that closed it (whichever ran first this frame) is not a pause.
             if (SkillMenuView.IsAnyOpen || SkillMenuView.ClosedOnFrame == Time.frameCount || GraffitiMenuView.IsAnyOpen || GraffitiMenuView.ClosedOnFrame == Time.frameCount
