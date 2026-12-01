@@ -60,7 +60,10 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>For <paramref name="seed"/>: one of each slot's options (empty ones left out).</summary>
+        /// <summary>
+        /// For <paramref name="seed"/>: one of each slot's options (empty ones left out). A hoodie is worn without a coat over it (owner, 2026-12-01:
+        /// "make it so hobos wear either parka or hoodie not both").
+        /// </summary>
         public static string[] Choose(Slot[] slots, int seed)
         {
             var chosen = new List<string>();
@@ -77,8 +80,14 @@ namespace CityX.Character
                     chosen.Add(pick);
                 }
             }
+            if (chosen.Exists(IsHoodie))
+            {
+                chosen.RemoveAll(ItemRegistry.IsCoat);
+            }
             return chosen.ToArray();
         }
+
+        private static bool IsHoodie(string itemId) => System.Array.Exists(HoodieColourways.All, hoodie => hoodie.ItemId == itemId);
 
         /// <summary>Whether he wears the hood up: only a look that may, in a coat that has one, half the time.</summary>
         public static bool HoodUpFor(int seed, bool mayHoodUp, string[] worn)

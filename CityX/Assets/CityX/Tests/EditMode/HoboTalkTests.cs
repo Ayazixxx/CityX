@@ -58,6 +58,29 @@ namespace CityX.Tests
             new RandomOutfit.Slot { Key = "shoes", Options = new[] { "bw_sneakers", "black_sneakers" } },
         };
 
+        /// <summary>Owner, 2026-12-01: "make it so hobos wear either parka or hoodie not both".</summary>
+        [Test]
+        public void AHoboInAHoodieWearsNoCoatOverIt()
+        {
+            RandomOutfit.Slot[] slots =
+            {
+                new RandomOutfit.Slot { Key = "top", Options = new[] { HoodieColourways.GreyItemId, HoodieColourways.BlackItemId, "t_shirt" } },
+                new RandomOutfit.Slot { Key = "coat", Options = new[] { ItemRegistry.GreenFurHoodedParka, ItemRegistry.BrownCoat, ItemRegistry.BlackCoat } },
+            };
+            int hoodies = 0, coats = 0;
+            for (int seed = 1; seed < 400; seed++)
+            {
+                string[] worn = RandomOutfit.Choose(slots, NpcPersona.Mix(seed, 1));
+                bool hoodie = System.Array.Exists(worn, id => id.EndsWith("_hoodie"));
+                bool coat = System.Array.Exists(worn, ItemRegistry.IsCoat);
+                Assert.IsFalse(hoodie && coat, "a hobo wears a coat over his hoodie: " + string.Join(", ", worn));
+                if (hoodie) hoodies++;
+                if (coat) coats++;
+            }
+            Assert.Greater(hoodies, 0, "no hobo wears a hoodie");
+            Assert.Greater(coats, 0, "no hobo wears a coat");
+        }
+
         [Test]
         public void AnOutfitIsOneOfEachSlotsChoicesAndVariesFromHoboToHobo()
         {

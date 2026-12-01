@@ -95,7 +95,7 @@ and they all have a random chance of having any of these answers"
   hobo characters wear: black fingerless gloves; the black or white T-shirt, or none (as hobo4); the green parka, the Brown Coat or the black coat;
   black jeans, khakis or grey jeans; the black-and-white or black sneakers. And the hoodies, every colourway but the white, in the shirt slot (owner,
   2026-12-01: "make it so hoodies are in the rotation for items hobos can spawn wearing, all the colorways except white";
-  `DuelistBuilder.AlsoInTheRotation`): under a coat only its front shows, as on a player. His painted skin, hair and beard stay his look's. The hood goes up
+  `DuelistBuilder.AlsoInTheRotation`): a hobo in a hoodie wears no coat over it (owner: "make it so hobos wear either parka or hoodie not both"; `RandomOutfit.Choose`). His painted skin, hair and beard stay his look's. The hood goes up
   only on brack guy, the bald one, in the Brown or black coat, half the time (`HoboBuilder.IsBald`).
 
 ## Every screen the same
