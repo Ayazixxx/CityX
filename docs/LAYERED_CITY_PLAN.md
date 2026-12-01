@@ -76,6 +76,13 @@ tower of 12 floors or more share a chunk, the line passes through the tower at i
 below untouched. Trains come later: a timetable that is a pure function of the world clock (so every client sees the same train in the same
 place without sending it), 4-car straddle trains you can board, which is the game's fast travel. First the line, the stations and the walk.
 
+**Owner, 2026-11-30**, with four photos of Chongqing's monorail (`docs/research/railway_2026_11_30/`: Liziba from above, from below, at
+night, and a curve between housing towers): "would it make sense to make the train system right now. it would be cool if it could go through
+buildings like chongqing". My answer: yes, right after the districts (`docs/BUILDING_TYPES.md`), in one world-seed reroll with them, because
+stations belong in district centres; the through-building station is a building type of its own. Order proposed: districts, the line and
+stations (Liziba included), trains, then building variants and furniture. Open: monorail beam as in the photos (a parkour balance beam) or
+a walkable metro deck (question 2 below); the order.
+
 **L5. Green slopes.** Retaining walls and embankments overgrown; the owner left nature out of the World Gacha pass, so this waits for a yes.
 
 ## 4. Order and cost
