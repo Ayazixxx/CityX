@@ -123,12 +123,15 @@ Idea 2 of that list: docs/WET_STREETS.md.
 Owner, with a cartoon city under a full moon and a night skyline seen from a train: "make the sky a blue black gradient like this instead of
 just dark". The night dome was the night air's own near-black (sky energy 0.05), so the sky read as no colour at all.
 
-- **The dome has its own night** (`SkyCycle.DomeHorizonNight` (0.10, 0.17, 0.56), `DomeTopNight` (0.008, 0.016, 0.075), `DomeEnergyNight` 1):
+- **The dome has its own night** (`SkyCycle.DomeHorizonNight` (0.03, 0.06, 0.40), `DomeTopNight` (0.008, 0.016, 0.075), `DomeEnergyNight` 1):
   a deep blue at the horizon going up to blue-black overhead, the gradient spread over the whole sky (`DomeCurveNight` 0.5: a third of the
   way to black ten degrees up, half at thirty, nearly all at sixty; the day's 0.09 kept the colour to the sky's foot). Through dusk it turns
   from the day's blue through the sunset's purple to it. By day the dome is the air's own, exactly as before (`SkyCycleTests`).
 - **The air stays dark**: the haze, the fog and the camera's clear colour keep the near-black night, and so does the fill light, so the city
   stands as dark shapes with lit windows against the blue, as in the references, and the "greyish hue" of a lit night haze does not come back.
-- **The horizon**: the haze closes the band at the horizon onto the dome's blue above and the dark air below (`CityHaze.PushDome`), and the
-  outermost streamed city melts into the dome rather than standing against it as a dark edge that moves with the player.
+- **The horizon goes down to black.** The first day's horizon blue (0.10, 0.17, 0.56), with the haze opened onto it, read as "the light blue
+  visible at the bottom": "it should be dark blue all the way to the bottom and get darker maybe even to black like the example image". The
+  horizon blue is a darker, purer one now, and the haze's band over the horizon (the last ten degrees) takes the sky's foot down to the
+  near-black night air, as it did before the dome had a night of its own: the deepest blue sits a little up the sky, the horizon is black
+  behind the dark city, as in the reference.
 - Pictures: `NightSkyCapture` (`nightsky-midnight-*`, `nightsky-late-dusk-*`, `nightsky-noon-*`, from the street, over the roofs, straight up).

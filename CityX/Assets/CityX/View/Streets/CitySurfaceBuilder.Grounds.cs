@@ -66,8 +66,15 @@ namespace CityX.View
             double s = (r.X1 - r.X0) / n;
             foreach (GroundPatch patch in patches)
             {
-                // Its ground, cut on the terrain's grid so it follows the land as the paving round it does.
+                // Its ground, cut on the terrain's grid so it follows the land as the paving round it does; round the smaller patches laid over it
+                // (GroundPatch.Over), so no ground is laid twice at one height and flickers.
                 pavement.Look = GroundLookOf(patch);
+                List<Vec2[]> around = cuts;
+                if (patch.Over.Count > 0)
+                {
+                    around = new List<Vec2[]>(cuts);
+                    around.AddRange(patch.Over);
+                }
                 Bounds(patch.Poly, out double mx, out double mz, out double Mx, out double Mz);
                 var poly = new List<Vec2>(patch.Poly);
                 for (int iz = 0; iz < n; iz++)
@@ -79,7 +86,7 @@ namespace CityX.View
                         if (!cell.Overlaps(mx, mz, Mx, Mz)) continue;
                         List<Vec2> piece = Clip(poly, cell);
                         if (piece.Count < 3 || PlanMath.SignedArea(piece) <= SliverArea) continue;
-                        foreach (List<Vec2> part in Subtract(piece, cuts))
+                        foreach (List<Vec2> part in Subtract(piece, around))
                         {
                             Fan(ctx, pavement, part, height, frame);
                         }

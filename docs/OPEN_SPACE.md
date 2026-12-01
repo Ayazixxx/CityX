@@ -424,3 +424,13 @@ paving between them. Each yard is a patch with its own dice: a car park in rows,
 with stacks of crates and pallets down its middle, not only along its fence), or waste ground (now heaps of rubble and dead trees over the
 whole of it). A yard that is fenced is fenced on every side, a gate in each onto the lanes. In the whole city 89 big pieces became 347
 yards, 198 of them fenced. Test: `BlockInteriorTests.ABigPieceByAnExpresswayIsLetOutInYardsWithLanesBetween`.
+
+### 12.2 No ground laid twice (2026-12-01)
+
+Owner, of a camp's floor beside an expressway: "these homeless encampements floors keep glitching into the streets below and its leaving these
+weird fragments rapidly spazzing". The lane round the buildings in a big block's middle was laid as the court's whole shape, and the lots,
+yards and camps inside the court were laid over it at the same height: two grounds in one place, flickering against each other (z-fighting),
+dark asphalt breaking through a camp's slabs. Within 2.5 km of the middle about half a square kilometre was laid twice; most of it lane, the rest an alley crossing
+an alley or ending in a yard. Now where two patches of a block overlap, the smaller is laid and the bigger is drawn round it
+(`BlockGrounds.SettleOverlaps`, `GroundPatch.Over`), and nothing of the bigger stands in the smaller. `tools/cityplan -- groundoverlap`
+measures it (none left, in either city); `BlockInteriorTests.NoGroundIsLaidTwiceAtOneHeight`.

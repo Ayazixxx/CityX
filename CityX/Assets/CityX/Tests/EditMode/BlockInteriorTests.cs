@@ -198,6 +198,65 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void NoGroundIsLaidTwiceAtOneHeight()
+        {
+            // Owner, 2026-12-01, of a camp's floor beside an expressway: "keep glitching into the streets below and its leaving these weird
+            // fragments rapidly spazzing". The lane round a block's middle was its whole court, and the lots, yards and camps inside it were
+            // laid over it at the same height. Where two patches overlap the smaller is laid and the bigger drawn round it (GroundPatch.Over):
+            // every point of a block is drawn by one patch at the most.
+            Plan.TryFindSpawn(out double sx, out double sz);
+            var spawn = new Vec2(sx, sz);
+            int sampled = 0, settled = 0;
+            for (int b = 0; b < Plan.Data.Blocks.Count; b++)
+            {
+                PlanBlock block = Plan.Data.Blocks[b];
+                if (block.Outer == null || (PlanMath.Centroid(block.Outer) - spawn).Length > 1200.0) continue;
+                List<GroundPatch> patches = BlockGrounds.For(Plan, b);
+                foreach (GroundPatch patch in patches)
+                {
+                    if (patch.Over.Count > 0) settled++;
+                }
+                double x0 = double.MaxValue, z0 = double.MaxValue, x1 = double.MinValue, z1 = double.MinValue;
+                foreach (Vec2 v in block.Outer)
+                {
+                    x0 = Math.Min(x0, v.X); z0 = Math.Min(z0, v.Y); x1 = Math.Max(x1, v.X); z1 = Math.Max(z1, v.Y);
+                }
+                for (double x = x0 + 0.75; x < x1; x += 1.5)
+                {
+                    for (double z = z0 + 0.75; z < z1; z += 1.5)
+                    {
+                        var p = new Vec2(x, z);
+                        GroundPatch drawn = null;
+                        foreach (GroundPatch patch in patches)
+                        {
+                            if (!PlanMath.PointInPolygon(p, patch.Poly)) continue;
+                            bool round = false;
+                            foreach (Vec2[] over in patch.Over) round |= PlanMath.PointInPolygon(p, over);
+                            if (round) continue;
+                            Assert.IsNull(drawn, $"block {b} at ({x:F1}, {z:F1}): a {drawn?.Use} and a {patch.Use} both laid there");
+                            drawn = patch;
+                            // ... and nothing of a bigger patch stands in a smaller one laid over it.
+                        }
+                        sampled++;
+                    }
+                }
+                foreach (GroundPatch patch in patches)
+                {
+                    foreach (OpenPiece piece in patch.Pieces)
+                    {
+                        foreach (Vec2[] over in patch.Over)
+                        {
+                            Assert.IsFalse(PlanMath.PointInPolygon(piece.At, over), $"block {b}: a {patch.Use}'s {piece.Kind} stands in a smaller patch laid over it");
+                        }
+                    }
+                }
+            }
+            TestContext.WriteLine($"{sampled} points of the blocks within 1.2 km of the spawn; {settled} patches drawn round smaller ones laid over them");
+            Assert.Greater(sampled, 100000, "need a real sample");
+            Assert.Greater(settled, 5, "no patch lies over another: the case this guards is not in the sample");
+        }
+
+        [Test]
         public void ABigPieceByAnExpresswayIsLetOutInYardsWithLanesBetween()
         {
             // One piece beside an interchange's loop was 12,600 m2 of bare slabs with a few things round its rim. A piece bigger than

@@ -114,23 +114,6 @@ namespace CityX.View
             Shader.SetGlobalVector(EdgeId, new Vector4(s.EdgeStart, s.EdgeEnd, ClearRadius, FadeInEnd));
         }
 
-        private static readonly int DomeHorizonId = Shader.PropertyToID("_CityXHazeDomeHorizon");
-        private static readonly int DomeTopId = Shader.PropertyToID("_CityXHazeDomeTop");
-        private static readonly int DomeId = Shader.PropertyToID("_CityXHazeDome");
-
-        /// <summary>
-        /// The dome's own sky half, where it is not the air's (SkyCycle.DomeHorizonNight: the night's blue-black gradient behind a near-black
-        /// air). The haze closes the band at the horizon onto it, dark below and the dome's blue above, and the outermost streamed city melts
-        /// into it, so the far skyline does not stand against the blue as a hard dark edge that moves with the player. By day it is the air's
-        /// own sky and changes nothing. Pushed after <see cref="Push"/>; a curve of 0 (never pushed) means "the air's".
-        /// </summary>
-        public static void PushDome(Color horizon, Color top, float curve, float energy)
-        {
-            Shader.SetGlobalColor(DomeHorizonId, horizon);
-            Shader.SetGlobalColor(DomeTopId, top);
-            Shader.SetGlobalVector(DomeId, new Vector4(curve, energy, 0.0f, 0.0f));
-        }
-
         /// <summary>No haze: the pass leaves the image alone (a scene without a day/night cycle, like the title screen).</summary>
         public static void Clear()
         {

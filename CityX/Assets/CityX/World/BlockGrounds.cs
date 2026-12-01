@@ -97,6 +97,12 @@ namespace CityX.World
         /// <summary>Painted lines on it (a car park's bays).</summary>
         public readonly List<(Vec2 A, Vec2 B)> Paint = new List<(Vec2 A, Vec2 B)>();
 
+        /// <summary>
+        /// The smaller patches of the block that lie over part of this one (BlockGrounds.SettleOverlaps): this one is drawn round them and
+        /// stands nothing in them, so no ground is laid twice at one height.
+        /// </summary>
+        public readonly List<Vec2[]> Over = new List<Vec2[]>();
+
         /// <summary>One yard of several a big piece by an expressway is let out in (BlockGrounds.Compounds): fenced on every side, when it is fenced.</summary>
         public bool Compound;
     }
@@ -214,9 +220,17 @@ namespace CityX.World
                 Vec2[] house = plan.TutorialHouse.Corners(TutorialClearMetres);
                 patches.RemoveAll(patch => PlanMath.PolygonsIntersect(patch.Poly, house));
             }
+            SettleOverlaps(patches);
             foreach (GroundPatch patch in patches)
             {
                 Furnish(plan, block, patch);
+                // Nothing of a bigger patch stands in a smaller one laid over it.
+                if (patch.Over.Count > 0)
+                {
+                    patch.Pieces.RemoveAll(piece => InAny(patch.Over, piece.At));
+                    patch.Paint.RemoveAll(line => InAny(patch.Over, (line.A + line.B) * 0.5) || InAny(patch.Over, line.A) || InAny(patch.Over, line.B));
+                    patch.Fences.RemoveAll(run => InAny(patch.Over, (run.A + run.B) * 0.5));
+                }
                 // Nothing in a doorway or across an outside stair, whatever put it there.
                 patch.Pieces.RemoveAll(piece => KeptClear(piece.At, Math.Max(piece.HalfX, piece.HalfZ) + 0.3));
                 patch.Fences.RemoveAll(run =>
@@ -231,6 +245,63 @@ namespace CityX.World
             }
             _keepClear = null;
             return patches;
+        }
+
+        /// <summary>
+        /// Where two patches of a block overlap, the smaller is laid and the bigger is drawn round it (<see cref="GroundPatch.Over"/>). Both
+        /// were laid, at one height, and flickered against each other: the lane round a block's middle is its whole court, and the lots,
+        /// yards and camps inside it lay over it (owner, 2026-12-01, of a camp's floor: "keep glitching into the streets below and its
+        /// leaving these weird fragments rapidly spazzing"). The same where one alley crosses another, or ends in a yard.
+        /// </summary>
+        private static void SettleOverlaps(List<GroundPatch> patches)
+        {
+            int n = patches.Count;
+            var area = new double[n];
+            var box = new double[n * 4];
+            for (int i = 0; i < n; i++)
+            {
+                area[i] = Math.Abs(PlanMath.SignedArea(patches[i].Poly));
+                Bounds(patches[i].Poly, out box[i * 4], out box[i * 4 + 1], out box[i * 4 + 2], out box[i * 4 + 3]);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < n; j++)
+                {
+                    if (j == i || area[j] > area[i] || (area[j] == area[i] && j > i)) continue;   // only the smaller (the earlier of two alike)
+                    if (box[j * 4] >= box[i * 4 + 2] || box[j * 4 + 2] <= box[i * 4] || box[j * 4 + 1] >= box[i * 4 + 3] || box[j * 4 + 3] <= box[i * 4 + 1]) continue;
+                    if (Overlap(patches[i].Poly, patches[j].Poly)) patches[i].Over.Add(patches[j].Poly);
+                }
+            }
+        }
+
+        /// <summary>Whether two convex polygons share more than an edge: a corner of one inside the other by a few centimetres, or edges that cross.</summary>
+        private static bool Overlap(Vec2[] a, Vec2[] b)
+        {
+            foreach (Vec2 p in a) if (Inside(b, p, 0.02)) return true;
+            foreach (Vec2 p in b) if (Inside(a, p, 0.02)) return true;
+            if (Inside(a, PlanMath.Centroid(b), 0.02) || Inside(b, PlanMath.Centroid(a), 0.02)) return true;
+            for (int i = 0; i < a.Length; i++)
+            {
+                for (int k = 0; k < b.Length; k++)
+                {
+                    if (Crosses(a[i], a[(i + 1) % a.Length], b[k], b[(k + 1) % b.Length])) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Whether two segments cross properly, each one's ends clearly either side of the other.</summary>
+        private static bool Crosses(Vec2 p, Vec2 q, Vec2 r, Vec2 s)
+        {
+            const double Eps = 1e-6;
+            double d1 = Vec2.Cross(q - p, r - p), d2 = Vec2.Cross(q - p, s - p), d3 = Vec2.Cross(s - r, p - r), d4 = Vec2.Cross(s - r, q - r);
+            return (d1 > Eps && d2 < -Eps || d1 < -Eps && d2 > Eps) && (d3 > Eps && d4 < -Eps || d3 < -Eps && d4 > Eps);
+        }
+
+        private static bool InAny(List<Vec2[]> polys, Vec2 p)
+        {
+            foreach (Vec2[] poly in polys) if (PlanMath.PointInPolygon(p, poly)) return true;
+            return false;
         }
 
         private static GroundUse UseOf(CourtRole role)

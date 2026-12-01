@@ -171,8 +171,12 @@ namespace CityX.View
         // --- is dark shapes with lit windows against a blue sky, and the "greyish hue" of a lit night haze (2026-10-09) stays gone. By day
         // --- the dome and the air are one, as they always were.
 
-        /// <summary>The night dome at the horizon: a deep, saturated blue.</summary>
-        public static readonly Color DomeHorizonNight = new Color(0.10f, 0.17f, 0.56f);
+        /// <summary>
+        /// The night dome at the horizon: a dark, saturated blue (it was 0.10, 0.17, 0.56 for a day, which the owner saw as "the light blue
+        /// visible at the bottom": "it should be dark blue all the way to the bottom and get darker maybe even to black"). The last ten degrees
+        /// over the horizon go on down to the near-black night air, which the haze closes the sky's foot onto.
+        /// </summary>
+        public static readonly Color DomeHorizonNight = new Color(0.03f, 0.06f, 0.40f);
 
         /// <summary>The night dome overhead: blue-black.</summary>
         public static readonly Color DomeTopNight = new Color(0.008f, 0.016f, 0.075f);

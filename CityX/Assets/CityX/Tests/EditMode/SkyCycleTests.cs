@@ -207,7 +207,10 @@ namespace CityX.Tests
         {
             SkyCycle.State midnight = SkyCycle.At(SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.5f);
             Color horizon = midnight.DomeHorizonColour * midnight.DomeEnergy, top = midnight.DomeTopColour * midnight.DomeEnergy;
-            Assert.Greater(horizon.b, 0.4f, "the night sky's horizon is not a deep blue: it is still just dark");
+            Assert.Greater(horizon.b, 0.3f, "the night sky's horizon is not a deep blue: it is still just dark");
+            // Owner, the next morning: "get rid of the light blue visible at the bottom it should be dark blue all the way to the bottom".
+            Assert.Less(horizon.maxColorComponent, 0.45f, "the night sky's foot is a light blue, not a dark one");
+            Assert.Less(Mathf.Max(horizon.r, horizon.g), 0.08f, "the night sky's foot is a pale blue");
             Assert.Greater(horizon.b, horizon.r * 3.0f, "the night sky's horizon is not blue");
             Assert.Greater(horizon.b, horizon.g * 2.0f, "the night sky's horizon is not blue");
             Assert.Less(top.maxColorComponent, 0.1f, "the night sky overhead is not blue-black");
