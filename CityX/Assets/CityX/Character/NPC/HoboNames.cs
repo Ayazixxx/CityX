@@ -22,13 +22,13 @@ namespace CityX.Character
             "Quandale", "Deandre", "Trevon", "Von", "Tyrone", "Daquarious", "Devonte", "Tyrell", "Briggs", "Brian", "Vance", "Darnell", "Darius",
             "Darryl", "Marcus", "Jalen", "Jaden", "Chris", "Christopher", "Antwon", "Andre", "Anthony", "Keith", "Zander", "Kayden", "Daquan",
             "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
-            "Jesse", "Martin",   // (owner, 2026-12-01: "make jesse and chris both possibilities for black first names as well", Chris already was; "add Martin")
+            "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus",   // (owner, 2026-12-01, added after the list; Chris already was on it)
         };
 
         public static readonly string[] BlackLast =
         {
             "Von", "Briggs", "Black", "Vance", "Marcus", "Johnson", "Brown", "Carter", "Evans", "Bryant", "Jackson", "Zander", "Voss", "De’Shawn",
-            "Harper", "Kane", "Steel",
+            "Harper", "Kane",   // (no "Steel": owner, 2026-12-01, "get rid of steel thats a bad last name")
         };
 
         public static readonly string[] WhiteFirst =
