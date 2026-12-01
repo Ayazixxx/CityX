@@ -139,6 +139,16 @@ namespace CityX.Tests
                         {
                             Assert.IsNotNull(piece, path + ": a piece of clothing has no prefab");
                         }
+                        // The hoodies are in the shirt slot's rotation, every colourway but the white (owner, 2026-12-01).
+                        RandomOutfit.Slot shirt = System.Array.Find(outfit.Slots, slot => slot.Key == EquipSlots.Torso);
+                        Assert.IsNotNull(shirt.Options, path + " has no shirt slot");
+                        foreach (ItemColourway hoodie in HoodieColourways.All)
+                        {
+                            bool white = hoodie.ItemId == HoodieColourways.WhiteItemId;
+                            Assert.AreEqual(!white, System.Array.IndexOf(shirt.Options, hoodie.ItemId) >= 0,
+                                $"{path}: the {hoodie.ItemId} is {(white ? "" : "not ")}among what he may wear");
+                            Assert.AreEqual(!white, System.Array.IndexOf(outfit.ItemIds, hoodie.ItemId) >= 0, $"{path}: the {hoodie.ItemId}'s prefab");
+                        }
                         bool bald = look == 2;   // brack guy, the third look (NpcLooks/BrackGuy.json: no hair)
                         Assert.AreEqual(bald, outfit.MayHoodUp, path + ": only the bald look may wear a hood up");
                         Assert.IsNotNull(prefab.GetComponent<NpcTalk>(), path + " does not talk");

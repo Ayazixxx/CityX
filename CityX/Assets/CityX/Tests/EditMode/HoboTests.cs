@@ -184,6 +184,7 @@ namespace CityX.Tests
             {
                 all.UnionWith(outfit);
             }
+            all.UnionWith(new[] { HoodieColourways.GreyItemId, HoodieColourways.BlackItemId });   // in the rotation, the white not (owner, 2026-12-01)
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
                 var choices = new HashSet<string>(Prefab(look, 0).GetComponent<RandomOutfit>().ItemIds);

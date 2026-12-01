@@ -93,7 +93,9 @@ and they all have a random chance of having any of these answers"
   traded bottle like his own, and it is found on his body if he falls. Only the bag is traded (not what is worn or in hand); stacks go one by one.
 - **Outfits** (`RandomOutfit`): every hobo is dressed at random a slot at a time (gloves, shirt, coat, trousers, shoes) from what the owner's four
   hobo characters wear: black fingerless gloves; the black or white T-shirt, or none (as hobo4); the green parka, the Brown Coat or the black coat;
-  black jeans, khakis or grey jeans; the black-and-white or black sneakers. His painted skin, hair and beard stay his look's. The hood goes up
+  black jeans, khakis or grey jeans; the black-and-white or black sneakers. And the hoodies, every colourway but the white, in the shirt slot (owner,
+  2026-12-01: "make it so hoodies are in the rotation for items hobos can spawn wearing, all the colorways except white";
+  `DuelistBuilder.AlsoInTheRotation`): under a coat only its front shows, as on a player. His painted skin, hair and beard stay his look's. The hood goes up
   only on brack guy, the bald one, in the Brown or black coat, half the time (`HoboBuilder.IsBald`).
 
 ## Every screen the same

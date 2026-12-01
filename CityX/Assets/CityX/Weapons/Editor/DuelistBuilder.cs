@@ -189,6 +189,14 @@ namespace CityX.WeaponsEditor
                     options[slot].Add(string.Empty);   // some hobo goes without
                 }
             }
+            foreach (string id in AlsoInTheRotation())
+            {
+                string slot = OutfitSlotOf(id);
+                if (slot != null && options.ContainsKey(slot) && !options[slot].Contains(id))
+                {
+                    options[slot].Add(id);
+                }
+            }
             Inventory.ItemPrefabEntry[] clothes = NetworkedPlayerWiring.ItemPrefabEntries(definition => definition.IsWearable);
             var ids = new List<string>();
             var prefabs = new List<GameObject>();
@@ -213,6 +221,21 @@ namespace CityX.WeaponsEditor
             outfit.ItemIds = ids.ToArray();
             outfit.Prefabs = prefabs.ToArray();
             outfit.MayHoodUp = mayHoodUp;
+        }
+
+        /// <summary>
+        /// Clothes no hobo look wears that a random outfit may pick all the same, each in its own slot: every hoodie but the white (owner,
+        /// 2026-12-01: "make it so hoodies are in the rotation for items hobos can spawn wearing, all the colorways except white").
+        /// </summary>
+        internal static IEnumerable<string> AlsoInTheRotation()
+        {
+            foreach (ItemColourway hoodie in HoodieColourways.All)
+            {
+                if (hoodie.ItemId != HoodieColourways.WhiteItemId)
+                {
+                    yield return hoodie.ItemId;
+                }
+            }
         }
 
         /// <summary>The slot an item is worn in for a random outfit: a coat its own (over the shirt); null for no wearable.</summary>

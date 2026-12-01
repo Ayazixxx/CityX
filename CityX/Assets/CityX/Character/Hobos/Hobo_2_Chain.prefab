@@ -2342,7 +2342,7 @@ GameObject:
   - component: {fileID: 1668358067786058347}
   - component: {fileID: 2521424646789603235}
   - component: {fileID: 9009381368920743738}
-  - component: {fileID: 7470863245975799286}
+  - component: {fileID: 2902384146853302378}
   m_Layer: 0
   m_Name: Hobo_2_Chain
   m_TagString: Untagged
@@ -2726,6 +2726,8 @@ MonoBehaviour:
     - black_t_shirt
     - t_shirt
     - 
+    - grey_hoodie
+    - black_hoodie
   - Key: shoes
     Options:
     - bw_sneakers
@@ -2742,6 +2744,8 @@ MonoBehaviour:
   - grey_jeans
   - black_t_shirt
   - t_shirt
+  - grey_hoodie
+  - black_hoodie
   - bw_sneakers
   - black_sneakers
   - green_fur_hooded_parka
@@ -2754,6 +2758,8 @@ MonoBehaviour:
   - {fileID: 4503169803525559037, guid: b6133b02dbe89ac48980d3cfd21f1586, type: 3}
   - {fileID: 3676163138410343625, guid: c889a408fb5389f4090a70d060c70d53, type: 3}
   - {fileID: 3717271276691646498, guid: f0b4700e8a9d5314bbe35feb52b50c30, type: 3}
+  - {fileID: 7621722389830864664, guid: 40433fde927a43049bbb891110030c15, type: 3}
+  - {fileID: 7321098740579479450, guid: 85885a4a0a7c8d64887fcf6b5cbff918, type: 3}
   - {fileID: 5600285032884238694, guid: a090140601ba787478135495df78d2d6, type: 3}
   - {fileID: 1507439274282442899, guid: b3e11f525e06f414d938d032c205cb80, type: 3}
   - {fileID: 421418391853620305, guid: d04d3922e6fe52e479173ef36096c59f, type: 3}
@@ -2794,7 +2800,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &7470863245975799286
+--- !u!114 &2902384146853302378
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
