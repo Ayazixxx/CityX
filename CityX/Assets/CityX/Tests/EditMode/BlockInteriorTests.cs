@@ -198,6 +198,127 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void EveryCarParkHasAWayInFromAStreetOrAnAlleyAndItsBaysDoNotOverlap()
+        {
+            // Owner, 2026-12-01: "make it so parking spots cant overlap with eachother. and make it so they have to have a entrance that connects
+            // to a street maybe sometimes an entrance and a exit".
+            Plan.TryFindSpawn(out double sx, out double sz);
+            var spawn = new Vec2(sx, sz);
+            int parks = 0, onStreet = 0, onAlley = 0, withExit = 0, bays = 0;
+            for (int b = 0; b < Plan.Data.Blocks.Count; b++)
+            {
+                PlanBlock block = Plan.Data.Blocks[b];
+                if (block.Outer == null || (PlanMath.Centroid(block.Outer) - spawn).Length > 1500.0) continue;
+                List<GroundPatch> patches = BlockGrounds.For(Plan, b);
+                var all = new List<Vec2[]>();
+                foreach (GroundPatch patch in patches)
+                {
+                    bool park = patch.Use == GroundUse.Parking && patch.Lot >= 0
+                        || patch.Use == GroundUse.Underpass && BlockGrounds.UnderpassKindOf(patch) == BlockGrounds.UnderpassKind.Parking;
+                    if (!park)
+                    {
+                        Assert.IsEmpty(patch.Bays, $"block {b}: bays on a {patch.Use} that is no car park");
+                        continue;
+                    }
+                    parks++;
+                    Assert.IsNotEmpty(patch.Entrances, $"block {b}: a car park with no way in");
+                    if (patch.Entrances.Count > 1) withExit++;
+                    foreach (CarParkEntrance way in patch.Entrances)
+                    {
+                        Assert.AreEqual(BlockGrounds.DriveWidth, (way.B - way.A).Length, 0.01, "an opening not a drive wide");
+                        if (way.OntoStreet)
+                        {
+                            onStreet++;
+                            Assert.That(way.KerbOut, Is.InRange(0.3, BlockGrounds.MostKerbOut));
+                            Assert.Less(RingDistance(block.Inner, way.Middle + way.Out * way.KerbOut), 0.05, $"block {b}: a drive that does not reach the kerb");
+                            Assert.Less(RingDistance(block.Outer, way.Middle), 0.8, $"block {b}: a drive onto the street from off the lot line");
+                        }
+                        else
+                        {
+                            onAlley++;
+                            Vec2 beyond = way.Middle + way.Out * 1.0;
+                            Assert.IsTrue(patches.Exists(p => (p.Use == GroundUse.Alley || p.Use == GroundUse.Passage || p.Use == GroundUse.Lane) && PlanMath.PointInPolygon(beyond, p.Poly)),
+                                $"block {b}: a way in onto neither a street nor an alley");
+                        }
+                        // The fence is open across it.
+                        foreach (FenceRun run in patch.Fences)
+                        {
+                            Vec2 dir = (run.B - run.A).Normalized;
+                            for (double t = 0.0; t <= run.Length; t += 0.3)
+                            {
+                                Vec2 p = run.A + dir * t;
+                                if (run.InGate(t)) continue;
+                                double along = Vec2.Dot(p - way.Middle, (way.B - way.A).Normalized), off = Math.Abs(Vec2.Dot(p - way.Middle, way.Out));
+                                Assert.IsFalse(Math.Abs(along) < BlockGrounds.DriveWidth * 0.5 - 0.1 && off < 0.5, $"block {b}: a fence across a car park's way in");
+                            }
+                        }
+                    }
+                    foreach (Vec2[] bay in patch.Bays)
+                    {
+                        bays++;
+                        foreach (Vec2 corner in bay) Assert.IsTrue(BlockGrounds.Inside(patch.Poly, corner, 0.0), $"block {b}: a bay off its car park");
+                        foreach (CarParkEntrance way in patch.Entrances)
+                        {
+                            Vec2 mid = (bay[0] + bay[2]) * 0.5;
+                            double across = Math.Abs(Vec2.Dot(mid - way.Middle, way.Out.Perp)), deep = Vec2.Dot(way.Middle - mid, way.Out);
+                            Assert.IsFalse(across < BlockGrounds.DriveWidth * 0.5 && deep > 0.0 && deep < 8.0, $"block {b}: a bay in the drive in");
+                        }
+                    }
+                    all.AddRange(patch.Bays);
+                }
+                for (int i = 0; i < all.Count; i++)
+                {
+                    for (int j = i + 1; j < all.Count; j++)
+                    {
+                        Vec2 mi = (all[i][0] + all[i][2]) * 0.5, mj = (all[j][0] + all[j][2]) * 0.5;
+                        if ((mi - mj).Length > 8.0) continue;
+                        bool hit = BlockGrounds.Inside(all[i], mj, 0.05) || BlockGrounds.Inside(all[j], mi, 0.05);
+                        foreach (Vec2 p in all[j]) hit |= BlockGrounds.Inside(all[i], p, 0.05);
+                        foreach (Vec2 p in all[i]) hit |= BlockGrounds.Inside(all[j], p, 0.05);
+                        Assert.IsFalse(hit, $"block {b}: two bays overlap at ({mi.X:F1}, {mi.Y:F1})");
+                    }
+                }
+            }
+            TestContext.WriteLine($"{parks} car parks: ways in onto a street {onStreet}, onto an alley {onAlley}; {withExit} with a way out too; {bays} bays");
+            Assert.Greater(parks, 30, "need a real sample");
+            Assert.Greater(onStreet, 10);
+            Assert.Greater(onAlley, 5);
+            Assert.Greater(withExit, 5, "no car park has a way out as well as a way in");
+        }
+
+        [Test]
+        public void ACarParksDriveIsLaidAcrossThePavementDownToTheRoad()
+        {
+            // The pavement and its kerb are cut away under the drive, and the drive slopes from the car park's edge down to the road.
+            Plan.TryFindSpawn(out double sx, out double sz);
+            var spawn = new Vec2(sx, sz);
+            var built = new Dictionary<(int, int), (MeshBuffer ground, MeshBuffer pavement, Vector3 origin)>();
+            int looked = 0;
+            for (int b = 0; b < Plan.Data.Blocks.Count && looked < 12; b++)
+            {
+                PlanBlock block = Plan.Data.Blocks[b];
+                if (block.Outer == null || (PlanMath.Centroid(block.Outer) - spawn).Length > 700.0) continue;
+                foreach (GroundPatch patch in BlockGrounds.For(Plan, b))
+                {
+                    foreach (CarParkEntrance way in patch.Entrances)
+                    {
+                        if (!way.OntoStreet || way.KerbOut < 1.5 || looked >= 12) continue;
+                        looked++;
+                        Vec2 half = way.Middle + way.Out * (way.KerbOut * 0.5);
+                        float ground = (float)Plan.GroundHeight(half.X, half.Y);
+                        float drive = ground + CitySurfaceBuilder.RoadLift + CitySurfaceBuilder.KerbHeight * 0.5f;
+                        Assert.IsTrue(StairLaneTests.SurfaceNear(World, built, half, drive - 0.04f, drive + 0.04f, false),
+                            $"block {b}: no drive half way across the pavement at ({half.X:F1}, {half.Y:F1})");
+                        float paving = ground + CitySurfaceBuilder.RoadLift + CitySurfaceBuilder.KerbHeight;
+                        Assert.IsFalse(StairLaneTests.SurfaceNear(World, built, half, paving - 0.02f, paving + 0.02f, false),
+                            $"block {b}: the pavement still laid over the drive at ({half.X:F1}, {half.Y:F1})");
+                    }
+                }
+            }
+            Assert.Greater(looked, 3, "no drive onto a street near the spawn");
+        }
+
+        [Test]
         public void NoGroundIsLaidTwiceAtOneHeight()
         {
             // Owner, 2026-12-01, of a camp's floor beside an expressway: "keep glitching into the streets below and its leaving these weird

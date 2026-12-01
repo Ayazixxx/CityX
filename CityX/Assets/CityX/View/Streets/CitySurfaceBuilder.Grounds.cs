@@ -134,5 +134,102 @@ namespace CityX.View
                     run.InGate((t0 + t1) * 0.5), k == spans - 1);
             }
         }
+
+        // ---------------------------------------------------------------- the drives into the car parks
+
+        /// <summary>A car park's drive across the pavement is laid in pieces this long, out from the car park's edge, metres.</summary>
+        private const double CarParkDriveStep = 1.0;
+
+        /// <summary>
+        /// The ways into the blocks' car parks onto a street that reach into this chunk (BlockGrounds.CarParks.cs): each drive's ground, out
+        /// past the kerb, added to the paving's cuts, so the pavement and its kerb are cut away under it.
+        /// </summary>
+        private static List<CarParkEntrance> CarParkDrivesHere(Context ctx, List<int> blocks, ref List<Vec2[]> pavingCuts)
+        {
+            List<CarParkEntrance> here = null;
+            foreach (int blockIndex in blocks)
+            {
+                PlanBlock block = ctx.Plan.Data.Blocks[blockIndex];
+                if (!block.Paved || block.Plaza || block.Mall) continue;
+                foreach (GroundPatch patch in BlockGrounds.For(ctx.Plan, blockIndex))
+                {
+                    foreach (CarParkEntrance way in patch.Entrances)
+                    {
+                        Vec2[] drive = way.Drive(BlockGrounds.DrivePastKerb);
+                        if (drive == null) continue;
+                        Bounds(drive, out double x0, out double z0, out double x1, out double z1);
+                        if (!ctx.Rect.Overlaps(x0, z0, x1, z1)) continue;
+                        if (here == null)
+                        {
+                            here = new List<CarParkEntrance>();
+                            pavingCuts = new List<Vec2[]>(pavingCuts);
+                        }
+                        here.Add(way);
+                        pavingCuts.Add(drive);
+                    }
+                }
+            }
+            return here;
+        }
+
+        /// <summary>
+        /// Each drive: asphalt from the car park's edge, level with the paving there, sloping down across the pavement to the road at the kerb
+        /// (the kerb cut away) and on a little under the road's edge; and a face down each side, from the pavement to the drive.
+        /// </summary>
+        private static void BuildCarParkDrives(Context ctx, List<CarParkEntrance> drives, MeshBuffer pavement)
+        {
+            if (drives == null) return;
+            foreach (CarParkEntrance way in drives)
+            {
+                Vec2 across = way.B - way.A;
+                double Out(double x, double z) => Vec2.Dot(new Vec2(x, z) - way.A, way.Out);
+                double Height(double x, double z)
+                {
+                    double t = Out(x, z), ground = ctx.Plan.GroundHeight(x, z) + RoadLift;
+                    if (t >= way.KerbOut) return ground - GarageEntrances.UnderRoad;
+                    return ground + KerbHeight * (1.0 - Math.Max(0.0, t) / way.KerbOut);
+                }
+                pavement.Look = AsphaltLook(RoadClass.Street, (int)(way.A.X * 7.0 + way.A.Y * 13.0));
+                // In pieces out to the kerb, where the slope ends, and one on under the road's edge.
+                var marks = new List<double>();
+                int pieces = Math.Max(1, (int)Math.Ceiling(way.KerbOut / CarParkDriveStep));
+                for (int i = 0; i <= pieces; i++) marks.Add(way.KerbOut * i / pieces);
+                marks.Add(way.KerbOut + BlockGrounds.DrivePastKerb);
+                for (int i = 0; i + 1 < marks.Count; i++)
+                {
+                    foreach ((double a0, double a1) in new[] { (0.0, 0.5), (0.5, 1.0) })
+                    {
+                        var piece = new List<Vec2>
+                        {
+                            way.A + across * a0 + way.Out * marks[i], way.A + across * a1 + way.Out * marks[i],
+                            way.A + across * a1 + way.Out * marks[i + 1], way.A + across * a0 + way.Out * marks[i + 1],
+                        };
+                        if (PlanMath.SignedArea(piece) < 0.0) piece.Reverse();
+                        List<Vec2> clipped = Clip(piece, ctx.Rect);
+                        if (clipped.Count >= 3) Fan(ctx, pavement, clipped, Height);
+                    }
+                }
+
+                // Down each side, from the pavement's top to the drive, facing into the drive.
+                pavement.Look = DrivewaySide;
+                Vec2 dir = across.Normalized;
+                foreach ((Vec2 edge, double facing) in new[] { (way.A, 1.0), (way.B, -1.0) })
+                {
+                    var normal = new Vector3((float)(dir.X * facing), 0.0f, (float)(dir.Y * facing));
+                    int steps = Math.Max(1, (int)Math.Ceiling(way.KerbOut / CarParkDriveStep));
+                    for (int i = 0; i < steps; i++)
+                    {
+                        Vec2 p = edge + way.Out * (way.KerbOut * i / steps), q = edge + way.Out * (way.KerbOut * (i + 1) / steps);
+                        if (!ctx.Contains((p + q) * 0.5)) continue;
+                        double topP = ctx.Plan.GroundHeight(p.X, p.Y) + RoadLift + KerbHeight, topQ = ctx.Plan.GroundHeight(q.X, q.Y) + RoadLift + KerbHeight;
+                        double lowP = Height(p.X, p.Y), lowQ = Height(q.X, q.Y);
+                        if (topP - lowP < 0.005 && topQ - lowQ < 0.005) continue;
+                        Vector3 a = ctx.Local(p.X, lowP, p.Y), b = ctx.Local(q.X, lowQ, q.Y), c = ctx.Local(q.X, topQ, q.Y), d = ctx.Local(p.X, topP, p.Y);
+                        float length = (float)(q - p).Length;
+                        pavement.AddQuad(a, b, c, d, normal, new Vector2(0, 0), new Vector2(length, 0), new Vector2(length, (float)(topQ - lowQ)), new Vector2(0, (float)(topP - lowP)));
+                    }
+                }
+            }
+        }
     }
 }

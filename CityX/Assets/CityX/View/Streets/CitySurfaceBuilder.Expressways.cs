@@ -280,6 +280,52 @@ namespace CityX.View
         // ---------------------------------------------------------------- kerb cuts: where a ramp meets a street
 
         /// <summary>The kerb cuts that touch this chunk, as polygons.</summary>
+        /// <summary>A deck whose running surface comes within this of the paving under it has the paving cut away there, metres.</summary>
+        private const double LowDeckOverPaving = 0.6;
+
+        /// <summary>
+        /// The ground under each piece of deck in this chunk that runs within <see cref="LowDeckOverPaving"/> of the paving under it (a ramp coming
+        /// down beside its street, over a yard by the expressway), added to the paving's cuts: the deck is the surface there. The two lay
+        /// within a few centimetres of each other and flickered (owner, 2026-12-01: "still seeing floor textures clipping on eachother").
+        /// </summary>
+        private static void LowDeckCuts(Context ctx, int chunkX, int chunkY, ref List<Vec2[]> pavingCuts)
+        {
+            PlanWorld plan = ctx.Plan;
+            ExpresswayNetwork xw = plan.Data.Expressways;
+            bool copied = false;
+            foreach (int id in plan.ViaductSegmentsIn(chunkX, chunkY))
+            {
+                (int pathId, int seg) = plan.ViaductSegments[id];
+                ViaductPath path = xw.Paths[pathId];
+                Vec2 l0 = path.Left(seg), r0 = path.Right(seg), l1 = path.Left(seg + 1), r1 = path.Right(seg + 1);
+                bool low = false;
+                foreach ((Vec2 p, double top) in new[] { (l0, path.TopLeft(seg)), (r0, path.TopRight(seg)), (l1, path.TopLeft(seg + 1)), (r1, path.TopRight(seg + 1)) })
+                {
+                    low |= top - (plan.GroundHeight(p.X, p.Y) + RoadLift + KerbHeight) < LowDeckOverPaving;
+                }
+                if (!low) continue;
+                var quad = new[] { l0, r0, r1, l1 };
+                if (PlanMath.SignedArea(quad) < 0.0) Array.Reverse(quad);
+                if (!Convex(quad)) continue;
+                if (!copied)
+                {
+                    pavingCuts = new List<Vec2[]>(pavingCuts);
+                    copied = true;
+                }
+                pavingCuts.Add(quad);
+            }
+        }
+
+        private static bool Convex(Vec2[] poly)
+        {
+            int n = poly.Length;
+            for (int i = 0; i < n; i++)
+            {
+                if (Vec2.Cross(poly[(i + 1) % n] - poly[i], poly[(i + 2) % n] - poly[(i + 1) % n]) < -1e-9) return false;
+            }
+            return true;
+        }
+
         private static List<Vec2[]> KerbCuts(Context ctx, int chunkX, int chunkY)
         {
             List<int> ids = ctx.Plan.KerbCutsIn(chunkX, chunkY);

@@ -162,13 +162,37 @@ namespace CityX.View
         {
             Color32 saved = b.Look;
             b.Look = SurfaceLook.Pack(Unit(seed, 11, 277) < 0.5f ? new Color(0.36f, 0.20f, 0.13f) : new Color(0.18f, 0.24f, 0.30f), (int)WallMaterial.Metal, 0.9f);
-            const float turn = 0.70710678f;
-            AddTurnedBox(b, cx, cz, 0.28f, 0.28f, 1.0f, 0.0f, y, y + 0.88f);
-            AddTurnedBox(b, cx, cz, 0.28f, 0.28f, turn, turn, y, y + 0.88f);
+            // An eight-sided drum and its rim: two boxes, one turned on the other, had their tops at one height and flickered.
+            AddDrum(b, cx, cz, 0.29f, y, y + 0.84f);
             b.Look = DarkMetal;
-            AddTurnedBox(b, cx, cz, 0.30f, 0.30f, 1.0f, 0.0f, y + 0.84f, y + 0.90f);
-            AddTurnedBox(b, cx, cz, 0.30f, 0.30f, turn, turn, y + 0.84f, y + 0.90f);
+            AddDrum(b, cx, cz, 0.31f, y + 0.84f, y + 0.90f);
             b.Look = saved;
+        }
+
+        /// <summary>An eight-sided upright drum: its sides and its top.</summary>
+        private static void AddDrum(MeshBuffer b, float cx, float cz, float radius, float y0, float y1)
+        {
+            var rim = new Vector3[8];
+            for (int k = 0; k < 8; k++)
+            {
+                float a = (k + 0.5f) * Mathf.PI * 0.25f;
+                rim[k] = new Vector3(cx + radius * Mathf.Cos(a), 0.0f, cz + radius * Mathf.Sin(a));
+            }
+            float side = 2.0f * radius * Mathf.Sin(Mathf.PI / 8.0f), height = y1 - y0;
+            for (int k = 0; k < 8; k++)
+            {
+                Vector3 p = rim[k], q = rim[(k + 1) % 8];
+                Vector3 outward = new Vector3((p.x + q.x) * 0.5f - cx, 0.0f, (p.z + q.z) * 0.5f - cz).normalized;
+                b.AddQuad(new Vector3(p.x, y0, p.z), new Vector3(q.x, y0, q.z), new Vector3(q.x, y1, q.z), new Vector3(p.x, y1, p.z), outward,
+                    new Vector2(0, 0), new Vector2(side, 0), new Vector2(side, height), new Vector2(0, height));
+            }
+            var centre = new Vector3(cx, y1, cz);
+            for (int k = 0; k < 8; k++)
+            {
+                Vector3 p = rim[k], q = rim[(k + 1) % 8];
+                b.AddTriangle(centre, new Vector3(q.x, y1, q.z), new Vector3(p.x, y1, p.z), Vector3.up,
+                    new Vector2(0, 0), new Vector2(q.x - cx, q.z - cz), new Vector2(p.x - cx, p.z - cz));
+            }
         }
 
         /// <summary>A stack of crates: two or three boxes, the top one askew.</summary>

@@ -40,6 +40,7 @@ namespace CityX.World
 
         public static UnderpassKind UnderpassKindOf(GroundPatch patch)
         {
+            if (patch.ForcedKind >= 0) return (UnderpassKind)patch.ForcedKind;
             double pick = Roll(unchecked((uint)patch.Seed), 500U);
             return pick < 0.40 ? UnderpassKind.Parking : pick < 0.65 ? UnderpassKind.Camp : pick < 0.85 ? UnderpassKind.Storage : UnderpassKind.Waste;
         }
@@ -195,10 +196,15 @@ namespace CityX.World
             Vec2[] poly = patch.Poly;
             int n = poly.Length, longest = Longest(poly);
             UnderpassKind kind = UnderpassKindOf(patch);
+            // A car park no car can come into is a storage yard.
+            if (kind == UnderpassKind.Parking && !LayOutCarPark(plan, block, patch, h))
+            {
+                patch.ForcedKind = (int)UnderpassKind.Storage;
+                kind = UnderpassKind.Storage;
+            }
             switch (kind)
             {
                 case UnderpassKind.Parking:
-                    Bays(plan, patch, longest);
                     break;
                 case UnderpassKind.Camp:
                     Scatter(plan, patch, h, 8.0, 1.5, 0.55, 8,

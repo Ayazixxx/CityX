@@ -94,6 +94,12 @@ namespace CityX.View
                 pavingCuts.AddRange(cornerCuts);
             }
 
+            // The drives into the blocks' car parks (CitySurfaceBuilder.Grounds.cs): the pavement and its kerb are cut away under each, from the
+            // car park's edge to the road, before any block lays its pavement.
+            List<CarParkEntrance> carParkDrives = CarParkDrivesHere(ctx, plan.BlocksIn(chunkX, chunkY), ref pavingCuts);
+            // ... and under an expressway's deck where it comes down near the ground (a ramp's foot over the land beside its street), which the
+            // paving and the yards there met and flickered against (CitySurfaceBuilder.Expressways.cs).
+            LowDeckCuts(ctx, chunkX, chunkY, ref pavingCuts);
             foreach (int blockIndex in plan.BlocksIn(chunkX, chunkY))
             {
                 PlanBlock block = plan.Data.Blocks[blockIndex];
@@ -120,6 +126,7 @@ namespace CityX.View
                 }
             }
             BuildDriveways(ctx, drives, pavement);   // CitySurfaceBuilder.Garages.cs: the drives into the garages, over their cuts
+            BuildCarParkDrives(ctx, carParkDrives, pavement);
             BuildStairLanes(ctx, stairLanes, pavement, far);
 
             var lamps = new List<StreetLamp>();

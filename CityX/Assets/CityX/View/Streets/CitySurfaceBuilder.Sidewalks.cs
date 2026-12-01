@@ -103,6 +103,10 @@ namespace CityX.View
             for (int e = 0; e < outline.Length && inside.Count >= 3; e++)
             {
                 Vec2 a = outline[e], b = outline[(e + 1) % outline.Length];
+                // A corner doubled in the outline is an edge of no length, with no inside or outside: clipped by it, the whole piece was
+                // kept as "outside" as well as going on inside, and ground meant to be cut away was laid twice (the yards by the
+                // expressways, 2026-12-01: "still seeing floor textures clipping on eachother").
+                if ((b - a).SqrLength < 1e-8) continue;
                 Vec2 inward = (b - a).Perp * (ccw ? 1.0 : -1.0);   // toward the inside of the outline
                 List<Vec2> beyond = ClipHalf(inside, a, -inward);
                 if (beyond.Count >= 3 && Math.Abs(PlanMath.SignedArea(beyond)) > SliverArea)

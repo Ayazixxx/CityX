@@ -103,6 +103,15 @@ namespace CityX.World
         /// </summary>
         public readonly List<Vec2[]> Over = new List<Vec2[]>();
 
+        /// <summary>A car park's ways in (and out), each onto a street or an alley (BlockGrounds.CarParks.cs).</summary>
+        public readonly List<CarParkEntrance> Entrances = new List<CarParkEntrance>();
+
+        /// <summary>A car park's bays, each a rectangle of its own (four corners).</summary>
+        public readonly List<Vec2[]> Bays = new List<Vec2[]>();
+
+        /// <summary>The use of the land by an expressway when it is not its dice's (a car park with no way in is a storage yard); -1 for the dice's.</summary>
+        public int ForcedKind = -1;
+
         /// <summary>One yard of several a big piece by an expressway is let out in (BlockGrounds.Compounds): fenced on every side, when it is fenced.</summary>
         public bool Compound;
     }
@@ -221,9 +230,16 @@ namespace CityX.World
                 patches.RemoveAll(patch => PlanMath.PolygonsIntersect(patch.Poly, house));
             }
             SettleOverlaps(patches);
+            _patches = patches;
             foreach (GroundPatch patch in patches)
             {
                 Furnish(plan, block, patch);
+                // A car park's fence is open across its ways in, and nothing stands in its drives.
+                if (patch.Entrances.Count > 0)
+                {
+                    OpenFences(patch);
+                    patch.Pieces.RemoveAll(piece => InADrive(patch, piece.At, Math.Max(piece.HalfX, piece.HalfZ) + 0.5));
+                }
                 // Nothing of a bigger patch stands in a smaller one laid over it.
                 if (patch.Over.Count > 0)
                 {
@@ -244,6 +260,7 @@ namespace CityX.World
                 });
             }
             _keepClear = null;
+            _patches = null;
             return patches;
         }
 
@@ -651,7 +668,12 @@ namespace CityX.World
                     FurnishUnderpass(plan, block, patch, h);
                     break;
                 case GroundUse.Parking:
-                    if (patch.Lot >= 0) Bays(plan, patch, longest);   // a court's car park is a lot of its own (BuildParkingLot paints it)
+                    // (A court's car park is a lot of its own: BuildParkingLot paints it.) One with no way a car can come in is a yard.
+                    if (patch.Lot >= 0 && !LayOutCarPark(plan, block, patch, h))
+                    {
+                        patch.Use = GroundUse.Yard;
+                        AlongEdges(plan, patch, h, 3.0, 7.0, 8.0, false);
+                    }
                     break;
             }
         }
@@ -682,6 +704,9 @@ namespace CityX.World
                     Vec2 at = a + dir * t + inward * (halfZ + 0.25);
                     // Room to walk past it: the patch must be wide enough there, and nothing of a building in the way.
                     if (!Inside(poly, at + inward * (halfZ + 1.3), 0.0) || !Inside(poly, at, 0.2) || plan.BuildingAt(at.X, at.Y, halfZ + 0.2) >= 0) continue;
+                    // ... and none in another (two rows meet at a corner): boxes in one another, their tops at one height, flickered.
+                    double reach = Math.Max(halfX, halfZ);
+                    if (patch.Pieces.Exists(other => (other.At - at).Length < Math.Max(other.HalfX, other.HalfZ) + reach + 0.2)) continue;
                     patch.Pieces.Add(new OpenPiece(kind, at, dir, halfX, halfZ, patch.Seed + count));
                 }
             }
@@ -718,38 +743,6 @@ namespace CityX.World
         }
 
         /// <summary>A yard's bays: lines out from its longest edge, and from the edge facing that one across the yard.</summary>
-        private static void Bays(PlanWorld plan, GroundPatch patch, int longest)
-        {
-            Vec2[] poly = patch.Poly;
-            int n = poly.Length;
-            Vec2 main = (poly[(longest + 1) % n] - poly[longest]).Normalized;
-            for (int i = 0; i < n; i++)
-            {
-                Vec2 a = poly[i], b = poly[(i + 1) % n];
-                double length = (b - a).Length;
-                if (length < BayWidth * 2.0) continue;
-                Vec2 dir = (b - a) / length;
-                if (i != longest && Vec2.Dot(dir, main) > -0.8) continue;
-                Vec2 inward = dir.Perp;
-                // A row against the edge; and from the longest edge on across a big yard, double rows back to back with a lane between each
-                // (a car park with bays round its rim alone was a bare field of asphalt: the first pictures, 2026-11-30).
-                for (double row = 0.5; row < 400.0; row += i == longest ? BayLength * (row < 1.0 ? 1.0 : 2.0) + BayAisle : 400.0)
-                {
-                    double deep = row < 1.0 ? BayLength : BayLength * 2.0;
-                    int painted = 0;
-                    for (double t = 0.8; t < length - 0.6; t += BayWidth)
-                    {
-                        Vec2 from = a + dir * t + inward * row, to = from + inward * deep;
-                        if (!Inside(poly, from, 0.2) || !Inside(poly, to, row < 1.0 ? 0.2 : BayAisle)) continue;
-                        if (plan.BuildingAt(from.X, from.Y, 0.3) >= 0 || plan.BuildingAt(to.X, to.Y, 0.3) >= 0) continue;
-                        patch.Paint.Add((from, to));
-                        painted++;
-                    }
-                    if (painted == 0 && row > 1.0) break;
-                }
-            }
-        }
-
         // ---------------------------------------------------------------- polygons
 
         /// <summary>Clips a polygon to the side of the line through <paramref name="a"/> its normal <paramref name="n"/> points to, each edge keeping its tag; the cut's own edge is tagged -1.</summary>

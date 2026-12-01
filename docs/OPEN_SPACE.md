@@ -434,3 +434,27 @@ dark asphalt breaking through a camp's slabs. Within 2.5 km of the middle about 
 an alley or ending in a yard. Now where two patches of a block overlap, the smaller is laid and the bigger is drawn round it
 (`BlockGrounds.SettleOverlaps`, `GroundPatch.Over`), and nothing of the bigger stands in the smaller. `tools/cityplan -- groundoverlap`
 measures it (none left, in either city); `BlockInteriorTests.NoGroundIsLaidTwiceAtOneHeight`.
+
+### 12.3 Car parks you can drive into, bays that do not overlap, and the last of the flicker (2026-12-01)
+
+Owner, in a car park under an expressway: "this whole area im in now is really glitchy make is so parking spots cant overlap with eachother.
+and make it so they have to have a entrance that connects to a street maybe sometimes an entrance and a exit", then "still seeing floor
+textures clipping on eachother".
+
+- **Bays** (`BlockGrounds.CarParks.cs`): a car park was painted a row along its longest edge and rows across from it, and another row along
+  the edge facing it, which ran into the last of them. Now one grid of rows along its longest edge (a single row against it, then double rows
+  back to back with a 7 m aisle before each), each bay a cell of its own (`GroundPatch.Bays`), so none can overlap another; none in the drive
+  straight in from each opening, off every building.
+- **A way in** (`CarParkEntrance`): a yard is a car park only with one. Onto a street: an opening of 6 m in its edge on the lot line, the
+  drive across the pavement sloping down to the road with the pavement and the kerb cut away under it (`CitySurfaceBuilder.CarParkDrivesHere`,
+  `BuildCarParkDrives`), never within 12 m of a junction's corner, onto a pedestrian street or a step street, or across a door's or a stair's
+  ground. Or onto an alley, a passage or a court's lane, which lie at its level. About a quarter have a second, a way out. Its fence is open
+  across each (`OpenFences`), and nothing stands in its drives. A car park with no way to make is a yard (by an expressway, a storage yard).
+  Within 2.5 km of the middle: 1,705 car parks, 1,115 ways in from a street and 998 from an alley, 408 with a way out too, 21,000 bays,
+  none overlapping (`tools/cityplan -- carparks`).
+- **The flicker** (`GroundFlickerTests`, which builds the real meshes round the land by the expressways and finds any point with two grounds
+  within a few centimetres of each other): (1) a yard's outline with a corner doubled made an edge of no length, and clipping the block's
+  paving by it kept the whole piece as well as cutting it: the paving was laid again under the yards (`CitySurfaceBuilder.Split` skips such
+  edges). (2) Where a ramp comes down beside its street over a yard, the paving and the yard lay a few centimetres under the deck: they are
+  cut away there now (`LowDeckCuts`). (3) A burn barrel was two boxes, one turned on the other, with their tops at one height: an
+  eight-sided drum now. In the game's city round the expressways near the spawn, two points remain (a kerb's corner).
