@@ -42,7 +42,21 @@ public static class TutorialSeeds
             double hillShare = HillShare(seed);
             line += $", {hillShare:P1} of the city on a hill";
             Console.WriteLine("  " + line);
-            if (step <= 0.3 && hillShare > 0.125) ranked.Add((lit - spread * 0.05 - houseGap * 0.003, line));
+            // The tests run on the classic city of the same seed: the house must stand by the spawn there too, or there is no house to test and
+            // no safe ground round the spawn (seed 21765083, chosen without this, had none: 159 PlayMode tests fell with one enemy at the spawn).
+            PlanWorld classic = PlanWorld.Create(seed, PlanConfig.For(CityScale.Classic));
+            classic.TryFindSpawn(out double cx, out double cz);
+            double classicGap = classic.TutorialHouse.Found ? GapToHouse(classic.TutorialHouse, cx, cz) : double.PositiveInfinity;
+            // ... and no higher over its pavement than a body steps up (seed 88224972: 0.39 m there, and the tests' player could not leave it).
+            double classicStep = double.PositiveInfinity;
+            if (classic.TutorialHouse.Found)
+            {
+                Vec2 classicFront = classic.TutorialHouse.FrontMiddle;
+                classicStep = classic.TutorialHouse.FloorHeight - classic.GroundHeight(classicFront.X, classicFront.Y) - PlanBuildings.PavingRise;
+            }
+            line += classic.TutorialHouse.Found ? $", in the classic city its walls {classicGap:F1} m from the spawn and a step of {classicStep:F2} m" : ", NO HOUSE in the classic city";
+            Console.WriteLine("  " + line.Substring(line.LastIndexOf(", in the classic") < 0 ? line.LastIndexOf(',') + 2 : line.LastIndexOf(", in the classic") + 2));
+            if (step <= 0.3 && hillShare > 0.125 && classicGap < 60.0 && classicStep <= 0.3) ranked.Add((lit - spread * 0.05 - houseGap * 0.003, line));
         }
         ranked.Sort((a, b) => b.score.CompareTo(a.score));
         Console.WriteLine("best:");

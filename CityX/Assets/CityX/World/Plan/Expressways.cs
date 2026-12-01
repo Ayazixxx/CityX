@@ -38,6 +38,12 @@ namespace CityX.World.Plan
         public double[] HalfLeft;
         public double[] HalfRight;
 
+        /// <summary>
+        /// How far the running surface tilts sideways at each sample, metres up per metre to the left; null for a deck level across everywhere.
+        /// Only a ramp's foot tilts, to meet a street that climbs (ExpresswayFooting).
+        /// </summary>
+        public double[] Tilt;
+
         /// <summary>The depth of the slab under the running surface.</summary>
         public double Slab;
 
@@ -70,6 +76,10 @@ namespace CityX.World.Plan
         public Vec2 Left(int i) => P[i] + N[i] * HalfLeft[i];
         public Vec2 Right(int i) => P[i] - N[i] * HalfRight[i];
 
+        /// <summary>The running surface's height at the left and right edge of a sample (<see cref="Top"/> at its middle).</summary>
+        public double TopLeft(int i) => Tilt == null ? Top[i] : Top[i] + Tilt[i] * HalfLeft[i];
+        public double TopRight(int i) => Tilt == null ? Top[i] : Top[i] - Tilt[i] * HalfRight[i];
+
         /// <summary>The unit direction of a segment.</summary>
         public Vec2 SegmentDir(int i) => (P[i + 1] - P[i]).Normalized;
 
@@ -80,9 +90,8 @@ namespace CityX.World.Plan
         public double TopAt(int i, Vec2 p)
         {
             Vec2 l0 = Left(i), r0 = Right(i), l1 = Left(i + 1), r1 = Right(i + 1);
-            double h0 = Top[i], h1 = Top[i + 1];
-            double first = Plane(l0, r0, r1, h0, h0, h1, p, out double inside1);
-            double second = Plane(l0, r1, l1, h0, h1, h1, p, out double inside2);
+            double first = Plane(l0, r0, r1, TopLeft(i), TopRight(i), TopRight(i + 1), p, out double inside1);
+            double second = Plane(l0, r1, l1, TopLeft(i), TopRight(i + 1), TopLeft(i + 1), p, out double inside2);
             return inside1 >= inside2 ? first : second;
         }
 

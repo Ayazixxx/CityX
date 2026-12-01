@@ -302,3 +302,83 @@ courts follow from where the buildings stand.
 
 Owner, on seeing the three pictures (2026-11-30): "we need much more variation all around". So variety is the first measure of this work:
 many shapes and sizes of plaza, alley, court and walkway, not one layout per role with the props moved about.
+
+## 11. Built 2026-11-30: the inside of a block (alleys, courts, yards, fences)
+
+Owner, with pictures taken from the air over two blocks whose middles were bare paving a hundred metres across: "there is still a lot of
+empty space in between buildings this where alleyways or pedestrians zones or parking lots should be, start incorporating fences as well."
+
+**What was wrong, measured** (`tools/cityplan -- openground`, the land inside the blocks' lot lines): 56 % under a building, 20 % ground
+round a building inside its own lot, 12 % in no lot at all near the middle of the city. Cutting a block into lots dropped every piece that
+touched no street, and a block was paved as one sheet from kerb to walls, so all of it looked like leftover pavement.
+
+**How a block is cut now** (`World/Plan/LotSubdivider.Interiors.cs`):
+- **A big block is a ring of lots round a court.** Strips one lot deep (30 m at the classic scale, a little either way by the block) are
+  peeled off along each street, so the lots are square to their own street all the way round and every corner lot has both its streets;
+  one to three **passages** are left open through the ring; what is left in the middle is the court.
+- **The court gets a use**: more buildings with a **lane** round them (always, when the court is big: left open it was a bare square 140 m
+  across; that middle is cut as a block of its own, ring and court again, two deep at most), a **car park** (a parking lot of its own, its
+  entrance on the side its passage comes in by), a **paved court** (the pedestrian place: setts, tree planters, benches), a fenced **yard**,
+  or **waste ground**. Fewer car parks and more paved courts where the city is dense.
+- **A cut between lots can be an alley**: the cut through the middle of a deep block is a service alley six times in ten (6 m at the classic
+  scale), a cut between two neighbours a narrow passage one time in six (3.4 to 5 m), and a lot cut off behind another is reached by a lane
+  (4.2 m). Widths go by the root of the block's scale. An alley is only made where an end of it is on a street or another alley.
+- **A lot on an alley is a lot**: built on, its front to the alley. **No piece is cut off from every street and alley any more**: where a
+  cut would do that the lot stays whole and its building is as deep as the lot.
+
+**What the ground round a building is** (`World/BlockGrounds`, a pure function of the plan; nothing stored):
+- Behind a building and down each side of it: under 5.5 m (7.5 m at a side) it is a **passage**, an alley in all but name; wider, a
+  **yard** with a use by its district: a small **car park** with painted bays, a **service yard**, a **dead garden** (dry earth, bare
+  trees, a bench), or **waste ground** with rubble. A lot that got no building is one of those, whole.
+- **Fences** along the lot lines of yards and passages, of four kinds (steel bars, corrugated sheet, concrete panels, timber boards) by the
+  district and the lot's dice. One fence to a line (the lot with the lower number puts it up), none where a neighbour's wall already stands
+  on the line, a **gate** (a 2.4 m gap, taller posts) where a yard faces a street or an alley. An alley's mouth has a gate across it one
+  time in six, bollards nearly half the time.
+- **Things**: dumpsters, bins, crates and pallets against the walls of alleys and yards (never where they would leave less than a body's
+  room to pass), planters and benches in a court.
+- Each is cut out of the block's paving and laid in its own look (`View/Streets/CitySurfaceBuilder.Grounds.cs`): old asphalt for alleys
+  and lanes, setts for a court, asphalt and white lines for a car park, concrete for a yard, earth for a garden or waste ground.
+
+**After the first pass** (the whole city, an earlier seed; the figures as it stands now close 11.1): 58 % under a building, 3.7 % alleys, 5 %
+courts and lanes, 20 % yards, passages, gardens, small car parks and waste ground round buildings, 5.5 % still plain paving (the strips in
+front of buildings and slivers), 5.4 % under and beside the expressways (bare then; used since, 11.1). Some 28,000 lots and 35,000
+building volumes; some 49,000 patches of ground with 1,300 km of fence and 142,000 things standing on them, all worked out block by
+block as the city streams in (`BlockGrounds.For`, kept per block).
+
+**Not done yet:** roofed walkways along building fronts; plazas held between buildings with changes of level; back doors, wall lamps,
+pipes and air-conditioning units on alley walls; a way up at a dead end; forecourts (section 4.5).
+Buildings are still one rectangle to a lot, so an odd-shaped lot has more yard than building.
+
+`BlockGroundsCapture` (Explicit, `-Graphics`) renders `Logs/CityShots/grounds-*.png`: the nearest alleys, a patch of each use, and the
+graded hills' joints (a steep junction, a ramp's foot, a step street's ends).
+
+### 11.1 Added the same night: kinds of court, the land by the expressways, what is kept clear, steep blocks
+
+- **A paved court is one of four kinds** by its dice (`BlockGrounds.CourtKindOf`), so the courts of one street are not alike: a **grove** of
+  dead trees in planters, a **market** of shuttered kiosks down its long side with tables under umbrellas, a **seating** court of blocks
+  round a dry fountain under sails, a **play** court with a chessboard, cube seats and bicycle racks. Each has benches on its long sides
+  and a bin.
+- **The land an expressway keeps clear of buildings is used** (`PlanBlock.Leftovers`, `GroundUse.Underpass`): it was 5 % of the land inside
+  the lot lines, bare. A lot an expressway takes whole, and the part of one it cuts back, are kept as the block's leftover ground, and
+  each is a **car park under the deck** (rows of bays), a **camp** (tents of tarpaulin, burn barrels, crates), a **storage yard** or
+  **waste ground**, fenced off from its street more often than not, with a gate. Nothing stands where the deck is too low to walk under
+  (a ramp coming down to its street), nor against a pier. 0.5 % is left in no lot at all.
+- **A big car park yard has rows across it**, back to back with a lane between each, not bays round its rim alone.
+- **Kept clear** (`BlockGrounds.KeepClearOf`): nothing is put before a building's door (3 m either side, 5 m out; the whole front, 8.5 m
+  out, where the door stands over its ground and a stair is folded along the front), nor on or before an outside stair (a roof stair's
+  tower, a footbridge's stair down to the street), nor on Old Guy's land. A fence along a lot line breaks either side of a stair. The first
+  full test run had five walks up stairs stopped four metres in by a fence through the tower or a dumpster on the first flight.
+- **Steep blocks have no alleys or courts** (`LotSubdivider.MostInteriorSlope`, 8 % across a piece): on a steep block a building's floor
+  stands storeys over the low side of its lot, and one reached only by an alley had its entrance stair folded three lanes deep across the
+  whole alley. Those blocks keep their streets' own lots, and their stairways. And **an entrance stair never fills the gap to the building
+  across from it** (`EntranceStairs.OpenBefore`): it folds into as many lanes as leave 1.8 m to walk past.
+- **No alley along a cut through a neck** (`LotSubdivider.ShortestAlley`, 3 m): a piece trimmed out of a hollow shape can be two parts joined
+  by a thread, and the cut that parts them is a metre long or nothing at all. An alley recorded there was a patch of asphalt with no
+  length (block 28 of the classic city, and two of 1.2 m in the game's).
+- **A cornice stops over a roof stair's whole tower**, not only over the opening at its top: one up to 0.85 m deep hung over the top
+  flight's inner lane and a body's head caught under it two metres short of the roof. (An old fault, found by the new seed.)
+
+After all of it (`tools/cityplan -- openground`, seed 88522927, the land inside the lot lines within 2.5 km of the middle): 56 % under a
+building; 17 % yards, small car parks, gardens, passages and waste ground round buildings; 12 % land by the expressways with a use (car
+parks 5.3, camps 2.9, storage 2.5, waste 1.4); 5 % courts and their lanes; 2.1 % alleys; 2.9 % plaza blocks; 4.6 % plain paving before
+buildings; 0.6 % in no lot. The whole city: 50,800 patches of ground, 1,480 km of fence, 146,600 things standing on them.

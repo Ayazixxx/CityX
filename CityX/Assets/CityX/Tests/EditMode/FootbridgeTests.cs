@@ -33,6 +33,29 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void NoBridgePassesThroughAnotherBuildingsBridge()
+        {
+            // Two buildings side by side each decided a bridge to the block facing them, one curved and one on the slant, and the corridors
+            // went through each other at one height (seed 88522927, buildings 2128 and 2129): the higher-numbered building's gives way.
+            List<Footbridge> bridges = BridgesNearSpawn(50);
+            int pairs = 0;
+            for (int i = 0; i < bridges.Count; i++)
+            {
+                for (int j = i + 1; j < bridges.Count; j++)
+                {
+                    if (bridges[i].SiteA == bridges[j].SiteA) continue;   // one building's own bridges are laid out together, floors apart
+                    pairs++;
+                    Assert.IsFalse(Footbridges.PassThrough(bridges[i], bridges[j]),
+                        $"bridges {bridges[i].SiteA}->{bridges[i].SiteB} and {bridges[j].SiteA}->{bridges[j].SiteB} pass through each other");
+                }
+            }
+            Assert.Greater(pairs, 100, "need a real sample");
+            // And the rule is what it says: a bridge laid across another at its own height passes through it, one a storey up or well aside does not.
+            Footbridge one = bridges[0];
+            Assert.IsTrue(Footbridges.PassThrough(one, one));
+        }
+
+        [Test]
         public void BridgesJoinFacingBlocksLevelWithTheirFloorsAndClearOfTheStreet()
         {
             List<Footbridge> bridges = BridgesNearSpawn(50);

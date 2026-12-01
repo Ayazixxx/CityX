@@ -44,15 +44,18 @@ namespace CityX.Tests
                     Footbridge bridge = bridges[door.Unit - Footbridges.DoorUnitBase];
                     Vector3[] line = bridge.Path.Points;
                     Vector3 deck = site.Id == bridge.SiteA ? line[1] - line[0] : line[line.Length - 2] - line[line.Length - 1];
+                    const float start = 1.5f;
+                    // A bridge that leaves its door going down has its roof lower a stride out than at the door: no higher than that is looked at.
+                    float run = new Vector2(deck.x, deck.z).magnitude;
+                    float fall = run > 0.01f ? Mathf.Max(0.0f, -deck.y / run * start) : 0.0f;
                     deck.y = 0.0f;
                     deck.Normalize();
-                    const float start = 1.5f;
                     for (int i = 1; i <= 5; i++)
                     {
                         float u = door.Width * i / 6.0f;
                         for (int j = 1; j <= 5; j++)
                         {
-                            float y = 0.2f + (door.Height - 0.35f) * j / 5.0f;
+                            float y = 0.2f + (door.Height - 0.35f - fall) * j / 5.0f;
                             Vector3 from = corner + along * u + Vector3.up * y + deck * start;
                             if (MeshRays.Nearest(structures, from - origin, -deck, start - 0.04f, out float distance, out Vector3 a, out Vector3 b, out Vector3 c))
                             {

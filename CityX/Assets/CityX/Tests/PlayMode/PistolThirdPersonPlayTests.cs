@@ -259,7 +259,14 @@ namespace CityX.Tests
             Fire(new Vector3(0.0f, 1.5f, -3.0f), Vector3.forward);
 
             Assert.IsTrue(LastShot.Fired);
-            Assert.IsFalse(LastShot.HitSomething);
+            // (Saying what was in the way: something another test left standing has been the cause each time this failed.)
+            string there = Physics.Raycast(new Vector3(0.0f, 1.5f, -3.0f), Vector3.forward, out RaycastHit hit, 2000.0f, ~0, QueryTriggerInteraction.Ignore)
+                ? $"{hit.collider.name} (of {hit.collider.transform.root.name}) at {hit.point}" : $"something at {LastShot.Point} no plain ray finds";
+            foreach (Collider near in Physics.OverlapSphere(LastShot.Point, 0.6f, ~0, QueryTriggerInteraction.Collide))
+            {
+                there += $"; {near.name} (of {near.transform.root.name}{(near.isTrigger ? ", a trigger" : "")})";
+            }
+            Assert.IsFalse(LastShot.HitSomething, $"the shot at nothing hit {there}");
             Assert.IsFalse(LastShot.HitDamageable);
         }
 

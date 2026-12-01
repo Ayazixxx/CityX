@@ -31,6 +31,9 @@ namespace CityX.World
     {
         Bench, SeatBlock, Planter, TreePlanter, DeadTree, ShadeSail, UmbrellaTable, PicnicTable, CubeSeat, BollardLight, Bollard, Fountain, Tower,
         Pergola, Chessboard, ChessPiece, Kiosk, BikeRack, NameWall, Rubble, Hoarding, Chair, Bin, RoundBench,
+
+        // The yards and alleys inside a block (BlockGrounds).
+        Dumpster, Crates, Pallets, Tent, Barrel,
     }
 
     /// <summary>
@@ -383,6 +386,28 @@ namespace CityX.World
             private int Seed(int salt) => unchecked(_block * 131 + salt);
 
             // ---- the civic square ----
+            /// <summary>
+            /// A square whose rooms and edges left it nothing to sit on (its edges all taken by ways in: seed 21765083, block 695) gets seat
+            /// blocks round its focal piece.
+            /// </summary>
+            private void SeatsRoundTheMiddleIfNone()
+            {
+                foreach (OpenPiece piece in Layout.Pieces)
+                {
+                    if (piece.Kind == OpenProp.SeatBlock || piece.Kind == OpenProp.Bench) return;
+                }
+                int seats = 0;
+                for (double r = _focalRadius + 2.2; seats < 2 && r <= _focalRadius + 8.0; r += 1.6)
+                {
+                    for (int k = 0; k < 8 && seats < 4; k++)
+                    {
+                        double angle = k * Math.PI * 0.25;
+                        var way = new Vec2(Math.Cos(angle), Math.Sin(angle));
+                        if (TryPlace(OpenProp.SeatBlock, _c + way * r, way.Perp, 0.6, 0.3, Seed(70 + k))) seats++;
+                    }
+                }
+            }
+
             public void Plaza()
             {
                 // The focal piece in the middle, and the spines stop short of it.
@@ -455,6 +480,7 @@ namespace CityX.World
                     Lights(4.0, 2.2, true);
                     Bins(2 + (int)(_extent / 30.0));
                     Rubble(2, 0.18);
+                    SeatsRoundTheMiddleIfNone();
                     return;
                 }
 
@@ -513,6 +539,7 @@ namespace CityX.World
                 Lights(4.0, 2.2, true);
                 Bins(2 + (int)(_extent / 30.0));
                 Rubble(2, 0.18);
+                SeatsRoundTheMiddleIfNone();
             }
 
             /// <summary>How many pieces of shade (sails, umbrella tables) the layout has so far.</summary>

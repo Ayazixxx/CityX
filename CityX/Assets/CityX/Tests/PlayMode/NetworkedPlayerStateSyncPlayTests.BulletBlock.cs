@@ -27,6 +27,28 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>
+        /// Listens to the blows that land until the test's tear-down. A <c>finally</c> is not enough: when a wait inside a [UnityTest] fails, the
+        /// runner drops the test's enumerator and its <c>finally</c> never runs, and a listener left on DamageDealt.Landed, holding players
+        /// since destroyed, threw in every later test that landed a blow (73 failures after one wait timed out, the full run of 2026-12-01).
+        /// </summary>
+        private void ListenForDamage(System.Action<DamageDealt> listener)
+        {
+            _damageListeners.Add(listener);
+            DamageDealt.Landed += listener;
+        }
+
+        private void StopListeningForDamage()
+        {
+            foreach (System.Action<DamageDealt> listener in _damageListeners)
+            {
+                DamageDealt.Landed -= listener;
+            }
+            _damageListeners.Clear();
+        }
+
+        private readonly System.Collections.Generic.List<System.Action<DamageDealt>> _damageListeners = new System.Collections.Generic.List<System.Action<DamageDealt>>();
+
         private static IEnumerator Frames(int count)
         {
             for (int i = 0; i < count; i++)
@@ -73,7 +95,7 @@ namespace CityX.Tests
                     numbers++;
                 }
             }
-            DamageDealt.Landed += Count;
+            ListenForDamage(Count);
             try
             {
                 float health = vitals.Health;
@@ -110,7 +132,7 @@ namespace CityX.Tests
                         shownAmount += hit.Amount;
                     }
                 }
-                DamageDealt.Landed += Amount;
+                ListenForDamage(Amount);
                 try
                 {
                     health = vitals.Health;

@@ -170,3 +170,65 @@ decimetre; the door's ground is the paving 2 m out). Seed rerolled to 61839025. 
   47 roads under 129 buildings on seed 63428175). `BlockExtractor.RetireRoadsInsideBlocks` retires each such road inside a block; one an
   expressway ramp or exit lands on stays, with the lots kept clear of it (`ExpresswayNetwork.HeldStreets`). `tools/cityplan -- spurs`,
   `underroads` and `garages`; `GarageEntranceTests.NoLiveRoadRunsUnderABuilding`. The parking garages' drives: docs/CITY_LIFE.md.
+
+## Update 2026-11-30: the roads are graded into the hills (`World/Plan/RoadGrading`)
+
+Owner, with six screenshots: "the hills are cool but they are glitchy with highway entrances/exits and streets that dont line up with other
+connected streets, these wouldnt be driveable and the staircases are really glitchy with hills as well and dont line up properly/arent placed
+properly. some leave you seeing the infinite void underneath the terrain."
+
+**The cause.** The land is noise that knows nothing of the roads, and every road, junction and pavement was draped over it as it lay.
+Measured on seed 50401637 (`tools/cityplan -- crossfall`): one road piece in ten tilted sideways by 13 % or more, one in a hundred by 36 %;
+a junction's plate spanned 4.5 m of height at the ninetieth percentile and 18 m at the worst. A stair, an expressway ramp and a bridge are
+each level across, so none of them could meet a road like that: a wedge at a ramp's foot, a stair's top pad half under and half over its
+junction, and the gap between them open to the sky under the ground.
+
+**The fix: the ground is cut and filled to the roads**, as a city's is. `PlanFields.Height` is now the ground AS BUILT (`RawHeight` is the
+land alone); `CityPlan.Generate` sets the grading as soon as the roads are final, so the lots, the buildings and everything drawn stand on it.
+
+- **A road is level across**, lot line to lot line (its pavements with it), at its centre line's own height along the land.
+- **A junction is one plane.** It carries its main road's grade through (the two of its roads most nearly in line, the bigger first) and is
+  level across that road. It tilts the other way only as far as its side streets need: a short side street on a steep hill cannot make up a
+  flat junction's height (`MostAddedGrade`, 4 % at each end).
+- **A road's end lies in its junction's plane**, so near a junction a side street can tilt sideways; the tilt is gone 14 m along it.
+- **Beside a road** the ground eases back into the land over 10 m (times the plan's scale) past the lot line. Between roads the nearest
+  ones share the ground by how near each is.
+- **A bridge's junction** takes the deck's own grade, so deck and plate meet.
+- **Expressways** were laid out over the land as it was, so `ExpresswayFooting` sets them down afterwards: a ramp's foot is put on its street
+  at both corners (the deck tilts sideways to them, `ViaductPath.Tilt`, level again 26 m up the ramp), a ramp is lifted where the graded
+  ground would stand over it, and each pier goes down to the lowest ground under its columns.
+- **Stairs** (step streets and the stairways through blocks): the pad at each end is no longer level all over; its outer edge lies on the
+  junction or the pavement it runs out onto, so there is no lip and no gap.
+
+After it (the same seed): nine road pieces in ten have no crossfall at all, the ninety-ninth percentile is 5 % (the runs beside tilted
+junctions); a road's middle is within 0.4 m of the land for nine pieces in ten (2.1 m at the ninety-ninth percentile, 6.1 m at most).
+A height costs what it did (about 190 ns in .NET: on a road the land's noise is not even read).
+
+**Not changed:** how steep a road is ALONG itself. One piece in a hundred still climbs 37 % (the hills are 90 m high); a street over 21 %
+junction to junction is steps (`StepStreets`), but arterials and boulevards stay roads however steep. If that wants easing, it is the hills'
+height or the roads' routes that change, not the grading.
+
+`tools/cityplan -- crossfall` and `-- graded` print the numbers above.
+
+Found while testing it, and built in:
+- **Junctions so close their plates run into each other share one plane** (a road between them trimmed away to nothing): each on a
+  plane of its own left a 2.5 m step where the two plates met.
+- **A road's profile is a smooth curve** through heights every 2.5 m (Catmull-Rom), not straight lines between them: a kink every few
+  metres showed in every pavement and stripe laid along the road.
+- **A road leaves each junction at the junction's own grade** and comes to the land's steadily over 22 m (`RoadGrading.Profile`,
+  `CurveRunMetres`: a vertical curve, as at the foot and the head of a hill street); what that leaves it short of its far junction is
+  made up evenly along its length. It used to leave with a kink (a level plate, then a 40 % street), which a pavement's pieces and a
+  kerb's did not follow alike.
+- **A bank, not a wall**: past the lot line the ground eases back over 10 m (times the scale), or 2.2 m for every metre the road is cut
+  or filled if that is more, up to two and a half times as far. On the classic scale's hills (far steeper than the game's: a road piece in
+  a hundred climbs 53 %) banks still reach 60 % at the ninety-ninth percentile.
+- **A ramp whose foot had to be raised or lowered much** takes it up over a longer run (300 m for every metre, at most half the ramp), so
+  it adds no more than half a per cent to the ramp's grade, and is back on its own heights before it joins its expressway.
+
+**The world seed was rerolled to 88522927** with this and the insides of the blocks (`docs/OPEN_SPACE.md` section 11), chosen with
+`tools/cityplan -- tutorialseeds`: the house's walls 29 m from the spawn, a step of 0.19 m onto its land, the flattest landing of the
+candidates (0.4 m of fall round it), 37 % of it in the sun, 27 % of the city on a hill. Two seeds were chosen before it and thrown out,
+both for what they were in the CLASSIC city of the same seed, which every test runs on: 21765083 had no land by the spawn for the house
+there (no house to test, no safe ground round the spawn: 159 PlayMode tests fell to one enemy appearing beside the test's player), and
+88224972 had the house 0.39 m over its pavement there, more than a body steps up, so the tests' player could not leave its land.
+`tutorialseeds` now checks the classic city for both. Tests: `RoadGradingTests`.

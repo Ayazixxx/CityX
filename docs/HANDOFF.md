@@ -6,19 +6,30 @@ is where things stand today.
 ## State of the repo
 
 - Branch `main`, nothing pushed since the owner last asked. 2026-11-30: hoodie, coat fix, jetpack 1.1x, then the map remade (a
-  continuous megacity, districts, building types, seed 50401637, the hub without its stair: `docs/BUILDING_TYPES.md`, `docs/SKY_HUB.md`).
+  continuous megacity, districts, building types, the hub without its stair: `docs/BUILDING_TYPES.md`, `docs/SKY_HUB.md`), then the
+  roads graded into the hills and the insides of the blocks (alleys, courts, yards, fences), seed 88522927: `docs/SUBVERSION_CITY.md`
+  (the last update) and `docs/OPEN_SPACE.md` section 11.
 - The playtest zip `CityX/Builds/CityX-playtest-2026-11-28.zip` was rebuilt after all three.
 - Uncommitted on purpose: about 56 asset files Unity re-saved with no real change (glass shards, hobo and NPC prefabs, `PlayerHud.prefab`,
   ...) and a leftover `InitTestScene*.unity` from an interrupted test run. Not work; leave them out of commits.
-- Known failing test, not from recent work: `SteadyFrameTime` flags `LoadAndSelectBench.cs` (committed 2026-11-26, sets
-  `captureFramerate = 0`). Full PlayMode now needs `-TimeoutMinutes 75`.
+- Known failing tests, not from recent work: `SteadyFrameTime` flags `LoadAndSelectBench.cs` (committed 2026-11-26, sets
+  `captureFramerate = 0`). `CoatCrouchPlayTests("midnight_coat")`: since the knee fix of 2026-11-30 (a2f76bb3, `SkirtClearance`) the
+  Midnight Coat's skirt sits 2.5 to 3.1 cm off the legs at rest, with the idle's breath, against a limit of 2.5 (it was 1.8): the test
+  passes or fails by where in the breath it measures. Left alone: the coat needs looking at in pictures, with the parka's knee test.
+  Full PlayMode needs `-TimeoutMinutes 85`.
+- Found 2026-12-01, not fixed: the ground sword spin has a one-frame twitch 0.32 s in (the blade 34 degrees off the arm's line for a
+  frame, 12 before and after; `SwordSpinRealInputPlayTests` now judges the usual frame and fails on a longer twitch).
+- A wait that fails inside a `[UnityTest]` skips the test's own `finally` (the runner drops the enumerator): anything hooked to a
+  static event has to come off in the tear-down. One timed-out network test left a listener on `DamageDealt.Landed` and 73 later
+  tests fell (`NetworkedPlayerStateSyncPlayTests.ListenForDamage`).
 
 ## Working on now: building types, districts, the train
 
 1. **The map is remade** (step 1, built): `docs/BUILDING_TYPES.md` has what was built, the chain from type to floors to rooms (a draft
    the owner has not edited), and the plans for the lifts and stairwells.
-2. **Next, step 2: alleys, courts, plazas and walkways** (`docs/OPEN_SPACE.md` section 10; the owner: "we need much more variation all
-   around"), the sewer mouths as gated arches with them. Then step 3: apartments built fully, every storey entered, a stairwell and a
+2. **Step 2, a first part built: alleys, courts, yards and fences** (`docs/OPEN_SPACE.md` section 11, with what is not done yet: roofed
+   walkways, plazas held between buildings, alley walls dressed, the land under the expressways, the sewer mouths as gated arches). The
+   owner: "we need much more variation all around". Then step 3: apartments built fully, every storey entered, a stairwell and a
    lift in the core. The monorail after that (`docs/LAYERED_CITY_PLAN.md`: decided and proposed, with the Chongqing research).
 3. After that: variants of each building type, then the furniture each spawns (`docs/LOOT_AND_BUILDING_LEVELS.md` 4.2, the kit), then
    loot, claimable rooms, trading and quests (the owner's 2026-11-27 list).

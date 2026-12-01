@@ -589,6 +589,7 @@ namespace CityX.World
             }
             var list = new List<Footbridge>(FromSite(world, site));
             AddIncoming(world, site, list);
+            RemoveCrossed(world, site, list);
             bridges = list.Count == 0 ? None : list.ToArray();
             if (Cache.Count >= CacheLimit)
             {
@@ -620,6 +621,106 @@ namespace CityX.World
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Takes out each bridge that would pass through another building's: two buildings side by side each decided a bridge to the block
+        /// facing them, one curved and one on the slant, and the two corridors went through each other at one height (seed 88522927, buildings
+        /// 2128 and 2129 of the classic city). The one decided by the higher-numbered building gives way. Judged on the bridges as their
+        /// buildings decided them, before any gives way, so every chunk says the same of each without an order of giving way to agree on.
+        /// </summary>
+        private static void RemoveCrossed(CityWorld world, BuildingSite site, List<Footbridge> list)
+        {
+            if (list.Count == 0)
+            {
+                return;
+            }
+            int cx = Plan.PlanWorld.ChunkOf(site.CentreX), cy = Plan.PlanWorld.ChunkOf(site.CentreZ);
+            int reach = Mathf.CeilToInt((MaxSpan * 2.0f + Mathf.Max(site.Params.Width, site.Params.Depth)) / CityLayout.ChunkSize) + 1;
+            for (int dy = -reach; dy <= reach && list.Count > 0; dy++)
+            {
+                for (int dx = -reach; dx <= reach && list.Count > 0; dx++)
+                {
+                    List<int> owned = world.BuildingsOwnedBy(cx + dx, cy + dy);
+                    for (int i = 0; i < owned.Count; i++)
+                    {
+                        BuildingSite other = world.Building(owned[i]);
+                        if (!Eligible(other))
+                        {
+                            continue;
+                        }
+                        foreach (Footbridge first in FromSite(world, other))
+                        {
+                            for (int k = list.Count - 1; k >= 0; k--)
+                            {
+                                if (first.SiteA < list[k].SiteA && PassThrough(first, list[k]))
+                                {
+                                    list.RemoveAt(k);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Whether two bridges' decks come closer in plan than their widths side by side, at heights where one's corridor is in the other's.</summary>
+        public static bool PassThrough(in Footbridge a, in Footbridge b)
+        {
+            float reach = (a.Width + b.Width) * 0.5f;
+            float tall = Mathf.Max(a.Headroom, b.Headroom) + 0.6f;   // a corridor's height with its deck and roof
+            Vector3[] p = a.Path.Points, q = b.Path.Points;
+            for (int i = 0; i + 1 < p.Length; i++)
+            {
+                for (int j = 0; j + 1 < q.Length; j++)
+                {
+                    if (BetweenStretches(p[i], p[i + 1], q[j], q[j + 1], out float ya, out float yb) < reach && Mathf.Abs(ya - yb) < tall)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The least distance in plan between two stretches, and each one's height where it is nearest the other.</summary>
+        private static float BetweenStretches(Vector3 a0, Vector3 a1, Vector3 b0, Vector3 b1, out float ya, out float yb)
+        {
+            float best = float.MaxValue, heightA = a0.y, heightB = b0.y;
+            void Try(Vector3 point, Vector3 s0, Vector3 s1, bool pointIsA)
+            {
+                var d = new Vector2(s1.x - s0.x, s1.z - s0.z);
+                float t = d.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(new Vector2(point.x - s0.x, point.z - s0.z), d) / d.sqrMagnitude) : 0.0f;
+                Vector3 on = Vector3.Lerp(s0, s1, t);
+                float away = new Vector2(point.x - on.x, point.z - on.z).magnitude;
+                if (away < best)
+                {
+                    best = away;
+                    heightA = pointIsA ? point.y : on.y;
+                    heightB = pointIsA ? on.y : point.y;
+                }
+            }
+            Try(a0, b0, b1, true);
+            Try(a1, b0, b1, true);
+            Try(b0, a0, a1, false);
+            Try(b1, a0, a1, false);
+            // Where they cross, the distance is nothing, at the crossing itself.
+            Vector2 r = new Vector2(a1.x - a0.x, a1.z - a0.z), s = new Vector2(b1.x - b0.x, b1.z - b0.z);
+            float cross = r.x * s.y - r.y * s.x;
+            if (Mathf.Abs(cross) > 1e-6f)
+            {
+                var w = new Vector2(b0.x - a0.x, b0.z - a0.z);
+                float t = (w.x * s.y - w.y * s.x) / cross, u = (w.x * r.y - w.y * r.x) / cross;
+                if (t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f)
+                {
+                    best = 0.0f;
+                    heightA = Mathf.Lerp(a0.y, a1.y, t);
+                    heightB = Mathf.Lerp(b0.y, b1.y, u);
+                }
+            }
+            ya = heightA;
+            yb = heightB;
+            return best;
         }
 
         /// <summary>The bridges a building has, if they have been worked out (CityMeshBuilder.BuildSite does, before its walls); none otherwise.</summary>

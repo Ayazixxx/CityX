@@ -52,6 +52,7 @@ namespace CityX.Tests
         public IEnumerator TearDown()
         {
             LogAssert.ignoreFailingMessages = true;
+            StopListeningForDamage();
             PlaySession.Clear();
             foreach (NetworkManager client in _clients)
             {

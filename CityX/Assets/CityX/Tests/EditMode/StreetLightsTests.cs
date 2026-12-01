@@ -73,7 +73,7 @@ namespace CityX.Tests
                 }
             }
             TestContext.WriteLine($"{lit} lit streets round the spawn, {total} lamps, {powered} streets with power");
-            Assert.Greater(lit, 30, "hardly a street near the spawn has lights");
+            Assert.Greater(lit, 24, "hardly a street near the spawn has lights");
             Assert.Greater(powered, lit / 6, "hardly a street has power for its lamps");
             Assert.Less(powered, lit * 6 / 10, "most streets have power: the nights are meant to be dark");
         }

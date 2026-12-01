@@ -61,7 +61,8 @@ namespace CityX.Tests
             TestContext.WriteLine($"huge: {huge.Buildings.Length} buildings, median long side {Median(hugeWidth):0} m, median height {Median(hugeHeight):0} m");
 
             Assert.Greater(huge.Buildings.Length, classic.Buildings.Length * 0.5, "the same city, not a ghost town");
-            Assert.Less(huge.Buildings.Length, classic.Buildings.Length * 2.0);
+            // (More than twice as many since 2026-11-30: a big block's middle is built on, ring inside ring, where it was left bare.)
+            Assert.Less(huge.Buildings.Length, classic.Buildings.Length * 3.0);
             Assert.Greater(Median(hugeWidth), Median(classicWidth) * 2.5, "buildings are much wider");
             Assert.Greater(Median(hugeHeight), Median(classicHeight) * 2.2, "and much taller");
         }

@@ -69,7 +69,10 @@ namespace CityX.View
                     if (!ctx.Contains(middle.X, middle.Y)) continue;
                     Vec2 a = Point(t.S0, -half), b = Point(t.S1, -half), c = Point(t.S1, half), d = Point(t.S0, half);
                     double low = System.Math.Min(t.Top, System.Math.Min(System.Math.Min(Paving(a), Paving(b)), System.Math.Min(Paving(c), Paving(d)))) - StairLaneFooting;
-                    AddTreadBlock(ctx, buffer, a, b, c, d, t.Top, low, StairLaneLook, StairLaneLook);
+                    // The pad at each end runs out onto the pavement it meets: its outer edge lies on the paving, which climbs with its street.
+                    bool first = i == 0, last = i == treads.Count - 1;
+                    AddTreadBlock(ctx, buffer, a, b, c, d, first ? Paving(a) : t.Top, last ? Paving(b) : t.Top, last ? Paving(c) : t.Top, first ? Paving(d) : t.Top,
+                        low, StairLaneLook, StairLaneLook);
 
                     // Either side, where the paving beside stands over the tread: a retaining face up to it, facing into the stairway.
                     buffer.Look = StairLaneRetaining;
@@ -204,7 +207,15 @@ namespace CityX.View
         /// </summary>
         private static void AddTreadBlock(Context ctx, MeshBuffer buffer, Vec2 a, Vec2 b, Vec2 c, Vec2 d, double top, double bottom, Color32 sideLook, Color32 topLook)
         {
-            Vector3 at = ctx.Local(a.X, top, a.Y), bt = ctx.Local(b.X, top, b.Y), ct = ctx.Local(c.X, top, c.Y), dt = ctx.Local(d.X, top, d.Y);
+            AddTreadBlock(ctx, buffer, a, b, c, d, top, top, top, top, bottom, sideLook, topLook);
+        }
+
+        /// <summary>... with a top of its own at each corner: a stair's end pad, level where the steps begin and lying on the road or paving it runs out onto.</summary>
+        private static void AddTreadBlock(Context ctx, MeshBuffer buffer, Vec2 a, Vec2 b, Vec2 c, Vec2 d, double topA, double topB, double topC, double topD,
+            double bottom, Color32 sideLook, Color32 topLook)
+        {
+            double top = System.Math.Max(System.Math.Max(topA, topB), System.Math.Max(topC, topD));
+            Vector3 at = ctx.Local(a.X, topA, a.Y), bt = ctx.Local(b.X, topB, b.Y), ct = ctx.Local(c.X, topC, c.Y), dt = ctx.Local(d.X, topD, d.Y);
             Vector3 ab = ctx.Local(a.X, bottom, a.Y), bb = ctx.Local(b.X, bottom, b.Y), cb = ctx.Local(c.X, bottom, c.Y), db = ctx.Local(d.X, bottom, d.Y);
             buffer.Look = topLook;
             buffer.AddQuad(at, bt, ct, dt, Vector3.up, new Vector2((float)a.X, (float)a.Y), new Vector2((float)b.X, (float)b.Y),

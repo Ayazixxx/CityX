@@ -348,3 +348,11 @@ it"): `docs/research/railway_2026_11_30/chongqing_stations.md`. What changes in 
 (street, a concourse deck over the street, two side platforms under one high open-sided roof, with platform gates); stations are 700 m to
 1.2 km apart in the middle and up to 2 km toward a line's ends; a station in a tower takes two storeys (concourse below, platforms above);
 a crossing has one line's platforms over the other's with an open-sided corridor between; trains of four cars every 3 to 6 minutes.
+
+**No bridge through another building's bridge (2026-12-01).** Two buildings side by side each decided a bridge to the block facing them, one
+curved and one on the slant, and the two corridors went through each other at one height (seed 88522927, buildings 2128 and 2129 of the
+classic city; found by `BridgeGlassTests`: a blow inside one corridor found the other's glass). Where two bridges of different buildings
+come closer in plan than their decks side by side, at heights where one's corridor is in the other's (`Footbridges.PassThrough`), the one
+decided by the higher-numbered building gives way (`RemoveCrossed`). It is judged on the bridges as their buildings decided them, before
+any gives way, so every chunk says the same of each. One building's own bridges are laid out together, floors apart, and are not judged.
+Test: `FootbridgeTests.NoBridgePassesThroughAnotherBuildingsBridge`.

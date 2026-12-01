@@ -98,7 +98,17 @@ namespace CityX.View
             {
                 PlanBlock block = plan.Data.Blocks[blockIndex];
                 BuildPavement(ctx, block, blockIndex, pavement, pavingCuts);
-                BuildBlockPaving(ctx, block, blockIndex, pavement, step, pavingCuts);
+                // The alleys, courts and yards inside the block (CitySurfaceBuilder.Grounds.cs) are cut out of its paving and laid by their use.
+                List<Vec2[]> blockCuts = pavingCuts;
+                List<GroundPatch> grounds = null;
+                if (block.Paved && !block.Plaza && !block.Mall)
+                {
+                    var withGrounds = new List<Vec2[]>(pavingCuts);
+                    grounds = GroundsHere(ctx, blockIndex, withGrounds);
+                    if (grounds != null) blockCuts = withGrounds;
+                }
+                BuildBlockPaving(ctx, block, blockIndex, pavement, step, blockCuts);
+                BuildGrounds(ctx, block, grounds, pavement, structures, laneDividers, lit, step, pavingCuts, far);
                 BuildKerbCorners(ctx, block, ground, pavement);
                 if (block.Plaza && !far)
                 {

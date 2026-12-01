@@ -211,7 +211,15 @@ namespace CityX.Tests
                         if (!onSidewalk) continue;
                         float paving = (float)(World.Plan.GroundHeight(p.X, p.Y) + PlanBuildings.PavingRise);
                         points++;
-                        if (StairLaneTests.SurfaceNear(World, built, p, paving - 0.03f, paving + 0.03f, false))
+                        // (Within 5 cm, and what the curve at a hill's foot and head bends in a piece of the paving's mesh: the mesh is straight between
+                        // its corners, a terrain cell apart (5.7 m on the slant), and lies under or over the curve it follows by the curve's
+                        // own sag over that far. On a street that goes from level to 60 % in fourteen metres that is 17 cm (seed 88522927, road
+                        // 2307); on a straight slope it is nothing, and a step is 20 cm.)
+                        Vec2 chord = g.Dir * (CitySurfaceBuilder.TerrainStep * 0.7071);
+                        float sag = (float)System.Math.Abs(World.Plan.GroundHeight(p.X, p.Y)
+                            - 0.5 * (World.Plan.GroundHeight(p.X - chord.X, p.Y - chord.Y) + World.Plan.GroundHeight(p.X + chord.X, p.Y + chord.Y)));
+                        float slack = 0.05f + sag * 1.25f;
+                        if (StairLaneTests.SurfaceNear(World, built, p, paving - slack, paving + slack, false))
                         {
                             smooth++;
                         }
@@ -242,6 +250,9 @@ namespace CityX.Tests
             foreach (BuildingSite site in World.Plan.Buildings)
             {
                 if (!site.Exists || (!site.IsParkingGarage && !site.IsOpenGround)) continue;
+                // (Not a car park in a block's court: it opens onto the court's passage, whatever street the block is on.)
+                PlanLot lot = World.Plan.Data.Lots[World.Plan.LotOfBuilding[site.Id]];
+                if (site.IsOpenGround && lot.Use == LotUse.ParkingLot && lot.Edges == null) continue;
                 parking++;
                 // The road in front of its front wall.
                 site.LocalToWorld(0.0, site.Params.Depth * 0.5 + 4.0, out double fx, out double fz);

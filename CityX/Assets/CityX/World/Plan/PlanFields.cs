@@ -289,8 +289,17 @@ namespace CityX.World.Plan
 
         public bool IsWater(Vec2 p) => IsWater(p.X, p.Y);
 
-        /// <summary>Ground height in metres above sea level (the water's own bed is below zero).</summary>
-        public double Height(double x, double y)
+        /// <summary>
+        /// The roads graded into the land (RoadGrading), set by CityPlan once the roads are final: from then on <see cref="Height"/> is the ground
+        /// as built, cut and filled to the roads. Null while the roads are being laid out, and for fields made on their own.
+        /// </summary>
+        public RoadGrading Grading;
+
+        /// <summary>The ground's height in metres above sea level: the land (<see cref="RawHeight"/>), graded to the roads where there are any.</summary>
+        public double Height(double x, double y) => Grading != null ? Grading.Height(x, y) : RawHeight(x, y);
+
+        /// <summary>The land's own height, as if no road had been built on it (the water's own bed is below zero).</summary>
+        public double RawHeight(double x, double y)
         {
             double k = 1.0 / _cfg.HillWavelength;
             double hills = PlanNoise.Fbm(x * k, y * k, 4, _seedHills);   // -1..1

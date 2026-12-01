@@ -210,7 +210,9 @@ namespace CityX.Tests
                 Assert.IsTrue(float.IsNaN(over) || over < road + 0.03f, $"{where}: the pavement still lies over the corner ({over - road:0.00} m above the road)");
 
                 float walk = (float)plan.GroundHeight(behindTheArc.X, behindTheArc.Y) + CitySurfaceBuilder.RoadLift + CitySurfaceBuilder.KerbHeight;
-                Assert.AreEqual(walk, SurfaceAt(pavement, origin, behindTheArc), 0.03f, $"{where}: no pavement behind the arc");
+                // (A hand's width: a corner's pavement lies between its junction's plane and two roads' levels (RoadGrading), a curve its mesh,
+                // straight between its corners, lies a little off on the classic scale's hills.)
+                Assert.AreEqual(walk, SurfaceAt(pavement, origin, behindTheArc), 0.12f, $"{where}: no pavement behind the arc");
 
                 // The kerb stands round the arc: its foot and its top at the arc's middle, and none left at the sharp corner.
                 bool foot = false, top = false, sharp = false;

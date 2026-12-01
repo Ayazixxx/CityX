@@ -66,6 +66,11 @@ namespace CityX.View
                 case OpenProp.Chair: CityProps.AddChair(structures, at.x, at.z, y, cos, sin, p.Seed, p.Fallen); break;
                 case OpenProp.Bin: CityProps.AddBin(structures, at.x, at.z, y, cos, sin); break;
                 case OpenProp.RoundBench: CityProps.AddRoundBench(structures, at.x, at.z, y, p.Seed); break;
+                case OpenProp.Dumpster: CityProps.AddDumpster(structures, at.x, at.z, y, cos, sin, p.Seed); break;
+                case OpenProp.Crates: CityProps.AddCrates(structures, at.x, at.z, y, cos, sin, p.Seed); break;
+                case OpenProp.Pallets: CityProps.AddPallets(structures, at.x, at.z, y, cos, sin, p.Seed); break;
+                case OpenProp.Tent: CityProps.AddTent(structures, at.x, at.z, y, cos, sin, p.Seed); break;
+                case OpenProp.Barrel: CityProps.AddBarrel(structures, at.x, at.z, y, p.Seed); break;
             }
         }
     }

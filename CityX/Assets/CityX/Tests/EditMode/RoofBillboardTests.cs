@@ -110,6 +110,7 @@ namespace CityX.Tests
             {
                 RoofBillboard b = RoofBillboards.For(site);
                 if (!b.Exists) continue;
+                if (TowerTop.For(site).Exists) continue;   // a mast's beacon glows in the same glass, far over the board
                 bool on = PowerGrid.IsOn(site);
                 if (!on && dead >= 10) continue;
                 var origin = new Vector3(site.OwnerChunkX * CityLayout.ChunkSize, 0, site.OwnerChunkY * CityLayout.ChunkSize);

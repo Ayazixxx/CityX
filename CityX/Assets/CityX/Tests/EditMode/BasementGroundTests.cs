@@ -117,9 +117,17 @@ namespace CityX.Tests
         }
 
         /// <summary>Whether any building's footprint (its walls) covers a point: the ground under a building is the building's business.</summary>
+        /// <summary>Whether a point is under a building, or on an open car park (which lays its own asphalt: the paving is cut away under it too).</summary>
         private static bool InAnyFootprint(CityWorld world, double x, double z)
         {
-            return world.Plan.BuildingAt(x, z) >= 0;
+            if (world.Plan.BuildingAt(x, z) >= 0) return true;
+            foreach (BuildingSite site in world.Plan.Buildings)
+            {
+                if (!site.IsOpenGround || System.Math.Abs(site.CentreX - x) > 200.0 || System.Math.Abs(site.CentreZ - z) > 200.0) continue;
+                site.WorldToLocal(x, z, out double lx, out double lz);
+                if (System.Math.Abs(lx) <= site.Params.Width * 0.5 && System.Math.Abs(lz) <= site.Params.Depth * 0.5) return true;
+            }
+            return false;
         }
 
         /// <summary>Whether an upward-facing triangle of a buffer lies over a point (in plan).</summary>

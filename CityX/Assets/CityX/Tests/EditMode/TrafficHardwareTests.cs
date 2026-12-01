@@ -131,9 +131,12 @@ namespace CityX.Tests
                         if ((new Vector2(from.x, from.z)).magnitude > 60.0f) continue;   // another junction's
                         heads++;
                         Assert.Greater(Vector3.Dot(from, -back), 0.0f, $"node {junction.Node.Id} leg {leg}: a head on the near side of the junction");
-                        float up = lamp.Centre.y - Ground(junction.Node.P);
+                        // (Over the ground it stands on: a junction on a hill is a tilted plane, RoadGrading, and its far corner is not at its middle's height.)
+                    float up = lamp.Centre.y - Ground(new Vec2(lamp.Centre.x, lamp.Centre.z));
                         Assert.Greater(up, 3.5f, $"node {junction.Node.Id} leg {leg}: a head's green lens only {up:F1} m up");
-                        if (up > 6.0f) overTheRoad++;
+                        // Over the road: hung over the lanes it faces, not on a pole on the pavement (by where it hangs, not by how high: an arm
+                        // reaching over the uphill side of a tilted junction has less air under it; seed 88522927, node 0).
+                        if (System.Math.Abs(Vec2.Dot(new Vec2(from.x, from.z), junction.Dirs[leg].Perp)) < junction.HalfWidths[leg]) overTheRoad++;
                         Assert.AreEqual((float)timing.Cycle, lamp.Cycle, 0.01f);
                         Assert.AreEqual((float)timing.Offset, lamp.Offset, 0.01f);
                     }
@@ -200,7 +203,8 @@ namespace CityX.Tests
                     Vector3 from = lamp.Centre - Flat(junction.Node.P);
                     if ((lamp.Flags & SignalLampBuffer.Square) == 0 || !Near(lamp, walk) || new Vector2(from.x, from.z).magnitude > 60.0f) continue;
                     figures++;
-                    float up = lamp.Centre.y - Ground(junction.Node.P);
+                    // (Over the ground it stands on: a junction on a hill is a tilted plane, RoadGrading, and its far corner is not at its middle's height.)
+                    float up = lamp.Centre.y - Ground(new Vec2(lamp.Centre.x, lamp.Centre.z));
                     Assert.Greater(up, 2.6f, "a walk signal under 7 ft (MUTCD 4E.05)");
                     Assert.Less(up, 4.3f, "a walk signal over 10 ft");
                 }
@@ -264,6 +268,7 @@ namespace CityX.Tests
         [Test]
         public void NoPoleOrPostStandsInTheRoad()
         {
+            // (A pole's middle keeps 0.3 m from the kerb, CitySurfaceBuilder.ClearOfKerb, and the pole is 0.12 m to its face.)
             World.Plan.TryFindSpawn(out double sx, out double sz);
             int stood = 0;
             foreach (TrafficJunction junction in World.Plan.Traffic.Junctions)
@@ -283,7 +288,7 @@ namespace CityX.Tests
                         double along = Vec2.Dot(from, junction.Dirs[leg]), aside = Math.Abs(Vec2.Dot(from, junction.Dirs[leg].Perp));
                         if (along > 0.0 && along < junction.Legs[leg].Length)
                         {
-                            Assert.Greater(aside, junction.HalfWidths[leg] + 0.2, $"node {junction.Node.Id} ({junction.Control}): a pole {aside:F1} m from the middle of a road {junction.HalfWidths[leg]:F1} m to its kerb");
+                            Assert.Greater(aside, junction.HalfWidths[leg] + 0.15, $"node {junction.Node.Id} ({junction.Control}): a pole {aside:F1} m from the middle of a road {junction.HalfWidths[leg]:F1} m to its kerb");
                         }
                     }
                 }

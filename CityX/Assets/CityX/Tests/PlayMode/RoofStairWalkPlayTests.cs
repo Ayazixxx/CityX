@@ -136,6 +136,27 @@ namespace CityX.Tests
                 yield return null;
                 if (Flat(player.transform.position - p).magnitude < 0.3f * dt) stalled++;
             }
+            if (s < length - 1.0f)
+            {
+                // What stopped it, for the failure: what is ahead of the body at shin, waist and head height.
+                Vector3 here = player.transform.position, ahead = Flat(PointAt(line, at, Mathf.Min(s + 1.2f, length)) - here).normalized;
+                var found = new List<string>();
+                foreach (float h in new[] { 0.3f, 1.0f, 1.8f, 2.4f })
+                {
+                    if (Physics.Raycast(here + Vector3.up * h, ahead, out RaycastHit hit, 2.5f, ~0, QueryTriggerInteraction.Ignore) && !hit.collider.transform.IsChildOf(player.transform))
+                        found.Add($"at {h} m: {hit.collider.name} {hit.distance:F2} m ahead, its face {hit.normal}, at {hit.point}");
+                }
+                foreach (Vector3 o in new[] { Vector3.zero, ahead * 0.4f, ahead * 0.9f })
+                {
+                    if (Physics.Raycast(here + o + Vector3.up * 1.2f, Vector3.up, out RaycastHit over, 4.0f, ~0, QueryTriggerInteraction.Ignore) && !over.collider.transform.IsChildOf(player.transform))
+                        found.Add($"overhead {o.magnitude:F1} m on: {over.collider.name} {over.point.y - here.y:F2} m over the feet");
+                }
+                foreach (Collider c in Physics.OverlapCapsule(here + ahead * 0.5f + Vector3.up * 0.9f, here + ahead * 0.5f + Vector3.up * 2.3f, 0.45f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (!c.transform.IsChildOf(player.transform)) found.Add($"half a metre on, the body would touch {c.name}");
+                }
+                Debug.Log($"CityX roof stair ({going}) stopped at {here} going {ahead}: {string.Join("; ", found)}");
+            }
             Debug.Log($"CityX roof stair ({going}): building {on.Id}, {stair.Top - stair.Bottom:F1} m up in {stair.Flights.Length} flights, " +
                 $"{length:F1} m of walking line: {s:F1} m in {seconds:F1} s, {stalled} frames stalled, at worst {worstBack:F1} m back down");
             Assert.That(s, Is.GreaterThan(length - 1.0f), $"the body stopped {length - s:F1} m short of the roof");

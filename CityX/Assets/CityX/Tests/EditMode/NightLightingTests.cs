@@ -361,7 +361,8 @@ namespace CityX.Tests
             foreach (BuildingSite s in Interiors(400))
             {
                 if (s.OnRoof) continue;
-                if (PowerGrid.IsOn(s) && !powered.Exists) powered = s;
+                // (One whose door is near the ground: a door high over its street on a hillside has a stair down, and its lamp lights the stair's head.)
+                if (PowerGrid.IsOn(s) && !powered.Exists && s.BaseHeight - s.DoorGroundHeight < 3.0f) powered = s;
                 if (!PowerGrid.IsOn(s) && !deadSite.Exists) deadSite = s;
             }
             Assert.IsTrue(powered.Exists && deadSite.Exists, "need one of each");

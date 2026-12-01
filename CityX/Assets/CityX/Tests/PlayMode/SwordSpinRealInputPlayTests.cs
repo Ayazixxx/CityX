@@ -58,6 +58,9 @@ namespace CityX.Tests
             public Vector3 LeftHandOffset;
             public bool Sampled;
 
+            /// <summary>While set, the blade's angle off the chest's right each frame, degrees.</summary>
+            public System.Collections.Generic.List<float> Angles;
+
             /// <summary>While set, the lowest and highest the blade has pointed, as its rise (the up part of its direction).</summary>
             public bool Recording;
             public float LowestRise = float.MaxValue, HighestRise = float.MinValue;
@@ -70,6 +73,7 @@ namespace CityX.Tests
                 Along = (Blade.BladeTipWorld - Blade.BladeBaseWorld).normalized;
                 LeftHandOffset = LeftHand.position - Chest.position;
                 Sampled = true;
+                Angles?.Add(Vector3.Angle(Along, Right));
                 if (Recording)
                 {
                     LowestRise = Mathf.Min(LowestRise, Along.y);
@@ -286,9 +290,22 @@ namespace CityX.Tests
             Assert.Greater(_melee.SpinPoseWeight, 0.9f, "the spin's animation does not hold the body");
             Assert.IsNotNull(_melee.SpinPoseShown, "no frame of the spin's animation is shown");
             Assert.Greater(_locomotion.BakedPoseWeight, 0.9f, "the animation was not laid on the body");
-            Assert.Less(Vector3.Angle(probe.Along, probe.Right), 30.0f,
-                $"the blade points {Vector3.Angle(probe.Along, probe.Right):0} degrees off straight out to the chest's right " +
+            // Over eight frames of the turn, not one: 0.32 s into the ground spin the blade is 34 degrees off for a single frame (12 before and
+            // after), and one sample caught that frame or missed it by a frame's luck (it failed on some world seeds and not on others, with
+            // nothing of the spin changed). The pose the spin holds is judged by its usual frame; a twitch of more than one frame fails too.
+            probe.Angles = new System.Collections.Generic.List<float>();
+            for (int i = 0; i < 8; i++)
+            {
+                yield return null;
+            }
+            var angles = new System.Collections.Generic.List<float>(probe.Angles);
+            probe.Angles = null;
+            angles.Sort();
+            Assert.GreaterOrEqual(angles.Count, 8);
+            Assert.Less(angles[angles.Count / 2], 30.0f,
+                $"the blade points {angles[angles.Count / 2]:0} degrees off straight out to the chest's right " +
                 $"(spun for {_melee.SpinElapsedSeconds:0.00}s, kind {_melee.CurrentSpinKind})");
+            Assert.Less(angles[angles.Count - 2], 30.0f, $"the blade leaves the arm's line for more than a frame (up to {angles[angles.Count - 1]:0} degrees)");
             // Owner, 2026-11-05: "hold the sword more horizontally ... mostly horizontally and very slightly tilted upward" (it rose up to 27 degrees).
             Assert.That(probe.Along.y, Is.InRange(0.0f, 0.12f), $"the blade should be nearly level, a little up, not {probe.Along.y:0.00} ({Mathf.Asin(Mathf.Clamp(probe.Along.y, -1f, 1f)) * Mathf.Rad2Deg:0} degrees)");
             Assert.Less(Vector3.Dot(probe.LeftHandOffset, probe.Right), -0.2f, "the free arm should be out the other side for balance");

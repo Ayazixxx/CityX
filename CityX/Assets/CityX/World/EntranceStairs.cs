@@ -221,8 +221,33 @@ namespace CityX.World
             {
                 float room = GarageEntrances.CarriagewayOut(plan, site, doorX + u);
                 if (!float.IsNaN(room)) lanes = Math.Min(lanes, (int)Math.Floor((room + behind - 0.4f) / width));
+                // ... nor across an alley or a lane to the building over the way: room to walk past is left before it.
+                float open = OpenBefore(plan, site, doorX + u, wallZ);
+                if (!float.IsNaN(open)) lanes = Math.Min(lanes, (int)Math.Floor((open - WalkPastMetres) / width));
             }
             return Math.Max(1, lanes);
+        }
+
+        /// <summary>A stair folded in front of a building leaves this much open before whatever stands across from it, metres.</summary>
+        public const float WalkPastMetres = 1.8f;
+
+        /// <summary>How far the stair's lanes are looked along for a building across the way, metres: no street is narrower.</summary>
+        private const float OpenProbeMetres = 14.0f;
+
+        /// <summary>
+        /// The open ground straight out from a building's wall at <paramref name="localX"/> before another building stands in it, metres;
+        /// NaN where none does within <see cref="OpenProbeMetres"/>. A building reached by an alley has its neighbour a few metres before its
+        /// door: a stair folded lane on lane toward a road that is not there filled the alley from wall to wall.
+        /// </summary>
+        public static float OpenBefore(CityX.World.Plan.PlanWorld plan, BuildingSite site, float localX, float wallZ)
+        {
+            for (float d = 0.5f; d <= OpenProbeMetres; d += 0.5f)
+            {
+                site.LocalToWorld(localX, wallZ + d, out double wx, out double wz);
+                int other = plan.BuildingAt(wx, wz);
+                if (other >= 0 && other != site.Id) return d;
+            }
+            return float.NaN;
         }
 
         /// <summary>

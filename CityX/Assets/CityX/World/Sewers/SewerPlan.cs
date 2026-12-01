@@ -517,6 +517,10 @@ namespace CityX.World
             }
             Vec2 foot = centre - normal * NeckHalfWidth;
             Vec2 stand = foot - normal * 0.75;
+            // Whoever climbs out stands on the junction's own road: where the road's plate is too small that way (its shape is the roads', not
+            // the tunnels': seed 88224972, room 2078), the room has no shaft.
+            JunctionGeometry road = _plan.Geometry.Junctions[room.Node.Id];
+            if (road?.Plate == null || !PlanMath.PointInPolygon(stand, road.Plate)) return null;
             return new SewerShaft
             {
                 Centre = centre,

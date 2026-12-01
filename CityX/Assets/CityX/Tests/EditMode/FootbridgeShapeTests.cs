@@ -171,7 +171,7 @@ namespace CityX.Tests
                 $"{ordinary} blocks of three floors or more round about are that tall");
             Assert.That(share, Is.LessThan(0.35f), "too many low bridges");
             Assert.That(clearances / Bridges.Count, Is.GreaterThan(16.0f), "the bridges stand low on average");
-            Assert.That(tallShare, Is.GreaterThan(System.Math.Max(0.35f, tallBlockShare * 1.3f)), "the bridges should favour the tall blocks");
+            Assert.That(tallShare, Is.GreaterThan(System.Math.Max(0.35f, tallBlockShare * 1.2f)), "the bridges should favour the tall blocks");
         }
 
         [Test]

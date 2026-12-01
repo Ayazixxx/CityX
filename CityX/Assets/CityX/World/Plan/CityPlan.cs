@@ -47,6 +47,21 @@ namespace CityX.World.Plan
 
         /// <summary>The stairway straight across this steep block (an index into CityPlanData.StairLanes), or -1 (StairLanes).</summary>
         public int StairLane = -1;
+
+        /// <summary>The alleys left open between this block's lots, and the open ground in its middle (LotSubdivider, "the inside of a block"); null for none.</summary>
+        public List<BlockAlley> Alleys;
+        public List<BlockCourt> Courts;
+
+        /// <summary>The pieces of this block no lot could be cut from, under an expressway's decks and beside them (convex, counter-clockwise); null for none. BlockGrounds gives them a use.</summary>
+        public List<Vec2[]> Leftovers;
+    }
+
+    /// <summary>What runs along one edge of a lot.</summary>
+    public enum LotEdge : byte
+    {
+        Party = 0,
+        Street = 1,
+        Alley = 2,
     }
 
     /// <summary>
@@ -70,6 +85,9 @@ namespace CityX.World.Plan
         public double HeightScale = 1.0;
         public RoadClass FrontClass;
 
+        /// <summary>What runs along each edge of <see cref="Lot"/> (edge i from corner i to the next): a street, an alley, or nothing (a neighbour, a court, an expressway's land). Null for a lot cut before there were alleys (a mall's, a court's car park).</summary>
+        public LotEdge[] Edges;
+
         /// <summary>
         /// Downtown (LotSubdivider.StreetWallPopulation): the building fills its lot to the lot lines it shares with its neighbours, so the street
         /// is lined by one continuous wall of buildings with party walls between them, instead of a row of detached blocks with gaps.
@@ -88,6 +106,9 @@ namespace CityX.World.Plan
         public List<Vec2> Centres;
         public List<RoadNode> Nodes;
         public List<RoadEdge> Edges;
+
+        /// <summary>The roads as laid on the ground: ribbons, trims and junction plates.</summary>
+        public PlanGeometry Geometry;
         public List<PlanBlock> Blocks = new List<PlanBlock>();
         public List<PlanLot> Lots = new List<PlanLot>();
 
@@ -139,6 +160,12 @@ namespace CityX.World.Plan
             // doesnt turn into the garage"). Such a road inside a block is retired with its junction; one outside every block (the city's
             // edge) stays, and so does one an expressway ramp or exit lands on.
             BlockExtractor.RetireRoadsInsideBlocks(net, bounding, data.Blocks, data.Expressways, cfg);
+
+            // The roads are final: they are laid on the land, and the land is graded to them (RoadGrading). The lots and everything after stand
+            // on the graded ground.
+            data.Geometry = PlanGeometry.Build(data);
+            fields.Grading = RoadGrading.Build(data, data.Geometry, fields);
+            ExpresswayFooting.Settle(data.Expressways, fields);
 
             uint lotSeed = PlanNoise.Mix(unchecked((uint)worldSeed), 0x6C6F7473U);    // "lots"
             LotSubdivider.Subdivide(data, lotSeed);
@@ -456,12 +483,15 @@ namespace CityX.World.Plan
     /// of the plot until the pieces are lot-sized, and drop any piece that does not touch a street (the courtyard).
     /// Deep blocks are first split in two parallel to their frontage so lots sit back to back.
     /// </summary>
-    public static class LotSubdivider
+    public static partial class LotSubdivider
     {
         private sealed class Piece
         {
             public List<Vec2> V;
             public List<bool> Front;
+
+            /// <summary>Which edges run along an alley (LotSubdivider.Interiors.cs); null for none.</summary>
+            public List<bool> Alley;
         }
 
         private const double ClassicMinWidth = 12.0;
@@ -483,6 +513,11 @@ namespace CityX.World.Plan
         // runs to the end on one thread.
         [ThreadStatic] private static double _s;
         [ThreadStatic] private static double _h;
+        [ThreadStatic] private static PlanBlock _block;   // the block being cut: its alleys are added to it
+        [ThreadStatic] private static PlanFields _fields;   // the ground, for where it is too steep for alleys
+        /// <summary>A block is cut at most this many times (a big one with rings inside rings is some hundreds of pieces).</summary>
+        private const int MostCuts = 6000;
+
         private static double MinWidth => ClassicMinWidth * (_s <= 0.0 ? 1.0 : _s);
         private static double MaxDepth => ClassicMaxDepth * (_s <= 0.0 ? 1.0 : _s);
 
@@ -493,6 +528,7 @@ namespace CityX.World.Plan
             int blockIndex = 0;
             _s = cfg.Scale;
             _h = cfg.HeightScale;
+            _fields = fields;
 
             // First every block's two outlines (the kerb and the lot line), so the set pieces can be chosen from the whole city before any lot is cut.
             foreach (PlanBlock block in data.Blocks)
@@ -574,18 +610,19 @@ namespace CityX.World.Plan
                 for (int i = 0; i < inset.Count; i++) front.Add(true);
                 var stack = new Stack<Piece>();
                 var whole = new Piece { V = inset, Front = front };
+                _block = block;
                 if (block.StairLane >= 0)
                 {
                     PushBesideStairway(stack, whole, data.StairLanes[block.StairLane]);
                 }
-                else
+                else if (!TryRing(data, block, blockIndex - 1, inset, pop, seed, stack))
                 {
                     stack.Push(whole);
                 }
 
                 var done = new List<Piece>();
                 int guard = 0;
-                while (stack.Count > 0 && guard++ < 400)
+                while (stack.Count > 0 && guard++ < MostCuts)
                 {
                     Piece p = stack.Pop();
                     if (!HasFront(p))
@@ -667,7 +704,17 @@ namespace CityX.World.Plan
             }
         }
 
+        /// <summary>Whether a piece can be reached: a street or an alley runs along it.</summary>
         private static bool HasFront(Piece p)
+        {
+            for (int i = 0; i < p.Front.Count; i++)
+            {
+                if (p.Front[i] || AlleyAt(p, i)) return true;
+            }
+            return false;
+        }
+
+        private static bool OnAStreet(Piece p)
         {
             for (int i = 0; i < p.Front.Count; i++)
             {
@@ -682,12 +729,13 @@ namespace CityX.World.Plan
             b = null;
             int n = p.V.Count;
 
-            // Frame: u along the longest street-facing edge, v across (the depth).
+            // Frame: u along the longest street-facing edge (of a piece with no street, the longest along an alley), v across (the depth).
             int longest = -1;
             double longestLen = 0.0;
+            bool street = OnAStreet(p);
             for (int i = 0; i < n; i++)
             {
-                if (!p.Front[i]) continue;
+                if (street ? !p.Front[i] : !AlleyAt(p, i)) continue;
                 double len = (p.V[(i + 1) % n] - p.V[i]).Length;
                 if (len > longestLen)
                 {
@@ -722,23 +770,27 @@ namespace CityX.World.Plan
             if (deep)
             {
                 // Parallel to the frontage, through the middle: lots back to back.
-                Vec2 point = origin + v * (minV + (maxV - minV) * 0.5) ;
-                return Cut(p, point, u, out a, out b);
+                Vec2 point = origin + v * (minV + (maxV - minV) * 0.5);
+                if (Cut(p, point, u, CutKind.Middle, seed, salt, out a, out b)) return true;
             }
             if (wide)
             {
                 Vec2 point = origin + u * (minU + extentU * frac);
-                return Cut(p, point, v, out a, out b);
+                if (Cut(p, point, v, CutKind.Between, seed, salt, out a, out b)) return true;
             }
             if (area > targetArea * 1.6 && extentV > MinWidth * 2.0)
             {
                 Vec2 point = origin + v * (minV + extentV * frac);
-                return Cut(p, point, u, out a, out b);
+                if (Cut(p, point, u, CutKind.Behind, seed, salt, out a, out b)) return true;
             }
             return false;
         }
 
-        private static bool Cut(Piece p, Vec2 point, Vec2 dir, out Piece a, out Piece b)
+        /// <summary>
+        /// Cuts a piece in two along the line through <paramref name="point"/>; the cut is a party line between the two, or an alley left open
+        /// between them (<see cref="AlleyWidth"/>), each then standing back from the line by half the alley.
+        /// </summary>
+        private static bool Cut(Piece p, Vec2 point, Vec2 dir, CutKind kind, uint seed, int salt, out Piece a, out Piece b)
         {
             a = null;
             b = null;
@@ -766,8 +818,10 @@ namespace CityX.World.Plan
 
             var va = new List<Vec2>();
             var fa = new List<bool>();
+            var la = new List<bool>();
             va.Add(pi);
             fa.Add(p.Front[ci]);               // pi -> V[ci+1] keeps edge ci's frontage
+            la.Add(AlleyAt(p, ci));
             int k = (ci + 1) % n;
             while (true)
             {
@@ -775,18 +829,23 @@ namespace CityX.World.Plan
                 if (k == cj)
                 {
                     fa.Add(p.Front[cj]);       // V[cj] -> pj
+                    la.Add(AlleyAt(p, cj));
                     break;
                 }
                 fa.Add(p.Front[k]);
+                la.Add(AlleyAt(p, k));
                 k = (k + 1) % n;
             }
             va.Add(pj);
             fa.Add(false);                      // pj -> pi is the new cut
+            la.Add(false);
 
             var vb = new List<Vec2>();
             var fb = new List<bool>();
+            var lb = new List<bool>();
             vb.Add(pj);
             fb.Add(p.Front[cj]);
+            lb.Add(AlleyAt(p, cj));
             k = (cj + 1) % n;
             while (true)
             {
@@ -794,20 +853,63 @@ namespace CityX.World.Plan
                 if (k == ci)
                 {
                     fb.Add(p.Front[ci]);
+                    lb.Add(AlleyAt(p, ci));
                     break;
                 }
                 fb.Add(p.Front[k]);
+                lb.Add(AlleyAt(p, k));
                 k = (k + 1) % n;
             }
             vb.Add(pi);
             fb.Add(false);
+            lb.Add(false);
 
             if (PlanMath.SignedArea(va) < 20.0 * _s * _s || PlanMath.SignedArea(vb) < 20.0 * _s * _s)
             {
                 return false;
             }
-            a = new Piece { V = va, Front = fa };
-            b = new Piece { V = vb, Front = fb };
+            a = new Piece { V = va, Front = fa, Alley = la };
+            b = new Piece { V = vb, Front = fb, Alley = lb };
+
+            // An alley along the cut: a lot cut off behind another is reached by one; other cuts by their dice.
+            if (kind == CutKind.Behind && HasFront(a) && HasFront(b)) kind = CutKind.Between;
+            // (None along a cut through a neck: a piece trimmed out of a hollow shape can be two parts joined by a thread, and the cut that
+            // parts them is a metre long or nothing at all. An alley recorded there was a patch of asphalt with no length: seed 88522927,
+            // block 28 of the classic city.)
+            double width = (pj - pi).Length < ShortestAlley * _s ? 0.0 : AlleyWidth(p, ci, cj, kind, seed, salt);
+            Piece ta = null, tb = null;
+            if (width > 0.0)
+            {
+                Vec2 towardA = dir.Perp * (side[(ci + 1) % n] >= 0.0 ? 1.0 : -1.0);
+                ta = Keep(a, point, towardA, width * 0.5, true);
+                tb = Keep(b, point, -towardA, width * 0.5, true);
+                if (ta == null || tb == null || PlanMath.SignedArea(ta.V) < 20.0 * _s * _s || PlanMath.SignedArea(tb.V) < 20.0 * _s * _s)
+                {
+                    width = 0.0;
+                }
+            }
+            // No piece is cut off from every street and alley: it was dropped, and stood as bare ground behind the buildings (12 % of the land
+            // inside the lot lines, with what the expressways take). Its lot stays whole, and its building is as deep as the lot.
+            if (width > 0.0 ? !HasFront(ta) || !HasFront(tb) : !HasFront(a) || !HasFront(b))
+            {
+                a = null;
+                b = null;
+                return false;
+            }
+            if (width > 0.0)
+            {
+                a = ta;
+                b = tb;
+                (_block.Alleys ?? (_block.Alleys = new List<BlockAlley>())).Add(new BlockAlley
+                {
+                    A = pi,
+                    B = pj,
+                    Width = width,
+                    OpenA = p.Front[ci],
+                    OpenB = p.Front[cj],
+                    Seed = unchecked((int)PlanNoise.Mix(seed, unchecked((uint)(salt * 31 + 29)))),
+                });
+            }
             return true;
         }
 
@@ -823,9 +925,11 @@ namespace CityX.World.Plan
             // encloses takes it whole. Nothing is built under a deck.
             if (!data.Expressways.CutBack(lot.V, lot.Front, out List<Vec2> cutV, out List<bool> cutFront))
             {
+                KeepLeftover(lot.V, null);
                 return;
             }
-            lot = new Piece { V = cutV, Front = cutFront };
+            if (!ReferenceEquals(cutV, lot.V)) KeepLeftover(lot.V, cutV);
+            lot = new Piece { V = cutV, Front = cutFront, Alley = ReferenceEquals(cutV, lot.V) ? lot.Alley : null };
             int n = lot.V.Count;
             double area = PlanMath.SignedArea(lot.V);
             if (area < 110.0 * _s * _s)
@@ -847,6 +951,20 @@ namespace CityX.World.Plan
                     : (lot.Front[i] ? FrontSetback : SideSetback) * Math.Sqrt(_s);
                 if (lot.Front[i])
                 {
+                    double len = (lot.V[(i + 1) % n] - lot.V[i]).Length;
+                    if (!frontLen.HasValue || len > frontLen.Value)
+                    {
+                        frontLen = len;
+                        front = i;
+                    }
+                }
+            }
+            if (front < 0)
+            {
+                // No street: its front is its longest side along an alley.
+                for (int i = 0; i < n; i++)
+                {
+                    if (!AlleyAt(lot, i)) continue;
                     double len = (lot.V[(i + 1) % n] - lot.V[i]).Length;
                     if (!frontLen.HasValue || len > frontLen.Value)
                     {
@@ -877,6 +995,11 @@ namespace CityX.World.Plan
                 {
                     return;
                 }
+            }
+            var edges = new LotEdge[n];
+            for (int i = 0; i < n; i++)
+            {
+                edges[i] = lot.Front[i] ? LotEdge.Street : AlleyAt(lot, i) ? LotEdge.Alley : LotEdge.Party;
             }
             double pop = fields.Population(c);
             int id = data.Lots.Count;
@@ -914,6 +1037,7 @@ namespace CityX.World.Plan
                 HeightScale = _h,
                 FrontClass = RoadClass.Street,
                 StreetWall = streetWall,
+                Edges = edges,
             });
         }
     }

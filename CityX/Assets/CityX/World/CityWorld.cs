@@ -33,6 +33,15 @@ namespace CityX.World
             Terrain = new TerrainField(Plan);
         }
 
+        /// <summary>A face over a plan in hand (one made on its own: PlanWorld.Create), for what asks a world of a plan.</summary>
+        public CityWorld(PlanWorld plan)
+        {
+            Seed = plan.Seed;
+            _seed = unchecked((ulong)(long)plan.Seed);
+            Plan = plan;
+            Terrain = new TerrainField(plan);
+        }
+
         /// <summary>A seed a chunk can roll its own small decisions from (props, spawns). Defined once, here.</summary>
         public int ChunkSeed(int chunkX, int chunkY)
         {

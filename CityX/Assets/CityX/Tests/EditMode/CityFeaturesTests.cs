@@ -154,6 +154,9 @@ namespace CityX.Tests
             Assert.AreEqual(crossings, systems, "a crossing of two expressways without its interchange");
         }
 
+        /// <summary>The least a main deck may stand over a road as built (graded after the decks were laid out), metres: twice a body's height.</summary>
+        private const double LeastBuiltClearance = 5.2;
+
         [Test]
         public void MainDecksClearEveryRoadTheyCrossAndAreHigherOverOneTheyRunAlong()
         {
@@ -180,9 +183,13 @@ namespace CityX.Tests
                         over++;
                         bool runsAlong = Math.Abs(Vec2.Dot(g.Dir, tangent)) > 0.95;
                         if (runsAlong) along++;
-                        double clearance = m.Top[i] - m.Slab - Plan.GroundHeight(m.P[i].X, m.P[i].Y);
+                        // Over the land the decks were laid out on; and over the road as built, which the grading can have filled a little
+                        // (RoadGrading: the roads are graded after the expressways are laid out), still room for anything that drives.
+                        double clearance = m.Top[i] - m.Slab - Plan.Fields.RawHeight(m.P[i].X, m.P[i].Y);
                         double needed = (runsAlong ? ExpresswayPlanner.ParallelClearance : ExpresswayPlanner.StreetClearance) - 0.6;
                         Assert.GreaterOrEqual(clearance, needed, $"route {route.Id} at ({m.P[i].X:F0},{m.P[i].Y:F0}) is {clearance:F1} m over road {g.Edge.Id}");
+                        double built = m.Top[i] - m.Slab - Plan.GroundHeight(m.P[i].X, m.P[i].Y);
+                        Assert.GreaterOrEqual(built, LeastBuiltClearance, $"route {route.Id} at ({m.P[i].X:F0},{m.P[i].Y:F0}) is {built:F1} m over road {g.Edge.Id} as built");
                     }
                 }
             }
@@ -228,7 +235,12 @@ namespace CityX.Tests
                 Vec2 foot = r.P[low];
                 double fromCentre = PlanMath.DistanceToSegment(foot, street.A.P, street.B.P, out _);
                 Assert.AreEqual(CityPlan.HalfWidth(cfg, street.Class), fromCentre, 0.5, $"ramp {r.Id} stops {fromCentre:F1} m from its street's centre, not at the kerb");
-                Assert.AreEqual(Plan.GroundHeight(foot.X, foot.Y) + PlanGeometry.RoadLift, r.Top[low], 0.1, $"ramp {r.Id} does not come down to the street");
+                // Both corners of the foot on the road (the deck tilts sideways to meet a street that climbs: ExpresswayFooting), and its middle
+                // no further off it than a kerb where the street bends between them.
+                Vec2 left = r.Left(low), right = r.Right(low);
+                Assert.AreEqual(Plan.GroundHeight(left.X, left.Y) + PlanGeometry.RoadLift, r.TopLeft(low), 0.02, $"ramp {r.Id}'s foot is off the street at its left corner");
+                Assert.AreEqual(Plan.GroundHeight(right.X, right.Y) + PlanGeometry.RoadLift, r.TopRight(low), 0.02, $"ramp {r.Id}'s foot is off the street at its right corner");
+                Assert.AreEqual(Plan.GroundHeight(foot.X, foot.Y) + PlanGeometry.RoadLift, r.Top[low], 0.3, $"ramp {r.Id} does not come down to the street");
                 // The high end: its inner edge on its main line's edge, at its height, running the same way.
                 ViaductPath main = Xw.Paths[Xw.Routes[r.Route].Path];
                 double best = double.MaxValue, bestTop = 0.0;
@@ -932,11 +944,22 @@ namespace CityX.Tests
             Assert.IsTrue(hasGarage, "no parking garage");
             Assert.IsTrue(hasOpen, "no car park");
             Assert.IsTrue(hasMall, "no mall");
+            // An anchor store goes by its mall's dice: where this city's malls have none, one from the game's own seed.
+            CityWorld anchorWorld = World;
+            if (!hasAnchor)
+            {
+                anchorWorld = new CityWorld(CitySeed.Default);
+                foreach (BuildingSite b in anchorWorld.Plan.Buildings)
+                {
+                    if (!hasAnchor && b.IsMallAnchor) { anchor = b; hasAnchor = true; }
+                }
+            }
             Assert.IsTrue(hasAnchor, "no mall anchor store");
             foreach ((string name, BuildingSite site) in new[] { ("garage", garage), ("car park", open), ("mall", mall), ("anchor", anchor) })
             {
-                MeshBuffer[] near = Site(site, false);
-                MeshBuffer[] far = Site(site, true);
+                CityWorld world = name == "anchor" ? anchorWorld : World;
+                MeshBuffer[] near = Site(site, false, world);
+                MeshBuffer[] far = Site(site, true, world);
                 int nearCount = 0, farCount = 0;
                 foreach (MeshBuffer b in near) { nearCount += b.Triangles.Count; AssertWound(b, name); }
                 foreach (MeshBuffer b in far) { farCount += b.Triangles.Count; AssertWound(b, name + " (far)"); }
@@ -1148,12 +1171,12 @@ namespace CityX.Tests
         }
 
         /// <summary>One building alone, in its own frame about its centre (x, z local; y absolute): structures, concrete, lit glass, dark glass.</summary>
-        private static MeshBuffer[] Site(BuildingSite site, bool far)
+        private static MeshBuffer[] Site(BuildingSite site, bool far, CityWorld world = null)
         {
             var buffers = new MeshBuffer[4];
             for (int i = 0; i < buffers.Length; i++) buffers[i] = new MeshBuffer();
             var origin = new Vector3((float)site.CentreX, 0.0f, (float)site.CentreZ);
-            CityMeshBuilder.BuildSite(World, site, origin, buffers[0], buffers[1], buffers[2], buffers[3], null, null, null, null, far);
+            CityMeshBuilder.BuildSite(world ?? World, site, origin, buffers[0], buffers[1], buffers[2], buffers[3], null, null, null, null, far);
             // Back into the builder's unturned frame (points and normals both), so the asserts can use the site's width and depth.
             float cos = (float)site.AxisX, sin = (float)site.AxisZ;
             foreach (MeshBuffer b in buffers)

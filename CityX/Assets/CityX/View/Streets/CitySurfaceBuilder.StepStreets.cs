@@ -28,6 +28,7 @@ namespace CityX.View
             Vec2 dir = fromB ? -g.Dir : g.Dir, low = g.A + g.Dir * (fromB ? t1 : t0);
             Vec2 Point(double s, double across) => low + dir * s + dir.Perp * across;
             double Ground(Vec2 p) => ctx.Plan.GroundHeight(p.X, p.Y);
+            double Road(Vec2 p) => Ground(p) + PlanGeometry.RoadLift;
             double half = g.HalfWidth;
             bool median = half >= StepStreets.MedianFrom;
             double m = StepStreets.MedianWidth * 0.5;
@@ -39,7 +40,10 @@ namespace CityX.View
                 if (!ctx.Contains(middle.X, middle.Y)) continue;
                 Vec2 a = Point(t.S0, -half), b = Point(t.S1, -half), c = Point(t.S1, half), d = Point(t.S0, half);
                 double bottom = Math.Min(t.Top, Math.Min(Math.Min(Ground(a), Ground(b)), Math.Min(Ground(c), Ground(d)))) - StairLaneFooting;
-                AddTreadBlock(ctx, pavement, a, b, c, d, t.Top, bottom, StairLaneLook, StairLaneLook);
+                // The pad at each end runs out onto its junction's plate: its outer edge lies on the plate, which may tilt across the street.
+                bool first = i == 0, last = i == treads.Count - 1;
+                AddTreadBlock(ctx, pavement, a, b, c, d, first ? Road(a) : t.Top, last ? Road(b) : t.Top, last ? Road(c) : t.Top, first ? Road(d) : t.Top,
+                    bottom, StairLaneLook, StairLaneLook);
                 // Its sides, where the sloping sidewalk beside stands over the tread: a retaining face up to the paving (the kerb is not drawn
                 // along the steps), and a parapet on the sidewalk's edge where the drop is a fall.
                 foreach (double across in new[] { -half, half })

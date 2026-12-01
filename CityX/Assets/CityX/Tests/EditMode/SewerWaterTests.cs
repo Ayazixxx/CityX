@@ -97,7 +97,8 @@ namespace CityX.Tests
 
                 // The street over it: far above the surface.
                 double street = Plan.GroundHeight(middle.X, middle.Y);
-                Assert.Greater(street - (floor + water), SewerPlan.Depth - SewerPlan.WaistDeep - 0.01, "the water is not down in the tunnel");
+                // (Less a hand: the street is graded to its own line, RoadGrading, which a tunnel under it follows only at its ends.)
+                Assert.Greater(street - (floor + water), SewerPlan.Depth - SewerPlan.WaistDeep - 0.15, "the water is not down in the tunnel");
             }
         }
 

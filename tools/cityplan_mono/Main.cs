@@ -3,7 +3,7 @@ public static class PlanTimeMono
 {
     public static int Main(string[] args)
     {
-        WorldTime.Run(args.Length > 0 ? int.Parse(args[0]) : 50401637);
+        WorldTime.Run(args.Length > 0 ? int.Parse(args[0]) : 88522927);
         return 0;
     }
 }

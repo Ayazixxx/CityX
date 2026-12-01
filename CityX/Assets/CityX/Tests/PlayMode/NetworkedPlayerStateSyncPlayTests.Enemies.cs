@@ -120,6 +120,19 @@ namespace CityX.Tests
             {
                 Object.DestroyImmediate(slam.gameObject);
             }
+            // What the dead leave lying: their drops, and a Crimson Claw's debris, tossed at random. Left on the floor round the origin they
+            // stood in the way of later tests' shots (PistolThirdPersonPlayTests: one test or another, by where the pieces came to rest).
+            foreach (DroppedItem drop in Object.FindObjectsByType<DroppedItem>(FindObjectsSortMode.None))
+            {
+                Object.DestroyImmediate(drop.gameObject);
+            }
+            foreach (Grabbable loose in Object.FindObjectsByType<Grabbable>(FindObjectsSortMode.None))
+            {
+                if (loose.name == "CrimsonClawDebris")
+                {
+                    Object.DestroyImmediate(loose.gameObject);
+                }
+            }
         }
 #endif
 

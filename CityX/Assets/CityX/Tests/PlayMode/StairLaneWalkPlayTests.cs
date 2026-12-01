@@ -32,13 +32,18 @@ namespace CityX.Tests
             _made.Clear();
         }
 
-        private void City(Vector3 around, double reach)
+        private void City(Vector3 around, double reach) => City(_made, Seed, around, reach);
+
+        private IEnumerator Player(Vector3 feet, PlayerLocomotion[] made) => Player(_made, feet, made);
+
+        /// <summary>A city streamed whole round a point, out to <paramref name="reach"/> metres, with its colliders ready (the alley's walk uses it too).</summary>
+        internal static void City(List<GameObject> made, int seed, Vector3 around, double reach)
         {
             var go = new GameObject("Streamer");
-            _made.Add(go);
+            made.Add(go);
             go.SetActive(false);
             var streamer = go.AddComponent<CityStreamer>();
-            streamer.WorldSeed = Seed;
+            streamer.WorldSeed = seed;
             streamer.RadiusChunks = Mathf.CeilToInt((float)(reach / PlanWorld.ChunkSize)) + 1;
             streamer.GeneratorThreads = 0;
             streamer.SpawnPreStreamBudget = 0;
@@ -47,10 +52,11 @@ namespace CityX.Tests
             Physics.SyncTransforms();
         }
 
-        private IEnumerator Player(Vector3 feet, PlayerLocomotion[] made)
+        /// <summary>The real player controller put down on its feet and settled, into <paramref name="body"/>[0].</summary>
+        internal static IEnumerator Player(List<GameObject> made, Vector3 feet, PlayerLocomotion[] body)
         {
             var player = new GameObject("Player");
-            _made.Add(player);
+            made.Add(player);
             player.AddComponent<CharacterController>();
             var locomotion = player.AddComponent<PlayerLocomotion>();
             yield return null;
@@ -61,14 +67,14 @@ namespace CityX.Tests
                 locomotion.Tick(new LocomotionInput(), Step);
                 yield return null;
             }
-            made[0] = locomotion;
+            body[0] = locomotion;
         }
 
         /// <summary>
         /// Walks the player along a straight line (from a point, along a unit direction) from <paramref name="from"/> metres to <paramref name="to"/>,
         /// steering back onto the line as it goes: how far along it got, and the worst it stood off the surface the line's height gives.
         /// </summary>
-        private static IEnumerator Walk(PlayerLocomotion locomotion, Vec2 origin, Vec2 dir, double offset, double from, double to,
+        internal static IEnumerator Walk(PlayerLocomotion locomotion, Vec2 origin, Vec2 dir, double offset, double from, double to,
             System.Func<double, double> surface, float[] result, List<string> trace = null)
         {
             Transform body = locomotion.transform;

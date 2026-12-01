@@ -69,7 +69,8 @@ namespace CityX.Tests
                     Assert.IsTrue(BridgeGlass.IsBridgePane(pane.Key));
                     Assert.IsFalse(DoorGlass.IsDoorPane(pane.Key), $"{pane.Key} reads as a door's glass");
                     Assert.AreEqual(b.SiteA, pane.Key.Building, "a bay is not keyed to the building that draws its bridge");
-                    Assert.That(pane.Width, Is.InRange(Footbridges.CorridorBay * 0.5f, Footbridges.CorridorBay * 1.5f), $"{pane.Key} is not a bay wide");
+                    // (A short stretch of wall at a turn of the bridge is one pane narrower than a bay, down to a slit: 0.39 m on seed 21765083.)
+                    Assert.That(pane.Width, Is.InRange(0.2f, Footbridges.CorridorBay * 1.5f), $"{pane.Key} is not a bay wide");
                     Assert.AreEqual(b.Headroom - Footbridges.CorridorLintel - Footbridges.CorridorSill, pane.Height, 1e-3f);
                     Assert.IsTrue(BridgeGlass.TryPane(World, pane.Key, out BridgePane again), $"{pane.Key} names no pane");
                     Assert.Less((again.Start - pane.Start).magnitude + (again.End - pane.End).magnitude, 1e-4f, $"{pane.Key} names another bay");
@@ -93,7 +94,15 @@ namespace CityX.Tests
                         Assert.AreEqual(pane.Key, hit.Key, "a blow on one bay found another");
                     }
                     Assert.IsFalse(BridgeGlass.TryPaneAt(World, On(pane, 0.5f, -0.3f), out _), $"a blow on the wall under {pane.Key}'s sill found glass");
-                    Assert.IsFalse(BridgeGlass.TryPaneAt(World, On(pane, 0.5f, 0.5f) - pane.Normal * 0.9f, out _), "a blow in the corridor found glass");
+                    // In the corridor, 0.9 m in from the glass, a blow does not find it. (At a turn of the bridge the same spot can be on the glass
+                    // of the next stretch of wall, beside a slit of a pane: that pane is found, rightly; seed 88522927.)
+                    bool inside = BridgeGlass.TryPaneAt(World, On(pane, 0.5f, 0.5f) - pane.Normal * 0.9f, out BridgePane other);
+                    Assert.IsFalse(inside && other.Key.Equals(pane.Key), $"a blow in the corridor found the glass of {pane.Key}, 0.9 m away");
+                    if (inside)
+                    {
+                        Assert.AreEqual(pane.Key.Building, other.Key.Building, $"a blow in {pane.Key}'s corridor found another bridge's glass");
+                        Assert.Less(Mathf.Abs(Vector3.Dot(other.Normal, pane.Normal)), 0.95f, $"a blow in {pane.Key}'s corridor found {other.Key}, glass of a wall that runs the same way");
+                    }
                     if (i + 1 < panes.Count && panes[i + 1].Key.Column == pane.Key.Column + 1)
                     {
                         // The mullion between two bays of a stretch.

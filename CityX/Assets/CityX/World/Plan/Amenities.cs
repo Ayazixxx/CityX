@@ -251,6 +251,8 @@ namespace CityX.World.Plan
             {
                 if (lot.Use != LotUse.Building)
                 {
+                    // A car park the block already has (the one in its court, LotSubdivider): no second one in that block.
+                    if (lot.Use == LotUse.ParkingLot) _lotBlock = lot.BlockIndex;
                     return lot.Use;
                 }
                 double s = lot.Scale;

@@ -113,8 +113,8 @@ namespace CityX.View
             pavement.Look = DeckConcrete;
             var triangles = new[]
             {
-                (new List<Vec2> { l0, r0, r1 }, PlaneThrough(l0, r0, r1, h0, h0, h1)),
-                (new List<Vec2> { l0, r1, l1 }, PlaneThrough(l0, r1, l1, h0, h1, h1)),
+                (new List<Vec2> { l0, r0, r1 }, PlaneThrough(l0, r0, r1, path.TopLeft(i), path.TopRight(i), path.TopRight(i + 1))),
+                (new List<Vec2> { l0, r1, l1 }, PlaneThrough(l0, r1, l1, path.TopLeft(i), path.TopRight(i + 1), path.TopLeft(i + 1))),
             };
             foreach ((List<Vec2> tri, Func<double, double, double> plane) in triangles)
             {
@@ -132,8 +132,8 @@ namespace CityX.View
 
             // The two edges: the slab's side face, and a parapet where nothing abuts it.
             Vec2 nl = (path.N[i] + path.N[i + 1]).Normalized;
-            Func<double, double, double> leftHeight = AlongEdge(l0, l1, h0, h1);
-            Func<double, double, double> rightHeight = AlongEdge(r0, r1, h0, h1);
+            Func<double, double, double> leftHeight = AlongEdge(l0, l1, path.TopLeft(i), path.TopLeft(i + 1));
+            Func<double, double, double> rightHeight = AlongEdge(r0, r1, path.TopRight(i), path.TopRight(i + 1));
             AddSlabEdge(ctx, pavement, path.ParapetLeft[i] ? guardRail : null, l0, l1, new Vector3((float)nl.X, 0.0f, (float)nl.Y),
                 leftHeight, slab, DeckParapet, DeckParapetThickness, !viaduct);
             AddSlabEdge(ctx, pavement, path.ParapetRight[i] ? guardRail : null, r0, r1, new Vector3((float)-nl.X, 0.0f, (float)-nl.Y),

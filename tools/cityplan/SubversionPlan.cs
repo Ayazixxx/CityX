@@ -45,6 +45,13 @@ public static class SubversionPlan
             $"{plan.Blocks.Count} blocks, {plan.Lots.Count} lots -> {world.Buildings.Length} buildings; generated in {sw.ElapsedMilliseconds} ms");
         Console.WriteLine($"  mean height {(world.Buildings.Length > 0 ? heightSum / world.Buildings.Length : 0):0.#} m, tallest {tallest:0} m, {towers} over 80 m");
         foreach (var kv in zones) Console.WriteLine($"  {kv.Key}: {kv.Value}");
+        int alleys = 0, courts = 0; double alleyMetres = 0.0; var roles = new Dictionary<CourtRole, int>();
+        foreach (var b in plan.Blocks)
+        {
+            if (b.Alleys != null) { alleys += b.Alleys.Count; foreach (BlockAlley a in b.Alleys) alleyMetres += a.Length; }
+            if (b.Courts != null) foreach (BlockCourt c in b.Courts) { courts++; roles.TryGetValue(c.Role, out int k); roles[c.Role] = k + 1; }
+        }
+        Console.WriteLine($"  {alleys} alleys ({alleyMetres / 1000.0:F1} km), {courts} courts: " + string.Join(", ", System.Linq.Enumerable.Select(roles, kv => $"{kv.Key} {kv.Value}")));
         Stats(world);
         Check(world);
 
@@ -113,6 +120,33 @@ public static class SubversionPlan
                     var pts = new PointF[j.Plate.Length];
                     for (int i = 0; i < pts.Length; i++) pts[i] = P(j.Plate[i]);
                     g.FillPolygon(brush, pts);
+                }
+            }
+            // The inside of the blocks: courts by their use, alleys.
+            foreach (var b in plan.Blocks)
+            {
+                if (b.Courts != null)
+                {
+                    foreach (BlockCourt court in b.Courts)
+                    {
+                        Color c = court.Role == CourtRole.Parking ? Color.FromArgb(255, 95, 95, 105) : court.Role == CourtRole.Court ? Color.FromArgb(255, 205, 185, 120)
+                            : court.Role == CourtRole.Yard ? Color.FromArgb(255, 150, 120, 95) : court.Role == CourtRole.Vacant ? Color.FromArgb(255, 120, 100, 70)
+                            : Color.FromArgb(255, 70, 70, 78);
+                        var pts = new PointF[court.Poly.Length];
+                        for (int i = 0; i < pts.Length; i++) pts[i] = P(court.Poly[i]);
+                        using (var brush = new SolidBrush(c)) g.FillPolygon(brush, pts);
+                    }
+                }
+                if (b.Alleys != null)
+                {
+                    using (var brush = new SolidBrush(Color.FromArgb(255, 70, 70, 78)))
+                    {
+                        foreach (BlockAlley alley in b.Alleys)
+                        {
+                            Vec2[] poly = alley.Poly();
+                            g.FillPolygon(brush, new[] { P(poly[0]), P(poly[1]), P(poly[2]), P(poly[3]) });
+                        }
+                    }
                 }
             }
             // Lots (thin outline) and the buildings fitted in them.

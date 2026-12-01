@@ -11,7 +11,7 @@
 .PARAMETER Seed
     The world seed (default: the game's, CitySeed.Default).
 #>
-param([int]$Seed = 50401637)
+param([int]$Seed = 88522927)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

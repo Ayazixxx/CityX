@@ -129,6 +129,13 @@ namespace CityX.Tests
                 // A wall without balconies, a walkway, a party wall or another block against it.
                 WindowGrid.Wall wall = WindowGrid.Wall.West;
                 if (plan.IsBlankWall(wall) || site.Contacts != null && site.Contacts.Length > 0) continue;
+                // ... nor a stair up the outside along it (the building's stair to its roof, a footbridge's stair to the street): its treads pass
+                // the windows' heads (seed 88522927, building 6629: a tread 2 cm over a street-storey window).
+                RoofStair roofStair = RoofStairs.For(World, site);
+                Footbridges.For(World, site);
+                var stairs = new List<FacadeClearing>();
+                Footbridges.ClearingsOn(site, wall, stairs, 0.5f);
+                if (roofStair != null && roofStair.Stair.Wall == wall || stairs.Count > 0) continue;
                 CellLayout rows = WindowGrid.RowsFor(site.Params.Height);
                 CellLayout columns = plan.ColumnsFor(site.Params.Depth);
                 Built built = Build(site);

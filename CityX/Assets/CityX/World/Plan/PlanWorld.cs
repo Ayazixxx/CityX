@@ -21,6 +21,48 @@ namespace CityX.World.Plan
         public readonly int Seed;
         public readonly CityPlanData Data;
         public readonly PlanGeometry Geometry;
+
+        /// <summary>The plan lot each of <see cref="Buildings"/> stands on (the blocks of one building share their lot).</summary>
+        public int[] LotOfBuilding { get; private set; }
+
+        private Dictionary<int, List<PlanLot>> _lotsOfBlock;
+        private int[] _mainBuildingOfLot;
+
+        private static readonly List<PlanLot> NoLots = new List<PlanLot>();
+
+        /// <summary>The lots cut from a block.</summary>
+        public List<PlanLot> LotsOf(int blockIndex)
+        {
+            if (_lotsOfBlock == null)
+            {
+                var byBlock = new Dictionary<int, List<PlanLot>>();
+                foreach (PlanLot lot in Data.Lots)
+                {
+                    if (!byBlock.TryGetValue(lot.BlockIndex, out List<PlanLot> list)) byBlock[lot.BlockIndex] = list = new List<PlanLot>();
+                    list.Add(lot);
+                }
+                _lotsOfBlock = byBlock;
+            }
+            return _lotsOfBlock.TryGetValue(blockIndex, out List<PlanLot> lots) ? lots : NoLots;
+        }
+
+        /// <summary>The building standing on the ground of a lot (not a block on another's roof, nor a wing), or -1 for a lot left open.</summary>
+        public int MainBuildingOf(int lotId)
+        {
+            if (_mainBuildingOfLot == null)
+            {
+                var main = new int[Data.Lots.Count];
+                for (int i = 0; i < main.Length; i++) main[i] = -1;
+                for (int i = 0; i < Buildings.Length; i++)
+                {
+                    int lot = LotOfBuilding[i];
+                    if (lot < 0 || lot >= main.Length || Buildings[i].OnRoof || Buildings[i].Wing || !Buildings[i].Exists) continue;
+                    if (main[lot] < 0) main[lot] = i;
+                }
+                _mainBuildingOfLot = main;
+            }
+            return lotId >= 0 && lotId < _mainBuildingOfLot.Length ? _mainBuildingOfLot[lotId] : -1;
+        }
         public readonly PlanFields Fields;
         public readonly BuildingSite[] Buildings;
 
@@ -87,9 +129,10 @@ namespace CityX.World.Plan
             PlanConfig cfg = config ?? DefaultConfig();
             Data = CityPlan.Generate(seed, cfg);
             Fields = Data.Fields;
-            Geometry = PlanGeometry.Build(Data);
+            Geometry = Data.Geometry;
 
             Buildings = PlanBuildings.Resolve(Data, Fields, unchecked((uint)seed), out int[] lotOf);
+            LotOfBuilding = lotOf;
             IndexBuildings();
             // The spawn is chosen among the city as generated, and Old Guy's house then takes the land nearest it: the buildings it clears do not move
             // the spawn away from it.
@@ -105,7 +148,8 @@ namespace CityX.World.Plan
             }
             if (TutorialHouse.Found)
             {
-                Buildings = WithoutLotsUnder(Buildings, lotOf, TutorialHouse);
+                Buildings = WithoutLotsUnder(Buildings, ref lotOf, TutorialHouse);
+                LotOfBuilding = lotOf;
                 IndexBuildings();
             }
             IndexAll();
@@ -116,7 +160,7 @@ namespace CityX.World.Plan
         /// The buildings with every lot that has a building on the tutorial house's land taken out
         /// whole (an L's wing goes with its bar), numbered afresh so a building's id stays its place in the array.
         /// </summary>
-        private static BuildingSite[] WithoutLotsUnder(BuildingSite[] sites, int[] lotOf, in TutorialLot house)
+        private static BuildingSite[] WithoutLotsUnder(BuildingSite[] sites, ref int[] lotOf, in TutorialLot house)
         {
             var cleared = new HashSet<int>();
             for (int i = 0; i < sites.Length; i++)
@@ -133,10 +177,14 @@ namespace CityX.World.Plan
                 if (cleared.Contains(lotOf[i])) gone.Add(sites[i]);
             }
             var kept = new List<BuildingSite>(sites.Length);
+            var keptLots = new List<int>(sites.Length);
             for (int i = 0; i < sites.Length; i++)
             {
-                if (!cleared.Contains(lotOf[i])) kept.Add(PlanBuildings.WithoutContactsFrom(sites[i], gone).WithId(kept.Count));
+                if (cleared.Contains(lotOf[i])) continue;
+                kept.Add(PlanBuildings.WithoutContactsFrom(sites[i], gone).WithId(kept.Count));
+                keptLots.Add(lotOf[i]);
             }
+            lotOf = keptLots.ToArray();
             return kept.ToArray();
         }
 

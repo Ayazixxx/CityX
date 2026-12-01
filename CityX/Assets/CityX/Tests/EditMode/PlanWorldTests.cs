@@ -127,11 +127,18 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void EveryBuildingsFrontDoorFacesAStreet()
+        public void EveryBuildingsFrontDoorFacesAStreetOrAnAlley()
         {
             int near = 0;
             foreach (BuildingSite b in World.Buildings)
             {
+                // A building inside its block fronts the alley or the lane it is reached by (LotSubdivider, "the inside of a block").
+                PlanLot lot = World.Data.Lots[World.LotOfBuilding[b.Id]];
+                if (lot.Edges == null || lot.Edges[lot.FrontEdge] == LotEdge.Alley)
+                {
+                    near++;
+                    continue;
+                }
                 // A point a few metres out from the door.
                 b.LocalToWorld(0.0, b.Params.Depth * 0.5 + 6.0, out double x, out double z);
                 double best = double.MaxValue;
@@ -245,16 +252,23 @@ namespace CityX.Tests
         [Test]
         public void TheGroundIsSmoothAndTheTrenchIsBelowTheCity()
         {
-            // Smooth: two points a metre apart are never far apart in height.
-            double worst = 0.0;
+            // The land itself is smooth: two points a metre apart are never far apart in height. The ground as built is the land cut and
+            // filled to the roads (RoadGrading), which can leave a steep bank beside a road levelled across a hillside, but never a step:
+            // two points a centimetre apart are at one height.
+            double worst = 0.0, bank = 0.0, step = 0.0;
             for (double x = -600; x <= 600; x += 7.3)
             {
                 for (double z = -600; z <= 600; z += 11.1)
                 {
-                    worst = Math.Max(worst, Math.Abs(World.GroundHeight(x, z) - World.GroundHeight(x + 1.0, z)));
+                    worst = Math.Max(worst, Math.Abs(World.Fields.RawHeight(x, z) - World.Fields.RawHeight(x + 1.0, z)));
+                    bank = Math.Max(bank, Math.Abs(World.GroundHeight(x, z) - World.GroundHeight(x + 1.0, z)));
+                    step = Math.Max(step, Math.Abs(World.GroundHeight(x, z) - World.GroundHeight(x + 0.01, z)));
+                    step = Math.Max(step, Math.Abs(World.GroundHeight(x, z) - World.GroundHeight(x, z + 0.01)));
                 }
             }
-            Assert.Less(worst, 1.5, "the ground has a cliff");
+            Assert.Less(worst, 1.5, "the land has a cliff");
+            Assert.Less(bank, 4.0, "a bank beside a road is a wall");
+            Assert.Less(step, 0.12, "the ground has a step in it");
 
             // The trench: wherever a river runs the ground is lower than at its banks. (Only rivers are carved: a lake is flat ground the city
             // leaves empty, at whatever height its hills put it -- seed 38461927 had one at 27 m inside this square.)
