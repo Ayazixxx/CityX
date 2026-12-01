@@ -233,3 +233,12 @@ lanes; every real stair near the spawn within its front and its lanes, at most o
 `EntranceStairWalkPlayTests` (the real player controller climbs the broad folded stair near the spawn with the most lanes, 12 m up in three
 lanes, and a tight one, 14.5 m up, from the paving round every platform to the door's landing), `RoundTowerTests` (a round tower's mesh reaches
 below its podium only by its entrance stair's footing), `StairLaneCapture` (`stairs-entrance-folded*.png`).
+
+## A garage drive whose whole climb fits across the pavement (2026-12-01)
+
+With the roads graded into the hills a garage often stands a hand or two over its road (0.2 to 0.5 m), and its drive climbed that across the
+pavement as a short ramp at the full 12 % grade, level from its top to the wall. A car came down on the hump with its nose before its front
+wheels were up it, and stopped; ended at the wall instead, the nose, still climbing, met the edge of the garage floor. Such a drive is now
+one straight slope from the edge of the road to 2 m inside (`GarageEntrances.LeadIn`), gentler than the grade, and the wall is crossed on
+the slope, as it is where a ramp runs on inside. `GarageDriveInPlayTests` drives the real car in (seed 88522927, garage 4272 of the
+classic city, was the one that stopped it); its trace now says what the car is touching when it stops.

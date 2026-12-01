@@ -479,6 +479,13 @@ namespace CityX.View
             AddWallOrnament(structures, site, looks, south, x0, x1, Vector3.back, WindowGrid.Wall.South, lobbyY, roofY, rows, plan.ColumnsFor(x1 - x0), false);
             AddWallOrnament(structures, site, looks, north, x0, x1, Vector3.forward, WindowGrid.Wall.North, lobbyY, roofY, rows, plan.ColumnsFor(x1 - x0), false);
             AddCornerPiers(structures, site, looks, x0, x1, z0, z1, podiumY, roofY + (RoofShape.For(site).HasParapet ? ParapetWallHeight : 0.0f));
+            // What hangs on the walls that face an alley or a yard: pipes, a duct, lamps, meters (CityMeshBuilder.WallFixtures.cs). A pipe stops
+            // under the cornice where there is one (AddWallOrnament's own heights), at the roof's edge where there is none.
+            FacadeOrnament relief = looks.Ornament;
+            float underCornice = relief.HasCornice
+                ? (relief.CorniceAboveRoof ? roofY : roofY + ParapetWallHeight + CopingHeight - relief.CorniceHeight) - 0.16f
+                : roofY;
+            AddWallFixtures(world, site, structures, glazing, west, east, south, centreX, centreZ, roofY, underCornice, relief.HasCornice);
 
             if (detailRows < rows.Count)
             {

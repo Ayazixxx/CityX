@@ -28,7 +28,7 @@ is where things stand today.
 1. **The map is remade** (step 1, built): `docs/BUILDING_TYPES.md` has what was built, the chain from type to floors to rooms (a draft
    the owner has not edited), and the plans for the lifts and stairwells.
 2. **Step 2, a first part built: alleys, courts, yards and fences** (`docs/OPEN_SPACE.md` section 11, with what is not done yet: roofed
-   walkways, plazas held between buildings, alley walls dressed, the land under the expressways, the sewer mouths as gated arches). The
+   walkways, plazas held between buildings, the sewer mouths as gated arches; the alley walls are dressed, section 12). The
    owner: "we need much more variation all around". Then step 3: apartments built fully, every storey entered, a stairwell and a
    lift in the core. The monorail after that (`docs/LAYERED_CITY_PLAN.md`: decided and proposed, with the Chongqing research).
 3. After that: variants of each building type, then the furniture each spawns (`docs/LOOT_AND_BUILDING_LEVELS.md` 4.2, the kit), then

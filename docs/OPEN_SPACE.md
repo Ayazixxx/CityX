@@ -345,8 +345,8 @@ front of buildings and slivers), 5.4 % under and beside the expressways (bare th
 building volumes; some 49,000 patches of ground with 1,300 km of fence and 142,000 things standing on them, all worked out block by
 block as the city streams in (`BlockGrounds.For`, kept per block).
 
-**Not done yet:** roofed walkways along building fronts; plazas held between buildings with changes of level; back doors, wall lamps,
-pipes and air-conditioning units on alley walls; a way up at a dead end; forecourts (section 4.5).
+**Not done yet:** roofed walkways along building fronts; plazas held between buildings with changes of level; a way up at a dead end;
+forecourts (section 4.5). (The alley walls are dressed since: section 12.)
 Buildings are still one rectangle to a lot, so an odd-shaped lot has more yard than building.
 
 `BlockGroundsCapture` (Explicit, `-Graphics`) renders `Logs/CityShots/grounds-*.png`: the nearest alleys, a patch of each use, and the
@@ -382,3 +382,32 @@ After all of it (`tools/cityplan -- openground`, seed 88522927, the land inside 
 building; 17 % yards, small car parks, gardens, passages and waste ground round buildings; 12 % land by the expressways with a use (car
 parks 5.3, camps 2.9, storage 2.5, waste 1.4); 5 % courts and their lanes; 2.1 % alleys; 2.9 % plaza blocks; 4.6 % plain paving before
 buildings; 0.6 % in no lot. The whole city: 50,800 patches of ground, 1,480 km of fence, 146,600 things standing on them.
+
+## 12. Built 2026-12-01: the service side of a building (pipes, ducts, lamps, meters)
+
+A wall onto an alley was the same clean face as the one onto the street. Now the walls that face the inside of a block carry what a street
+front hides (`World/WallFixtures`, layout only; `View/Buildings/CityMeshBuilder.WallFixtures.cs` draws it):
+
+- **Which walls**: every wall but the door's whose ground 2 m out is still inside the block's lot lines (an alley, a yard, a court, a
+  fenced strip), at least 5 m long, with no balconies along it and no stair up the outside. Only buildings with solid wall between their
+  windows (not a glass tower or one of ribbon windows), not the set pieces, not Old Guy's house.
+- **Where on the wall**: on a **pier**, the solid strip between two window columns (0.45 m between two 1.6 m windows), never across
+  glass, and nothing wider than the pier. Not where another block of the building stands against the wall, in a footbridge's landing or
+  under its stair, on a stair's ground, or where a neighbour's wall is within 1.7 m.
+- **A rainwater pipe** (three walls in four): a hopper head under the cornice or at the roof's edge, the pipe down the wall's far end from
+  the street on a bracket every other storey, a shoe turned out at its foot. Galvanised, black iron or rusted, one metal to a building.
+- **A kitchen's duct** (half the shop buildings, one in seven of the rest, none over 42 m): sheet metal in straps from 2.95 m up, ending
+  in a cowl under the cornice, or 1.9 m over the roof's edge in a cap where there is none.
+- **A meter cabinet** (every other wall) at chest height, its conduit down to the ground.
+- **Bulkhead lamps**, one to every 16 m of wall, 3.05 m up: seven in ten have power and glow from dusk (in the lit glass, on a building
+  that has power), the rest are dead glass. They glow; they do not light the ground yet (a door's lamp does, `EntranceLamp`: the same could
+  be lent to the nearest wall lamps, as the street lamps' light is).
+- Heights are counted from the ground outside the wall; a lamp's and a duct's from the floor inside where that is higher (on a slope the
+  floor stands over the low side's ground), so each clears a 2.6 m body walking at either level.
+- Near the spawn of the classic city: 111 of 131 buildings have a service side, with 147 pipes, 93 meters, 30 ducts and 284 lamps (189 lit).
+
+Tests: `WallFixtureTests` (every kind is there; none on the door's wall, a street front or against a neighbour; each on a pier and no
+wider; clear of a body's head; in the mesh, a lit lamp in the lit glass; the same each time). `WallFixtureCapture` renders
+`Logs/CityShots/walls-*.png`.
+
+**Not done yet:** back doors (a real way through from the alley belongs with the floor plans, step 3); the lamps' own light; cables.

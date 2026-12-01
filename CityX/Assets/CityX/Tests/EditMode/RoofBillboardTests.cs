@@ -149,8 +149,9 @@ namespace CityX.Tests
             for (int i = 0; i < lit.Vertices.Count; i++)
             {
                 if (!SurfaceLook.IsFloodlit(lit.Colors[i])) continue;
-                corners++;
                 Vector3 v = lit.Vertices[i] + origin;
+                if (v.y < site.Top - 0.5f) continue;   // under the roof: the lamps on its service walls glow in the same glass (WallFixtures)
+                corners++;
                 site.WorldToLocal(v.x, v.z, out double lx, out double lz);
                 Assert.That(v.y, Is.InRange(bottom - 0.01f, top + 0.01f), $"{what}: a floodlit face above or below its board");
                 Assert.That((float)lx, Is.InRange(b.Offset - b.Width * 0.5f - 0.01f, b.Offset + b.Width * 0.5f + 0.01f), $"{what}: a floodlit face past its board's end");

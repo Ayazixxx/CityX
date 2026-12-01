@@ -116,6 +116,9 @@ namespace CityX.World
         /// <summary>The shortest ramp: a short rise still gets a slope a car rolls up, not a step.</summary>
         public const float ShortestRamp = 1.2f;
 
+        /// <summary>A drive whose whole climb would fit across the pavement still runs this far inside, metres: a car is on its slope, not at its top, as its nose crosses the wall.</summary>
+        public const float LeadIn = 2.0f;
+
         /// <summary>A road's surface stands this far over the bare ground (CitySurfaceBuilder.RoadLift, which a test holds equal to this).</summary>
         public const float RoadLift = 0.07f;
 
@@ -223,7 +226,13 @@ namespace CityX.World
                 float runOut = outGrade > 1e-3f ? System.Math.Max(ShortestRamp, System.Math.Abs(rise) / outGrade) : float.MaxValue;
                 if (runOut <= kerb)
                 {
-                    two[i] = new GarageEntrance(x0, x0 + OpeningWidth, kerb, roads[i], deck, runOut - kerb, deck);
+                    // All of the climb fits across the pavement: one straight slope, gentler than the grade, from the road's edge to a little
+                    // way inside (LeadIn), so the wall is crossed on the slope as it is where a ramp runs on inside. It was a short ramp at the
+                    // full grade, level from its top to the wall: 0.35 m in three metres, and a car's nose came down on the hump's top before
+                    // its front wheels were up it. Ending at the wall instead put the nose, still climbing, against the edge of the garage's
+                    // floor (seed 88522927, garage 4272 of the classic city: GarageDriveInPlayTests).
+                    float lead = System.Math.Min(longest, LeadIn);
+                    two[i] = new GarageEntrance(x0, x0 + OpeningWidth, kerb, roads[i], deck, lead, roads[i] + rise * kerb / (kerb + lead));
                     continue;
                 }
                 // The rest inside, on the straight ramp at the grade (steeper where the garage is too shallow for it).

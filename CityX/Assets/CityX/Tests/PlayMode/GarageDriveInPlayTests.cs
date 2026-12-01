@@ -34,6 +34,29 @@ namespace CityX.Tests
             _made.Clear();
         }
 
+        /// <summary>What the car's body is touching, for the trace of a drive that stops: each thing once, with where and which way it pushes.</summary>
+        private sealed class Touches : MonoBehaviour
+        {
+            public readonly List<string> Now = new List<string>();
+
+            private void OnCollisionStay(Collision collision)
+            {
+                foreach (ContactPoint contact in collision.contacts)
+                {
+                    string line = $"'{contact.otherCollider.name}' at {contact.point} pushing ({contact.normal.x:F2},{contact.normal.y:F2},{contact.normal.z:F2})";
+                    // What pushes it back or aside first: the ground under it fills the list otherwise.
+                    if (Mathf.Abs(contact.normal.y) < 0.7f)
+                    {
+                        if (!Now.Contains("BLOCKED BY " + line)) Now.Insert(0, "BLOCKED BY " + line);
+                    }
+                    else if (Now.Count < 4 && !Now.Contains(line))
+                    {
+                        Now.Add(line);
+                    }
+                }
+            }
+        }
+
         /// <summary>The garage near the spawn whose lowest deck is furthest under the plan's floor (dug into its hill).</summary>
         private static BuildingSite FindGarage(CityWorld world)
         {
@@ -202,6 +225,7 @@ namespace CityX.Tests
             var car = carObject.GetComponent<Car>();
             car.enabled = false;   // driven here, step by step, not by its own (empty) driver's seat
             var body = carObject.GetComponent<Rigidbody>();
+            var touches = carObject.AddComponent<Touches>();
 
             double goal = front - e.Length - 6.0;
             var trace = new System.Text.StringBuilder();
@@ -241,7 +265,8 @@ namespace CityX.Tests
                             ahead += $" [bumper+{h:F2}: {low.distance:F2} m, {hz - front:F2} m out from the wall at x {hx:F1}, y {low.point.y:F2}, normal ({low.normal.x:F2},{low.normal.y:F2},{low.normal.z:F2})]";
                         }
                     }
-                    trace.AppendLine($"  t={t:F0}: {front - ez:F1} m in, y {c.y:F2}, speed {speed:F2}, pitch {carObject.transform.eulerAngles.x:F0} roll {carObject.transform.eulerAngles.z:F0}; under: {under}; ahead:{ahead}");
+                    trace.AppendLine($"  t={t:F0}: {front - ez:F1} m in, y {c.y:F2}, speed {speed:F2}, pitch {carObject.transform.eulerAngles.x:F0} roll {carObject.transform.eulerAngles.z:F0}; under: {under}; ahead:{ahead}; touching: {string.Join("; ", touches.Now)}");
+                    touches.Now.Clear();
                 }
             }
             Vector3 p = carObject.transform.position;

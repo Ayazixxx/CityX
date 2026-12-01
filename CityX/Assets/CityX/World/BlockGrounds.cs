@@ -244,6 +244,25 @@ namespace CityX.World
 
         [ThreadStatic] private static List<Vec2[]> _keepClear;
 
+        private static readonly ConditionalWeakTable<PlanWorld, Dictionary<int, List<Vec2[]>>> ZoneCache =
+            new ConditionalWeakTable<PlanWorld, Dictionary<int, List<Vec2[]>>>();
+
+        /// <summary>A block's <see cref="KeepClearOf"/>, worked out once: each of its buildings asks (WallFixtures).</summary>
+        public static List<Vec2[]> KeepClearZones(PlanWorld plan, int blockIndex)
+        {
+            Dictionary<int, List<Vec2[]>> known = ZoneCache.GetValue(plan, _ => new Dictionary<int, List<Vec2[]>>());
+            lock (known)
+            {
+                if (known.TryGetValue(blockIndex, out List<Vec2[]> have)) return have;
+            }
+            List<Vec2[]> zones = KeepClearOf(plan, blockIndex);
+            lock (known)
+            {
+                known[blockIndex] = zones;
+            }
+            return zones;
+        }
+
         /// <summary>
         /// The ground of a block nothing may stand on: before each building's door, and under and before each outside stair (a roof stair's
         /// tower, a footbridge's stair down to the street). A fence along a lot line ran through a stair's tower and a dumpster stood on its
