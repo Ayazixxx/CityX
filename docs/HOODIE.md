@@ -86,3 +86,13 @@ and the hips' skin up to 4 cm over the waistband (hidden where covered, its cut 
 - Hood up (`/hoodon`, as the coats have it): Meshy's model has the hood down only.
 - With the arms lifted high, the cloth between the sleeve and the side stretches into a fold under the arm (the sleeves are not cut loose
   from the body as the T-Shirt's and the parka's are).
+
+## Over jeans (2026-12-01)
+
+Owner: "fix the belt loops from the jeans clipping through the hoodie". The jeans' waistband was drawn in for a T-shirt's hem when they were
+fitted (docs/BLACK_JEANS.md), but the hoodie hangs closer round the hips, and the belt loops, 4 cm off the band, came out through it above its
+hem, most of all from below. Now trousers worn under any top (not under a coat, which has its own rule) are tucked inside it
+(`Wearables/UnderTop`, used by `SkinnedGarmentCombiner`): the top's cloth is read round the trunk as a cylinder, an angle and a height a
+cell, and wherever it lies round the trousers they are kept 3.5 cm inside its innermost layer (room for the two to move apart in a sprint;
+1 cm left a loop showing mid-stride). Below its hem, and where it is not, the trousers are as they were. Made once for a pair and a top.
+`UnderTopTests`; `HoodieWaistCapture` (`hoodiewaist-*.png`: from below as the camera looks up, the side, behind, in a sprint).

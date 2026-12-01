@@ -168,6 +168,11 @@ namespace CityX.Wearables
                         // Trousers under a close-fitting coat are drawn in behind its cloth (UnderCoat.TrousersUnderClose).
                         visible.Add(new Entry { Mesh = UnderCoat.TrousersUnderClose(entry.Mesh, _entries[closeCoat].Mesh), Material = entry.Material });
                     }
+                    else if (!coatOn && UnderCoat.IsTrousers(id) && _order.Find(other => _entries[other].Visible && UnderCoat.IsShirt(other)) is string top)
+                    {
+                        // ... and under a top, tucked inside its cloth round the hips (UnderTop: a hoodie's hem over the jeans' belt loops).
+                        visible.Add(new Entry { Mesh = UnderTop.TrousersUnder(entry.Mesh, _entries[top].Mesh), Material = entry.Material });
+                    }
                     else
                     {
                         visible.Add(entry);
