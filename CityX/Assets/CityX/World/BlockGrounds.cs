@@ -96,6 +96,9 @@ namespace CityX.World
 
         /// <summary>Painted lines on it (a car park's bays).</summary>
         public readonly List<(Vec2 A, Vec2 B)> Paint = new List<(Vec2 A, Vec2 B)>();
+
+        /// <summary>One yard of several a big piece by an expressway is let out in (BlockGrounds.Compounds): fenced on every side, when it is fenced.</summary>
+        public bool Compound;
     }
 
     /// <summary>
@@ -186,7 +189,19 @@ namespace CityX.World
                 for (int i = 0; i < block.Leftovers.Count; i++)
                 {
                     if (!Convex(block.Leftovers[i])) continue;
-                    patches.Add(new GroundPatch { Poly = block.Leftovers[i], Use = GroundUse.Underpass, Seed = unchecked((int)PlanNoise.Mix(seed, (uint)(0x900000 + blockIndex * 131 + i))) });
+                    // A big piece is let out in yards with lanes between them (BlockGrounds.Furnishing.cs), each a patch with a use of its own.
+                    uint piece = PlanNoise.Mix(seed, (uint)(0x900000 + blockIndex * 131 + i));
+                    List<Vec2[]> yards = Compounds(block.Leftovers[i], piece);
+                    for (int y = 0; y < yards.Count; y++)
+                    {
+                        patches.Add(new GroundPatch
+                        {
+                            Poly = yards[y],
+                            Use = GroundUse.Underpass,
+                            Seed = unchecked((int)(y == 0 ? piece : PlanNoise.Mix(piece, (uint)(700 + y)))),
+                            Compound = yards.Count > 1,
+                        });
+                    }
                 }
             }
             foreach (PlanLot lot in plan.LotsOf(blockIndex))

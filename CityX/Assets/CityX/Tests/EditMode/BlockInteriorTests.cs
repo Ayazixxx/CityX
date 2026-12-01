@@ -198,6 +198,62 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void ABigPieceByAnExpresswayIsLetOutInYardsWithLanesBetween()
+        {
+            // One piece beside an interchange's loop was 12,600 m2 of bare slabs with a few things round its rim. A piece bigger than
+            // BlockGrounds.BigLeftover is a grid of yards, none bigger than a yard is, with the block's paving left as lanes between them.
+            int big = 0, yards = 0, fenced = 0, furnished = 0;
+            double side = BlockGrounds.CompoundSide + 10.0;
+            for (int b = 0; b < Plan.Data.Blocks.Count; b++)
+            {
+                PlanBlock block = Plan.Data.Blocks[b];
+                if (block.Leftovers == null) continue;
+                var own = BlockGrounds.For(Plan, b).FindAll(p => p.Use == GroundUse.Underpass);
+                foreach (GroundPatch patch in own)
+                {
+                    Assert.LessOrEqual(PlanMath.SignedArea(patch.Poly), System.Math.Max(BlockGrounds.BigLeftover, side * side) + 1.0,
+                        $"block {b}: a yard by the expressway of {PlanMath.SignedArea(patch.Poly):F0} m2: a bare field, not a yard");
+                    if (!patch.Compound) continue;
+                    yards++;
+                    if (patch.Fences.Count > 0) fenced++;
+                    if (patch.Pieces.Count > 0 || patch.Paint.Count > 0) furnished++;
+                    // Clear of its neighbours by the lane: no other yard's corner within the lane of its middle's side of it.
+                    foreach (GroundPatch other in own)
+                    {
+                        if (ReferenceEquals(other, patch) || !other.Compound) continue;
+                        foreach (Vec2 corner in other.Poly)
+                        {
+                            Assert.IsFalse(BlockGrounds.Inside(patch.Poly, corner, 0.05), $"block {b}: two yards of one piece overlap");
+                        }
+                    }
+                }
+                foreach (Vec2[] piece in block.Leftovers)
+                {
+                    if (PlanMath.SignedArea(piece) <= BlockGrounds.BigLeftover) continue;
+                    List<Vec2[]> parts = BlockGrounds.Compounds(piece, 12345U);
+                    big++;
+                    double covered = 0.0;
+                    foreach (Vec2[] part in parts)
+                    {
+                        Assert.Greater(PlanMath.SignedArea(part), 0.0, "a yard wound the wrong way");
+                        covered += PlanMath.SignedArea(part);
+                        foreach (Vec2 corner in part)
+                        {
+                            Assert.IsTrue(BlockGrounds.Inside(piece, corner, -0.05), "a yard's corner outside the piece it was cut from");
+                        }
+                    }
+                    Assert.Greater(parts.Count, 1, $"a piece of {PlanMath.SignedArea(piece):F0} m2 left whole");
+                    Assert.Less(covered, PlanMath.SignedArea(piece) * 0.97, "no lanes left between the yards");
+                    Assert.Greater(covered, PlanMath.SignedArea(piece) * 0.5, "more lane than yard");
+                }
+            }
+            TestContext.WriteLine($"{big} big pieces by the expressways, let out in {yards} yards: {fenced} fenced, {furnished} with things or bays");
+            Assert.Greater(big, 3, "need big pieces to check");
+            Assert.Greater(furnished, yards * 0.6, "most yards have something in them");
+            Assert.Greater(fenced, yards / 4, "few yards are fenced");
+        }
+
+        [Test]
         public void TheGroundRoundTheBuildingsIsPutToUse()
         {
             var uses = new Dictionary<GroundUse, int>();

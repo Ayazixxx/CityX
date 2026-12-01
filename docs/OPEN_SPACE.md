@@ -414,3 +414,13 @@ distant version of none; the same each time). `WallFixtureCapture` renders
 `Logs/CityShots/walls-*.png` (by day, and after dark with the lamps' light). `LightMarksPlayTests.AWallLampsRealLightIsMarkedOutsideAndShinesDownItsWallAndOut`.
 
 **Not done yet:** back doors (a real way through from the alley belongs with the floor plans, step 3); cables.
+
+### 12.1 A big piece by an expressway is yards, not a field (2026-12-01)
+
+The pictures of section 11.1's land by the expressways showed its weak spot: one piece beside an interchange's loop was 12,600 m2 of bare
+slabs with 43 things round its rim, the emptiest ground in the city. A piece bigger than 1,400 m2 (`BlockGrounds.BigLeftover`) is now let
+out in **yards** (`BlockGrounds.Compounds`): a grid along its longest side, yards of 30 to 40 m at the most, 5 m lanes of the block's own
+paving between them. Each yard is a patch with its own dice: a car park in rows, a camp of tents and burn barrels, a storage yard (now
+with stacks of crates and pallets down its middle, not only along its fence), or waste ground (now heaps of rubble and dead trees over the
+whole of it). A yard that is fenced is fenced on every side, a gate in each onto the lanes. In the whole city 89 big pieces became 347
+yards, 198 of them fenced. Test: `BlockInteriorTests.ABigPieceByAnExpresswayIsLetOutInYardsWithLanesBetween`.

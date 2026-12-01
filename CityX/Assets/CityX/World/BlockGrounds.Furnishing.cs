@@ -131,6 +131,65 @@ namespace CityX.World
             EdgeRow(plan, patch, (longest + 1) % n, 2.5, 30.0, 0.8, (at, dir, k) => new OpenPiece(OpenProp.Bin, at, dir, 0.0, 0.4, patch.Seed + k));
         }
 
+        /// <summary>A piece of the land by an expressway bigger than this is several yards with lanes between them, square metres.</summary>
+        public const double BigLeftover = 1400.0;
+
+        /// <summary>A yard's side at the most (by its piece's dice, this and up to ten metres more), the lane between two yards, and the smallest piece that is still a yard.</summary>
+        public const double CompoundSide = 30.0, CompoundLane = 5.0, SmallestCompound = 140.0;
+
+        /// <summary>
+        /// A big piece of the land an expressway keeps clear, as the yards it is let out in: a grid along its longest side, lanes of the
+        /// block's own paving between the yards, each yard a patch with a use, a fence and things of its own. One piece beside an
+        /// interchange's loop was 12,600 m2 of bare slabs with 43 things round its rim (seed 88522927): the emptiest ground in the city.
+        /// A piece no bigger than <see cref="BigLeftover"/> is one yard, itself.
+        /// </summary>
+        public static List<Vec2[]> Compounds(Vec2[] poly, uint h)
+        {
+            var yards = new List<Vec2[]>();
+            if (PlanMath.SignedArea(poly) <= BigLeftover)
+            {
+                yards.Add(poly);
+                return yards;
+            }
+            int longest = Longest(poly);
+            Vec2 origin = poly[longest], u = (poly[(longest + 1) % poly.Length] - origin).Normalized, v = u.Perp;
+            if (Vec2.Dot(PlanMath.Centroid(poly) - origin, v) < 0.0) v = v * -1.0;
+            double u0 = double.MaxValue, u1 = double.MinValue, v0 = double.MaxValue, v1 = double.MinValue;
+            foreach (Vec2 p in poly)
+            {
+                double a = Vec2.Dot(p - origin, u), b = Vec2.Dot(p - origin, v);
+                u0 = Math.Min(u0, a);
+                u1 = Math.Max(u1, a);
+                v0 = Math.Min(v0, b);
+                v1 = Math.Max(v1, b);
+            }
+            double most = CompoundSide + 10.0 * Roll(h, 601U);
+            int nu = Math.Max(1, (int)Math.Ceiling((u1 - u0 + CompoundLane) / (most + CompoundLane)));
+            int nv = Math.Max(1, (int)Math.Ceiling((v1 - v0 + CompoundLane) / (most + CompoundLane)));
+            double cu = (u1 - u0 - (nu - 1) * CompoundLane) / nu, cv = (v1 - v0 - (nv - 1) * CompoundLane) / nv;
+            var tags = new List<int>();
+            for (int j = 0; j < nv; j++)
+            {
+                for (int i = 0; i < nu; i++)
+                {
+                    double a0 = u0 + i * (cu + CompoundLane), b0 = v0 + j * (cv + CompoundLane);
+                    var cell = new List<Vec2>(poly);
+                    tags.Clear();
+                    for (int k = 0; k < cell.Count; k++) tags.Add(0);
+                    Clip(cell, tags, origin + u * a0, u);
+                    Clip(cell, tags, origin + u * (a0 + cu), u * -1.0);
+                    Clip(cell, tags, origin + v * b0, v);
+                    Clip(cell, tags, origin + v * (b0 + cv), v * -1.0);
+                    if (cell.Count >= 3 && PlanMath.SignedArea(cell) >= SmallestCompound)
+                    {
+                        yards.Add(cell.ToArray());
+                    }
+                }
+            }
+            if (yards.Count == 0) yards.Add(poly);
+            return yards;
+        }
+
         private static void FurnishUnderpass(PlanWorld plan, PlanBlock block, GroundPatch patch, uint h)
         {
             Vec2[] poly = patch.Poly;
@@ -149,14 +208,21 @@ namespace CityX.World
                     break;
                 case UnderpassKind.Storage:
                     AlongEdges(plan, patch, h, 3.0, 5.0, 6.0, false);
+                    // ... and stacks down its middle, with room to walk between.
+                    Scatter(plan, patch, PlanNoise.Mix(h, 7U), 6.5, 3.0, 0.6, 14, (at, k) => new OpenPiece(k % 2 == 0 ? OpenProp.Crates : OpenProp.Pallets, at,
+                        Turned(Roll(h, (uint)(580 + k)) * 0.25), 0.7, 0.7, patch.Seed + 200 + k));
                     break;
                 default:
-                    Scatter(plan, patch, h, 9.0, 2.5, 0.35, 3,
+                    // Waste ground: heaps of rubble and a dead tree or two over the whole of it (three heaps at the most left a yard of a
+                    // thousand square metres bare).
+                    Scatter(plan, patch, h, 7.0, 2.5, 0.5, 9,
                         (at, k) => new OpenPiece(OpenProp.Rubble, at, new Vec2(1.0, 0.0), 0.0, 1.2, patch.Seed + k, blocks: true, extra: 1.0 + Roll(h, (uint)(300 + k))));
+                    Scatter(plan, patch, PlanNoise.Mix(h, 9U), 12.0, 3.0, 0.5, 3, (at, k) => new OpenPiece(OpenProp.DeadTree, at, new Vec2(1.0, 0.0), 0.0, 0.35, patch.Seed + 60 + k));
                     break;
             }
 
-            // Fenced off from the street more often than not, with a gate: a storage yard always, waste ground seldom.
+            // Fenced off from the street more often than not, with a gate: a storage yard always, waste ground seldom. One of a big piece's
+            // yards (Compounds) is fenced on every side, a gate in each onto the lanes between them.
             double fenced = kind == UnderpassKind.Storage ? 1.0 : kind == UnderpassKind.Waste ? 0.25 : 0.55;
             if (Roll(h, 501U) < fenced && block.Outer != null)
             {
@@ -165,7 +231,7 @@ namespace CityX.World
                 {
                     Vec2 a = poly[i], b = poly[(i + 1) % n];
                     double length = (b - a).Length;
-                    if (length < FenceRun.GateWidth + 2.0 || RingDistance(block.Outer, (a + b) * 0.5) > 0.4) continue;   // only along the street's lot line
+                    if (length < FenceRun.GateWidth + 2.0 || (!patch.Compound && RingDistance(block.Outer, (a + b) * 0.5) > 0.4)) continue;   // only along the street's lot line
                     Vec2 dir = (b - a) / length, outward = new Vec2(dir.Y, -dir.X);
                     AddFence(plan, patch, a - outward * FenceInset, b - outward * FenceInset, outward, fence, GateSpot(length, Roll(h, (uint)(540 + i))),
                         unchecked((int)PlanNoise.Mix(h, (uint)(560 + i))));
