@@ -25,9 +25,42 @@ namespace CityX.Character
     /// (<see cref="CarriedLoot"/>). For now he takes any trade ("make it so they always accept trades for now"). What he is given he then carries,
     /// and it is found on his body if he falls.
     /// </summary>
-    public sealed class NpcTalk : MonoBehaviour
+    public sealed class NpcTalk : MonoBehaviour, INamedBody
     {
         public string DisplayName = "Hobo";
+
+        [Tooltip("The names he is called by, picked by his persona (HoboNames); None: DisplayName.")]
+        public HoboNames.List Names = HoboNames.List.None;
+
+        /// <summary>
+        /// This machine's player has talked to him, so knows his name: until then he is only <see cref="DisplayName"/> over his head (owner,
+        /// 2026-12-01: "if you fight a hobo it just says hobo above their name until you speak with them then it shows their name at the top of
+        /// the dialogue box and replaces the name that appears above him if you press tab and target him").
+        /// </summary>
+        public bool Introduced { get; set; }
+
+        /// <summary>What is over his head (INamedBody, FocusNameplates): his name once this player has talked to him, else <see cref="DisplayName"/>.</summary>
+        public string ShownName => Introduced ? Name : DisplayName;
+
+        /// <summary>His own name (at the top of a talk with him): picked by his persona once it is settled, else <see cref="DisplayName"/>.</summary>
+        public string Name
+        {
+            get
+            {
+                if (_name != null)
+                {
+                    return _name;
+                }
+                if (_persona == null) _persona = GetComponent<NpcPersona>();
+                if (Names == HoboNames.List.None || _persona == null || !_persona.Settled)
+                {
+                    return DisplayName;
+                }
+                return _name = HoboNames.Of(_persona.Seed, Names);
+            }
+        }
+
+        private string _name;
 
         /// <summary>Set by NetworkedCorpseLoot in a session; null offline, where a trade is made here at once.</summary>
         public INpcTradeRelay Relay;

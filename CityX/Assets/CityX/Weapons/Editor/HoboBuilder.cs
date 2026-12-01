@@ -30,6 +30,12 @@ namespace CityX.WeaponsEditor
         /// <summary>Each look's hood, in the same order: brack guy's up (owner, 2026-11-24: "make him wearing a brown coat ... and put the hood on").</summary>
         public static readonly bool[] LookHoodUp = { false, false, true, false };
 
+        /// <summary>
+        /// Each look's names, in the same order (owner, 2026-12-01: "make the white names raffled for the white hobos and the black names for the black
+        /// ones"): "Hobo" white, "hobo2", "brack guy" and "hobo4" black.
+        /// </summary>
+        public static readonly HoboNames.List[] LookNames = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black };
+
         /// <summary>The bottle: the plain glass one, broken (BottleWeapon.DurabilityState.Broken).</summary>
         public const string Bottle = GlassBottleKinds.Classic;
 
@@ -114,6 +120,7 @@ namespace CityX.WeaponsEditor
                 OutfitFromLookPaths = LookPaths,
                 MayHoodUp = IsBald(LookPaths[look]),
                 TalksAs = "Hobo",
+                Names = LookNames[look],
             });
         }
     }

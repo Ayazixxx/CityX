@@ -1,0 +1,66 @@
+namespace CityX.Character
+{
+    /// <summary>
+    /// WHAT A HOBO IS CALLED (owner, 2026-12-01, with the lists below as written: "make it so the hobos have random names ... the names with F
+    /// at the end are first names and the names with L are last names. once with both will be in the raffle for being either but never two of
+    /// the same name for first and last name ... make the white names raffled for the white hobos and the black names for the black ones").
+    /// A first and a last name of his look's list, picked by his persona (<see cref="NpcPersona"/>), so every machine calls him the same.
+    /// </summary>
+    public static class HoboNames
+    {
+        public enum List
+        {
+            None,
+            Black,
+            White,
+        }
+
+        public const int FirstSalt = 0x1f57, LastSalt = 0x1a57;
+
+        public static readonly string[] BlackFirst =
+        {
+            "Quandale", "Deandre", "Trevon", "Von", "Tyrone", "Daquarious", "Devonte", "Tyrell", "Briggs", "Brian", "Vance", "Darnell", "Darius",
+            "Darryl", "Marcus", "Jalen", "Jaden", "Chris", "Christopher", "Antwon", "Andre", "Anthony", "Keith", "Zander", "Kayden", "Daquan",
+            "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
+            "Jesse", "Martin",   // (owner, 2026-12-01: "make jesse and chris both possibilities for black first names as well", Chris already was; "add Martin")
+        };
+
+        public static readonly string[] BlackLast =
+        {
+            "Von", "Briggs", "Black", "Vance", "Marcus", "Johnson", "Brown", "Carter", "Evans", "Bryant", "Jackson", "Zander", "Voss", "De’Shawn",
+            "Harper", "Kane", "Steel",
+        };
+
+        public static readonly string[] WhiteFirst =
+        {
+            "Zach", "Zachary", "Zander", "Russel", "Roy", "Bob", "Evan", "Calvin", "Brett", "Phillup", "Phill", "Dan", "Ian", "Ryan", "Vance",
+            "Lance", "Landon", "Brandon", "Stan", "Will", "Brian", "Arnold", "Matt", "Matthew", "John", "Andy", "Andrew", "Drew", "Ethan", "Jesse",
+            "Mike", "Michael", "Jay", "Jason", "Pete", "Alex", "Max", "Jeff", "Ned", "Larry", "Bryce", "Mitchell", "Scott", "Cole", "Dreyer",
+            "Coker", "Alan", "Chris", "Christopher", "Anthony",
+        };
+
+        public static readonly string[] WhiteLast =
+        {
+            "Zander", "Harper", "Evans", "Bobson", "White", "Mayhew", "Cress", "Vance", "Lance", "Manson", "Hyde", "Smith", "Johnson", "Anderson",
+            "Cash", "Payne", "Jay", "Hall", "Mitchell", "Scott", "Coleman", "Grey", "Dreyer", "Coker", "Murphy", "Henderson",
+        };
+
+        /// <summary>"First Last" for the hobo whose persona is <paramref name="seed"/>, from <paramref name="list"/>; never the same name twice.</summary>
+        public static string Of(int seed, List list)
+        {
+            if (list == List.None)
+            {
+                return string.Empty;
+            }
+            string[] firsts = list == List.Black ? BlackFirst : WhiteFirst;
+            string[] lasts = list == List.Black ? BlackLast : WhiteLast;
+            string first = firsts[NpcPersona.Pick(seed, FirstSalt, firsts.Length)];
+            int last = NpcPersona.Pick(seed, LastSalt, lasts.Length);
+            if (lasts[last] == first)
+            {
+                last = (last + 1) % lasts.Length;
+            }
+            return first + " " + lasts[last];
+        }
+    }
+}

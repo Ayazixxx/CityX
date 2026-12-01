@@ -41,7 +41,7 @@ namespace CityX.UI
             }
             if (!_frame.Showing)
             {
-                _frame.Show(_talker.Current.transform, _talker.Current.DisplayName);
+                _frame.Show(_talker.Current.transform, _talker.Current.Name);
             }
             bool threat = _talker.Threatening;   // no answers to his threat: only going on (the triangle)
             _frame.Say(_talker.Said, threat);

@@ -62,7 +62,7 @@ GameObject:
   - component: {fileID: 1244833067466926632}
   - component: {fileID: 3504335171314701214}
   - component: {fileID: 1541390603436875744}
-  - component: {fileID: 8777715858746881434}
+  - component: {fileID: 6914180283223616662}
   m_Layer: 0
   m_Name: Hobo_1_Machete
   m_TagString: Untagged
@@ -499,6 +499,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CityX.Character::CityX.Character.NpcTalk
   DisplayName: Hobo
+  Names: 2
 --- !u!114 &1541390603436875744
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -520,7 +521,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &8777715858746881434
+--- !u!114 &6914180283223616662
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

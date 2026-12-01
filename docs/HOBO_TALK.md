@@ -80,6 +80,10 @@ and they all have a random chance of having any of these answers"
   gives way (`SwordsmanBrain.Act`): a body turns only as it moves, so he shuffles round as a stroll comes round from a wall
   (`NpcWander.ShuffleShare`) until he faces the talker within 8 degrees (`FacesListenerDegrees`), then stands. The talk closed, he wanders on.
   A second player talking to him takes him over; the first closing does not end the second's.
+- **His name** (owner, 2026-12-01, with two lists, black names and white names, F first and L last; Jesse, Chris and Martin added to the black
+  first names): a first and a last name of his look's list (`HoboNames`; "Hobo" white, "hobo2", "brack guy", "hobo4" black), picked by his
+  persona, never the same name twice. Over his head he is "Hobo" until this player has talked to him; then his name is there and at the top
+  of the talk (`NpcTalk.Introduced`, per player).
 - **Tell me about yourself**: his story. Each hobo has one, picked from his persona (`NpcPersona`, `HoboLines.StoryOf`), so asking again, or
   another player asking, gets the same answer.
 - **His threat** (owner, 2026-12-01: "when a hobo says the line 'Why do you even care. you fucking idiot loser. IM GONNA KILL YOU!!!!' he

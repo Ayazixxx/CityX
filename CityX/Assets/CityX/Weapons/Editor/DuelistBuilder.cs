@@ -71,6 +71,9 @@ namespace CityX.WeaponsEditor
 
             /// <summary>Talks and trades when a player taps E on him (NpcTalk), under this name; empty for none.</summary>
             public string TalksAs = "";
+
+            /// <summary>The names he is called by in place of <see cref="TalksAs"/>, one picked for each of him (HoboNames).</summary>
+            public HoboNames.List Names = HoboNames.List.None;
         }
 
         public static GameObject Build(Recipe recipe)
@@ -127,7 +130,9 @@ namespace CityX.WeaponsEditor
                     {
                         root.AddComponent<NpcPersona>();
                     }
-                    root.AddComponent<NpcTalk>().DisplayName = recipe.TalksAs;
+                    var talk = root.AddComponent<NpcTalk>();
+                    talk.DisplayName = recipe.TalksAs;
+                    talk.Names = recipe.Names;
                 }
                 if (blade.GetComponent<BottleWeapon>() != null || recipe.Carried.Length > 0)
                 {

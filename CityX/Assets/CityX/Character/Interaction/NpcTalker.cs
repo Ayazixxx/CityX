@@ -111,6 +111,7 @@ namespace CityX.Character
         public void Talk(NpcTalk npc)
         {
             Current = npc;
+            npc.Introduced = true;   // his name is known to this player from now on (over his head too)
             Said = npc.Greeting();
             Outcome = null;
             Offer.Clear();

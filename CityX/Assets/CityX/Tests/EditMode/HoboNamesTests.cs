@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using CityX.Character;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace CityX.Tests
+{
+    /// <summary>
+    /// A hobo's name (owner, 2026-12-01, HoboNames): a first and a last name of his look's list, never the same name twice, the same for one
+    /// persona every time; the white look named from the white names, the other three from the black; every hobo prefab says it.
+    /// </summary>
+    public sealed class HoboNamesTests
+    {
+        [Test]
+        public void ANameIsAFirstAndALastOfItsListNeverTheSameTwiceAndKeptForOnePersona([Values(HoboNames.List.Black, HoboNames.List.White)] HoboNames.List list)
+        {
+            string[] firsts = list == HoboNames.List.Black ? HoboNames.BlackFirst : HoboNames.WhiteFirst;
+            string[] lasts = list == HoboNames.List.Black ? HoboNames.BlackLast : HoboNames.WhiteLast;
+            var seen = new HashSet<string>();
+            for (int seed = -3000; seed < 3000; seed++)
+            {
+                string name = HoboNames.Of(seed, list);
+                Assert.AreEqual(name, HoboNames.Of(seed, list), "one hobo called two names");
+                int space = name.IndexOf(' ');
+                string first = name.Substring(0, space), last = name.Substring(space + 1);
+                CollectionAssert.Contains(firsts, first, $"{name}: not a first name of the {list} list");
+                CollectionAssert.Contains(lasts, last, $"{name}: not a last name of the {list} list");
+                Assert.AreNotEqual(first, last, $"{name}: the same name twice");
+                seen.Add(name);
+            }
+            Assert.Greater(seen.Count, 200, "the names hardly vary");
+            CollectionAssert.Contains(HoboNames.BlackFirst, "Jesse");
+            CollectionAssert.Contains(HoboNames.BlackFirst, "Chris");
+            CollectionAssert.Contains(HoboNames.BlackFirst, "Martin");
+        }
+
+        /// <summary>Owner, 2026-12-01: "it just says hobo above their name until you speak with them then it shows their name".</summary>
+        [Test]
+        public void OverHisHeadHeIsHoboUntilThisPlayerHasTalkedToHimThenHisName()
+        {
+            var body = new GameObject("Hobo_2_Pole(Clone)");
+            try
+            {
+                body.AddComponent<NpcPersona>().Settle(4242);
+                var talk = body.AddComponent<NpcTalk>();
+                talk.Names = HoboNames.List.Black;
+                string name = HoboNames.Of(4242, HoboNames.List.Black);
+                Assert.AreEqual(name, talk.Name, "the talk does not have his name");
+                Assert.AreEqual("Hobo", BodyNames.Of(talk), "his name is over his head before he was talked to");
+                talk.Introduced = true;   // as NpcTalker.Talk does
+                Assert.AreEqual(name, BodyNames.Of(talk), "talked to, his name is not over his head");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+#if UNITY_EDITOR
+        [Test]
+        public void TheWhiteLookIsNamedFromTheWhiteNamesAndTheOthersFromTheBlack()
+        {
+            HoboNames.List[] expected = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black };
+            for (int look = 0; look < HoboKinds.Looks.Length; look++)
+            {
+                for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)
+                {
+                    string name = HoboKinds.PrefabNameOf(look, weapon);
+                    foreach (string path in new[] { $"Assets/CityX/Character/Hobos/{name}.prefab", $"Assets/CityX/Character/Hobos/Networked{name}.prefab" })
+                    {
+                        var talk = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<NpcTalk>();
+                        Assert.AreEqual(expected[look], talk.Names, path + " is named from the wrong list -- rebuild the massing scene");
+                    }
+                }
+            }
+        }
+#endif
+    }
+}

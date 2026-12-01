@@ -154,7 +154,7 @@ namespace CityX.UI
             }
             if (!show) return;
 
-            string name = _talker.Current.DisplayName;
+            string name = _talker.Current.Name;
             _title.text = "Trading with " + name;
             _theirTabLabel.text = name + "'s inventory";
             _theirHeading.text = name + "'s offer:";
