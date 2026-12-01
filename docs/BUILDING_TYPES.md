@@ -108,6 +108,19 @@ the reverse of "the rule" above. A city-generation change, so the world seed is 
 - "work on improving pedestrian plazas and walkways" (what bothers them about today's is not yet said).
 - **Furniture waits** until the types are settled: "or else it will just be random stuff out of theme for the buildings they are in".
 
+- **Answers (2026-11-30):** the unbuilt wedges on the plan map are the gaps meant; **no rivers** ("no rivers yet im not sure if there
+  will be much water if any at all in the city"); apartments first; a tall tower can be entered on **every floor**, "with a walkable way
+  of getting there".
+- **Shops wait** (2026-11-30): "hold off on the shops dont focus on that they are not going to be super common they will mostly be in the
+  hub some blackmarket shops on ground or like homeless encampments selling stolen stuff". So the ground-floor businesses in the table
+  below are not to be built now, and places to buy things are the hub's, black-market shops and encampments ("maybe a few robot run shops
+  but not really something we need to focus on right now"). Not yet asked: whether a dead shop (a pharmacy to loot) still exists as a place.
+- **Continuous city, first try (2026-11-30, not in the game):** on the game's scale only, in `PlanConfig.For`: `RiverBand = 0` and
+  `LakeLevel = -2` (no water; `Hillock`'s `wet` must then be 1, it divides by the band), and a floor under `PlanFields.Population`
+  (`pop = floor + (1 - floor) * pop`, floor 0.30). On the plan map the wedges between the centres are gone and the sites go from about
+  25,800 to 27,900 with the same 16,000 road nodes. Left: the bare corridors and interchange insides along the expressways, and the unbuilt
+  middles of big blocks. Not kept in the code: it needs the seed rerolled and the full test run, with the districts in the same pass.
+
 Order proposed to them: this paper pass; one remake of the map (continuous city, districts, taller living areas, no Outskirts, the
 monorail's route reserved); plazas and walkways; one type built fully (apartments proposed); the other types; then furniture and loot.
 
