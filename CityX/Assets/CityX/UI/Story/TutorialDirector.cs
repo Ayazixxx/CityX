@@ -10,20 +10,20 @@ namespace CityX.UI
 {
     /// <summary>
     /// Runs the tutorial on this machine (docs/TUTORIAL.md): finds Old Guy, watches the world for what his steps ask (in the house, a weapon
-    /// in hand, the swordsman down, the power on, the points spent), puts the step up on the HUD (ObjectiveView), moves him into his den once
+    /// in hand, the intruder down, the power on, the points spent), puts the step up on the HUD (ObjectiveView), moves him into his den once
     /// the house is clear, gives the level-up before the stat points, and plays the ending (TutorialDirector.Ending.cs). Sits on the HUD,
     /// which knows this machine's player.
     /// </summary>
     public sealed partial class TutorialDirector : MonoBehaviour
     {
-        /// <summary>How often Old Guy, the house and the swordsman are looked for, seconds.</summary>
+        /// <summary>How often Old Guy, the house and the intruder are looked for, seconds.</summary>
         public const float SearchSeconds = 1.0f;
 
         /// <summary>How far inside the walls counts as in the house, metres.</summary>
         public const float InsideMargin = 0.3f;
 
-        /// <summary>How long after he is put down a swordsman not found counts as beaten: in a session he arrives from the server.</summary>
-        public const float SwordsmanArrivalSeconds = 3.0f;
+        /// <summary>How long after he is put down an intruder not found counts as beaten: in a session he arrives from the server.</summary>
+        public const float IntruderArrivalSeconds = 3.0f;
 
         /// <summary>The starter weapons lying in the house (OldGuysHouse.Items, and the bat in its crate): holding any of them is armed.</summary>
         public static readonly string[] StarterWeapons =
@@ -36,7 +36,7 @@ namespace CityX.UI
         private OldGuy _oldGuy;
         private OldGuysHouseSite _house;
         private float _nextSearch;
-        private float _swordsmanPutDownAt = -1.0f;
+        private float _intruderPutDownAt = -1.0f;
         private bool _intruderDown;
         private bool _wantsTheDen;
         private readonly List<LootContainer> _boxesOpenBeforeTheWarning = new List<LootContainer>();
@@ -183,38 +183,38 @@ namespace CityX.UI
             return false;
         }
 
-        /// <summary>How far from where he was put down a session's swordsman is looked for, metres (his notice: he may chase the player out).</summary>
-        public const float SessionSwordsmanMetres = SwordsmanBrain.NoticeMetres;
+        /// <summary>How far from where he was put down a session's intruder is looked for, metres (his notice: he may chase the player out).</summary>
+        public const float SessionIntruderMetres = SwordsmanBrain.NoticeMetres;
 
         /// <summary>
-        /// The swordsman upstairs has been put down and beaten. Alone he is the house's own; in a session the server's, which gives no object
-        /// back, so there it is that no swordsman stands alive near where he was put down.
+        /// The intruder upstairs (a hobo: he has the swordsman's mind) has been put down and beaten. Alone he is the house's own; in a session the server's, which gives no object
+        /// back, so there it is that none stands alive near where he was put down.
         /// </summary>
         private bool IntruderDown()
         {
-            if (_house == null || !_house.SwordsmanPutDown)
+            if (_house == null || !_house.IntruderPutDown)
             {
-                _swordsmanPutDownAt = -1.0f;
+                _intruderPutDownAt = -1.0f;
                 return false;
             }
-            if (_swordsmanPutDownAt < 0.0f)
+            if (_intruderPutDownAt < 0.0f)
             {
-                _swordsmanPutDownAt = Time.time;
+                _intruderPutDownAt = Time.time;
             }
-            if (_house.Swordsman != null)
+            if (_house.Intruder != null)
             {
-                PlayerVitals his = _house.Swordsman.GetComponent<PlayerVitals>();
+                PlayerVitals his = _house.Intruder.GetComponent<PlayerVitals>();
                 return his == null || his.IsDead;
             }
-            if (Time.time - _swordsmanPutDownAt < SwordsmanArrivalSeconds)
+            if (Time.time - _intruderPutDownAt < IntruderArrivalSeconds)
             {
                 return false;
             }
-            Vector3 spot = _house.transform.TransformPoint(OldGuysHouse.SwordsmanSpot);
-            foreach (SwordsmanBrain swordsman in FindObjectsByType<SwordsmanBrain>(FindObjectsSortMode.None))
+            Vector3 spot = _house.transform.TransformPoint(OldGuysHouse.IntruderSpot);
+            foreach (SwordsmanBrain intruder in FindObjectsByType<SwordsmanBrain>(FindObjectsSortMode.None))
             {
-                PlayerVitals vitals = swordsman.GetComponent<PlayerVitals>();
-                if (vitals != null && !vitals.IsDead && Vector3.Distance(swordsman.transform.position, spot) <= SessionSwordsmanMetres)
+                PlayerVitals vitals = intruder.GetComponent<PlayerVitals>();
+                if (vitals != null && !vitals.IsDead && Vector3.Distance(intruder.transform.position, spot) <= SessionIntruderMetres)
                 {
                     return false;
                 }

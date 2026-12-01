@@ -36,8 +36,6 @@ namespace CityX.View
 
         public GameObject CrimsonClawPrefab;
 
-        public GameObject SwordsmanPrefab;
-
         public GameObject ShootaPrefab;
 
         [Tooltip("The hobos, in HoboKinds.All's order (docs/HOBO.md).")]
@@ -421,7 +419,7 @@ namespace CityX.View
                     int index = System.Array.IndexOf(HoboKinds.All, hobo);
                     return index >= 0 && index < HoboPrefabs.Length ? HoboPrefabs[index] : null;
                 }
-                default: return SwordsmanPrefab;
+                default: return null;
             }
         }
 

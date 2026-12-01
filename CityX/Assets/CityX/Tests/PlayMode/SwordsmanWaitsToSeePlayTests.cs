@@ -35,8 +35,8 @@ namespace CityX.Tests
             var someone = new GameObject("Someone").transform;
             _made.Add(him.gameObject);
             _made.Add(someone.gameObject);
-            him.SetPositionAndRotation(House.SwordsmanSpot, Quaternion.Euler(0.0f, House.SwordsmanYaw, 0.0f));
-            Vector3 ahead = him.forward, spot = House.SwordsmanSpot;
+            him.SetPositionAndRotation(House.IntruderSpot, Quaternion.Euler(0.0f, House.IntruderYaw, 0.0f));
+            Vector3 ahead = him.forward, spot = House.IntruderSpot;
 
             someone.position = spot + ahead * 3.5f;
             Assert.IsTrue(SwordsmanBrain.Notices(him, someone), "he does not see someone standing in front of him in his room");
@@ -55,22 +55,44 @@ namespace CityX.Tests
         {
 #if UNITY_EDITOR
             OldGuysHouseSite site = OldGuysHousePlayTests.MakeHouse(_made, false, true);
-            var brain = site.Swordsman.GetComponent<SwordsmanBrain>();
+            var brain = site.Intruder.GetComponent<SwordsmanBrain>();
             var player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"),
                 new Vector3(25.5f, House.LevelY(1) + 0.1f, 15.0f), Quaternion.identity);
             _made.Add(player);
             yield return new WaitForSeconds(3.0f);
-            Assert.IsTrue(brain.WaitsToSee, "the swordsman in the house was not told to wait until he sees someone");
+            Assert.IsTrue(brain.WaitsToSee, "the intruder in the house was not told to wait until he sees someone");
             Assert.IsNull(brain.Target, "he went after the player on the floor below him");
             Assert.AreEqual(0, brain.Dashes, "he dashed about with nobody to fight");
 
-            site.Swordsman.GetComponent<PlayerVitals>().TakeDamage(1.0f);
+            site.Intruder.GetComponent<PlayerVitals>().TakeDamage(1.0f);
             float until = Time.time + 2.5f;
             while (brain.Target == null && Time.time < until)
             {
                 yield return null;
             }
             Assert.IsNotNull(brain.Target, "a blow did not wake him");
+            Assert.AreEqual(player, brain.Target.gameObject);
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
+        public IEnumerator TheHoboUpstairsGoesForAPlayerHeSeesWithoutBeingHurt()
+        {
+#if UNITY_EDITOR
+            OldGuysHouseSite site = OldGuysHousePlayTests.MakeHouse(_made, false, true);
+            var brain = site.Intruder.GetComponent<SwordsmanBrain>();
+            Vector3 ahead = Quaternion.Euler(0.0f, House.IntruderYaw, 0.0f) * Vector3.forward;
+            var player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"),
+                House.IntruderSpot + ahead * 3.5f + Vector3.up * 0.1f, Quaternion.identity);
+            _made.Add(player);
+            float until = Time.time + 3.0f;
+            while (brain.Target == null && Time.time < until)
+            {
+                yield return null;
+            }
+            Assert.IsNotNull(brain.Target, "the hobo in the house stayed calm with the player standing in front of him: he is to be hostile");
             Assert.AreEqual(player, brain.Target.gameObject);
 #else
             yield break;

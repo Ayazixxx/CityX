@@ -114,7 +114,7 @@ namespace CityX.Tests
             {
                 Vector3 where = body.transform.position;
                 string kind = body.GetComponent<Wraith>() != null ? MobSpawnRules.Ghost : body.GetComponent<CrimsonClaw>() != null ? MobSpawnRules.Monster
-                    : body.GetComponentInChildren<CityX.Weapons.SwordWeapon>() != null ? MobSpawnRules.Swordsman : MobSpawnRules.Gunner;
+                    : body.GetComponent<CityX.Weapons.SwordsmanBrain>() != null ? HoboKinds.Any : MobSpawnRules.Gunner;
                 log.AppendLine($"  {kind} ({(habitat == MobHabitat.Indoors ? "indoors" : "out of doors")}) {Vector3.Distance(where, player.transform.position):0} m off");
                 // From a few strides in front of it, at head height, looking at it.
                 Vector3 from = where + body.transform.forward * 5.0f + Vector3.up * 1.9f;

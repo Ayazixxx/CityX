@@ -655,7 +655,7 @@ namespace CityX.World
             return f.ToArray();
         }
 
-        // ---- the weapons, Old Guy and the swordsman ----
+        // ---- the weapons, Old Guy and the intruder ----
 
         /// <summary>
         /// The weapons lying in the open: the three starters on the route (the Kitchen Knife in the knife block, the Slingshot on the grandson's
@@ -670,10 +670,10 @@ namespace CityX.World
             new ItemSpot("magic_wand", new Vector3(GlassCase.x, LevelY(2) + 1.16f, GlassCase.z), new Vector3(90, 90, 0)),
         };
 
-        /// <summary>The one fight: a swordsman in Old Guy's bedroom (owner: "maybe just one swordsman upstairs").</summary>
-        public static readonly Vector3 SwordsmanSpot = new Vector3(22.0f, LevelY(2), 16.0f);
+        /// <summary>The one fight: an intruder in Old Guy's bedroom (owner: "maybe just one swordsman upstairs"; 2026-11-30 a hostile hobo: OldGuysHouseSite).</summary>
+        public static readonly Vector3 IntruderSpot = new Vector3(22.0f, LevelY(2), 16.0f);
 
-        public const float SwordsmanYaw = 200.0f;
+        public const float IntruderYaw = 200.0f;
 
         /// <summary>Whether a point on the house's own plan is within its walls or this margin outside them (a sill climbed in by).</summary>
         public static bool WithinWalls(Vector3 local, float margin) =>

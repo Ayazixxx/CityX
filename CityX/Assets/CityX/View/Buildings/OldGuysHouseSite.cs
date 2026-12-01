@@ -9,7 +9,7 @@ namespace CityX.View
 {
     /// <summary>
     /// Where the tutorial house stands (docs/OLD_GUYS_HOUSE.md): builds it under this transform (OldGuysHouseBuilder), sets the weapons down where the
-    /// plan puts them, and puts the one swordsman in Old Guy's bedroom once this machine's player gets in. In the city the streamer moves it onto
+    /// plan puts them, and puts the one intruder in Old Guy's bedroom once this machine's player gets in. In the city the streamer moves it onto
     /// the land the plan keeps for it beside the spawn (<see cref="PlaceOn"/>, Plan.TutorialLot). The weapons are this machine's own (the tutorial
     /// is played alone), held exactly where they were set down until picked up with E.
     /// </summary>
@@ -29,30 +29,34 @@ namespace CityX.View
 
         public AudioClip[] BreakSounds;
 
-        [Tooltip("The swordsman upstairs (owner: \"maybe just one swordsman upstairs\").")]
-        public GameObject SwordsmanPrefab;
+        [Tooltip("The intruder upstairs: a hobo with a machete, one prefab for each of HoboKinds.Looks (owner, 2026-11-30: \"change the one inside the " +
+                 "tutorial house to a hostile hobo\"; a swordsman until then, who was only ever a test enemy).")]
+        public GameObject[] IntruderPrefabs = new GameObject[0];
+
+        /// <summary>What the intruder carries (one of HoboKinds.Weapons): the nearest to the sword the swordsman had.</summary>
+        public const string IntruderWeapon = "machete";
 
         public bool PlaceItems = true;
 
-        public bool SpawnSwordsman = true;
+        public bool SpawnIntruder = true;
 
-        [Tooltip("How far outside the walls this machine's player may be when the swordsman is put down: he waits until they get in, so the " +
+        [Tooltip("How far outside the walls this machine's player may be when the intruder is put down: he waits until they get in, so the " +
                  "bodies on the driveway are the player's and Old Guy's alone. In a session he is spawned for everyone, run by that player's " +
                  "machine (EnemyNetwork), which lets a player put an enemy down only near themselves.")]
-        public float SwordsmanWakeMargin = 1.0f;
+        public float IntruderWakeMargin = 1.0f;
 
         [Tooltip("How far below the floor the footing under the lot reaches (set from the ground under it when placed in the city).")]
         public float FootingDepth;
 
         public GameObject Built { get; private set; }
 
-        /// <summary>The swordsman put down on this machine alone (null in a session, where the server spawns him, or before he is due).</summary>
-        public GameObject Swordsman { get; private set; }
+        /// <summary>The intruder put down on this machine alone (null in a session, where the server spawns him, or before he is due).</summary>
+        public GameObject Intruder { get; private set; }
 
         /// <summary>The weapons set down, by item id.</summary>
         public readonly Dictionary<string, DroppedItem> Items = new Dictionary<string, DroppedItem>();
 
-        private bool _swordsmanDue;
+        private bool _intruderDue;
         private Transform _player;
 
         /// <summary>The footing reaches this far under the lowest ground, so its foot is never seen.</summary>
@@ -95,7 +99,7 @@ namespace CityX.View
                 pane.BreakSounds = BreakSounds;
             }
             ApplyPower(TutorialHousePower.Shared.IsOn);
-            WarmTheSwordsman();
+            WarmTheIntruder();
             Physics.SyncTransforms();
             if (PlaceItems)
             {
@@ -116,12 +120,12 @@ namespace CityX.View
                     }
                 }
             }
-            _swordsmanDue = SpawnSwordsman && SwordsmanPrefab != null;
+            _intruderDue = SpawnIntruder && IntruderPrefabs.Length > 0;
         }
 
         private void Update()
         {
-            if (!_swordsmanDue)
+            if (!_intruderDue)
             {
                 return;
             }
@@ -134,9 +138,9 @@ namespace CityX.View
                 }
                 _player = reader.transform;
             }
-            if (OldGuysHouse.WithinWalls(transform.InverseTransformPoint(_player.position), SwordsmanWakeMargin))
+            if (OldGuysHouse.WithinWalls(transform.InverseTransformPoint(_player.position), IntruderWakeMargin))
             {
-                PutDownSwordsman();
+                PutDownIntruder();
             }
         }
 
@@ -163,45 +167,48 @@ namespace CityX.View
             }
         }
 
-        /// <summary>The swordsman has been made once already this session, so his first real spawn is a warm one (for tests).</summary>
-        public static bool SwordsmanWarmed { get; private set; }
+        /// <summary>The intruder has been made once already this session, so his first real spawn is a warm one (for tests).</summary>
+        public static bool IntruderWarmed { get; private set; }
 
         /// <summary>
-        /// Makes the swordsman once and throws him away, while the house is built (at load, before the player is placed): his first spawn
+        /// Makes the intruder once and throws him away, while the house is built (at load, before the player is placed): his first spawn
         /// paid for his code's first run, his sword's and helmet's assets read from disk and his skin's first batching, a 40-50 ms stall in the
         /// frame the player got into the house (seen in the frame benchmark's worst frame, docs/PERFORMANCE.md); the second costs 3 ms.
         /// </summary>
-        private void WarmTheSwordsman()
+        private void WarmTheIntruder()
         {
-            if (SwordsmanWarmed || SwordsmanPrefab == null || !Application.isPlaying)
+            if (IntruderWarmed || IntruderPrefabs.Length == 0 || !Application.isPlaying)
             {
                 return;
             }
-            SwordsmanWarmed = true;
-            GameObject warm = Instantiate(SwordsmanPrefab, transform.position + Vector3.down * 500.0f, Quaternion.identity);
+            IntruderWarmed = true;
+            GameObject warm = Instantiate(IntruderPrefabs[0], transform.position + Vector3.down * 500.0f, Quaternion.identity);
             DestroyImmediate(warm);   // woken (Awake, OnEnable) and gone before any frame runs him
         }
 
-        /// <summary>Whether the swordsman has been put down (here, or asked of the session).</summary>
-        public bool SwordsmanPutDown { get; private set; }
+        /// <summary>Whether the intruder has been put down (here, or asked of the session).</summary>
+        public bool IntruderPutDown { get; private set; }
 
         /// <summary>
-        /// The swordsman in Old Guy's bedroom: in a session spawned for everyone and run by this machine, otherwise here alone. He waits there
-        /// until he sees the player (WaitingEnemies).
+        /// The intruder in Old Guy's bedroom: in a session spawned for everyone and run by this machine, otherwise here alone. He waits there
+        /// until he sees the player, and a spot marked for him makes him hostile from the start, not calm until hurt as the street's hobos are
+        /// (WaitingEnemies).
         /// </summary>
-        public void PutDownSwordsman()
+        public void PutDownIntruder()
         {
-            _swordsmanDue = false;
-            SwordsmanPutDown = true;
-            Vector3 where = transform.TransformPoint(OldGuysHouse.SwordsmanSpot);
-            Quaternion facing = transform.rotation * Quaternion.Euler(0, OldGuysHouse.SwordsmanYaw, 0);
+            _intruderDue = false;
+            IntruderPutDown = true;
+            Vector3 where = transform.TransformPoint(OldGuysHouse.IntruderSpot);
+            Quaternion facing = transform.rotation * Quaternion.Euler(0, OldGuysHouse.IntruderYaw, 0);
             WaitingEnemies.Mark(where);
             EnemyNetwork network = EnemyNetwork.Current;
-            if (network == null || !network.TrySpawn("swordsman", where, facing))
+            int look = Mathf.Min(IntruderPrefabs.Length - 1, Random.Range(0, HoboKinds.Looks.Length));
+            string kind = HoboKinds.KindOf(look, System.Array.IndexOf(HoboKinds.Weapons, IntruderWeapon));
+            if (network == null || !network.TrySpawn(kind, where, facing))
             {
-                Swordsman = Instantiate(SwordsmanPrefab, where, facing);
+                Intruder = Instantiate(IntruderPrefabs[look], where, facing);
                 // Into the house's own scene, so he goes with it: Instantiate puts him in the active scene, which outlives an additive city.
-                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(Swordsman, gameObject.scene);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(Intruder, gameObject.scene);
             }
         }
 
@@ -215,18 +222,18 @@ namespace CityX.View
                 }
             }
             Items.Clear();
-            if (Swordsman != null)
+            if (Intruder != null)
             {
-                Destroy(Swordsman);
-                Swordsman = null;
+                Destroy(Intruder);
+                Intruder = null;
             }
-            SwordsmanPutDown = false;
+            IntruderPutDown = false;
             if (Built != null)
             {
                 Destroy(Built);
                 Built = null;
             }
-            _swordsmanDue = false;
+            _intruderDue = false;
         }
     }
 }

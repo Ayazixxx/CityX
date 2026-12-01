@@ -671,7 +671,11 @@ namespace CityX.Weapons
             if (!_spotChecked)
             {
                 _spotChecked = true;
-                WaitsToSee |= WaitingEnemies.Claim(transform.position);
+                if (WaitingEnemies.Claim(transform.position))
+                {
+                    WaitsToSee = true;
+                    _provoked = true;   // put down to fight: one calm until hurt (a hobo) is hostile from the start
+                }
             }
             if (_pinned)
             {

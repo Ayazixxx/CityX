@@ -12,7 +12,7 @@ namespace CityX.Tests
 {
     /// <summary>
     /// The tutorial house built for real (docs/OLD_GUYS_HOUSE.md): the real body walks up its stair core from the garage level to the upper
-    /// floor, the five weapons lie exactly where the plan puts them and stay there, and the swordsman waits upstairs.
+    /// floor, the five weapons lie exactly where the plan puts them and stay there, and the intruder (a hobo) waits upstairs.
     /// </summary>
     public sealed class OldGuysHousePlayTests
     {
@@ -47,8 +47,22 @@ namespace CityX.Tests
             DroppedItems.Shared.PrefabFor = Inventory.FindPrefab;
         }
 
+#if UNITY_EDITOR
+        /// <summary>The intruder's prefabs as the scene builder gives them: each hobo look with the machete.</summary>
+        public static GameObject[] IntruderPrefabs()
+        {
+            var prefabs = new GameObject[HoboKinds.Looks.Length];
+            int machete = System.Array.IndexOf(HoboKinds.Weapons, OldGuysHouseSite.IntruderWeapon);
+            for (int look = 0; look < prefabs.Length; look++)
+            {
+                prefabs[look] = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/CityX/Character/Hobos/{HoboKinds.PrefabNameOf(look, machete)}.prefab");
+            }
+            return prefabs;
+        }
+#endif
+
         /// <summary>The house at the origin on a ground plane, built now.</summary>
-        public static OldGuysHouseSite MakeHouse(List<GameObject> made, bool items, bool swordsman)
+        public static OldGuysHouseSite MakeHouse(List<GameObject> made, bool items, bool intruder)
         {
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.transform.position = new Vector3(10, -0.5f, 10);
@@ -59,15 +73,15 @@ namespace CityX.Tests
 #if UNITY_EDITOR
             site.Structure = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CityX/View/Materials/CityConcrete.mat");
             site.Glass = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CityX/View/Materials/HouseGlass.mat");
-            site.SwordsmanPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Swordsman.prefab");
+            site.IntruderPrefabs = IntruderPrefabs();
 #endif
             site.PlaceItems = items;
-            site.SpawnSwordsman = swordsman;
+            site.SpawnIntruder = intruder;
             site.Build();
-            if (swordsman)
+            if (intruder)
             {
-                site.PutDownSwordsman();
-                made.Add(site.Swordsman);
+                site.PutDownIntruder();
+                made.Add(site.Intruder);
             }
             return site;
         }
@@ -128,56 +142,60 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheSwordsmanWaitsUpstairs()
+        public IEnumerator TheIntruderIsAHoboWaitingUpstairs()
         {
             OldGuysHouseSite site = MakeHouse(_made, false, true);
-            Assert.IsNotNull(site.Swordsman, "no swordsman in the house");
+            Assert.IsNotNull(site.Intruder, "no intruder in the house");
+            StringAssert.StartsWith("Hobo_", site.Intruder.name, "the intruder is not a hobo (owner, 2026-11-30)");
+            var brain = site.Intruder.GetComponent<CityX.Weapons.SwordsmanBrain>();
+            Assert.AreEqual(ItemRegistry.Machete, brain.BladeItemId, "the hobo upstairs has no machete");
+            Assert.IsTrue(brain.PeacefulUntilHurt, "not one of the street's hobos");
             for (int i = 0; i < 60; i++) yield return null;
-            Assert.Greater(site.Swordsman.transform.position.y, House.LevelY(2) - 0.3f, "the swordsman fell through the upper floor");
-            Assert.AreEqual("Old Guy's bedroom", House.RoomAt(2, site.Swordsman.transform.position.x, site.Swordsman.transform.position.z)?.Name);
+            Assert.Greater(site.Intruder.transform.position.y, House.LevelY(2) - 0.3f, "the intruder fell through the upper floor");
+            Assert.AreEqual("Old Guy's bedroom", House.RoomAt(2, site.Intruder.transform.position.x, site.Intruder.transform.position.z)?.Name);
         }
 
         [UnityTest]
-        public IEnumerator TheSwordsmanIsWarmedWhenTheHouseIsBuiltAndNoneIsLeftBehind()
+        public IEnumerator TheIntruderIsWarmedWhenTheHouseIsBuiltAndNoneIsLeftBehind()
         {
 #if UNITY_EDITOR
             OldGuysHouseSite site = MakeHouse(_made, false, false);
-            Assert.IsTrue(OldGuysHouseSite.SwordsmanWarmed, "building the house did not warm the swordsman");
+            Assert.IsTrue(OldGuysHouseSite.IntruderWarmed, "building the house did not warm the intruder");
             yield return null;
-            Assert.IsNull(Object.FindFirstObjectByType<CityX.Weapons.SwordsmanBrain>(), "the warm-up swordsman was left in the scene");
+            Assert.IsNull(Object.FindFirstObjectByType<CityX.Weapons.SwordsmanBrain>(), "the warm-up intruder was left in the scene");
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            site.PutDownSwordsman();
+            site.PutDownIntruder();
             double ms = clock.Elapsed.TotalMilliseconds;
-            _made.Add(site.Swordsman);
-            Assert.IsNotNull(site.Swordsman);
-            Assert.Less(ms, 100.0, $"a warm swordsman took {ms:0} ms to put down (a cold one took 130-920 ms, a warm one 3)");
+            _made.Add(site.Intruder);
+            Assert.IsNotNull(site.Intruder);
+            Assert.Less(ms, 100.0, $"a warm intruder took {ms:0} ms to put down (a cold one took 130-920 ms, a warm one 3)");
 #else
             yield break;
 #endif
         }
 
         [UnityTest]
-        public IEnumerator TheSwordsmanIsPutDownOnceThePlayerGetsIn()
+        public IEnumerator TheIntruderIsPutDownOnceThePlayerGetsIn()
         {
 #if UNITY_EDITOR
             OldGuysHouseSite site = MakeHouse(_made, false, false);
-            site.SpawnSwordsman = true;
-            site.SwordsmanPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Swordsman.prefab");
+            site.SpawnIntruder = true;
+            site.IntruderPrefabs = IntruderPrefabs();
             site.PlaceOn(new CityX.World.Plan.TutorialLot(0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0));
             site.Build();
             var player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"), new Vector3(10.0f, 0.1f, -60.0f), Quaternion.identity);
             _made.Add(player);
             player.GetComponent<PlayerInputReader>().enabled = false;
             for (int i = 0; i < 10; i++) yield return null;
-            Assert.IsNull(site.Swordsman, "the swordsman was put down with the player far off");
+            Assert.IsNull(site.Intruder, "the intruder was put down with the player far off");
             player.GetComponent<CharacterController>().enabled = false;
             player.transform.position = House.Landing + new Vector3(0, 0.1f, 0);
             for (int i = 0; i < 10; i++) yield return null;
-            Assert.IsNull(site.Swordsman, "the swordsman was put down with the player still on the driveway");
+            Assert.IsNull(site.Intruder, "the intruder was put down with the player still on the driveway");
             player.transform.position = new Vector3(House.Width - 3.0f, House.LevelY(1) + 0.1f, 10.0f);
             for (int i = 0; i < 10; i++) yield return null;
-            Assert.IsNotNull(site.Swordsman, "no swordsman once the player got into the house");
-            _made.Add(site.Swordsman);
+            Assert.IsNotNull(site.Intruder, "no intruder once the player got into the house");
+            _made.Add(site.Intruder);
 #else
             yield break;
 #endif

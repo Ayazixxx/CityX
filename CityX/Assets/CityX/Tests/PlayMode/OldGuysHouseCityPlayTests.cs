@@ -49,7 +49,7 @@ namespace CityX.Tests
             house.Glass = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CityX/View/Materials/HouseGlass.mat");
 #endif
             house.PlaceItems = false;
-            house.SpawnSwordsman = false;
+            house.SpawnIntruder = false;
 
             var go = new GameObject("Streamer");
             _made.Add(go);

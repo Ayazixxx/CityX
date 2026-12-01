@@ -58,7 +58,8 @@ namespace CityX.World
         /// </summary>
         public const int MostOutdoors = 4;
 
-        public const int MostIndoors = 6;
+        /// <summary>Six while swordsmen appeared indoors too; with the Shoota alone, about as many gunners as there were (four in ten of six).</summary>
+        public const int MostIndoors = 2;
 
         /// <summary>An enemy within this of a player counts toward that player's budget, metres; further, it is taken out of the world.</summary>
         public const float CrowdMetres = 130.0f;

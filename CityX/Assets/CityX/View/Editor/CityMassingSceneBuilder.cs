@@ -373,8 +373,8 @@ namespace CityX.ViewEditor
             CityX.WeaponsEditor.ShootaBuilder.Build();
 
             // --- the swordsman (2026-10-17): the player's own body, slate blue, with the combat sword and a duelist's mind. After the player rig
-            // --- and the combat sword; spawned by /spawn swordsman, and the one in Old Guy's house.
-            GameObject swordsmanPrefab = CityX.WeaponsEditor.SwordsmanBuilder.Build();
+            // --- and the combat sword; spawned only by /spawn swordsman.
+            CityX.WeaponsEditor.SwordsmanBuilder.Build();
             // --- Crazy Guy (2026-11-16): the swordsman's make in the owner's guycrazy, with the kitchen knife; /spawn crazyguy.
             WearTheLooksHair(CityX.WeaponsEditor.CrazyGuyBuilder.Build(), CityX.WeaponsEditor.CrazyGuyBuilder.LookPath);
             // --- Squirrel Boy (2026-11-25, docs/SQUIRREL_BOY.md): the owner's squirrel boy in his outfit, fists, up a wall when hurt; /spawn
@@ -1061,7 +1061,6 @@ namespace CityX.ViewEditor
             mobs.Streamer = streamer;
             mobs.WraithPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Wraith.prefab");
             mobs.CrimsonClawPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/CrimsonClaw.prefab");
-            mobs.SwordsmanPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Swordsman.prefab");
             mobs.ShootaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Shoota.prefab");
             mobs.HoboPrefabs = hoboPrefabs;
             // Graffiti (2026-10-15): pieces painted with a spray can, kept the same on every machine, drawn lit (GraffitiPaint.mat).
@@ -1094,7 +1093,7 @@ namespace CityX.ViewEditor
             var tutorialHouse = new GameObject("OldGuysHouse").AddComponent<OldGuysHouseSite>();
             tutorialHouse.Structure = structure;
             tutorialHouse.Glass = houseGlass;
-            tutorialHouse.SwordsmanPrefab = swordsmanPrefab;
+            tutorialHouse.IntruderPrefabs = IntruderPrefabsOf(hoboPrefabs);
             tutorialHouse.ShardPrefab = shards;
             tutorialHouse.CrackSounds = breaker.CrackSounds;
             tutorialHouse.BreakSounds = breaker.BreakSounds;
@@ -1291,6 +1290,19 @@ namespace CityX.ViewEditor
         /// Only the style and colour are saved, not the hair styling builds: the component grows its own at spawn, and a built one saved in the
         /// prefab stayed on as a second, undyed (gold) head of hair inside the first (owner, 2026-11-17: "two hairstyles clipping").
         /// </summary>
+        /// <summary>The intruder in Old Guy's house: each hobo look with OldGuysHouseSite.IntruderWeapon, out of HoboBuilder.BuildAll's prefabs (HoboKinds.All's order).</summary>
+        private static GameObject[] IntruderPrefabsOf(GameObject[] hoboPrefabs)
+        {
+            int weapons = CityX.Character.HoboKinds.Weapons.Length;
+            int weapon = System.Array.IndexOf(CityX.Character.HoboKinds.Weapons, OldGuysHouseSite.IntruderWeapon);
+            var intruders = new GameObject[CityX.Character.HoboKinds.Looks.Length];
+            for (int look = 0; look < intruders.Length; look++)
+            {
+                intruders[look] = hoboPrefabs[look * weapons + weapon];
+            }
+            return intruders;
+        }
+
         private static void WearTheLooksHair(GameObject prefab, string lookPath)
         {
             CityX.Core.CharacterSave look = CityX.WeaponsEditor.DuelistBuilder.Look(lookPath);

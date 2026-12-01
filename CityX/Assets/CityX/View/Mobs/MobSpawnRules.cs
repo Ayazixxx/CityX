@@ -15,12 +15,7 @@ namespace CityX.View
 
         public const string Monster = "crimsonclaw";
 
-        public const string Swordsman = "swordsman";
-
         public const string Gunner = "shoota";
-
-        /// <summary>The share of the humanoids that carry a gun; the rest carry a sword.</summary>
-        public const float GunnerShare = 0.4f;
 
         /// <summary>
         /// Out of doors an enemy appears no nearer the player than this, metres: far enough down the street not to pop up in the player's
@@ -49,7 +44,9 @@ namespace CityX.View
                 case MobFamily.Ghost: return Ghost;
                 case MobFamily.Monster: return Monster;
                 case MobFamily.Hobo: return HoboKinds.Pick(roll);
-                default: return roll < GunnerShare ? Gunner : Swordsman;
+                // The humanoids: the Shoota alone. The swordsman is not one of the world's enemies (owner, 2026-11-30: "turn off swordsmen
+                // spawning indoors or spawning randomly at all they were just meant to be a test npcs"); /spawn swordsman still makes one.
+                default: return Gunner;
             }
         }
 

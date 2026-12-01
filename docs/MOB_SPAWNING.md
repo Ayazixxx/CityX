@@ -31,15 +31,18 @@ they behave"), this is the first piece: WHERE and WHAT. Levels and new behaviour
   online"): the Crimson Claw is now shared between machines like the others, so monsters appear in sessions too.
 - **None within 120 m of Old Guy's house**: a new character starts there with nothing in its hands.
 - **Hobos** (2026-11-24, docs/HOBO.md): out of doors too, 40% of the outdoor ones (mine); calm until hurt.
+- **No swordsmen** (owner, 2026-11-30: "turn off swordsmen spawning indoors or spawning randomly at all they were just meant to be a test
+  npcs"): the swordsman is not one of the world's enemies any more (`/spawn swordsman` still makes one). Indoors that leaves the Shoota
+  alone, so the indoor budget went from 6 to 2 to keep about as many gunners as there were (mine: the owner spoke of swordsmen only).
 - **`/mobs off`** takes them all away and stops them appearing, **`/mobs on`** brings them back, **`/mobs`** says how many are alive.
 
 ## The numbers to tune
 
 | Number | Now | Where |
 |---|---|---|
-| Most alive out of doors / indoors | 4 / 6 | `MobHabitats.MostOutdoors`, `MostIndoors` |
+| Most alive out of doors / indoors | 4 / 2 (6 indoors while swordsmen appeared there) | `MobHabitats.MostOutdoors`, `MostIndoors` |
 | Monsters among the outdoor ones | a quarter | `MobHabitats.MonsterShare` |
-| Gunners among the humanoids | 40% | `MobSpawnRules.GunnerShare` |
+| Gunners among the humanoids | all (40% until 2026-11-30, the rest swordsmen) | `MobSpawnRules.KindFor` |
 | Appears from / to | 45 m (18 m indoors) to 95 m | `MobSpawnRules.OutdoorsFromMetres`, `IndoorsFromMetres`, `ToMetres` |
 | Seconds between two appearing | 4 | `MobSpawnRules.SecondsBetweenSpawns` |
 | Taken away past | 130 m | `MobHabitats.CrowdMetres` |

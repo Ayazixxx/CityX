@@ -877,6 +877,7 @@ public static class Program
             }
             return 0;
         }
+        if (args.Length > 0 && args[0] == "crossfall") { Crossfall.Run(args.Length > 1 ? int.Parse(args[1]) : 50401637); return 0; }
         if (args.Length > 0 && args[0] == "tutoriallot") { TutorialSeeds.Report(args.Length > 1 ? int.Parse(args[1]) : 50401637); return 0; }
         if (args.Length > 0 && args[0] == "sitedump") { SiteDump.Run(int.Parse(args[1]), int.Parse(args[2]), args.Length > 3 && args[3] == "classic"); return 0; }
         if (args.Length > 0 && args[0] == "shortseeds") { TutorialSeeds.RankShort(args.Length > 1 ? int.Parse(args[1]) : 20261111, args.Length > 2 ? int.Parse(args[2]) : 1500, args.Length > 3 ? int.Parse(args[3]) : 80); return 0; }

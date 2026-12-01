@@ -66,7 +66,7 @@ namespace CityX.Tests
 
             // Looting (docs/LOOTING.md): the kitchen's and the bedroom's drawers and doors opened, then the loot window over the wardrobe. The
             // swordsman goes first: left in, he walks up and fights whoever is looking into the wardrobe.
-            Object.Destroy(site.Swordsman);
+            Object.Destroy(site.Intruder);
             foreach (LootContainer container in LootContainer.All)
             {
                 CityX.World.OldGuysHouse.Room room = CityX.World.OldGuysHouse.RoomAt(Mathf.FloorToInt((container.transform.position.y + 0.1f) / CityX.World.OldGuysHouse.Storey),

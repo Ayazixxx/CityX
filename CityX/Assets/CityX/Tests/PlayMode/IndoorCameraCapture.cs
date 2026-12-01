@@ -41,8 +41,8 @@ namespace CityX.Tests
                 ("den", House.OldGuyInTheDen, House.OldGuyInTheDenYaw),
                 ("den-back", House.OldGuyInTheDen, House.OldGuyInTheDenYaw + 180.0f),
                 ("hall", new Vector3(20.0f, House.LevelY(1), 10.5f), 0.0f),
-                ("upstairs", House.SwordsmanSpot, 90.0f),
-                ("upstairs-back", House.SwordsmanSpot, 270.0f),
+                ("upstairs", House.IntruderSpot, 90.0f),
+                ("upstairs-back", House.IntruderSpot, 270.0f),
             };
             foreach ((string name, Vector3 at, float yaw) in spots)
             {

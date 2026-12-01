@@ -130,8 +130,17 @@ namespace CityX.Tests
         {
             Assert.AreEqual(MobSpawnRules.Ghost, MobSpawnRules.KindFor(MobFamily.Ghost, 0.9f));
             Assert.AreEqual(MobSpawnRules.Monster, MobSpawnRules.KindFor(MobFamily.Monster, 0.1f));
-            Assert.AreEqual(MobSpawnRules.Gunner, MobSpawnRules.KindFor(MobFamily.Humanoid, MobSpawnRules.GunnerShare - 0.01f));
-            Assert.AreEqual(MobSpawnRules.Swordsman, MobSpawnRules.KindFor(MobFamily.Humanoid, MobSpawnRules.GunnerShare + 0.01f));
+            for (int i = 0; i <= 10; i++)
+            {
+                Assert.AreEqual(MobSpawnRules.Gunner, MobSpawnRules.KindFor(MobFamily.Humanoid, i / 10.0f), "a swordsman among the world's enemies: he is a test enemy (owner, 2026-11-30)");
+            }
+            foreach (MobFamily family in System.Enum.GetValues(typeof(MobFamily)))
+            {
+                for (int i = 0; i <= 10; i++)
+                {
+                    Assert.AreNotEqual("swordsman", MobSpawnRules.KindFor(family, i / 10.0f));
+                }
+            }
 
             // A random spot is in the ring round the player, any way round, and no part of the ring is likelier than another: half of
             // them fall beyond the circle that halves the ring's area.

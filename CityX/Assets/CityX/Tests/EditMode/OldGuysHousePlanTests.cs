@@ -186,7 +186,7 @@ namespace CityX.Tests
         [Test]
         public void TheSwordsmanIsUpstairs()
         {
-            Assert.AreEqual("Old Guy's bedroom", House.RoomAt(2, House.SwordsmanSpot.x, House.SwordsmanSpot.z)?.Name);
+            Assert.AreEqual("Old Guy's bedroom", House.RoomAt(2, House.IntruderSpot.x, House.IntruderSpot.z)?.Name);
         }
 
         /// <summary>
