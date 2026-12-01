@@ -279,3 +279,23 @@ Each phase: EditMode + PlayMode, the captures looked at, a new world seed where 
 **2026-10-16 (seed 63428175):** a thin furnished plaza (block 404, 43 m across) came out all walks and seats on the 3.2 m grid the shade
 fallback scans (`ShadeAnywhere`), so it had no shade at all (`OpenSpaceTests.EachRoleHasItsOwnThings`). The fallback now tries a finer 1.6 m
 grid, beside a walk if need be, until the square has a table or two.
+
+## 10. Asked again, 2026-11-30: plazas, walkways, alleyways
+
+Owner: "I also want to ... work on improving pedestrian plazas and walkways", then "alleyways, etc."; with "a giant continuous megacity"
+(`docs/BUILDING_TYPES.md`). What bothers them was not said; the read below is mine, from fresh `OpenSpaceCapture` and
+`PedestrianStreetCapture` pictures (the October ones were from before the cel shading).
+
+- **A plaza is a whole street block, flat, ringed by roads**: about 100 m of one paving with small props spread evenly over it. From above
+  and at eye level it reads as an empty lot with things on it. Nothing tall, nothing that encloses, no change of level, no groups.
+- **The pocket park** is a brown patch with a pale hole in it.
+- **The pedestrian street** is the best of them (setts, a table, a tree) but thin: long stretches of nothing.
+- **There are no alleyways.** A block is paved as ONE surface from the kerb to its buildings' walls (`PlanBlock.InnerTriangles`), so the
+  gaps between and behind buildings are the same bare paving as the pavement.
+- To check: in `open-plaza-kerb.png` some lamp heads look to hang in the air on the sloping ground (the hills came a day after the plazas).
+
+Direction proposed (not built): alleys and back courts in the gaps between a block's buildings (their own darker paving, back doors, bins,
+air-conditioning units, pipes, wall lamps, fences and gates, some roofed over, a way up at a dead end); plazas smaller and held between
+buildings instead of a bare block, with a sunk or raised level, steps and seat walls, one big roofed piece, and furniture in groups;
+roofed walkways along building fronts; the forecourts and paving patterns planned in section 8. After the map is remade, since alleys and
+courts follow from where the buildings stand.
