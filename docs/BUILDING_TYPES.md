@@ -97,8 +97,70 @@ districts, power substations in industrial ones and spaced out across the city (
 The district then decides the type, and the type the outside (a housing tower gets balconies and punched windows, an office tower glass):
 the reverse of "the rule" above. A city-generation change, so the world seed is rerolled.
 
+## More from the owner, 2026-11-30 (later)
+
+- "we are prepping this megacity for the next level of the interiors being filled with stuff but i want to get the layouts and buildings
+  types and districts figured out first".
+- **A continuous megacity**: "the large empty gaps im speaking of are like the ingame districts separating themselves from eachother not
+  like building on the same street. i want to it to look like a giant continuous megacity". Today the built-up parts are clumps round the
+  downtown and the satellite centres with unbuilt wedges between, bare riverbanks and bare ground round the interchanges (seen on the plan
+  map, `tools/cityplan`; the cause of each gap not yet traced in the code).
+- "work on improving pedestrian plazas and walkways" (what bothers them about today's is not yet said).
+- **Furniture waits** until the types are settled: "or else it will just be random stuff out of theme for the buildings they are in".
+
+Order proposed to them: this paper pass; one remake of the map (continuous city, districts, taller living areas, no Outskirts, the
+monorail's route reserved); plazas and walkways; one type built fully (apartments proposed); the other types; then furniture and loot.
+
+## The chain: type, floors, rooms (my draft, 2026-11-30, for the owner to edit)
+
+Furniture will hang on the ROOM type, not the building type (a kitchen is a kitchen in a cheap flat or a hotel suite): the type decides which
+rooms a building has and where. Variety comes from two dials on every building rather than a long list of variants: **how rich** (cheap,
+normal, luxury: the size of the rooms and the quality of what is in them) and **what happened to it** (left as it was, most of them;
+ransacked; taken over).
+
+| Type | Ground floor | Floors above | Top and below |
+|---|---|---|---|
+| Apartments | lobby with mailboxes, manager's office | a corridor of flats: living room, kitchen, bedrooms, bathroom | bigger flats or a penthouse at the top; storage cages and the boiler below |
+| Old walk-up | a stair hall (or a shop) | a landing of small flats: one main room, a bedroom; one shared bathroom a floor | washing lines and sheds on the roof |
+| Housing block | an open hall with a wall of mailboxes, the caretaker's room | a long corridor or outside walkway of one-room flats; a shared laundry | the same to the top |
+| Hotel | lobby, reception, luggage room, a restaurant or bar with its kitchen | a corridor of guest rooms, each with a bathroom; a housekeeping closet | suites at the top; laundry and staff rooms below |
+| Office tower | lobby with a security desk, mail room | open-plan desks, meeting rooms, a break room, toilets, a server room | the executive floor: the boss's office, a boardroom, a safe; archive below |
+| Office block | reception | small offices off a corridor, a break room, toilets | an archive |
+| Warehouse | one hall of racks, a loading dock, a small office, a locker room | a gallery or none | none |
+| Workshop | the workshop floor, a tool store, an office | storage | none |
+| Police station | front desk, waiting room, cells | the offices, interview rooms, locker room | the armoury and evidence room, locked |
+| Hospital | reception and waiting, emergency room | wards, examination rooms, an operating theatre, a pharmacy | staff rooms at the top; the morgue below |
+| Bank | the banking hall, tellers, the manager's office | offices | the vault and safe-deposit room below |
+| Power substation | the switch hall, a control room, a battery room | none | the transformer yard outside |
+| Station tower (the train goes through it) | as its host (apartments or offices) | the station on the 3rd or 4th floor: platforms, a ticket hall | as its host |
+
+Malls and car parks are already their own buildings.
+
+| Ground-floor business | Front | Back |
+|---|---|---|
+| Corner store | shelves, a counter | stock room |
+| Noodle bar or restaurant | dining room | kitchen, cold store, toilets |
+| Bar | the bar room | keg cellar, a small office, toilets |
+| Pharmacy | shop floor | the dispensary (locked), stock room |
+| Clothes shop | shop floor, fitting rooms | stock room |
+| Electronics shop | shop floor | repair bench, stock room |
+| Pawn shop | a counter behind a grille | the back store (locked) |
+| Gun shop | shop floor, a counter | the armoury (locked) |
+
+**The room types this makes** (each gets one furniture list later): lobby, corridor, living room, kitchen, bedroom, bathroom, laundry,
+storage, boiler room, hotel room, suite, reception, small office, open-plan office, meeting room, break room, toilets, server room, archive,
+executive office, dining room, restaurant kitchen, bar room, shop floor, stock room, warehouse hall, loading dock, workshop floor, locker
+room, cells, armoury, evidence room, ward, examination room, operating theatre, morgue, banking hall, vault, control room, switch hall,
+platform, ticket hall.
+
+Found in the code while drafting: every floor of every building is one open room with one carved corner room (`BuildingInterior`), and a
+building is fitted out only up to `MaxFloors` = 10 storeys (64 m), sealed above. The floor-plan generator is the big job; how much of a tall
+tower can be entered is open.
+
 ## Open, for the owner
 
+0. The chain above: types, floors and rooms to keep, cut, rename, add. How much of a tall tower can be entered (every floor; the first ten
+   as now; the bottom floors and special top floors). Apartments as the first type built. Rivers kept, built up to their banks?
 1. The districts: keep, cut, rename, add?
 2. The Outskirts (two-floor buildings with green between, 2% of the city): make them housing or industrial like the rest, or keep a few
    low edges?
