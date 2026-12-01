@@ -52,13 +52,26 @@ namespace CityX.View
                     markings, laneDividers, guardRail, far, litGlass, signalLamps);   // the lit glass for the open spaces' lights
             }
 
+            // The wall lamps with power the chunk's buildings hang (CityMeshBuilder.WallFixtures.cs) are told to the night's lights, as its
+            // street lamps are (WallLampDirector): none from the distant version, which hangs none.
+            _litWallLamps = includeSurface && !far ? (_wallLampScratch ?? (_wallLampScratch = new List<WallLampSite>())) : null;
+            _litWallLamps?.Clear();
             List<int> owned = world.BuildingsOwnedBy(chunkX, chunkY);
             for (int i = 0; i < owned.Count; i++)
             {
                 BuildSite(world, world.Building(owned[i]), origin, structures, flatConcrete, litGlass, darkGlass,
                     crackedGlass, damage, crackedOpenings, crackDecals, far, roomGlows);
             }
+            if (includeSurface)
+            {
+                WallLampSites.Report(chunkX, chunkY, _litWallLamps);
+            }
+            _litWallLamps = null;
         }
+
+        /// <summary>The lit wall lamps of the chunk being built on this thread (BuildChunk), or null: a building built by itself tells no one.</summary>
+        [System.ThreadStatic] private static List<WallLampSite> _litWallLamps;
+        [System.ThreadStatic] private static List<WallLampSite> _wallLampScratch;
 
         /// <summary>The yaw, in degrees, that turns a vector in a building's own frame into the world (Unity's Euler convention).</summary>
         public static float YawDegreesOf(BuildingSite site)

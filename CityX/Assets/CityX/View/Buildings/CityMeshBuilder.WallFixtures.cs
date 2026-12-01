@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CityX.World;
+using CityX.World.Plan;
 using UnityEngine;
 
 namespace CityX.View
@@ -69,8 +70,19 @@ namespace CityX.View
                         AddMeterBox(structures, wall, outward, u, f.Ground, pipe);
                         break;
                     case WallFixtureKind.Lamp:
-                        AddWallLamp(structures, f.Lit && power ? glazing.Lit : null, wall, outward, u, WallFixtures.WalkedFrom(site, f) + WallFixtures.LampHeight);
+                    {
+                        MeshBuffer lit = f.Lit && power ? glazing.Lit : null;
+                        float y = WallFixtures.WalkedFrom(site, f) + WallFixtures.LampHeight;
+                        AddWallLamp(structures, lit, wall, outward, u, y);
+                        if (lit != null && _litWallLamps != null)
+                        {
+                            // For the real light lent to the nearest lamps at night (WallLampDirector): under the lens, and which way the wall faces.
+                            Vec2 at = WallFixtures.WorldAt(site, f.Wall, f.U, WallLampOut + 0.04), before = WallFixtures.WorldAt(site, f.Wall, f.U, WallLampOut + 1.04);
+                            _litWallLamps.Add(new WallLampSite(new Vector3((float)at.X, y - WallLampHeight * 0.5f - 0.02f, (float)at.Y),
+                                new Vector3((float)(before.X - at.X), 0.0f, (float)(before.Y - at.Y))));
+                        }
                         break;
+                    }
                 }
             }
             structures.Look = saved;

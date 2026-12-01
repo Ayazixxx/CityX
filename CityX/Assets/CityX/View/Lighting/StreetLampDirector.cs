@@ -1,73 +1,25 @@
 using System.Collections.Generic;
 using CityX.World;
-using CityX.World.Plan;
 using UnityEngine;
 
 namespace CityX.View
 {
     /// <summary>
     /// Where the street lights with power hang, chunk by chunk, as the chunks that stand them say (CitySurfaceBuilder.StreetLights.cs, on
-    /// the streamer's worker threads). A chunk is a pure function of the city, so what it says twice is the same; what is kept for a
-    /// chunk long gone costs a few numbers and is never asked for (only lamps near the eye are, and those chunks are built).
+    /// the streamer's worker threads; kept as SitesByChunk keeps anything a chunk says).
     /// </summary>
     public static class StreetLampSites
     {
-        private static readonly Dictionary<Vector2Int, Vector3[]> ByChunk = new Dictionary<Vector2Int, Vector3[]>();
+        private static readonly SitesByChunk<Vector3> Sites = new SitesByChunk<Vector3>(head => head);
 
         /// <summary>A chunk's powered lamps, in the world's own coordinates (none: the chunk is forgotten).</summary>
-        public static void Report(int chunkX, int chunkY, List<Vector3> heads)
-        {
-            lock (ByChunk)
-            {
-                var key = new Vector2Int(chunkX, chunkY);
-                if (heads == null || heads.Count == 0)
-                {
-                    ByChunk.Remove(key);
-                }
-                else
-                {
-                    ByChunk[key] = heads.ToArray();
-                }
-            }
-        }
+        public static void Report(int chunkX, int chunkY, List<Vector3> heads) => Sites.Report(chunkX, chunkY, heads);
 
         /// <summary>The powered lamps within <paramref name="reach"/> metres of a point, added to <paramref name="into"/>.</summary>
-        public static void Near(Vector3 eye, float reach, List<Vector3> into)
-        {
-            float size = (float)PlanWorld.ChunkSize;
-            int x0 = Mathf.FloorToInt((eye.x - reach) / size), x1 = Mathf.FloorToInt((eye.x + reach) / size);
-            int y0 = Mathf.FloorToInt((eye.z - reach) / size), y1 = Mathf.FloorToInt((eye.z + reach) / size);
-            float reachSquared = reach * reach;
-            lock (ByChunk)
-            {
-                for (int y = y0; y <= y1; y++)
-                {
-                    for (int x = x0; x <= x1; x++)
-                    {
-                        if (!ByChunk.TryGetValue(new Vector2Int(x, y), out Vector3[] heads))
-                        {
-                            continue;
-                        }
-                        foreach (Vector3 head in heads)
-                        {
-                            if ((head - eye).sqrMagnitude <= reachSquared)
-                            {
-                                into.Add(head);
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        public static void Near(Vector3 eye, float reach, List<Vector3> into) => Sites.Near(eye, reach, into);
 
         /// <summary>Forgets every lamp (a new world; a test).</summary>
-        public static void Clear()
-        {
-            lock (ByChunk)
-            {
-                ByChunk.Clear();
-            }
-        }
+        public static void Clear() => Sites.Clear();
     }
 
     /// <summary>

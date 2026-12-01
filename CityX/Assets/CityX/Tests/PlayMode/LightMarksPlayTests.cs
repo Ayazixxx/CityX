@@ -387,6 +387,46 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void AWallLampsRealLightIsMarkedOutsideAndShinesDownItsWallAndOut()
+        {
+            var lamp = new WallLampSite(new Vector3(40.0f, 6.0f, -20.0f), Vector3.right);
+            try
+            {
+                CurrentSky.TowardSun = Vector3.down;   // night: the lamps are on
+                WallLampSites.Clear();
+                WallLampSites.Report(PlanWorld.ChunkOf(lamp.At.x), PlanWorld.ChunkOf(lamp.At.z), new List<WallLampSite> { lamp });
+                WallLampDirector.Direct(lamp.At + lamp.Outward * 3.0f);
+                Assert.AreEqual(1, WallLampDirector.Lit, "the lamp beside the eye casts no real light at night");
+
+                int found = 0;
+                foreach (Light light in Resources.FindObjectsOfTypeAll<Light>())
+                {
+                    if (light.name != "WallLamp" || !light.enabled)
+                    {
+                        continue;
+                    }
+                    found++;
+                    Assert.AreEqual(CityLightLayers.Default | CityLightLayers.Exterior, CityLightLayers.Of(light),
+                        "a wall lamp's light is not marked outside: it casts no shadows, so it would light the rooms behind its wall");
+                    Assert.Less((light.transform.position - lamp.At).magnitude, 0.01f, "the light is not at its lamp");
+                    Assert.Less(light.transform.forward.y, -0.8f, "the light does not shine down");
+                    Assert.Greater(Vector3.Dot(light.transform.forward, lamp.Outward), 0.1f, "the light leans into its wall, not out from it");
+                    Assert.AreEqual(LightShadows.None, light.shadows);
+                }
+                Assert.AreEqual(1, found, "one lamp, one light");
+
+                CurrentSky.TowardSun = Vector3.up;   // day: off
+                WallLampDirector.Direct(lamp.At);
+                Assert.AreEqual(0, WallLampDirector.Lit, "a wall lamp casts light by day");
+            }
+            finally
+            {
+                WallLampSites.Clear();
+                WallLampDirector.Direct(null);
+            }
+        }
+
+        [Test]
         public void AStreetLampsRealLightIsMarkedOutside()
         {
             var head = new Vector3(12.0f, 9.0f, 34.0f);

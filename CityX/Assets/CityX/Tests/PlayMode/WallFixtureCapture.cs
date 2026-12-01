@@ -80,15 +80,20 @@ namespace CityX.Tests
             var walls = new List<(BuildingSite site, WindowGrid.Wall wall, int count, double away)>();
             foreach (BuildingSite site in TestSites.NearSpawn(world, 10))
             {
+                // (With power and two lamps lit or more: the night's shots are of walls that have light to show.)
+                if (!PowerGrid.IsOn(site)) continue;
                 var perWall = new Dictionary<WindowGrid.Wall, int>();
+                var litOn = new Dictionary<WindowGrid.Wall, int>();
                 foreach (WallFixture f in WallFixtures.For(world, site))
                 {
                     perWall.TryGetValue(f.Wall, out int n);
                     perWall[f.Wall] = n + 1;
+                    litOn.TryGetValue(f.Wall, out int l);
+                    litOn[f.Wall] = l + (f.Kind == WallFixtureKind.Lamp && f.Lit ? 1 : 0);
                 }
                 foreach (KeyValuePair<WindowGrid.Wall, int> pair in perWall)
                 {
-                    if (pair.Value >= 4) walls.Add((site, pair.Key, pair.Value, (new Vec2(site.CentreX, site.CentreZ) - spawn).Length));
+                    if (pair.Value >= 4 && litOn[pair.Key] >= 2) walls.Add((site, pair.Key, pair.Value, (new Vec2(site.CentreX, site.CentreZ) - spawn).Length));
                 }
             }
             walls.Sort((p, q) => p.away.CompareTo(q.away));
@@ -109,10 +114,16 @@ namespace CityX.Tests
                 Vector3 eye = World(WallFixtures.WorldAt(site, wall, -half - 1.5, back), 2.4), ahead = World(WallFixtures.WorldAt(site, wall, half * 0.4, 0.3), 4.5);
                 BuildingShapeCapture.Shoot(camera, directory, $"walls-{shot}-along", eye, ahead);
                 BuildingShapeCapture.Shoot(camera, directory, $"walls-{shot}-face", World(WallFixtures.WorldAt(site, wall, half * 0.3, room - 0.8), 2.4), World(WallFixtures.WorldAt(site, wall, -half * 0.2, 0.0), 5.5));
+                // After dark, with the real light lent to the lamps nearest the eye (the street's and the walls').
                 Hour(-1.0f);
+                StreetLampDirector.Direct(eye);
+                WallLampDirector.Direct(eye);
                 yield return null;
                 BuildingShapeCapture.Shoot(camera, directory, $"walls-{shot}-night", eye, ahead);
+                BuildingShapeCapture.Shoot(camera, directory, $"walls-{shot}-night-face", World(WallFixtures.WorldAt(site, wall, half * 0.3, room - 0.8), 2.4), World(WallFixtures.WorldAt(site, wall, -half * 0.2, 0.0), 5.5));
                 Hour(0.45f);
+                StreetLampDirector.Direct(eye);
+                WallLampDirector.Direct(eye);
                 yield return null;
                 Debug.Log($"CityX wall capture {shot}: building {site.Id} ({site.Zone}), its {wall} wall, {count} things on it, {room:F0} m of room before it, {away:F0} m from the spawn");
                 shot++;

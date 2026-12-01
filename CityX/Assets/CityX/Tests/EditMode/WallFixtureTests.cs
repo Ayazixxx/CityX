@@ -169,6 +169,57 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void AChunkTellsTheNightsLightsOfItsLampsWithPowerAndTheDistantVersionOfNone()
+        {
+            // The chunk near the spawn whose buildings have the most lit lamps: built, it has told WallLampSites of each (for the real light
+            // WallLampDirector lends the nearest at night); built as the distant version, which hangs no lamps, it has taken them back.
+            var perChunk = new Dictionary<(int, int), int>();
+            foreach (BuildingSite site in Near())
+            {
+                if (!PowerGrid.IsOn(site)) continue;
+                int lit = WallFixtures.For(World, site).FindAll(f => f.Kind == WallFixtureKind.Lamp && f.Lit).Count;
+                perChunk.TryGetValue((site.OwnerChunkX, site.OwnerChunkY), out int n);
+                perChunk[(site.OwnerChunkX, site.OwnerChunkY)] = n + lit;
+            }
+            (int x, int y) best = default;
+            int most = 0;
+            foreach (KeyValuePair<(int, int), int> pair in perChunk)
+            {
+                if (pair.Value > most)
+                {
+                    most = pair.Value;
+                    best = pair.Key;
+                }
+            }
+            Assert.Greater(most, 2, "no chunk near the spawn has lit lamps");
+            var origin = new Vector3(best.x * CityLayout.ChunkSize, 0, best.y * CityLayout.ChunkSize);
+            var middle = origin + new Vector3(CityLayout.ChunkSize * 0.5f, 20.0f, CityLayout.ChunkSize * 0.5f);
+            try
+            {
+                WallLampSites.Clear();
+                CityMeshBuilder.BuildChunk(World, best.x, best.y, origin, new MeshBuffer(), new MeshBuffer(), new MeshBuffer(), new MeshBuffer(), new MeshBuffer());
+                var told = new List<WallLampSite>();
+                WallLampSites.Near(middle, 400.0f, told);
+                Assert.AreEqual(most, told.Count, "the lamps the night's lights are told of are not the chunk's lamps with power");
+                foreach (WallLampSite lamp in told)
+                {
+                    Assert.AreEqual(1.0f, lamp.Outward.magnitude, 0.01f, "a lamp's wall faces no way");
+                    Assert.AreEqual(0.0f, lamp.Outward.y, 1e-4f);
+                    // It hangs outside its building, not in it: a step out from it is further from every building than it is.
+                    Assert.Less(World.Plan.BuildingAt(lamp.At.x + lamp.Outward.x, lamp.At.z + lamp.Outward.z), 0, "a lamp's light is told of inside a building");
+                }
+                CityMeshBuilder.BuildChunk(World, best.x, best.y, origin, new MeshBuffer(), new MeshBuffer(), new MeshBuffer(), new MeshBuffer(), new MeshBuffer(), far: true);
+                told.Clear();
+                WallLampSites.Near(middle, 400.0f, told);
+                Assert.IsEmpty(told, "the distant version of a chunk, which hangs no lamps, keeps their lights");
+            }
+            finally
+            {
+                WallLampSites.Clear();
+            }
+        }
+
+        [Test]
         public void ABuildingsFixturesAreTheSameEachTime()
         {
             int compared = 0;

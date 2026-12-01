@@ -400,14 +400,17 @@ front hides (`World/WallFixtures`, layout only; `View/Buildings/CityMeshBuilder.
   in a cowl under the cornice, or 1.9 m over the roof's edge in a cap where there is none.
 - **A meter cabinet** (every other wall) at chest height, its conduit down to the ground.
 - **Bulkhead lamps**, one to every 16 m of wall, 3.05 m up: seven in ten have power and glow from dusk (in the lit glass, on a building
-  that has power), the rest are dead glass. They glow; they do not light the ground yet (a door's lamp does, `EntranceLamp`: the same could
-  be lent to the nearest wall lamps, as the street lamps' light is).
+  that has power), the rest are dead glass. After dark the eight nearest within 50 m cast **real light**, a door lamp's own (warm, wide,
+  soft-edged, no shadows; `EntranceLighting`) down the wall and out over the ground before it, lent to them as the street lamps' is
+  (`View/Lighting/WallLampDirector`; the chunks say where their lit lamps hang, `WallLampSites`, kept as the street lamps' are in
+  `SitesByChunk`). It fades out toward the edge of its reach, so a light changing lamps is never seen.
 - Heights are counted from the ground outside the wall; a lamp's and a duct's from the floor inside where that is higher (on a slope the
   floor stands over the low side's ground), so each clears a 2.6 m body walking at either level.
 - Near the spawn of the classic city: 111 of 131 buildings have a service side, with 147 pipes, 93 meters, 30 ducts and 284 lamps (189 lit).
 
 Tests: `WallFixtureTests` (every kind is there; none on the door's wall, a street front or against a neighbour; each on a pier and no
-wider; clear of a body's head; in the mesh, a lit lamp in the lit glass; the same each time). `WallFixtureCapture` renders
-`Logs/CityShots/walls-*.png`.
+wider; clear of a body's head; in the mesh, a lit lamp in the lit glass; a chunk tells the night's lights of its lit lamps and the
+distant version of none; the same each time). `WallFixtureCapture` renders
+`Logs/CityShots/walls-*.png` (by day, and after dark with the lamps' light). `LightMarksPlayTests.AWallLampsRealLightIsMarkedOutsideAndShinesDownItsWallAndOut`.
 
-**Not done yet:** back doors (a real way through from the alley belongs with the floor plans, step 3); the lamps' own light; cables.
+**Not done yet:** back doors (a real way through from the alley belongs with the floor plans, step 3); cables.

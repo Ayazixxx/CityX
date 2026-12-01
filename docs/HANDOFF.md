@@ -8,8 +8,10 @@ is where things stand today.
 - Branch `main`, nothing pushed since the owner last asked. 2026-11-30: hoodie, coat fix, jetpack 1.1x, then the map remade (a
   continuous megacity, districts, building types, the hub without its stair: `docs/BUILDING_TYPES.md`, `docs/SKY_HUB.md`), then the
   roads graded into the hills and the insides of the blocks (alleys, courts, yards, fences), seed 88522927: `docs/SUBVERSION_CITY.md`
-  (the last update) and `docs/OPEN_SPACE.md` section 11.
-- The playtest zip `CityX/Builds/CityX-playtest-2026-11-28.zip` was rebuilt after all three.
+  (the last update) and `docs/OPEN_SPACE.md` section 11 (50098b80). 2026-12-01, overnight: the alley walls dressed (pipes, ducts,
+  lamps, meters; 68a220b9), a garage's drive a car can get up where the garage stands over its road, and the wall lamps' real light at
+  night (`docs/OPEN_SPACE.md` section 12).
+- The playtest zip `CityX/Builds/CityX-playtest-2026-11-28.zip` is rebuilt after each of them.
 - Uncommitted on purpose: about 56 asset files Unity re-saved with no real change (glass shards, hobo and NPC prefabs, `PlayerHud.prefab`,
   ...) and a leftover `InitTestScene*.unity` from an interrupted test run. Not work; leave them out of commits.
 - Known failing tests, not from recent work: `SteadyFrameTime` flags `LoadAndSelectBench.cs` (committed 2026-11-26, sets
