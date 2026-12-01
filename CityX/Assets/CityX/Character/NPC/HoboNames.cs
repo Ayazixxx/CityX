@@ -22,13 +22,14 @@ namespace CityX.Character
             "Quandale", "Deandre", "Trevon", "Von", "Tyrone", "Daquarious", "Devonte", "Tyrell", "Briggs", "Brian", "Vance", "Darnell", "Darius",
             "Darryl", "Marcus", "Jalen", "Jaden", "Chris", "Christopher", "Antwon", "Andre", "Anthony", "Keith", "Zander", "Kayden", "Daquan",
             "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
-            "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus",   // (owner, 2026-12-01, added after the list; Chris already was on it)
+            "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus", "Shawn",
+            "Shantrell", "Travis", "Antwaine",   // (owner, 2026-12-01, added after the list; Chris already was on it)
         };
 
         public static readonly string[] BlackLast =
         {
             "Von", "Briggs", "Black", "Vance", "Marcus", "Johnson", "Brown", "Carter", "Evans", "Bryant", "Jackson", "Zander", "Voss", "De’Shawn",
-            "Harper", "Kane",   // (no "Steel": owner, 2026-12-01, "get rid of steel thats a bad last name")
+            "Harper", "Kane", "Kapri",   // (no "Steel": owner, 2026-12-01, "get rid of steel thats a bad last name")
         };
 
         public static readonly string[] WhiteFirst =
@@ -37,6 +38,7 @@ namespace CityX.Character
             "Lance", "Landon", "Brandon", "Stan", "Will", "Brian", "Arnold", "Matt", "Matthew", "John", "Andy", "Andrew", "Drew", "Ethan", "Jesse",
             "Mike", "Michael", "Jay", "Jason", "Pete", "Alex", "Max", "Jeff", "Ned", "Larry", "Bryce", "Mitchell", "Scott", "Cole", "Dreyer",
             "Coker", "Alan", "Chris", "Christopher", "Anthony",
+            "Sean", "Travis",   // (owner, 2026-12-01, added after the list)
         };
 
         public static readonly string[] WhiteLast =
