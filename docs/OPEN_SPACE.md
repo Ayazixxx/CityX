@@ -299,3 +299,6 @@ air-conditioning units, pipes, wall lamps, fences and gates, some roofed over, a
 buildings instead of a bare block, with a sunk or raised level, steps and seat walls, one big roofed piece, and furniture in groups;
 roofed walkways along building fronts; the forecourts and paving patterns planned in section 8. After the map is remade, since alleys and
 courts follow from where the buildings stand.
+
+Owner, on seeing the three pictures (2026-11-30): "we need much more variation all around". So variety is the first measure of this work:
+many shapes and sizes of plaza, alley, court and walkway, not one layout per role with the props moved about.
