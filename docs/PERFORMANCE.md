@@ -475,3 +475,18 @@ UberPost 145). Nothing the game draws changed: only variants nothing switches on
 - Left alone on purpose: the cel shading's off variants (`CITYX_TOON`; `/celshade off` uses them), fog off (the title screen has no fog), the
   flashlight's light cookies, soft and hard shadows, the two cascade modes and the bloom qualities (each in use somewhere).
 - To count again: build (`ShareBuild.BuildGameToShare`) and sum the "Local cache hits" and "compiled N variants" per pass in the build log.
+
+## The character select: forty figures idling out of sight (2026-12-02)
+
+Owner: "improve framerate on character select screen as well as ingame". Measured in a built player with the owner's characters on the belt
+(`UI/Title/SelectFrameBenchmark`, built by `PerfBuild.BuildSelectBenchPlayer`, run with `-cityxbench-select` and `CITYX_DATA_FOLDER` pointed at a COPY
+of the owner's save folder: a game started from Claude's shell sees a redirected LocalLow, so it found no characters and measured an empty belt at
+440 fps). `PerfBuild.BuildSelectBenchPlayerProfiled` is the same as a development build recording `select-bench-*.raw` for `ProfileReport`.
+
+- The belt makes a figure for EVERY character (one a frame), and all of them idled, skinned and kept their coats off their legs (`SkirtCloth`, through
+  `GarmentHelperBones`: 7.7 ms a frame for 23 coats) though five are on the screen: the main thread 15.4 ms, 67 fps, RTX 3070 laptop at 2560x1600.
+- Now a figure more than one place past the screen's edge sleeps (`BeltLineup.KeptGoing`), and settles into its idle again as the belt brings it near
+  (`LineupFigure.OnEnable`): main thread 3.4 ms, about 240 fps (GPU 2 ms). `BeltLineupPlayTests.FiguresFarOutOfSightSleepAndWakeAsTheyComeNear`.
+- Left: the figures are still made one a frame after the screen opens, each a 50-110 ms frame for the first few seconds (instantiating a whole player
+  body and its clothes); the title's own load, a frame of several seconds once the plan is ready (the city's nearest chunks and the standing hero).
+- A benchmark on battery is worthless here: the laptop's battery saving holds every game at 30 fps and slows the graphics card to fill the frame.

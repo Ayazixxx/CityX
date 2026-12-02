@@ -30,6 +30,16 @@ namespace CityX.UI
             _animator.enabled = true;
         }
 
+        /// <summary>Woken again as the belt brings it near the screen (BeltLineup puts it to sleep out of sight): its Animator starts over, so it settles again.</summary>
+        private void OnEnable()
+        {
+            if (_animator != null)
+            {
+                _settling = SettleFrames;
+                _feet = null;
+            }
+        }
+
         /// <summary>The feet, once set down; null before.</summary>
         public PlantedFeet Feet => _feet;
 

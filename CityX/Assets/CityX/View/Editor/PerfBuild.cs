@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -15,16 +16,31 @@ namespace CityX.ViewEditor
     /// The result is written to CityX/Builds/Bench/bench-result.txt. The benchmark code (PlayerFrameBenchmark) is
     /// compiled in only through the CITYX_BENCH define this build sets; the city scene alone is included, and the
     /// build is a release build (no profiler), with Frame Timing Stats on for the GPU/CPU split.
+    ///
+    /// The character select (UI.SelectFrameBenchmark) has its own build, the game's own scenes from the title on:
+    ///   Unity.exe -batchmode -quit -projectPath CityX -executeMethod CityX.ViewEditor.PerfBuild.BuildSelectBenchPlayer
+    ///   CityX/Builds/BenchSelect/CityX.exe -cityxbench-select -screen-width 2560 -screen-height 1600 -screen-fullscreen 0
+    /// writing select-bench-result.txt beside it.
     /// </summary>
     public static class PerfBuild
     {
         public const string OutputFolder = "Builds/Bench";
+        public const string SelectOutputFolder = "Builds/BenchSelect";
 
         [MenuItem("CityX/Build Benchmark Player")]
-        public static void BuildBenchmarkPlayer()
+        public static void BuildBenchmarkPlayer() => Build(new[] { "Assets/CityX/Scenes/CityMassing.unity" }, OutputFolder);
+
+        [MenuItem("CityX/Build Character Select Benchmark Player")]
+        public static void BuildSelectBenchPlayer() => Build(EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(), SelectOutputFolder);
+
+        /// <summary>The same as a development build, which records a Unity profile of each part (select-bench-*.raw) for ProfileReport.</summary>
+        public static void BuildSelectBenchPlayerProfiled() =>
+            Build(EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(), SelectOutputFolder + "Profiled", BuildOptions.Development);
+
+        private static void Build(string[] scenes, string outputFolder, BuildOptions extra = BuildOptions.None)
         {
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
-            string folder = Path.Combine(projectRoot, OutputFolder);
+            string folder = Path.Combine(projectRoot, outputFolder);
             Directory.CreateDirectory(folder);
 
             bool timingWas = PlayerSettings.enableFrameTimingStats;
@@ -33,10 +49,10 @@ namespace CityX.ViewEditor
             {
                 var options = new BuildPlayerOptions
                 {
-                    scenes = new[] { "Assets/CityX/Scenes/CityMassing.unity" },
+                    scenes = scenes,
                     locationPathName = Path.Combine(folder, "CityX.exe"),
                     target = BuildTarget.StandaloneWindows64,
-                    options = BuildOptions.None,
+                    options = extra,
                     extraScriptingDefines = new[] { "CITYX_BENCH" },
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(options);

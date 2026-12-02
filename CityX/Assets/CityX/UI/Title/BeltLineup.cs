@@ -205,17 +205,32 @@ namespace CityX.UI
             }
         }
 
-        /// <summary>Each figure where the belt has carried it. The stage's cameras look back along -Z, so the screen's right is its -X.</summary>
+        /// <summary>
+        /// Each figure where the belt has carried it. The stage's cameras look back along -Z, so the screen's right is its -X. A figure more than
+        /// one place past the edge of the screen is put to sleep (owner, 2026-12-02: "improve framerate on character select screen"): every
+        /// character is made, one a frame, and forty of them idling, skinned and keeping their coats off their legs out of sight cost the screen
+        /// 15 ms a frame. One place's warning lets it settle into its idle before it is seen.
+        /// </summary>
         private void Place()
         {
             for (int slot = 0; slot < _figures.Count; slot++)
             {
-                if (_figures[slot] != null)
+                GameObject figure = _figures[slot];
+                if (figure != null)
                 {
-                    _figures[slot].transform.localPosition = new Vector3(-Along(slot), 0.0f, 0.0f);
+                    float along = Along(slot);
+                    figure.transform.localPosition = new Vector3(-along, 0.0f, 0.0f);
+                    bool awake = KeptGoing(along);
+                    if (figure.activeSelf != awake)
+                    {
+                        figure.SetActive(awake);
+                    }
                 }
             }
         }
+
+        /// <summary>Whether a figure standing <paramref name="along"/> the belt is kept going: on the screen, or within a place of it.</summary>
+        public bool KeptGoing(float along) => InSight(Mathf.Max(0.0f, Mathf.Abs(along) - Spacing));
 
         private void Remove(int slot)
         {

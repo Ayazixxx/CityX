@@ -180,6 +180,37 @@ namespace CityX.Tests
             Assert.AreEqual(_lineup.Spacing + 1.5f, _lineup.Along(1), 1e-4f, "the next one does not ride along with the first");
         }
 
+        /// <summary>
+        /// A long row (owner, 2026-12-02: "improve framerate on character select screen"): every figure is made, but those more than a place past
+        /// the screen's edge sleep, and wake to idle again, feet down, as the belt brings them near.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FiguresFarOutOfSightSleepAndWakeAsTheyComeNear()
+        {
+            _lineup.Origin = _belt.Travel;
+            var row = new List<CharacterSave>();
+            for (int i = 0; i < 12; i++) row.Add(Character("R" + i));
+            _lineup.Show(row);
+            yield return Frames(14);
+            int far = -1;
+            for (int slot = 0; slot < row.Count; slot++)
+            {
+                GameObject figure = _lineup.FigureAt(slot);
+                Assert.IsNotNull(figure, $"slot {slot} was never made");
+                Assert.AreEqual(_lineup.KeptGoing(_lineup.Along(slot)), figure.activeSelf, $"slot {slot}");
+                if (!figure.activeSelf && far < 0) far = slot;
+            }
+            Assert.IsTrue(_lineup.FigureAt(0).activeSelf, "the one in the middle sleeps");
+            Assert.Greater(far, 0, "nobody out of sight sleeps: twelve in a row all idle");
+
+            _belt.Travel -= _lineup.Along(far);   // the sleeper rides into the middle
+            yield return Frames(6);
+            GameObject woken = _lineup.FigureAt(far);
+            Assert.IsTrue(woken.activeSelf, "a figure brought into the middle still sleeps");
+            Assert.IsNotNull(woken.GetComponent<LineupFigure>().Feet, "a woken figure did not settle and set its feet down");
+            Assert.IsFalse(_lineup.FigureAt(0).activeSelf, "the first, carried far out of sight, still idles");
+        }
+
         /// <summary>A deleted character's figure goes and its spot stays empty; nobody else moves.</summary>
         [UnityTest]
         public IEnumerator EmptyingASlotTakesOnlyItsFigure()
