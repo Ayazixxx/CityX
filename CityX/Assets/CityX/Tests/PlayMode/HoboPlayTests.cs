@@ -285,6 +285,26 @@ namespace CityX.Tests
             Assert.IsNotNull(vitals);
         }
 
+        /// <summary>asian3 grows the hairstyle his persona rolled, the bob or the Shane hair, and only that one (owner, 2026-12-02).</summary>
+        [UnityTest]
+        public IEnumerator TheThirdAsianLookGrowsTheHairHeRolled([Values(CharacterHair.Hair1, CharacterHair.ShaneHair)] string style)
+        {
+            SetUp("Hobo_9_Pole", 8.0f);
+            var outfit = _hobo.GetComponent<RandomOutfit>();
+            int seed = 0;
+            while (RandomOutfit.HairFor(outfit.HairStyles, seed) != style)
+            {
+                seed++;
+            }
+            _hobo.GetComponent<NpcPersona>().Settle(seed);
+            yield return null;
+            var hair = _hobo.GetComponentInChildren<CharacterHair>();
+            Assert.AreEqual(style, hair.Style);
+            Assert.IsNotNull(hair.Worn, "he is bald");
+            Assert.AreEqual(1, System.Array.FindAll(_hobo.GetComponentsInChildren<MeshRenderer>(true), r => r.name == CharacterHair.WornName).Length,
+                "he wears two heads of hair");
+        }
+
         /// <summary>
         /// Beaten, his shirt, coat and trousers are on his body to be taken as his gloves and shoes are (owner, 2026-11-26: "make it so players can
         /// grab the shirt jacket and pants"), and taken, they come off him and go into the bag.

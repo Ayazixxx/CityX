@@ -24,6 +24,8 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
   `SwordsmanBrain.Sheathing`; every other enemy keeps his weapon in hand (`CalmArmedShare` 1).
 - **They wander** and leave everyone alone, even standing right beside them. Wandering, every enemy now walks at a full walking pace, its legs in the walk: at under half a walk (as before) the walk was blended half with the standing pose, and the body glided with its legs nearly still.
 - **Beards**: each wears its character's beard (Hobo spiky, hobo2 full, brack guy spiky, hobo4 full, hobo7 clean-shaven, Brows spiky, asian1 and asian3 clean-shaven, Asian2 a circle beard), put on with the hair by the scene builder.
+- **asian3's hair** (owner, 2026-12-02: "make it so asian3 can spawn with either the hairstyle it has now or the new one i applied"): the bob or the
+  Shane hair, half and half, picked by his persona as his clothes are, so every screen shows the same (`HoboBuilder.HairStylesOf`, `RandomOutfit.HairFor`).
 - **Hit one** and he fights back: whoever is nearest when he is hurt (the one who hit him, nearly always). He fights with the
   swordsman's mind (guards, dashes, punishes) and the weapon's own moves, as the player swings it.
 - **With the broken bottle** he carries three whole empty ones. When the one he fights is 6 to 24 m off, in front of him and in sight,

@@ -49,6 +49,13 @@ namespace CityX.Tests
             BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-face", head + new Vector3(0.6f, 0.1f, 2.4f), head);
             BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-under", head + new Vector3(0.3f, -1.1f, 1.0f), head + Vector3.up * 0.2f);
 
+            foreach (string style in hobo.GetComponent<RandomOutfit>().HairStyles)
+            {
+                hobo.GetComponentInChildren<CharacterHair>().SetStyle(style);
+                yield return null;
+                BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-face-{style}", head + new Vector3(0.6f, 0.1f, 2.4f), head);
+            }
+
             brain.enabled = true;
             ((IDamageable)hobo.GetComponent<PlayerVitals>()).ApplyHit(5.0f, hobo.transform.position + Vector3.forward * 2.0f, 0.0f);
             for (int i = 0; i < 30; i++) yield return null;

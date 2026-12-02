@@ -62,6 +62,13 @@ namespace CityX.WeaponsEditor
         public static readonly HoboNames.List[] LookNames = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White,
             HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.Asian };
 
+        /// <summary>
+        /// The hairstyles a look may have besides the one in its save: asian3 his bob or the Shane hair (owner, 2026-12-02: "make it so asian3 can
+        /// spawn with either the hairstyle it has now or the new one i applied to asian3"). Empty: the save's own alone.
+        /// </summary>
+        public static string[] HairStylesOf(int look) =>
+            LookPaths[look].EndsWith("/Asian3.json") ? new[] { CharacterHair.Hair1, CharacterHair.ShaneHair } : new string[0];
+
         /// <summary>The bottle: the plain glass one, broken (BottleWeapon.DurabilityState.Broken).</summary>
         public const string Bottle = GlassBottleKinds.Classic;
 
@@ -145,6 +152,7 @@ namespace CityX.WeaponsEditor
                 // bald one; and he talks and trades (docs/HOBO_TALK.md).
                 OutfitFromLookPaths = OutfitLookPaths,
                 MayHoodUp = IsBald(LookPaths[look]),
+                HairStyles = HairStylesOf(look),
                 TalksAs = "Hobo",
                 Names = LookNames[look],
             });

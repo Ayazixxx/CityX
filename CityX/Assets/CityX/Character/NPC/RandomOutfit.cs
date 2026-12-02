@@ -32,6 +32,9 @@ namespace CityX.Character
         [Tooltip("May wear a coat's hood up: the bald look alone, until the hair no longer clips through it (the owner).")]
         public bool MayHoodUp;
 
+        [Tooltip("The hairstyles he may have, one picked by his persona; empty for his look's own alone.")]
+        public string[] HairStyles = new string[0];
+
         /// <summary>The coats whose hood goes up (IHooded).</summary>
         public static readonly string[] HoodedCoats = { ItemRegistry.BrownCoat, ItemRegistry.BlackCoat };
 
@@ -106,9 +109,18 @@ namespace CityX.Character
             return false;
         }
 
+        /// <summary>The hairstyle for <paramref name="seed"/>, each as likely; null to keep his look's own.</summary>
+        public static string HairFor(string[] styles, int seed) =>
+            styles == null || styles.Length == 0 ? null : styles[NpcPersona.Pick(seed, NpcPersona.HairSalt, styles.Length)];
+
         private void Dress(NpcPersona persona)
         {
             persona.SettledNow -= Dress;
+            string hair = HairFor(HairStyles, persona.Seed);
+            if (hair != null)
+            {
+                GetComponentInChildren<CharacterHair>()?.SetStyle(hair);
+            }
             Worn = Choose(Slots, persona.Seed);
             HoodIsUp = HoodUpFor(persona.Seed, MayHoodUp, Worn);
             foreach (string id in Worn)

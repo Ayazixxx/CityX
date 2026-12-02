@@ -103,6 +103,29 @@ namespace CityX.Tests
             return prefab;
         }
 
+        /// <summary>asian3 has his bob or the Shane hair, each about half the time (owner, 2026-12-02); every other look keeps its own.</summary>
+        [Test]
+        public void OnlyTheThirdAsianLookHasAChoiceOfHair()
+        {
+            for (int look = 0; look < HoboKinds.Looks.Length; look++)
+            {
+                string[] expected = look == 8 ? new[] { CharacterHair.Hair1, CharacterHair.ShaneHair } : new string[0];
+                for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)
+                {
+                    GameObject prefab = Prefab(look, weapon);
+                    CollectionAssert.AreEqual(expected, prefab.GetComponent<RandomOutfit>().HairStyles, prefab.name);
+                }
+            }
+            string[] styles = Prefab(8, 0).GetComponent<RandomOutfit>().HairStyles;
+            int shane = 0;
+            for (int seed = 0; seed < 1000; seed++)
+            {
+                if (RandomOutfit.HairFor(styles, seed) == CharacterHair.ShaneHair) shane++;
+            }
+            Assert.That(shane, Is.InRange(400, 600), "the two hairstyles are not as likely as each other");
+            Assert.IsNull(RandomOutfit.HairFor(new string[0], 5));
+        }
+
         /// <summary>Each is calm until hurt, with its weapon; with the bottle, the bottle broken, three whole ones carried and the throw shared.</summary>
         [Test]
         public void EachHoboCarriesItsWeapon()
