@@ -24,9 +24,9 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
   `SwordsmanBrain.Sheathing`; every other enemy keeps his weapon in hand (`CalmArmedShare` 1).
 - **They wander** and leave everyone alone, even standing right beside them. Wandering, every enemy now walks at a full walking pace, its legs in the walk: at under half a walk (as before) the walk was blended half with the standing pose, and the body glided with its legs nearly still.
 - **Beards**: each wears its character's beard (Hobo spiky, hobo2 full, brack guy spiky, hobo4 full, hobo7 clean-shaven, Brows spiky, asian1, asian3 and hobo8 clean-shaven, Asian2 a circle beard), put on with the hair by the scene builder.
-- **hobo7's hair** (owner, 2026-12-02: "make hobo7 have the dreads hairstyle in his rotation for hairstyles"): the bob or the dreads, as asian3's below.
-- **asian3's hair** (owner, 2026-12-02: "make it so asian3 can spawn with either the hairstyle it has now or the new one i applied"): the bob or the
-  Shane hair, half and half, picked by his persona as his clothes are, so every screen shows the same (`HoboBuilder.HairStylesOf`).
+- **hobo7's hair** (owner, 2026-12-02: "make hobo7 have the dreads hairstyle in his rotation for hairstyles"): the bob or the dreads, as the Asian looks' below.
+- **The Asian looks' hair** (owner, 2026-12-02): asian1 his spikes, the kick hair or the Shane hair; Asian2 his own (idkneedswork), the kick hair or the
+  Shane hair; asian3 the bob, the Shane hair, the hyde hair or the kick hair; each as likely, picked by his persona as his clothes are, so every screen shows the same (`HoboBuilder.HairStylesOf`).
 - **Brows' hair colour** (owner, 2026-12-02: "a random color from a gradient scale of the dark grey it is now, all the way to white"): any shade
   between the two, each as likely, his beard with it (`HoboBuilder.HairColoursOf`), and his eyebrows
   (owner, 2026-12-02: "can you make the eyebrows change with it"): whatever is painted on the skin in exactly the hair's saved colour (`HairPaint`, found

@@ -64,14 +64,22 @@ namespace CityX.WeaponsEditor
             HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.White };
 
         /// <summary>
-        /// The hairstyles a look is given one of, in place of the one in its save: hobo7 the bob or the dreads (owner, 2026-12-02: "make hobo7 have the
+        /// The hairstyles a look is given one of, its save's own among them: hobo7 the bob or the dreads (owner, 2026-12-02: "make hobo7 have the
         /// dreads hairstyle in his rotation for hairstyles"), asian3 his bob or the Shane hair (owner, 2026-12-02: "make it so asian3 can
         /// spawn with either the hairstyle it has now or the new one i applied to asian3"). Empty: the save's own alone.
         /// </summary>
-        public static string[] HairStylesOf(int look) =>
-            LookPaths[look].EndsWith("/Asian3.json") ? new[] { CharacterHair.Hair1, CharacterHair.ShaneHair }
-            : LookPaths[look].EndsWith("/Hobo7.json") ? new[] { CharacterHair.Hair1, CharacterHair.Dreads }
-            : new string[0];
+        public static string[] HairStylesOf(int look)
+        {
+            // Each one's own first, then those added (the Asian looks' kick, Shane and hyde hair: owner, 2026-12-02).
+            switch (System.IO.Path.GetFileNameWithoutExtension(LookPaths[look]))
+            {
+                case "Hobo7": return new[] { CharacterHair.Hair1, CharacterHair.Dreads };
+                case "Asian1": return new[] { CharacterHair.SpikeX, CharacterHair.KickHair, CharacterHair.ShaneHair };
+                case "Asian2": return new[] { CharacterHair.IdkNeedsWork, CharacterHair.KickHair, CharacterHair.ShaneHair };
+                case "Asian3": return new[] { CharacterHair.Hair1, CharacterHair.ShaneHair, CharacterHair.Hyde, CharacterHair.KickHair };
+                default: return new string[0];
+            }
+        }
 
         /// <summary>
         /// The gradient a look's hair colour is rolled from: Brows from the dark grey he was saved with to white (owner, 2026-12-02: "make the brows

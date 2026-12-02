@@ -103,14 +103,24 @@ namespace CityX.Tests
             return prefab;
         }
 
-        /// <summary>asian3 has his bob or the Shane hair, hobo7 the bob or the dreads, each about half the time (owner, 2026-12-02); every other look keeps its own.</summary>
+        /// <summary>hobo7 and the three Asian looks have the hairstyles the owner gave them (2026-12-02), their own among them, each as likely; every other look keeps its own.</summary>
         [Test]
-        public void OnlyHobo7AndAsian3HaveAChoiceOfHair()
+        public void EachLookHasTheHairstylesItWasGiven()
         {
+            var given = new Dictionary<int, string[]>
+            {
+                [4] = new[] { CharacterHair.Hair1, CharacterHair.Dreads },
+                [6] = new[] { CharacterHair.SpikeX, CharacterHair.KickHair, CharacterHair.ShaneHair },
+                [7] = new[] { CharacterHair.IdkNeedsWork, CharacterHair.KickHair, CharacterHair.ShaneHair },
+                [8] = new[] { CharacterHair.Hair1, CharacterHair.ShaneHair, CharacterHair.Hyde, CharacterHair.KickHair },
+            };
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
-                string[] expected = look == 8 ? new[] { CharacterHair.Hair1, CharacterHair.ShaneHair }
-                    : look == 4 ? new[] { CharacterHair.Hair1, CharacterHair.Dreads } : new string[0];
+                string[] expected = given.TryGetValue(look, out string[] styles) ? styles : new string[0];
+                if (expected.Length > 0)
+                {
+                    Assert.AreEqual(expected[0], Prefab(look, 0).GetComponentInChildren<CharacterHair>().Style, "his own hairstyle is not among his");
+                }
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)
                 {
                     GameObject prefab = Prefab(look, weapon);
@@ -118,15 +128,17 @@ namespace CityX.Tests
                     CollectionAssert.AreEqual(expected, hair != null ? hair.Styles : new string[0], prefab.name);
                 }
             }
-            foreach (int look in new[] { 4, 8 })
+            foreach (string[] styles in given.Values)
             {
-                string[] styles = Prefab(look, 0).GetComponent<RandomHair>().Styles;
-                int second = 0;
-                for (int seed = 0; seed < 1000; seed++)
+                foreach (string style in styles)
                 {
-                    if (RandomHair.StyleFor(styles, seed) == styles[1]) second++;
+                    int had = 0;
+                    for (int seed = 0; seed < 4000; seed++)
+                    {
+                        if (RandomHair.StyleFor(styles, seed) == style) had++;
+                    }
+                    Assert.AreEqual(1.0f / styles.Length, had / 4000.0f, 0.04f, $"{style} is not as likely as the others");
                 }
-                Assert.That(second, Is.InRange(400, 600), "the two hairstyles are not as likely as each other");
             }
             Assert.IsNull(RandomHair.StyleFor(new string[0], 5));
         }
