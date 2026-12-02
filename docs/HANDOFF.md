@@ -14,8 +14,8 @@ is where things stand today.
 - The playtest zip `CityX/Builds/CityX-playtest-2026-11-28.zip` is rebuilt after each of them.
 - Uncommitted on purpose: about 56 asset files Unity re-saved with no real change (glass shards, hobo and NPC prefabs, `PlayerHud.prefab`,
   ...) and a leftover `InitTestScene*.unity` from an interrupted test run. Not work; leave them out of commits.
-- Known failing tests, not from recent work: `SteadyFrameTime` flags `LoadAndSelectBench.cs` (committed 2026-11-26, sets
-  `captureFramerate = 0`). `CoatCrouchPlayTests("midnight_coat")`: since the knee fix of 2026-11-30 (a2f76bb3, `SkirtClearance`) the
+- Known failing tests, not from recent work: (`SteadyFrameTime` flagged `LoadAndSelectBench.cs`: fixed 2026-12-01, a named `RealTime` and a tear-down putting the steady clock back, as `MobCostBench`.) Still:
+  `CoatCrouchPlayTests("midnight_coat")`: since the knee fix of 2026-11-30 (a2f76bb3, `SkirtClearance`) the
   Midnight Coat's skirt sits 2.5 to 3.1 cm off the legs at rest, with the idle's breath, against a limit of 2.5 (it was 1.8): the test
   passes or fails by where in the breath it measures. Left alone: the coat needs looking at in pictures, with the parka's knee test.
   Full PlayMode needs `-TimeoutMinutes 85`.

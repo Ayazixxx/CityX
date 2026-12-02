@@ -25,6 +25,15 @@ namespace CityX.Tests
     {
         private const string WorldScene = "Assets/CityX/Scenes/CityMassing.unity";
 
+        /// <summary>Time.captureFramerate for the clock to follow real time (the tear-down puts the tests' steady clock back).</summary>
+        private const int RealTime = 0;
+
+        [TearDown]
+        public void PutTheSteadyClockBack()
+        {
+            Time.captureFramerate = SteadyFrameTime.FramesPerSecond;   // also when the bench fails part way
+        }
+
         private static string Logs => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs");
 
         private static void StartProfile(string name)
@@ -48,7 +57,7 @@ namespace CityX.Tests
         {
 #if UNITY_EDITOR
             LogAssert.ignoreFailingMessages = true;
-            Time.captureFramerate = 0;   // real time: this measures it
+            Time.captureFramerate = RealTime;   // real time: this measures it
             var report = new StringBuilder();
 
             // --- the title, until its city is in
