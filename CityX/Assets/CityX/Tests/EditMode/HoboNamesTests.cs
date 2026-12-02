@@ -30,6 +30,8 @@ namespace CityX.Tests
                 seen.Add(name);
             }
             Assert.Greater(seen.Count, 200, "the names hardly vary");
+            CollectionAssert.AllItemsAreUnique(firsts, $"a first name is twice on the {list} list: it would come up twice as often");
+            CollectionAssert.AllItemsAreUnique(lasts, $"a last name is twice on the {list} list: it would come up twice as often");
             CollectionAssert.Contains(HoboNames.BlackFirst, "Jesse");
             CollectionAssert.Contains(HoboNames.BlackFirst, "Chris");
             CollectionAssert.Contains(HoboNames.BlackFirst, "Martin");
