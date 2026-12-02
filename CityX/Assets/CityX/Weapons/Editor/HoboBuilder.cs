@@ -18,23 +18,44 @@ namespace CityX.WeaponsEditor
     {
         public const string Folder = "Assets/CityX/Character/Hobos";
 
-        /// <summary>Each look's save, in HoboKinds.Looks' order: the owner's "Hobo", "hobo2", "brack guy", then "hobo4".</summary>
+        /// <summary>
+        /// Each look's save, in HoboKinds.Looks' order: the owner's "Hobo", "hobo2", "brack guy", "hobo4", then "hobo7" and "Brows" (owner,
+        /// 2026-12-01: "add the characters i made \"hobo7\" and \"brows\" as possible hobo skins").
+        /// </summary>
         public static readonly string[] LookPaths =
         {
             "Assets/CityX/Character/NpcLooks/Hobo.json",
             "Assets/CityX/Character/NpcLooks/Hobo2.json",
             "Assets/CityX/Character/NpcLooks/BrackGuy.json",
             "Assets/CityX/Character/NpcLooks/Hobo4.json",
+            "Assets/CityX/Character/NpcLooks/Hobo7.json",
+            "Assets/CityX/Character/NpcLooks/Brows.json",
         };
 
+        /// <summary>
+        /// The looks whose clothes the random outfits are drawn from: the first four. hobo7 and Brows were asked for as skins only; hobo7 wears
+        /// nothing, and drawn from, he would send every hobo out without a shirt, a coat or shoes at times.
+        /// </summary>
+        public const int OutfitLooks = 4;
+
+        public static string[] OutfitLookPaths
+        {
+            get
+            {
+                var paths = new string[OutfitLooks];
+                System.Array.Copy(LookPaths, paths, OutfitLooks);
+                return paths;
+            }
+        }
+
         /// <summary>Each look's hood, in the same order: brack guy's up (owner, 2026-11-24: "make him wearing a brown coat ... and put the hood on").</summary>
-        public static readonly bool[] LookHoodUp = { false, false, true, false };
+        public static readonly bool[] LookHoodUp = { false, false, true, false, false, false };
 
         /// <summary>
         /// Each look's names, in the same order (owner, 2026-12-01: "make the white names raffled for the white hobos and the black names for the black
-        /// ones"): "Hobo" white, "hobo2", "brack guy" and "hobo4" black.
+        /// ones"): "Hobo" white, "hobo2", "brack guy", "hobo4" and "hobo7" black, "Brows" white.
         /// </summary>
-        public static readonly HoboNames.List[] LookNames = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black };
+        public static readonly HoboNames.List[] LookNames = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White };
 
         /// <summary>The bottle: the plain glass one, broken (BottleWeapon.DurabilityState.Broken).</summary>
         public const string Bottle = GlassBottleKinds.Classic;
@@ -117,7 +138,7 @@ namespace CityX.WeaponsEditor
                 Carried = carried,
                 // Owner, 2026-11-27: every hobo dressed at random from all the hobos' clothes, his own skin under them; the hood up only on the
                 // bald one; and he talks and trades (docs/HOBO_TALK.md).
-                OutfitFromLookPaths = LookPaths,
+                OutfitFromLookPaths = OutfitLookPaths,
                 MayHoodUp = IsBald(LookPaths[look]),
                 TalksAs = "Hobo",
                 Names = LookNames[look],

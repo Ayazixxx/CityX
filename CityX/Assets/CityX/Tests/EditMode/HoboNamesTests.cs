@@ -66,7 +66,7 @@ namespace CityX.Tests
         [Test]
         public void TheWhiteLookIsNamedFromTheWhiteNamesAndTheOthersFromTheBlack()
         {
-            HoboNames.List[] expected = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black };
+            HoboNames.List[] expected = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White };
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)
