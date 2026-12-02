@@ -28,7 +28,9 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
 - **asian3's hair** (owner, 2026-12-02: "make it so asian3 can spawn with either the hairstyle it has now or the new one i applied"): the bob or the
   Shane hair, half and half, picked by his persona as his clothes are, so every screen shows the same (`HoboBuilder.HairStylesOf`).
 - **Brows' hair colour** (owner, 2026-12-02: "a random color from a gradient scale of the dark grey it is now, all the way to white"): any shade
-  between the two, each as likely, his beard with it (`HoboBuilder.HairColoursOf`).
+  between the two, each as likely, his beard with it (`HoboBuilder.HairColoursOf`), and his eyebrows
+  (owner, 2026-12-02: "can you make the eyebrows change with it"): whatever is painted on the skin in exactly the hair's saved colour (`HairPaint`, found
+  by the builder; `Recipe.DyesHairPaint` switches it on for any NPC). Its black outlines stay. Each of the 33 shades is one skin all its NPCs share.
 - **Random hair is for any NPC** (owner, 2026-12-02: "we are making theses sytems to be reused"): `RandomHair` takes a list of hairstyles, a gradient of
   one or more evenly spaced colours, or both, and rolls them from the NPC's persona, so nothing is sent and every screen shows the same. A character
   built by `DuelistBuilder` gets it by `Recipe.HairStyles` / `HairColours`; a hobo look by a line in `HairStylesOf` / `HairColoursOf`.

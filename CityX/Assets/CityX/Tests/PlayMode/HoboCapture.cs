@@ -52,7 +52,18 @@ namespace CityX.Tests
             var rolled = hobo.GetComponent<RandomHair>();
             for (int shade = 0; rolled != null && rolled.Colours.Length > 0 && shade <= 2; shade++)
             {
-                hobo.GetComponentInChildren<CharacterHair>().SetColour(RandomHair.Along(rolled.Colours, shade * 0.5f));
+                Color colour = RandomHair.Along(rolled.Colours, shade * 0.5f);
+                hobo.GetComponentInChildren<CharacterHair>().SetColour(colour);
+                if (rolled.Painted != null)
+                {
+                    // Back on the plain skin first: Dye looks for that one.
+                    Material plain = rolled.Painted.Skin;
+                    foreach (Renderer renderer in hobo.GetComponentsInChildren<Renderer>(true))
+                    {
+                        renderer.sharedMaterials = System.Array.ConvertAll(renderer.sharedMaterials, m => m != null && m.name == plain.name ? plain : m);
+                    }
+                    rolled.Painted.Dye(hobo, colour);
+                }
                 yield return null;
                 BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-face-shade{shade}", head + new Vector3(0.6f, 0.1f, 2.4f), head);
             }

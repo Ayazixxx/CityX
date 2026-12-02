@@ -323,6 +323,51 @@ namespace CityX.Tests
                 worn.GetComponent<Renderer>().GetPropertyBlock(block, 0);
                 Assert.AreEqual(expected.r, block.GetColor("_BaseColor").r, 0.01f, worn.name + " is another shade");
             }
+
+            // His eyebrows with them: the dyed skin is on him, the plain one nowhere, and every Brows of the shade shares it.
+            HairPaint painted = _hobo.GetComponent<RandomHair>().Painted;
+            Material dyed = painted.Dyed(expected);
+            Assert.AreNotEqual(painted.Skin, dyed);
+            Assert.AreNotEqual(painted.Skin.mainTexture, dyed.GetTexture("_BaseMap"));
+            int wearing = 0;
+            foreach (Renderer renderer in _hobo.GetComponentsInChildren<Renderer>(true))
+            {
+                CollectionAssert.DoesNotContain(renderer.sharedMaterials, painted.Skin, renderer.name + " keeps the dark eyebrows");
+                if (System.Array.IndexOf(renderer.sharedMaterials, dyed) >= 0) wearing++;
+            }
+            Assert.Greater(wearing, 0, "nothing on him wears the dyed skin");
+        }
+
+        /// <summary>The dyed skin's eyebrows are the new colour and all the rest of it is as it was (packed as DXT5, the patch came out a garbled band).</summary>
+        [Test]
+        public void OnlyTheEyebrowsOfADyedSkinChange()
+        {
+            SetUp("Hobo_6_Pole", 8.0f);
+            HairPaint painted = _hobo.GetComponent<RandomHair>().Painted;
+            var atlas = (Texture2D)painted.Skin.mainTexture;
+            Assert.AreEqual(TextureFormat.DXT1, atlas.format);
+            var dyed = new Texture2D(atlas.width, atlas.height, atlas.format, false);
+            dyed.LoadRawTextureData(painted.DyedBlocks(Color.white));
+            Color32[] before = atlas.GetPixels32(), after = dyed.GetPixels32();
+            Object.Destroy(dyed);
+            int hair = 0, white = 0, changed = 0;
+            for (int i = 0; i < before.Length; i++)
+            {
+                int x = i % atlas.width - painted.Patch.x, y = i / atlas.width - painted.Patch.y;
+                bool inPatch = x >= 0 && y >= 0 && x < painted.Patch.width && y < painted.Patch.height;
+                if (inPatch && painted.IsHair[y * painted.Patch.width + x] != 0)
+                {
+                    hair++;
+                    if (after[i].r > 225 && after[i].b > 225) white++;
+                }
+                else if (Mathf.Abs(after[i].r - before[i].r) + Mathf.Abs(after[i].g - before[i].g) + Mathf.Abs(after[i].b - before[i].b) > 150)
+                {
+                    changed++;
+                }
+            }
+            Assert.Greater(hair, 2000, "setup: no eyebrows");
+            Assert.Greater(white, hair * 0.9f, "the eyebrows are not white");
+            Assert.Less(changed, hair * 0.03f, "more of the skin than the eyebrows changed");
         }
 
         /// <summary>

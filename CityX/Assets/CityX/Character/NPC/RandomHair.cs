@@ -16,8 +16,14 @@ namespace CityX.Character
         [Tooltip("The gradient his hair colour is picked from, its colours evenly spaced along it; empty for his look's own.")]
         public Color[] Colours = new Color[0];
 
-        /// <summary>How many shades a gradient is picked from, both its ends among them.</summary>
-        public const int Shades = 1001;
+        [Tooltip("What is painted on his skin in the hair's colour (eyebrows), dyed with it; none to leave the paint alone.")]
+        public HairPaint Painted;
+
+        /// <summary>
+        /// How many shades a gradient is picked from, both its ends among them: steps too small to tell apart, and few enough that the NPCs of a
+        /// shade can share a dyed skin (HairPaint).
+        /// </summary>
+        public const int Shades = 33;
 
         private NpcPersona _persona;
 
@@ -74,6 +80,10 @@ namespace CityX.Character
             if (colour.HasValue)
             {
                 hair.SetColour(colour.Value);
+                if (Painted != null)
+                {
+                    Painted.Dye(gameObject, colour.Value);
+                }
             }
         }
     }

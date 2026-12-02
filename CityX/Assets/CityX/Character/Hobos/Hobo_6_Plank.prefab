@@ -448,7 +448,7 @@ GameObject:
   - component: {fileID: 6648024904699992248}
   - component: {fileID: 1045133560382832940}
   - component: {fileID: 4912871159153967973}
-  - component: {fileID: 397764880795519530}
+  - component: {fileID: 247111283608655850}
   m_Layer: 0
   m_Name: Hobo_6_Plank
   m_TagString: Untagged
@@ -897,6 +897,7 @@ MonoBehaviour:
   Colours:
   - {r: 0.28235295, g: 0.28235295, b: 0.28235295, a: 1}
   - {r: 1, g: 1, b: 1, a: 1}
+  Painted: {fileID: 11400000, guid: c99e9c6afd20b9b49b1913d09ade5a05, type: 2}
 --- !u!114 &1045133560382832940
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -932,7 +933,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &397764880795519530
+--- !u!114 &247111283608655850
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

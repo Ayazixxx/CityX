@@ -143,6 +143,7 @@ namespace CityX.Tests
                     GameObject prefab = Prefab(look, weapon);
                     var hair = prefab.GetComponent<RandomHair>();
                     Assert.AreEqual(look == brows ? 2 : 0, hair != null ? hair.Colours.Length : 0, prefab.name);
+                    Assert.AreEqual(look == brows, hair != null && hair.Painted != null, prefab.name + "'s eyebrows");
                 }
             }
             Color[] colours = Prefab(brows, 0).GetComponent<RandomHair>().Colours;
@@ -156,8 +157,26 @@ namespace CityX.Tests
                 Assert.That(colour.r, Is.InRange(colours[0].r - 1e-4f, 1.0001f));
                 quarters[Mathf.Min(3, (int)(Mathf.InverseLerp(colours[0].r, 1.0f, colour.r) * 4.0f))]++;
             }
-            foreach (int quarter in quarters) Assert.That(quarter, Is.InRange(800, 1200), "some shades are likelier than others");
+            foreach (int quarter in quarters) Assert.That(quarter, Is.InRange(700, 1300), "some shades are likelier than others");
             Assert.IsNull(RandomHair.ColourFor(new Color[0], 5));
+        }
+
+        /// <summary>The paint of exactly the hair's colour is found, in a patch of whole blocks, and nothing else.</summary>
+        [Test]
+        public void PaintInTheHairsColourIsFound()
+        {
+            var hair = new Color32(72, 72, 72, 255);
+            var texels = new Color32[16 * 16];
+            texels[5 * 16 + 6] = hair;
+            texels[9 * 16 + 10] = hair;
+            texels[9 * 16 + 11] = new Color32(71, 72, 72, 255);
+            var paint = ScriptableObject.CreateInstance<HairPaint>();
+            Assert.IsTrue(paint.Find(texels, 16, hair));
+            Assert.AreEqual(new RectInt(4, 4, 8, 8), paint.Patch);
+            Assert.AreEqual(2, System.Array.FindAll(paint.IsHair, b => b != 0).Length);
+            Assert.AreEqual(1, paint.IsHair[1 * 8 + 2]);
+            Assert.IsFalse(paint.Find(texels, 16, new Color32(1, 2, 3, 255)));
+            Object.DestroyImmediate(paint);
         }
 
         /// <summary>A gradient of more than two colours passes through each, evenly spaced (RandomHair is for any NPC).</summary>

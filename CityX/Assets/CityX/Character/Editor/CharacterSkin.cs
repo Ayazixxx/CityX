@@ -18,7 +18,7 @@ namespace CityX.CharacterEditor
     /// </summary>
     public static class CharacterSkin
     {
-        private const string Directory = "Assets/CityX/Character/Materials";
+        public const string Directory = "Assets/CityX/Character/Materials";
 
         public static readonly Color PlayerColour = new Color(0.72f, 0.60f, 0.52f);
 

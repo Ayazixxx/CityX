@@ -75,6 +75,9 @@ namespace CityX.WeaponsEditor
             /// <summary>The gradient his hair colour is rolled from (RandomHair.Colours); empty for his look's own.</summary>
             public Color[] HairColours = new Color[0];
 
+            /// <summary>What is painted on his skin in exactly his hair's colour (his eyebrows) is dyed with it (HairPaint).</summary>
+            public bool DyesHairPaint;
+
             /// <summary>Talks and trades when a player taps E on him (NpcTalk), under this name; empty for none.</summary>
             public string TalksAs = "";
 
@@ -135,6 +138,7 @@ namespace CityX.WeaponsEditor
                     var hair = root.AddComponent<RandomHair>();   // (brings his NpcPersona if he has none yet)
                     hair.Styles = recipe.HairStyles;
                     hair.Colours = recipe.HairColours;
+                    hair.Painted = recipe.DyesHairPaint ? EnsureHairPaint(look, skin, skinName) : null;
                 }
                 if (!string.IsNullOrEmpty(recipe.TalksAs))
                 {
@@ -315,6 +319,33 @@ namespace CityX.WeaponsEditor
         /// The character's paint on the body, as CharacterIdentity.Apply puts it on the player, baked into a material asset. Compressed (DXT1,
         /// an eighth of the raw size): he is only ever worn, never painted. Null when the character has no paint.
         /// </summary>
+        /// <summary>Saves where <paramref name="look"/>'s paint is in its hair's colour, beside the skin; null where none is.</summary>
+        private static HairPaint EnsureHairPaint(CharacterSave look, Material skin, string skinName)
+        {
+            var paint = new BodyPaint(look.Skin);
+            if (!paint.Decode(look.GetPaint()))
+            {
+                return null;
+            }
+            string path = $"{CharacterSkin.Directory}/{skinName}HairPaint.asset";
+            var saved = AssetDatabase.LoadAssetAtPath<HairPaint>(path);
+            if (saved == null)
+            {
+                saved = ScriptableObject.CreateInstance<HairPaint>();
+                AssetDatabase.CreateAsset(saved, path);
+            }
+            saved.Skin = skin;
+            bool any = saved.Find(paint.Atlas.GetPixels32(), paint.Atlas.width, look.HairColour);
+            Object.DestroyImmediate(paint.Atlas);
+            EditorUtility.SetDirty(saved);
+            if (!any)
+            {
+                Debug.LogWarning($"CityX: nothing on {skinName} is painted in its hair's colour: no eyebrows to dye");
+                return null;
+            }
+            return saved;
+        }
+
         internal static Material PaintedSkin(CharacterSave look, string materialName)
         {
             byte[] painted = look.GetPaint();

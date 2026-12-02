@@ -165,6 +165,7 @@ namespace CityX.WeaponsEditor
                 MayHoodUp = IsBald(LookPaths[look]),
                 HairStyles = HairStylesOf(look),
                 HairColours = HairColoursOf(look),
+                DyesHairPaint = LookPaths[look].EndsWith("/Brows.json"),   // owner, 2026-12-02: "can you make the eyebrows change with it"
                 TalksAs = "Hobo",
                 Names = LookNames[look],
             });

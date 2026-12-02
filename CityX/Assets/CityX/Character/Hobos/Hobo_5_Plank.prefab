@@ -2622,7 +2622,7 @@ GameObject:
   - component: {fileID: 1344099648834509582}
   - component: {fileID: 1643434286520577010}
   - component: {fileID: 8708989455320255913}
-  - component: {fileID: 1977912355469652895}
+  - component: {fileID: 6695429389757605324}
   m_Layer: 0
   m_Name: Hobo_5_Plank
   m_TagString: Untagged
@@ -3071,6 +3071,7 @@ MonoBehaviour:
   - hair1
   - dreads
   Colours: []
+  Painted: {fileID: 0}
 --- !u!114 &1643434286520577010
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3106,7 +3107,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &1977912355469652895
+--- !u!114 &6695429389757605324
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
