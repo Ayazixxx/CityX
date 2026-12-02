@@ -59,6 +59,13 @@ namespace CityX.Character
         /// <summary>The most designs the server keeps from one client in a session.</summary>
         public const int MostDesignsPerClient = 100;
 
+        /// <summary>
+        /// The asks for a design the server answers from one client (<see cref="RequestBudget"/>): a joining player's first look round a full
+        /// hub at once, then two a second. An ask past it is answered "not there", and the client asks again later as for one not uploaded yet.
+        /// </summary>
+        public const int AsksAtOnce = 64;
+        public const float AsksPerSecond = 2.0f;
+
         /// <summary>How long a client first waits before asking again for a design the server did not have, and the longest it ever waits.</summary>
         public const float AskAgainSeconds = 3.0f;
         public const float AskAgainAtMostSeconds = 30.0f;
@@ -67,6 +74,7 @@ namespace CityX.Character
         public static DesignNetwork Active { get; private set; }
 
         private readonly Dictionary<int, int> _keptFrom = new Dictionary<int, int>();
+        private readonly RequestBudget _answers = new RequestBudget(AsksAtOnce, AsksPerSecond);
         private readonly Dictionary<int, Incoming> _incoming = new Dictionary<int, Incoming>();
         private readonly HashSet<string> _uploaded = new HashSet<string>();
         private readonly Queue<(string Id, byte[] Blob)> _outbox = new Queue<(string Id, byte[] Blob)>();
@@ -89,6 +97,7 @@ namespace CityX.Character
             Hear<DesignRequest>(server, on, OnRequestAtServer);
             _incoming.Clear();
             _keptFrom.Clear();
+            _answers.Clear();
         }
 
         protected override void HearAsClient(ClientManager client, bool on)
@@ -246,7 +255,12 @@ namespace CityX.Character
             {
                 return;
             }
-            DesignStore.Local.TryLoad(request.Id, out byte[] blob);
+            byte[] blob = null;
+            if (_answers.Allow(sender.ClientId, Time.unscaledTime))
+            {
+                DesignStore.Local.TryLoad(request.Id, out blob);
+            }
+            // Past its allowance, the client is told the design is not there (a few bytes), and asks again later, as for one not uploaded yet.
             Session.ServerManager.Broadcast(sender, new DesignMessage { Id = request.Id, Blob = blob ?? System.Array.Empty<byte>() });
         }
 
