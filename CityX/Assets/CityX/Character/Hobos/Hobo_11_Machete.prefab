@@ -2016,7 +2016,7 @@ GameObject:
   - component: {fileID: 2246818301872871492}
   - component: {fileID: 5256968090216281443}
   - component: {fileID: 8200500070727518616}
-  - component: {fileID: 4902391515540582491}
+  - component: {fileID: 8313949397486017407}
   m_Layer: 0
   m_Name: Hobo_11_Machete
   m_TagString: Untagged
@@ -2335,6 +2335,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.SwordsmanBrain
   CalmArmedShare: 0.2
+  StreetFolk: 1
   SwordPrefab: {fileID: 4844455151899744374, guid: 395985cee60332a43a4155a2e139cc02, type: 3}
   BladeItemId: machete
   BladeDurability: -1
@@ -2505,7 +2506,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &4902391515540582491
+--- !u!114 &8313949397486017407
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

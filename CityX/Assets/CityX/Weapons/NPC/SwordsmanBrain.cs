@@ -189,6 +189,8 @@ namespace CityX.Weapons
             if (_driver != null)
             {
                 _driver.RemoteGlinted += ShowGlint;   // on another player's copy of him: his tell, as the owner's machine shows it
+                _driver.RemoteTalkMood += OnRemoteTalkMood;
+                _driver.RemoteHoboHurt += OnRemoteHoboHurt;
             }
             // The clash of a blow on his guard (sparks and the ting), as on the player's body (PlayerInputReader adds it there).
             if (GetComponent<BlockDeflectEffect>() == null)
@@ -221,6 +223,8 @@ namespace CityX.Weapons
             if (_driver != null)
             {
                 _driver.RemoteGlinted -= ShowGlint;
+                _driver.RemoteTalkMood -= OnRemoteTalkMood;
+                _driver.RemoteHoboHurt -= OnRemoteHoboHurt;
                 _driver.RemoteWeaponDrawn -= DrawWeapon;
             }
             WatchTarget(null, null);
@@ -268,6 +272,10 @@ namespace CityX.Weapons
         {
             _hurt = true;
             WaitsToSee = false;
+            if (RunsFromTheWound())
+            {
+                return;
+            }
             DrawWeapon();   // out at once when he is hit
             if (PeacefulUntilHurt && !_provoked)
             {
@@ -434,6 +442,7 @@ namespace CityX.Weapons
 
             FindTarget();
             TickSheathing(deltaTime);
+            TickMood(deltaTime);
             WatchTarget(_targetCombat, _target as PlayerVitals);
             _combat?.Tick(deltaTime);
 
@@ -451,10 +460,12 @@ namespace CityX.Weapons
         private void OnEnable()
         {
             EnemyPack.Join(transform);
+            ListenToTheStreet(true);
         }
 
         private void OnDisable()
         {
+            ListenToTheStreet(false);
             EnemyPack.Leave(transform);
         }
 
@@ -552,8 +563,13 @@ namespace CityX.Weapons
             bool wandering = !Opponents.Alive(_target) && !stunned && (_combat == null || !_combat.IsCommitted) && !_locomotion.IsDashing;
             NpcWander.Step stroll = default;
             float yaw;
-            Transform listener = wandering && _talk != null ? _talk.Listener : null;
-            if (listener != null)
+            bool runs = false;
+            Transform listener = wandering && _talk != null && _talk.CanTalk ? _talk.Listener : null;
+            if (wandering && MindsTheTrouble(deltaTime, out stroll, out runs))
+            {
+                yaw = stroll.YawDegrees;
+            }
+            else if (listener != null)
             {
                 // TALKED TO (owner, 2026-11-28: "make it so hobos stop and face you"): he stands and turns to whoever talks to him, then wanders
                 // on. A body turns only as it moves, so he shuffles round, as a stroll comes round from a wall (NpcWander.ShuffleShare), then stands.
@@ -562,6 +578,11 @@ namespace CityX.Weapons
                 yaw = Facing(toListener, deltaTime);
                 bool faced = Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, toListener)) <= FacesListenerDegrees;
                 stroll = new NpcWander.Step { YawDegrees = yaw, Move = faced ? 0.0f : NpcWander.ShuffleShare };
+            }
+            else if (wandering && WalksTheStreet(deltaTime, out stroll))
+            {
+                _wander?.Reset();
+                yaw = stroll.YawDegrees;
             }
             else if (wandering)
             {
@@ -575,6 +596,7 @@ namespace CityX.Weapons
             else
             {
                 _wander?.Reset();
+                _stroll?.Reset();
                 yaw = Facing(Opponents.Alive(_target) ? YawTo(_target.transform.position) : transform.eulerAngles.y, deltaTime);
             }
 
@@ -609,7 +631,7 @@ namespace CityX.Weapons
                 : Vector2.ClampMagnitude(intent.Move + EnemyPack.SeparationMove(transform, yaw) * SeparationWeight, 1.0f);
             bool slowed = _combat != null && _combat.SlowsMovement;
             bool blocking = _combat != null && _combat.IsBlocking;
-            bool wantsSprint = intent.Sprint && !slowed && !blocking && move.y > 0.0f;
+            bool wantsSprint = (intent.Sprint || runs) && !slowed && !blocking && move.y > 0.0f;
             bool sprinting = _vitals.TickStamina(wantsSprint, deltaTime);
             if (slowed)
             {
@@ -703,6 +725,7 @@ namespace CityX.Weapons
                 if (WaitingEnemies.Claim(transform.position))
                 {
                     WaitsToSee = true;
+                    _claimed = true;
                     _provoked = true;   // put down to fight: one calm until hurt (a hobo) is hostile from the start
                 }
             }

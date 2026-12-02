@@ -855,7 +855,7 @@ GameObject:
   - component: {fileID: 5470607476339654967}
   - component: {fileID: 2632013193750609108}
   - component: {fileID: 929006263194396414}
-  - component: {fileID: 6792349792878841044}
+  - component: {fileID: 3482500282788677443}
   m_Layer: 0
   m_Name: Hobo_5_Chain
   m_TagString: Untagged
@@ -1174,6 +1174,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.SwordsmanBrain
   CalmArmedShare: 0.2
+  StreetFolk: 1
   SwordPrefab: {fileID: 8566456013579319157, guid: a126b6e27c0a99c4193e947f0a9e7da9, type: 3}
   BladeItemId: chain
   BladeDurability: -1
@@ -1340,7 +1341,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &6792349792878841044
+--- !u!114 &3482500282788677443
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

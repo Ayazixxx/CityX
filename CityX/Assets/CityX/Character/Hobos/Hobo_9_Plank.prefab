@@ -1391,7 +1391,7 @@ GameObject:
   - component: {fileID: 5422982173703024753}
   - component: {fileID: 7950058170627041801}
   - component: {fileID: 4458824103298574293}
-  - component: {fileID: 7341449010584298917}
+  - component: {fileID: 2937806738233364790}
   m_Layer: 0
   m_Name: Hobo_9_Plank
   m_TagString: Untagged
@@ -1710,6 +1710,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.SwordsmanBrain
   CalmArmedShare: 0.2
+  StreetFolk: 1
   SwordPrefab: {fileID: 19947138630075516, guid: c268413760f060f45b53c8f60157885f, type: 3}
   BladeItemId: wood_plank
   BladeDurability: -1
@@ -1878,7 +1879,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &7341449010584298917
+--- !u!114 &2937806738233364790
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

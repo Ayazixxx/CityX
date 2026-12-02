@@ -20,7 +20,7 @@ namespace CityX.View
     public static partial class CitySurfaceBuilder
     {
         /// <summary>The zebra's near and far edge from the junction's plate, along the road, metres.</summary>
-        public const double CrossingFrom = 0.6, CrossingTo = 3.9;
+        public const double CrossingFrom = StreetCrossings.ZebraFrom, CrossingTo = StreetCrossings.ZebraTo;
 
         /// <summary>A stop line: 12 to 24 in wide, 4 ft before the crossing (MUTCD 3B.16), at the city's 1.3 times life; or this far from the plate where no crossing is painted.</summary>
         public const double StopLineWidth = 0.5;
@@ -51,35 +51,10 @@ namespace CityX.View
         /// <summary>A junction's hardware can stand this many chunks from the chunks its plate touches.</summary>
         private const int TrafficReachChunks = 2;
 
-        private const int ZebraSalt = 41;
-        private const float ZebraShare = 0.7f;
-
         [ThreadStatic] private static HashSet<int> _trafficSeen;
 
-        /// <summary>
-        /// Whether a road's end (0: at its A, 1: at its B) has a zebra painted across it. At lights, always. Where the side street stops for a main street, never across
-        /// the main street (nothing there stops for a walker). Elsewhere at most of the corners, as before there were signs.
-        /// </summary>
-        public static bool HasCrossing(PlanWorld plan, EdgeGeometry g, int end)
-        {
-            double trim = end == 0 ? g.TrimA : g.TrimB;
-            if (trim < 1.0 || g.Length - trim - CrossingTo < 0.5)
-            {
-                return false;
-            }
-            if (plan.Traffic.TryApproach(g.Edge, end == 0, out TrafficJunction junction, out int leg))
-            {
-                if (junction.Signalled(leg))
-                {
-                    return true;
-                }
-                if (junction.Control == JunctionControl.StopMinor && !junction.Stops(leg))
-                {
-                    return false;
-                }
-            }
-            return LatticeHash(g.Edge.Id, end, ZebraSalt) <= ZebraShare;
-        }
+        /// <summary>Whether a road's end (0: at its A, 1: at its B) has a zebra painted across it (StreetCrossings, where walkers ask the same).</summary>
+        public static bool HasCrossing(PlanWorld plan, EdgeGeometry g, int end) => StreetCrossings.HasZebra(plan, g, end);
 
         /// <summary>How far from its node a road's end has its stop line (the line's edge nearer the junction); negative where nothing stops there, or the road is too short for one.</summary>
         public static double StopLineAt(PlanWorld plan, EdgeGeometry g, int end)

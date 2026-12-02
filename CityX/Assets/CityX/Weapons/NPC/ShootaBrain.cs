@@ -471,6 +471,7 @@ namespace CityX.Weapons
             }
 
             // What the player sees and hears of it: the flash, the crack, the tracer down the true path, the brass, the bolt.
+            StreetNews.TellShot(origin, gameObject);
             FirearmEffects.Flash(_gun.MuzzleFlashObject, 0.05f);
             if (_gun.MuzzleSparks != null)
             {

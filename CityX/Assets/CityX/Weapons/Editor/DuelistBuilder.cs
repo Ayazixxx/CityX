@@ -45,6 +45,9 @@ namespace CityX.WeaponsEditor
             /// <summary>Takes no one on until he is hurt (a hobo).</summary>
             public bool PeacefulUntilHurt;
 
+            /// <summary>Walks the pavements and takes trouble in the street as a hobo does (SwordsmanBrain.StreetFolk).</summary>
+            public bool StreetFolk;
+
             /// <summary>Dashes out of the way (not a hobo: SwordsmanBrain.CanDash).</summary>
             public bool CanDash = true;
 
@@ -119,6 +122,7 @@ namespace CityX.WeaponsEditor
                 brain.BladeItemId = recipe.BladeItemId;
                 brain.BladeDurability = recipe.BladeDurability;
                 brain.PeacefulUntilHurt = recipe.PeacefulUntilHurt;
+                brain.StreetFolk = recipe.StreetFolk;
                 brain.CanDash = recipe.CanDash;
                 brain.RollsHowManyBottles = recipe.RollsHowManyBottles;
                 brain.CalmArmedShare = recipe.CalmArmedShare;

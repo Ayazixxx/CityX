@@ -73,7 +73,7 @@ Late-night flashing follows each machine's own sky: the time of day is not yet s
 
 ## Not built
 
-- Nothing drives, and civilians do not wait for the walk signal: the lights are the street's, not yet anyone's rule.
+- Nothing drives. Hobos wait for the walk signal (2026-12-02, `StreetStroll`, docs/HOBO.md); nobody else walks the streets yet.
 - Where an expressway's ramps meet the streets. At a bridge's end the pieces that would stand over the trench are left out.
 - Turn arrows, countdown numbers, push buttons, street-name signs on the mast arms.
 - The exact switch into and out of flashing (4D.29, 4D.31): the lights just change.

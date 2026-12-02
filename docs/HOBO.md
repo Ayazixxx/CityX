@@ -22,6 +22,21 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
   rest have nothing in hand until hit or in a fight, when it is in his hand at once (no drawing move yet). Other screens' copies start
   empty-handed and are told when it comes out (`PlayerAnimationDriver.WeaponDrawnName`, told again every 4 s so a late arrival sees it).
   `SwordsmanBrain.Sheathing`; every other enemy keeps his weapon in hand (`CalmArmedShare` 1).
+- **Down the street** (owner, 2026-12-02: "make them walk down the sidewalks and wait for traffic lights to turn green to cross streets"): calm, he
+  walks the pavements from corner to corner, round the block or over a painted crossing, at lights only on the white walking figure, standing at the
+  kerb till then, and stops to stand about now and then (`Character/NPC/StreetStroll`, pure, for any NPC; `World/StreetCrossings` gives the pavements and
+  crossings, and decides the zebras `CitySurfaceBuilder` paints). He keeps to his own line along the pavement and comes back to it round a lamp post. Put
+  down out of doors he appears on the pavement. Where there is no street (indoors, a roof, a test's floor) he wanders as below. `HoboStreetCapture`: ten
+  of them, 150 s in the real city, none stuck, 5 s in all in a road outside a crossing.
+- **Gunfire** (owner, the same day: "make them run away from gunshot except for a rare few that will turn hostile when the another hobo is shot ... also make
+  most hobos run away if shot with a gun"): every gun, any player's or enemy's, is heard (`StreetNews`; a crossbow is quiet) and a calm hobo within 60 m
+  runs, 9 to 14 s, the most open way from the shooter. One in ten is bold: he does not run, and turns on whoever shoots another hobo within 40 m. Shot
+  himself, four in five run (dropping a fight they were in) and one in five, the bold among them, fights. The shares are mine (`HoboNerves`), by his persona.
+- **Another hobo attacked** (the same day: "each have a chance of either turning hostile against you or just staring and watching the fight. most of the
+  time they just watch"): within 20 m of one struck (not shot), each rolls once a fight: one in five joins in, the rest stand and stare till 8 s after the
+  last blow, stepping away if it comes within 4 m.
+- **No talk once he is hostile** (the same day), nor while he runs; a talk going on closes (`NpcTalk.Busy`).
+- All of it is run by his own machine; the others are told by name that he was hurt and whether he can be talked to.
 - **They wander** and leave everyone alone, even standing right beside them. Wandering, every enemy now walks at a full walking pace, its legs in the walk: at under half a walk (as before) the walk was blended half with the standing pose, and the body glided with its legs nearly still.
 - **Beards**: each wears its character's beard (Hobo spiky, hobo2 full, brack guy spiky, hobo4 full, hobo7 clean-shaven, Brows spiky, asian1, asian3 and hobo8 clean-shaven, Asian2 a circle beard, hobo9 spiky), put on with the hair by the scene builder.
 - **hobo7's hair** (owner, 2026-12-02: "make hobo7 have the dreads hairstyle in his rotation for hairstyles"): the bob or the dreads, as the Asian looks' below.

@@ -412,16 +412,7 @@ namespace CityX.View
             return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), tz);
         }
 
-        private static float LatticeHash(int x, int z, int salt)
-        {
-            unchecked
-            {
-                uint h = (uint)(x * 374761393) + (uint)(z * 668265263) + (uint)(salt * 1274126177);
-                h = (h ^ (h >> 13)) * 1274126177u;
-                h ^= h >> 16;
-                return (h & 0xFFFFu) / 65536.0f;
-            }
-        }
+        private static float LatticeHash(int x, int z, int salt) => CityX.World.LatticeHash.Of(x, z, salt);
 
         /// <summary>
         /// The ground at a point. Inside a block (between the pavements) it is hardstanding -- concrete apron, a tarmac yard, setts -- and

@@ -788,6 +788,10 @@ namespace CityX.Weapons
                 _cosmeticReloader.Cancel();   // the shooter cut their reload short with this shot
             }
             Transform muzzle = MuzzleFlashObject != null ? MuzzleFlashObject.transform : transform;
+            if (ArrowPrefab == null)
+            {
+                StreetNews.TellShot(MuzzlePoint, _cosmeticBody);
+            }
             FirearmEffects.Flash(MuzzleFlashObject, 0.05f);
             if (MuzzleSparks != null)
             {
@@ -1306,6 +1310,10 @@ namespace CityX.Weapons
                 // Restart, not just Play(): a burst still in flight from the last shot would swallow this one.
                 MuzzleSparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 MuzzleSparks.Play();
+            }
+            if (ArrowPrefab == null)
+            {
+                StreetNews.TellShot(MuzzlePoint, wielder);
             }
             // PlayOneShot on a pooled voice: an independent, overlapping play per shot (see ShotPlayerPool).
             AudioSource voice = NextShotVoice();

@@ -2164,7 +2164,7 @@ GameObject:
   - component: {fileID: 3935905619543390240}
   - component: {fileID: 163619021935544723}
   - component: {fileID: 3884341125825227181}
-  - component: {fileID: 8826468818759487566}
+  - component: {fileID: 96842102096515985}
   m_Layer: 0
   m_Name: Hobo_1_Pole
   m_TagString: Untagged
@@ -2483,6 +2483,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.SwordsmanBrain
   CalmArmedShare: 0.2
+  StreetFolk: 1
   SwordPrefab: {fileID: 4939107151757833994, guid: b350810d098f0224fa4cfc395ab5425c, type: 3}
   BladeItemId: bo_staff
   BladeDurability: -1
@@ -2632,7 +2633,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &8826468818759487566
+--- !u!114 &96842102096515985
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

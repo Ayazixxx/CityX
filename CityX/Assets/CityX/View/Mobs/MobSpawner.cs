@@ -363,6 +363,10 @@ namespace CityX.View
             {
                 return false;
             }
+            if (habitat == MobHabitat.Outdoors && HoboKinds.IsHobo(kind))
+            {
+                ground = OnThePavement(plan, ground, viewer);
+            }
             Vector3 position = ground + Vector3.up * MobSpawnRules.HeightOffGround(kind);
             Quaternion facing = Quaternion.Euler(0.0f, Roll() * 360.0f, 0.0f);
             if (session)
@@ -380,6 +384,18 @@ namespace CityX.View
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(body, gameObject.scene);
             _held.Add(new Held { Body = body, Life = body.GetComponent<IDamageable>(), Habitat = habitat, Building = building });
             return true;
+        }
+
+        /// <summary>The pavement by a spot, for one who walks the streets (docs/HOBO.md); the spot itself where there is none near, or it is too near the player.</summary>
+        private static Vector3 OnThePavement(PlanWorld plan, Vector3 spot, Vector3 viewer)
+        {
+            if (!StreetCrossings.TryNearestPavement(plan, new Vec2(spot.x, spot.z), StreetStroll.FindPavementMetres, 0.5, out _, out _, out Vec2 at))
+            {
+                return spot;
+            }
+            var there = new Vector3((float)at.X, (float)plan.GroundHeight(at.X, at.Y), (float)at.Y);
+            bool near = new Vector2(there.x - viewer.x, there.z - viewer.z).magnitude < MobSpawnRules.OutdoorsFromMetres;
+            return !near && TryGround(there, 6.0f, GroundHeightTolerance, out Vector3 ground) ? ground : spot;
         }
 
         private void OnRefusedAsCleared(long ticket)

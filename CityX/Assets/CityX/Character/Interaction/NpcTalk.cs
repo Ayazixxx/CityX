@@ -85,7 +85,10 @@ namespace CityX.Character
             _carried = GetComponent<CarriedLoot>();
         }
 
-        public bool CanTalk => isActiveAndEnabled && (_vitals == null || _vitals.IsAlive);
+        /// <summary>Hostile, or running for his life: not to be talked to, and a talk going on is over (set by his brain, and on copies from the network).</summary>
+        public bool Busy { get; set; }
+
+        public bool CanTalk => isActiveAndEnabled && !Busy && (_vitals == null || _vitals.IsAlive);
 
         /// <summary>Where a player looks to talk to him: his chest.</summary>
         public Vector3 Centre

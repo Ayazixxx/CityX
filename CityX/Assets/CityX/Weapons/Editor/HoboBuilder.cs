@@ -165,6 +165,7 @@ namespace CityX.WeaponsEditor
                 XpReward = XpReward,
                 SkinName = $"Hobo{HoboKinds.Looks[look]}Skin",   // one painted skin a look, shared by its four
                 PeacefulUntilHurt = true,
+                StreetFolk = true,
                 CanDash = false,   // owner, 2026-11-26: "make it so hobos dont have dash"
                 RollsHowManyBottles = true,
                 CalmArmedShare = HoboKinds.CalmArmedShare,
