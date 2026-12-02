@@ -19,7 +19,7 @@ namespace CityX.Tests
         [Test]
         public void EveryLookComesWithEveryWeapon()
         {
-            Assert.AreEqual(30, HoboKinds.All.Length);
+            Assert.AreEqual(45, HoboKinds.All.Length);
             CollectionAssert.AllItemsAreUnique(HoboKinds.All);
             CollectionAssert.Contains(HoboKinds.All, "hobo_1_pole");
             CollectionAssert.Contains(HoboKinds.All, "hobo_2_plank");
@@ -30,7 +30,7 @@ namespace CityX.Tests
         public void TheRollPicksEveryHoboAsOftenAsAnyOther()
         {
             var counts = new Dictionary<string, int>();
-            const int rolls = 15000;
+            int rolls = 500 * HoboKinds.All.Length;   // a whole number of rolls for each
             for (int i = 0; i < rolls; i++)
             {
                 string kind = HoboKinds.Pick((i + 0.5f) / rolls);
@@ -151,7 +151,8 @@ namespace CityX.Tests
         [Test]
         public void EachLookWearsItsBeard()
         {
-            string[] beards = { CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.None, CharacterHair.SpikyBeard };   // hobo7 clean-shaven, Brows spiky
+            string[] beards = { CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.None, CharacterHair.SpikyBeard,
+                CharacterHair.None, CharacterHair.CircleBeard, CharacterHair.None };   // hobo7 clean-shaven, Brows spiky; asian1 and asian3 clean-shaven, Asian2 a circle beard
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)

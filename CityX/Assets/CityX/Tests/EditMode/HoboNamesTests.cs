@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CityX.Character;
 using NUnit.Framework;
 using UnityEngine;
@@ -7,15 +8,15 @@ namespace CityX.Tests
 {
     /// <summary>
     /// A hobo's name (owner, 2026-12-01, HoboNames): a first and a last name of his look's list, never the same name twice, the same for one
-    /// persona every time; the white look named from the white names, the other three from the black; every hobo prefab says it.
+    /// persona every time; each look named from its list (white, black or Asian); every hobo prefab says it.
     /// </summary>
     public sealed class HoboNamesTests
     {
         [Test]
-        public void ANameIsAFirstAndALastOfItsListNeverTheSameTwiceAndKeptForOnePersona([Values(HoboNames.List.Black, HoboNames.List.White)] HoboNames.List list)
+        public void ANameIsAFirstAndALastOfItsListNeverTheSameTwiceAndKeptForOnePersona([Values(HoboNames.List.Black, HoboNames.List.White, HoboNames.List.Asian)] HoboNames.List list)
         {
-            string[] firsts = list == HoboNames.List.Black ? HoboNames.BlackFirst : HoboNames.WhiteFirst;
-            string[] lasts = list == HoboNames.List.Black ? HoboNames.BlackLast : HoboNames.WhiteLast;
+            string[] firsts = list == HoboNames.List.Black ? HoboNames.BlackFirst : list == HoboNames.List.Asian ? HoboNames.AsianFirst : HoboNames.WhiteFirst;
+            string[] lasts = list == HoboNames.List.Black ? HoboNames.BlackLast : list == HoboNames.List.Asian ? HoboNames.AsianLast : HoboNames.WhiteLast;
             var seen = new HashSet<string>();
             for (int seed = -3000; seed < 3000; seed++)
             {
@@ -38,6 +39,18 @@ namespace CityX.Tests
             CollectionAssert.Contains(HoboNames.BlackLast, "Kapri");
             foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
             CollectionAssert.Contains(HoboNames.WhiteLast, "Owens");
+        }
+
+        /// <summary>The Asian names as the owner marked them (2026-12-01): F a first name, L a last, both in either.</summary>
+        [Test]
+        public void TheAsianNamesAreFirstAndLastAsMarked()
+        {
+            string[] both = { "Chingus", "Chingy", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Ichimaru", "Jong", "Ling", "Kaiza", "Kaizen", "Huang", "Cho" };
+            string[] firstOnly = { "Bing", "Shinji", "Issei", "Wan-Li", "Hanate", "Hyundai", "Bang", "Kisuke", "Teruichi", "Ming", "Xing", "Xao", "Lao",
+                                   "Lingy", "Han", "Ching", "Ryusuke", "Takeshi", "Sato", "Yoshida", "Kenji", "Seung", "Zhao" };
+            string[] lastOnly = { "Chung", "Choi", "Chong", "Wong", "Dong", "Nguyen", "Li", "Wu", "Lin", "Lim" };
+            CollectionAssert.AreEquivalent(both.Concat(firstOnly), HoboNames.AsianFirst);
+            CollectionAssert.AreEquivalent(both.Concat(lastOnly), HoboNames.AsianLast);
         }
 
         /// <summary>Owner, 2026-12-01: "it just says hobo above their name until you speak with them then it shows their name".</summary>
@@ -64,9 +77,10 @@ namespace CityX.Tests
 
 #if UNITY_EDITOR
         [Test]
-        public void TheWhiteLookIsNamedFromTheWhiteNamesAndTheOthersFromTheBlack()
+        public void EachLookIsNamedFromItsList()
         {
-            HoboNames.List[] expected = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White };
+            HoboNames.List[] expected = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White,
+                HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.Asian };
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)

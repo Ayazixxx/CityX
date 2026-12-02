@@ -13,6 +13,7 @@ namespace CityX.Character
             None,
             Black,
             White,
+            Asian,
         }
 
         public const int FirstSalt = 0x1f57, LastSalt = 0x1a57;
@@ -48,6 +49,20 @@ namespace CityX.Character
             "Owens",   // (owner, 2026-12-01, added after the list)
         };
 
+        /// <summary>The Asian hobos' (owner, 2026-12-01: "make their names randomized from this list. same F L code").</summary>
+        public static readonly string[] AsianFirst =
+        {
+            "Chingus", "Chingy", "Yao", "Fei", "Bing", "Fujiyoshi", "Shinji", "Ishida", "Issei", "Wan-Li", "Lee", "Hanate", "Hyundai", "Bang",
+            "Kisuke", "Ichimaru", "Teruichi", "Jong", "Ming", "Xing", "Xao", "Lao", "Ling", "Lingy", "Han", "Ching", "Kaiza", "Kaizen", "Ryusuke",
+            "Takeshi", "Sato", "Yoshida", "Kenji", "Huang", "Cho", "Seung", "Zhao",
+        };
+
+        public static readonly string[] AsianLast =
+        {
+            "Chingus", "Chingy", "Chung", "Choi", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Chong", "Wong", "Dong", "Ichimaru", "Jong", "Ling",
+            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim",
+        };
+
         /// <summary>"First Last" for the hobo whose persona is <paramref name="seed"/>, from <paramref name="list"/>; never the same name twice.</summary>
         public static string Of(int seed, List list)
         {
@@ -55,8 +70,8 @@ namespace CityX.Character
             {
                 return string.Empty;
             }
-            string[] firsts = list == List.Black ? BlackFirst : WhiteFirst;
-            string[] lasts = list == List.Black ? BlackLast : WhiteLast;
+            string[] firsts = list == List.Black ? BlackFirst : list == List.Asian ? AsianFirst : WhiteFirst;
+            string[] lasts = list == List.Black ? BlackLast : list == List.Asian ? AsianLast : WhiteLast;
             string first = firsts[NpcPersona.Pick(seed, FirstSalt, firsts.Length)];
             int last = NpcPersona.Pick(seed, LastSalt, lasts.Length);
             if (lasts[last] == first)

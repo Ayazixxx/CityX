@@ -20,7 +20,8 @@ namespace CityX.WeaponsEditor
 
         /// <summary>
         /// Each look's save, in HoboKinds.Looks' order: the owner's "Hobo", "hobo2", "brack guy", "hobo4", then "hobo7" and "Brows" (owner,
-        /// 2026-12-01: "add the characters i made \"hobo7\" and \"brows\" as possible hobo skins").
+        /// 2026-12-01: "add the characters i made \"hobo7\" and \"brows\" as possible hobo skins"), then "asian1", "Asian2" and "asian3" (owner,
+        /// 2026-12-01: "make the asian1 asian2 and asian3 characters i made able to spawn as hobos").
         /// </summary>
         public static readonly string[] LookPaths =
         {
@@ -30,11 +31,14 @@ namespace CityX.WeaponsEditor
             "Assets/CityX/Character/NpcLooks/Hobo4.json",
             "Assets/CityX/Character/NpcLooks/Hobo7.json",
             "Assets/CityX/Character/NpcLooks/Brows.json",
+            "Assets/CityX/Character/NpcLooks/Asian1.json",
+            "Assets/CityX/Character/NpcLooks/Asian2.json",
+            "Assets/CityX/Character/NpcLooks/Asian3.json",
         };
 
         /// <summary>
-        /// The looks whose clothes the random outfits are drawn from: the first four. hobo7 and Brows were asked for as skins only; hobo7 wears
-        /// nothing, and drawn from, he would send every hobo out without a shirt, a coat or shoes at times.
+        /// The looks whose clothes the random outfits are drawn from: the first four. hobo7, Brows and the three Asian looks were asked for as skins only;
+        /// they wear nothing, and drawn from, they would send every hobo out without a shirt, a coat or shoes at times.
         /// </summary>
         public const int OutfitLooks = 4;
 
@@ -49,13 +53,14 @@ namespace CityX.WeaponsEditor
         }
 
         /// <summary>Each look's hood, in the same order: brack guy's up (owner, 2026-11-24: "make him wearing a brown coat ... and put the hood on").</summary>
-        public static readonly bool[] LookHoodUp = { false, false, true, false, false, false };
+        public static readonly bool[] LookHoodUp = { false, false, true, false, false, false, false, false, false };
 
         /// <summary>
         /// Each look's names, in the same order (owner, 2026-12-01: "make the white names raffled for the white hobos and the black names for the black
-        /// ones"): "Hobo" white, "hobo2", "brack guy", "hobo4" and "hobo7" black, "Brows" white.
+        /// ones"): "Hobo" white, "hobo2", "brack guy", "hobo4" and "hobo7" black, "Brows" white, "asian1", "Asian2" and "asian3" from the Asian names.
         /// </summary>
-        public static readonly HoboNames.List[] LookNames = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White };
+        public static readonly HoboNames.List[] LookNames = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White,
+            HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.Asian };
 
         /// <summary>The bottle: the plain glass one, broken (BottleWeapon.DurabilityState.Broken).</summary>
         public const string Bottle = GlassBottleKinds.Classic;
