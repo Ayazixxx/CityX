@@ -32,3 +32,12 @@ the button). Then rebuild the scene and the title (the builder, the item list, t
 `FittedCapTests` (every colourway an item on the head with its prefab and its three colours; the crown round from above and just off the
 head everywhere; the band above the eyes and lower behind; the brim out in front). Pictures: `FittedCapCapture` (`fittedcap-*.png`: front,
 three-quarters, side, from above behind, straight down, close, and with every hairstyle).
+
+## Trimming the hair under it by hand (2026-12-01)
+
+Owner: "I want to trim the hair poking through the cap hat can you set something up in blender where its in the position it is in ingame so i can to the trim
+manually ... do each of the hairstyles the hobos have". `CityX/Export Hobo Hair Under The Cap` (`UIEditor.HairUnderCapExport`) writes the head, the cap and every
+hobo's hairstyle (kick, dreads, bob cut, hyde, spikex, IDK), each placed by its fit in force, as OBJs in the head bone's frame to `SourceArt/HairUnderCap/`.
+`HairUnderCap.blend` (not committed) holds them as a scene "HairUnderCap", one collection per style side by side, each with its own head and cap, imported with
+forward -Z, up Y. The trims come back into the game as the styles' under-the-cap versions (not built yet: the hair is hidden under the cap until then).
+Test: `HairUnderCapExportTests` (the export covers every hobo's style).
