@@ -34,11 +34,11 @@ namespace CityX.Tests
             CollectionAssert.Contains(HoboNames.BlackFirst, "Chris");
             CollectionAssert.Contains(HoboNames.BlackFirst, "Martin");
             CollectionAssert.Contains(HoboNames.BlackFirst, "Tyreek");
-            foreach (string added in new[] { "Dre", "Dre'Quan", "Demarcus", "Shawn", "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan", "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon" }) CollectionAssert.Contains(HoboNames.BlackFirst, added);
+            foreach (string added in new[] { "Dre", "Dre'Quan", "Demarcus", "Shawn", "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan", "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Anthony" }) CollectionAssert.Contains(HoboNames.BlackFirst, added);
             CollectionAssert.DoesNotContain(HoboNames.BlackLast, "Steel");
-            foreach (string added in new[] { "Kapri", "Chambers" }) CollectionAssert.Contains(HoboNames.BlackLast, added);
-            foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick", "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
-            foreach (string added in new[] { "Owens", "Peters", "Gacy", "Ray" }) CollectionAssert.Contains(HoboNames.WhiteLast, added);
+            foreach (string added in new[] { "Kapri", "Chambers", "Anthony" }) CollectionAssert.Contains(HoboNames.BlackLast, added);
+            foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick", "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Anthony" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
+            foreach (string added in new[] { "Owens", "Peters", "Gacy", "Ray", "Anthony" }) CollectionAssert.Contains(HoboNames.WhiteLast, added);
         }
 
         /// <summary>The Asian names as the owner marked them (2026-12-01): F a first name, L a last, both in either.</summary>
