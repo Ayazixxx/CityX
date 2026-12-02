@@ -41,14 +41,14 @@ namespace CityX.Character
             "Mike", "Michael", "Jay", "Jason", "Pete", "Alex", "Max", "Jeff", "Ned", "Larry", "Bryce", "Mitchell", "Scott", "Cole", "Dreyer",
             "Coker", "Alan", "Chris", "Christopher", "Anthony",
             "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick",
-            "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer", "Sullivan", "Meyer",   // (owner, 2026-12-01, added after the list)
+            "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer", "Sullivan", "Meyer", "Silver",   // (owner, 2026-12-01, added after the list)
         };
 
         public static readonly string[] WhiteLast =
         {
             "Zander", "Harper", "Evans", "Bobson", "White", "Mayhew", "Cress", "Vance", "Lance", "Manson", "Hyde", "Smith", "Johnson", "Anderson",
             "Cash", "Payne", "Jay", "Hall", "Mitchell", "Scott", "Coleman", "Grey", "Dreyer", "Coker", "Murphy", "Henderson",
-            "Owens", "Peters", "Gacy", "Ray", "Anthony", "Maxim", "Platner", "Gray", "Turner", "Allen", "Ryland", "Mercer",   // (owner, 2026-12-01, added after the list)
+            "Owens", "Peters", "Gacy", "Ray", "Anthony", "Maxim", "Platner", "Gray", "Turner", "Allen", "Ryland", "Mercer", "Silver", "Silverman",   // (owner, 2026-12-01, added after the list)
         };
 
         /// <summary>The Asian hobos' (owner, 2026-12-01: "make their names randomized from this list. same F L code").</summary>
