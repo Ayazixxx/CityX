@@ -490,3 +490,19 @@ of the owner's save folder: a game started from Claude's shell sees a redirected
 - Left: the figures are still made one a frame after the screen opens, each a 50-110 ms frame for the first few seconds (instantiating a whole player
   body and its clothes); the title's own load, a frame of several seconds once the plan is ready (the city's nearest chunks and the standing hero).
 - A benchmark on battery is worthless here: the laptop's battery saving holds every game at 30 fps and slows the graphics card to fill the frame.
+
+## In the city: the ambient occlusion nobody saw, and the wet streets' cost (2026-12-02)
+
+The frame benchmark (RTX 3070 laptop, 2560x1600, plugged in) has the city GPU-bound: standing 119 fps, the graphics card 8.3 ms, the main thread
+3.5 ms. What each effect costs (`-bench-effects`): ambient occlusion 1.1-1.4 ms, MSAA 0.9-1.1, post-processing 0.8, outlines 0.5, light shafts
+0.6 by day, the sun's 4096x4 shadows 0.4-0.7; at night in heavy rain the wet-street reflections 1.85 ms (the drops, splashes and ripples nothing).
+
+- **The screen's ambient occlusion is worked out only when something shows it.** The cel look lights every surface without it (`CityXOcclusion`
+  takes only the material's own), and its pass is not set to darken the picture after the opaques, so under the cel look it cost 1.1-1.4 ms for
+  nothing. `GraphicsQuality.ShowAmbientOcclusion` keeps the feature off while `CelShading.Enabled` (the option decides again with /celshade off);
+  `AmbientOcclusionUnderCelPlayTests` renders a box on a floor with it on and off: not one pixel changes under the cel look, the corners darken
+  without it. Standing 119 -> 131 fps, sprinting 113 -> 121 (GPU 8.3 -> 7.3 ms).
+- The wet mirror's steps (`CityXWetMirror.hlsl`) project the line's start and direction once and add along it instead of a matrix product a
+  step: the same picture (`WetMirrorPlayTests`), about 0.3 ms less, within the benchmark's noise.
+- The benchmark's "wet street reflections off" now clears the mirror as the settings do (a feature switched off cannot tell the ground it is
+  gone: it measured nothing before), and in rain it times the rain's own pieces too.

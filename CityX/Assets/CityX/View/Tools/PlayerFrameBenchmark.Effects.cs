@@ -53,6 +53,10 @@ namespace CityX.View
                 // warms, and over a whole run that drift (up to 1.7 ms) swamped the cheap effects when each was set against one first reading.
                 sb.AppendLine($"--- EFFECTS, {when}: standing still, {seconds:0} s on then {seconds:0} s off each (the graphics card's ms a frame)");
                 List<Effect> effects = Effects();
+                if (wet && rain != null)
+                {
+                    effects.AddRange(RainParts(rain));
+                }
                 var all = new Effect
                 {
                     Name = "ALL OF THE ABOVE",
@@ -159,6 +163,30 @@ namespace CityX.View
             }
         }
 
+        /// <summary>The rain's own pieces, each switched off on its own: its streaks, the splashes and rings where they land, and the wet on the buildings (the facade shader's global).</summary>
+        private static IEnumerable<Effect> RainParts(RainEffect rain)
+        {
+            foreach (string part in new[] { "Drops", "Splashes", "Ripples" })
+            {
+                Transform found = rain.transform.Find(part);
+                Renderer drawn = found != null ? found.GetComponent<Renderer>() : null;
+                yield return new Effect
+                {
+                    Name = drawn != null ? $"rain: {part.ToLowerInvariant()}" : $"rain: {part.ToLowerInvariant()} (not found)",
+                    Off = () => { if (drawn != null) drawn.enabled = false; },
+                    On = () => { if (drawn != null) drawn.enabled = true; },
+                };
+            }
+            int wetness = Shader.PropertyToID("_CityXWetness");
+            float was = 1.0f;
+            yield return new Effect
+            {
+                Name = "rain: the wet on the buildings",
+                Off = () => { was = Shader.GetGlobalFloat(wetness); Shader.SetGlobalFloat(wetness, 0.0f); },
+                On = () => Shader.SetGlobalFloat(wetness, was),
+            };
+        }
+
         /// <summary>Each effect, with how to switch it off and back to what it was.</summary>
         private static List<Effect> Effects()
         {
@@ -231,7 +259,14 @@ namespace CityX.View
             return new Effect
             {
                 Name = found.Count > 0 ? name : name + " (not in this build)",
-                Off = () => found.ForEach(f => f.SetActive(false)),
+                Off = () =>
+                {
+                    found.ForEach(f => f.SetActive(false));
+                    if (feature == GraphicsQuality.ReflectionsFeature)
+                    {
+                        WetMirrorFeature.Clear();   // as the settings do: a feature switched off cannot tell the ground it is gone
+                    }
+                },
                 On = () => found.ForEach(f => f.SetActive(true)),
             };
         }

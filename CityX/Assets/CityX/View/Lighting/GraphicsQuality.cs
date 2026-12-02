@@ -77,7 +77,7 @@ namespace CityX.View
             options = (options ?? new GraphicsOptions()).Clean();
             Current = options;
             SetFeature(LightShaftsFeature, options.LightShafts);
-            SetFeature(AmbientOcclusionFeature, options.AmbientOcclusion);
+            ShowAmbientOcclusion();
             SetFeature(ReflectionsFeature, options.Reflections);
             if (!options.Reflections)
             {
@@ -136,6 +136,13 @@ namespace CityX.View
             _pipeline.upscalingFilter = _upscalingWas;
             _pipeline = null;
         }
+
+        /// <summary>
+        /// The screen's ambient occlusion, worked out only when something shows it: the cel look lights every surface without it
+        /// (CityXToonLighting.hlsl, CityXOcclusion), and the pass cost 1.1 to 1.4 ms a frame for nothing (owner, 2026-12-02: "improve framerate ...
+        /// ingame"). With the look off (/celshade off) the option decides again. CelShading calls this as it turns the look on or off.
+        /// </summary>
+        public static void ShowAmbientOcclusion() => SetFeature(AmbientOcclusionFeature, Current.AmbientOcclusion && !CelShading.Enabled);
 
         private static UniversalRenderPipelineAsset Pipeline()
         {

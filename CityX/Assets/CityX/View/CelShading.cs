@@ -66,6 +66,7 @@ namespace CityX.View
         {
             SetLook();
             Shader.SetKeyword(GlobalKeyword.Create(Keyword), on);
+            GraphicsQuality.ShowAmbientOcclusion();
         }
 
         /// <summary>The lines' width in pixels on a picture 1080 tall (scaled to the screen); 0 draws none.</summary>

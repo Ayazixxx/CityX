@@ -42,10 +42,10 @@ float4x4 _CityXMirrorMatrix;
 // The thin film between the puddles mirrors this much of what a puddle does.
 #define CITYX_MIRROR_FILM 0.45
 
-// Where a world point is in the remembered picture: xy its place (0..1 across and down), z how far from that picture's eye. z <= 0: behind it.
-float3 CityXMirrorPlace(float3 positionWS)
+// Where a point already in the remembered picture's clip space is in the picture: xy its place (0..1 across and down), z how far from that
+// picture's eye. z <= 0: behind it.
+float3 CityXMirrorPlaceOfClip(float4 clip)
 {
-    float4 clip = mul(_CityXMirrorMatrix, float4(positionWS, 1.0));
     float2 uv = clip.xy / max(clip.w, 1e-4) * 0.5 + 0.5;
 #if UNITY_UV_STARTS_AT_TOP
     uv.y = 1.0 - uv.y;
@@ -107,10 +107,13 @@ half3 CityXWetMirror(half3 colour, float3 positionWS, half3 normalWS, half3 view
     float3 place = float3(0.0, 0.0, 0.0);
     bool found = false;
     bool off = false;
+    // The picture's projection is linear along the line until its divide: the start and the direction projected once, each step is an add.
+    float4 startClip = mul(_CityXMirrorMatrix, float4(positionWS, 1.0));
+    float4 rayClip = mul(_CityXMirrorMatrix, float4(ray, 0.0));
 
     for (int i = 0; i < CITYX_MIRROR_STEPS; i++)
     {
-        place = CityXMirrorPlace(positionWS + ray * at);
+        place = CityXMirrorPlaceOfClip(startClip + rayClip * at);
         if (CityXMirrorOffPicture(place))
         {
             off = true;
@@ -123,7 +126,7 @@ half3 CityXWetMirror(half3 colour, float3 positionWS, half3 normalWS, half3 view
             for (int r = 0; r < CITYX_MIRROR_REFINES; r++)
             {
                 float middle = (inFront + gone) * 0.5;
-                if (CityXMirrorBehind(CityXMirrorPlace(positionWS + ray * middle)) > 0.0)
+                if (CityXMirrorBehind(CityXMirrorPlaceOfClip(startClip + rayClip * middle)) > 0.0)
                 {
                     gone = middle;
                 }
@@ -132,7 +135,7 @@ half3 CityXWetMirror(half3 colour, float3 positionWS, half3 normalWS, half3 view
                     inFront = middle;
                 }
             }
-            float3 crossing = CityXMirrorPlace(positionWS + ray * gone);
+            float3 crossing = CityXMirrorPlaceOfClip(startClip + rayClip * gone);
             float behind = CityXMirrorBehind(crossing);
             if (behind < CITYX_MIRROR_THICK + crossing.z * CITYX_MIRROR_THICK_PER_METRE)
             {
@@ -147,7 +150,7 @@ half3 CityXWetMirror(half3 colour, float3 positionWS, half3 normalWS, half3 view
     }
     if (!found && !off)
     {
-        place = CityXMirrorPlace(positionWS + ray * CITYX_MIRROR_FOR_EVER);
+        place = CityXMirrorPlaceOfClip(startClip + rayClip * CITYX_MIRROR_FOR_EVER);
         off = CityXMirrorOffPicture(place);
     }
     if (off)
