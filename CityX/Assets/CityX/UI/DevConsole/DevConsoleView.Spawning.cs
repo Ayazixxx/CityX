@@ -38,6 +38,7 @@ namespace CityX.UI
                 return;
             }
             count = Mathf.Min(count, MaxSpawnCount);
+            what = DevCommands.SpawnName(what);
             Transform origin = Vitals != null ? Vitals.transform : transform;
             int made = 0;
             _spawnQuiet = count > 1;
@@ -406,6 +407,12 @@ namespace CityX.UI
                 case "black_sneakers":
                 case "blacksneakers":
                 case "blacksneaker": return ItemRegistry.BlackSneakers;
+                case "gb_sneakers":
+                case "gbsneakers":
+                case "gbsneaker": return ItemRegistry.GBSneakers;
+                case "grey_sneakers":
+                case "greysneakers":
+                case "greysneaker": return ItemRegistry.GreySneakers;
                 case "boots":
                 case "wornboots":
                 case "worn_boots": return ItemRegistry.WornBoots;

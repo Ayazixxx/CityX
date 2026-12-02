@@ -111,3 +111,18 @@ guide", "but you can probably just make the white one darker". Item `black_sneak
   - 32 floating bits, mostly inside;
   - z-fights near the tongues' tips.
 - Under the cel shading the laces' small creases draw as black flecks, and the toe's shadow edge is ragged.
+
+## GB Sneakers and Grey Sneakers (2026-12-01)
+
+Owner: "make this a colorway for the sneakers and throw it in the rotation for the hobos shoes", "called it gbsneakers as in
+(greyblacksneakers)"; then "make these a colorway for the shoes as well and apart of the possible hobo clothing. called it greysneakers".
+Items `gb_sneakers` (`/spawn gbsneakers`) and `grey_sneakers` (`/spawn greysneakers`). Common.
+
+- Two more of Meshy's recolours of "Urban Soles", face for face the white pair, baked onto the game's pair as the BW one was
+  (`sneaker_colour_bake.py`, the white pair's download `..._1026045719_texture` for the legs' grey): `gb_sneakers_color.jpg` and
+  `grey_sneakers_color.jpg`, copied in as `Wearables/GBSneakers.jpg` and `GreySneakers.jpg`. The collar band's texel came out near-black on the
+  GB pair and mid grey on the grey one.
+- The same meshes: `WhiteSneakerBuilder.BuildGB`, `BuildGrey`. Other players see them (`NetworkedPlayerWiring`).
+- Both are in the hobos' random outfits (`DuelistBuilder.AlsoInTheRotation`).
+- Tests: `WhiteSneakerTests.TheNewColoursAreThePairWithTheirOwnMap`; pictures `WhiteSneakerCapture.RenderTheNewColours` (`gbsneaker-*.png`,
+  `greysneaker-*.png`).

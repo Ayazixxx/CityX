@@ -241,6 +241,9 @@ namespace CityX.WeaponsEditor
                     yield return hoodie.ItemId;
                 }
             }
+            // Owner, 2026-12-01, of each new colour of the sneakers: "throw it in the rotation for the hobos shoes", "apart of the possible hobo clothing".
+            yield return ItemRegistry.GBSneakers;
+            yield return ItemRegistry.GreySneakers;
         }
 
         /// <summary>The slot an item is worn in for a random outfit: a coat its own (over the shirt); null for no wearable.</summary>

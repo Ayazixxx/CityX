@@ -39,6 +39,13 @@ namespace CityX.Character
         /// </summary>
         public bool Introduced { get; set; }
 
+        /// <summary>
+        /// This machine's player has asked him about himself: the answer is shown spent, greyed out, though it can still be taken (owner,
+        /// 2026-12-01: "once you ask something then that dialogue option becomes greyed out not so you can press it anymore it just visually
+        /// shows you already did").
+        /// </summary>
+        public bool ToldHisStory { get; set; }
+
         /// <summary>What is over his head (INamedBody, FocusNameplates): his name once this player has talked to him, else <see cref="DisplayName"/>.</summary>
         public string ShownName => Introduced ? Name : DisplayName;
 

@@ -39,6 +39,13 @@ namespace CityX.UI
         public static readonly Color Ink = new Color(0.96f, 0.96f, 0.97f);
         public static readonly Color ChosenInk = new Color(0.12f, 0.09f, 0.06f);
 
+        /// <summary>An answer already taken (Spend): the grey fainter and its words dim; chosen, a paler orange.</summary>
+        public static readonly Color SpentGrey = new Color(0.24f, 0.25f, 0.27f, 0.55f);
+        public static readonly Color SpentInk = new Color(0.62f, 0.63f, 0.65f);
+        public static readonly Color SpentOrange = new Color(0.78f, 0.50f, 0.25f, 0.85f);
+
+        private readonly HashSet<int> _spent = new HashSet<int>();
+
         private RectTransform _canvas;
         private Canvas _canvasComponent;
         private RectTransform _box;
@@ -154,7 +161,7 @@ namespace CityX.UI
             Choose(_chosen < count ? _chosen : 0);
         }
 
-        /// <summary>Marks answer <paramref name="index"/> as the chosen one: orange, the rest grey.</summary>
+        /// <summary>Marks answer <paramref name="index"/> as the chosen one: orange, the rest grey (a spent one fainter).</summary>
         public void Choose(int index)
         {
             _chosen = index;
@@ -166,11 +173,31 @@ namespace CityX.UI
             for (int i = 0; i < _answerBoxes.Count; i++)
             {
                 bool chosen = i == index;
-                _answerBoxes[i].color = chosen ? Orange : Grey;
-                _answerLabels[i].color = chosen ? ChosenInk : Ink;
+                bool spent = _spent.Contains(i);
+                _answerBoxes[i].color = chosen ? (spent ? SpentOrange : Orange) : spent ? SpentGrey : Grey;
+                _answerLabels[i].color = chosen ? ChosenInk : spent ? SpentInk : Ink;
                 _answerLabels[i].fontStyle = chosen ? FontStyle.Bold : FontStyle.Normal;
             }
         }
+
+        /// <summary>
+        /// Shows answer <paramref name="index"/> as already taken (<paramref name="spent"/>): its box faded and its words dimmed; the orange still
+        /// marks it when it is the chosen one, a paler orange, and it can still be taken.
+        /// </summary>
+        public void Spend(int index, bool spent)
+        {
+            if (spent == _spent.Contains(index))
+            {
+                return;
+            }
+            if (spent) _spent.Add(index);
+            else _spent.Remove(index);
+            _painted = -1;
+            Choose(_chosen);
+        }
+
+        /// <summary>Whether answer <paramref name="index"/> is shown spent: for tests.</summary>
+        public bool IsSpent(int index) => _spent.Contains(index);
 
         /// <summary>The colour answer <paramref name="index"/> is drawn in: for tests.</summary>
         public Color AnswerColour(int index) => index < _answerBoxes.Count ? _answerBoxes[index].color : Color.clear;

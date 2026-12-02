@@ -17,13 +17,24 @@ namespace CityX.Tests
             Assert.AreEqual("weather", DevCommands.Parse("weather rain").Verb);
         }
 
+        /// <summary>Owner, 2026-12-01: "make commands work in the console if they are typed in capitals".</summary>
         [Test]
-        public void VerbsAreCaseInsensitiveAndArgumentsSurvive()
+        public void CapitalsMakeNoDifferenceToTheCommandOrItsWords()
         {
             DevCommands.Line line = DevCommands.Parse("  /TIME   Sunset  ");
 
             Assert.AreEqual("time", line.Verb);
-            Assert.AreEqual("Sunset", line.Argument(0));
+            Assert.AreEqual("sunset", line.Argument(0));
+            Assert.AreEqual(DevCommands.Parse("/spawn hobo 3").Arguments, DevCommands.Parse("/SPAWN HOBO 3").Arguments);
+        }
+
+        /// <summary>Owner, 2026-12-01: "make /spawn hobos with a plural work. the same as /spawn hobo".</summary>
+        [Test]
+        public void SpawningHobosIsSpawningHobo()
+        {
+            Assert.AreEqual("hobo", DevCommands.SpawnName("hobos"));
+            Assert.AreEqual("hobo", DevCommands.SpawnName(DevCommands.Parse("/spawn HOBOS 4").Argument(0)));
+            Assert.AreEqual("hobochain", DevCommands.SpawnName("hobochain"));
         }
 
         [Test]

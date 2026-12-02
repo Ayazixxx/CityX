@@ -262,6 +262,8 @@ namespace CityX.ViewEditor
             GameObject whiteSneakerPrefab = CityX.WearablesEditor.WhiteSneakerBuilder.Build();
             GameObject bwSneakersPrefab = CityX.WearablesEditor.WhiteSneakerBuilder.BuildBW();
             GameObject blackSneakersPrefab = CityX.WearablesEditor.WhiteSneakerBuilder.BuildBlack();
+            GameObject gbSneakersPrefab = CityX.WearablesEditor.WhiteSneakerBuilder.BuildGB();
+            GameObject greySneakersPrefab = CityX.WearablesEditor.WhiteSneakerBuilder.BuildGrey();
             GameObject wornBootsPrefab = CityX.WearablesEditor.WornBootsBuilder.Build();
             GameObject bloodRavenTShirtPrefab = CityX.WearablesEditor.TShirtBuilder.BuildBloodRaven();
             GameObject redCamoTShirtPrefab = CityX.WearablesEditor.TShirtBuilder.BuildRedCamo();
@@ -586,6 +588,10 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.BWSneakers, Prefab = bwSneakersPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.BlackSneakers, Prefab = blackSneakersPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.GBSneakers, Prefab = gbSneakersPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.GreySneakers, Prefab = greySneakersPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.WornBoots, Prefab = wornBootsPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

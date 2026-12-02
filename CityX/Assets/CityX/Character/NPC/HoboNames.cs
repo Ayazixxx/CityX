@@ -38,7 +38,7 @@ namespace CityX.Character
             "Lance", "Landon", "Brandon", "Stan", "Will", "Brian", "Arnold", "Matt", "Matthew", "John", "Andy", "Andrew", "Drew", "Ethan", "Jesse",
             "Mike", "Michael", "Jay", "Jason", "Pete", "Alex", "Max", "Jeff", "Ned", "Larry", "Bryce", "Mitchell", "Scott", "Cole", "Dreyer",
             "Coker", "Alan", "Chris", "Christopher", "Anthony",
-            "Sean", "Travis", "Owen", "Bill", "Kyle",   // (owner, 2026-12-01, added after the list)
+            "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul",   // (owner, 2026-12-01, added after the list)
         };
 
         public static readonly string[] WhiteLast =

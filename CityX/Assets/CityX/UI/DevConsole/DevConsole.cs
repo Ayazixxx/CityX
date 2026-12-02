@@ -55,9 +55,14 @@ namespace CityX.UI
                 return default;
             }
 
+            // Capitals or not, the same command (owner, 2026-12-01: "make commands work in the console if they are typed in capitals"): every
+            // word it takes is a lower-case keyword or a number.
             string verb = parts[0].ToLowerInvariant().TrimStart('/');
             var arguments = new string[parts.Length - 1];
-            Array.Copy(parts, 1, arguments, 0, arguments.Length);
+            for (int i = 0; i < arguments.Length; i++)
+            {
+                arguments[i] = parts[i + 1].ToLowerInvariant();
+            }
             return new Line(verb, arguments);
         }
 
@@ -152,6 +157,9 @@ namespace CityX.UI
             "posture",
             "footik",
         };
+
+        /// <summary>What /spawn is asked for, as SpawnOne knows it: "hobos" is "hobo" (owner, 2026-12-01: "make /spawn hobos with a plural work").</summary>
+        public static string SpawnName(string what) => what == CityX.Character.HoboKinds.Any + "s" ? CityX.Character.HoboKinds.Any : what;
 
         public static string UsageFor(string verb)
         {

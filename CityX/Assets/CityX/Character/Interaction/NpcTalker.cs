@@ -128,8 +128,12 @@ namespace CityX.Character
             {
                 Said = Current.Story;
                 Showing = Page.Talking;
+                Current.ToldHisStory = true;
             }
         }
+
+        /// <summary>Answer <paramref name="index"/> has been taken with him before: shown greyed out, still there to take again.</summary>
+        public bool Spent(int index) => index == AskAnswer && Current != null && Current.ToldHisStory;
 
         /// <summary>"Let's trade": the trade window.</summary>
         public void StartTrade()

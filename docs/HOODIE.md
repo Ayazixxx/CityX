@@ -7,7 +7,7 @@ from the hoodie"; then "and lower the face count to a reasonable amount".
 
 ## How it plays
 
-- `/spawn hoodie` (the grey one), `greyhoodie`, `blackhoodie`, `whitehoodie`, or `/equip ...`. Worn as a top, like the T-Shirt (not over one:
+- `/spawn hoodie` (the grey one), `greyhoodie`, `blackhoodie`, `whitehoodie`, `brownhoodie` (owner, 2026-12-01: "make a brown variation of the hoodie and throw it in the hobo clothes rotation"), or `/equip ...`. Worn as a top, like the T-Shirt (not over one:
   coats go over shirts, the hoodie does not). Common.
 - At the heat press it is offered with the T-shirts: a design prints on its front and its back where the press screen shows it
   (docs/HEAT_PRESS.md). The hood lies over the top of a back print, as on a real one.

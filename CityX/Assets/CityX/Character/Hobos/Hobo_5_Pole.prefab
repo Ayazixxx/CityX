@@ -1207,7 +1207,7 @@ GameObject:
   - component: {fileID: 3045621910097918755}
   - component: {fileID: 3221097548880810759}
   - component: {fileID: 1793649089449124619}
-  - component: {fileID: 1836130536606861528}
+  - component: {fileID: 1627343839533348961}
   m_Layer: 0
   m_Name: Hobo_5_Pole
   m_TagString: Untagged
@@ -1593,10 +1593,13 @@ MonoBehaviour:
     - 
     - grey_hoodie
     - black_hoodie
+    - brown_hoodie
   - Key: shoes
     Options:
     - bw_sneakers
     - black_sneakers
+    - gb_sneakers
+    - grey_sneakers
   - Key: coat
     Options:
     - green_fur_hooded_parka
@@ -1611,8 +1614,11 @@ MonoBehaviour:
   - t_shirt
   - grey_hoodie
   - black_hoodie
+  - brown_hoodie
   - bw_sneakers
   - black_sneakers
+  - gb_sneakers
+  - grey_sneakers
   - green_fur_hooded_parka
   - brown_coat
   - black_coat
@@ -1625,8 +1631,11 @@ MonoBehaviour:
   - {fileID: 3717271276691646498, guid: f0b4700e8a9d5314bbe35feb52b50c30, type: 3}
   - {fileID: 7621722389830864664, guid: 40433fde927a43049bbb891110030c15, type: 3}
   - {fileID: 7321098740579479450, guid: 85885a4a0a7c8d64887fcf6b5cbff918, type: 3}
+  - {fileID: 5145450424207651038, guid: 1b3750361e8a0a845afb317b5faf486b, type: 3}
   - {fileID: 5600285032884238694, guid: a090140601ba787478135495df78d2d6, type: 3}
   - {fileID: 1507439274282442899, guid: b3e11f525e06f414d938d032c205cb80, type: 3}
+  - {fileID: 8271308514039794246, guid: d2378251fcc174a4ba36a49f1e336ca6, type: 3}
+  - {fileID: 6399267930059966093, guid: bae07c1f188a2f34bab4be4cc3683e2f, type: 3}
   - {fileID: 421418391853620305, guid: d04d3922e6fe52e479173ef36096c59f, type: 3}
   - {fileID: 9128724279061053278, guid: ac34e2c6cb7999b4fb522edee0f9c978, type: 3}
   - {fileID: 391144192278394801, guid: 7fef823fb22897944ab8c1ddae4cb479, type: 3}
@@ -1666,7 +1675,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &1836130536606861528
+--- !u!114 &1627343839533348961
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

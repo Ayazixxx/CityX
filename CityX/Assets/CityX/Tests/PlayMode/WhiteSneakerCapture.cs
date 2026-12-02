@@ -130,6 +130,10 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator RenderTheBlackSneakers() => RenderThePair("BlackSneakers", "blacksneaker");
 
+        /// <summary>The GB Sneakers and the Grey Sneakers (2026-12-01), the same way: gbsneaker-*.png, greysneaker-*.png.</summary>
+        [UnityTest]
+        public IEnumerator RenderTheNewColours([Values("GBSneakers", "GreySneakers")] string prefab) => RenderThePair(prefab, prefab.ToLowerInvariant().Replace("sneakers", "sneaker"));
+
         /// <summary>The Worn Boots (2026-11-23, docs/WORN_BOOTS.md) with the Black Jeans, the same way: wornboots-*.png.</summary>
         [UnityTest]
         public IEnumerator RenderTheWornBoots() => RenderThePair("WornBoots", "wornboots", "BlackJeans");

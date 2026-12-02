@@ -12,6 +12,7 @@ namespace CityX.Items
         public const string GreyItemId = "grey_hoodie";
         public const string BlackItemId = "black_hoodie";
         public const string WhiteItemId = "white_hoodie";
+        public const string BrownItemId = "brown_hoodie";
 
         /// <summary>
         /// Every colourway. Black is a very dark grey (pure black loses the folds to the outline); white is the T-Shirt's white cotton.
@@ -21,6 +22,7 @@ namespace CityX.Items
             new ItemColourway(GreyItemId, "Grey Hoodie", "greyhoodie", new Color(0.52f, 0.53f, 0.55f)),
             new ItemColourway(BlackItemId, "Black Hoodie", "blackhoodie", new Color(0.07f, 0.07f, 0.075f)),
             new ItemColourway(WhiteItemId, "White Hoodie", "whitehoodie", new Color(0.92f, 0.92f, 0.9f)),
+            new ItemColourway(BrownItemId, "Brown Hoodie", "brownhoodie", new Color(0.36f, 0.24f, 0.15f)),   // owner, 2026-12-01: "make a brown variation of the hoodie and throw it in the hobo clothes rotation"
         };
 
         /// <summary>Where a colourway's prefab is built (HoodieBuilder), for the lists of item prefabs that bodies draw from.</summary>

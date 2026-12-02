@@ -32,6 +32,8 @@ namespace CityX.Items
         public const string WhiteSneaker = "white_sneaker";
         public const string BWSneakers = "bw_sneakers";
         public const string BlackSneakers = "black_sneakers";
+        public const string GBSneakers = "gb_sneakers";
+        public const string GreySneakers = "grey_sneakers";
         public const string WornBoots = "worn_boots";
         public const string GrapplingHook = "grappling_hook";
         public const string Pistol = "pistol";
@@ -168,6 +170,8 @@ namespace CityX.Items
             [WhiteSneaker] = new ItemDefinition(WhiteSneaker, "White Sneaker", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),
             [BWSneakers] = new ItemDefinition(BWSneakers, "BW Sneakers", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),
             [BlackSneakers] = new ItemDefinition(BlackSneakers, "Black Sneakers", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),
+            [GBSneakers] = new ItemDefinition(GBSneakers, "GB Sneakers", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),   // grey and black (owner, 2026-12-01: "called it gbsneakers as in (greyblacksneakers)")
+            [GreySneakers] = new ItemDefinition(GreySneakers, "Grey Sneakers", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),   // owner, 2026-12-01: "called it greysneakers"
             // Short worn ankle boots, a little bulkier than the sneakers: made here (SourceArt/WornBoots).
             [WornBoots] = new ItemDefinition(WornBoots, "Worn Boots", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),
             [GrapplingHook] = new ItemDefinition(GrapplingHook, "Grappling Hook", "weapon", EquipSlots.Primary, 1),

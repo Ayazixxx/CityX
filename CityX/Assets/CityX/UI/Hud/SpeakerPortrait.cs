@@ -53,9 +53,20 @@ namespace CityX.UI
             float top = headBounds.max.y;
             var moved = new List<KeyValuePair<GameObject, int>>();
             var standIns = new List<GameObject>();
+            var hidden = new List<Renderer>();
             var cameraObject = new GameObject("SpeakerPortraitCamera");
             try
             {
+                // Others' bodies kept on the layer for good (the player's own, which PlayerHudBuilder put there) would stand in his picture
+                // (owner, 2026-12-01: "i can see myself visible in the picture of the person im talking to"): hidden for the shot.
+                foreach (Renderer other in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                {
+                    if (other.gameObject.layer == layer && !other.forceRenderingOff && !other.transform.IsChildOf(speaker))
+                    {
+                        other.forceRenderingOff = true;
+                        hidden.Add(other);
+                    }
+                }
                 foreach (Renderer renderer in speaker.GetComponentsInChildren<Renderer>(false))
                 {
                     if (!renderer.enabled || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
@@ -108,6 +119,10 @@ namespace CityX.UI
             }
             finally
             {
+                foreach (Renderer other in hidden)
+                {
+                    if (other != null) other.forceRenderingOff = false;
+                }
                 foreach (KeyValuePair<GameObject, int> entry in moved)
                 {
                     if (entry.Key != null) entry.Key.layer = entry.Value;

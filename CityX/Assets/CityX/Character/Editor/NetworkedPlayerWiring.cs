@@ -99,6 +99,8 @@ namespace CityX.CharacterEditor
             (ItemRegistry.WhiteSneaker, "Assets/CityX/Wearables/WhiteSneaker.prefab"),
             (ItemRegistry.BWSneakers, "Assets/CityX/Wearables/BWSneakers.prefab"),
             (ItemRegistry.BlackSneakers, "Assets/CityX/Wearables/BlackSneakers.prefab"),
+            (ItemRegistry.GBSneakers, "Assets/CityX/Wearables/GBSneakers.prefab"),
+            (ItemRegistry.GreySneakers, "Assets/CityX/Wearables/GreySneakers.prefab"),
             (ItemRegistry.WornBoots, "Assets/CityX/Wearables/WornBoots.prefab"),
         });
 

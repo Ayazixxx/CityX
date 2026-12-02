@@ -19,12 +19,16 @@ namespace CityX.WearablesEditor
     /// SourceArt/WhiteSneaker/sneaker_colour_bake.py: each colour its own map on the one pair of meshes.
     /// The Black Sneakers (owner, 2026-11-23: "make an all black version of the sneakers texture", "you can probably just make the white one
     /// darker") wear the white map darkened by SourceArt/WhiteSneaker/sneaker_black.py.
+    /// The GB Sneakers (owner, 2026-12-01: "called it gbsneakers as in (greyblacksneakers)") are Meshy's grey-and-black recolour, baked as the BW
+    /// pair's were (gb_sneakers_color.jpg); the Grey Sneakers ("called it greysneakers") likewise from its grey recolour (grey_sneakers_color.jpg).
     /// </summary>
     public static class WhiteSneakerBuilder
     {
         public const string PrefabPath = "Assets/CityX/Wearables/WhiteSneaker.prefab";
         public const string BWPrefabPath = "Assets/CityX/Wearables/BWSneakers.prefab";
         public const string BlackPrefabPath = "Assets/CityX/Wearables/BlackSneakers.prefab";
+        public const string GBPrefabPath = "Assets/CityX/Wearables/GBSneakers.prefab";
+        public const string GreyPrefabPath = "Assets/CityX/Wearables/GreySneakers.prefab";
         public const string SourcePath = "Assets/CityX/Wearables/Models/WhiteSneaker.glb";
         public const string LeftMeshPath = "Assets/CityX/Wearables/WhiteSneakerLeftMesh.asset";
         public const string RightMeshPath = "Assets/CityX/Wearables/WhiteSneakerRightMesh.asset";
@@ -54,6 +58,8 @@ namespace CityX.WearablesEditor
             Build();
             BuildBW();
             BuildBlack();
+            BuildGB();
+            BuildGrey();
         }
 
         public static GameObject Build() => Save("WhiteSneaker", PrefabPath, ItemRegistry.WhiteSneaker);
@@ -61,6 +67,10 @@ namespace CityX.WearablesEditor
         public static GameObject BuildBW() => Save("BWSneakers", BWPrefabPath, ItemRegistry.BWSneakers);
 
         public static GameObject BuildBlack() => Save("BlackSneakers", BlackPrefabPath, ItemRegistry.BlackSneakers);
+
+        public static GameObject BuildGB() => Save("GBSneakers", GBPrefabPath, ItemRegistry.GBSneakers);
+
+        public static GameObject BuildGrey() => Save("GreySneakers", GreyPrefabPath, ItemRegistry.GreySneakers);
 
         /// <summary>
         /// The pair as the item <paramref name="itemId"/>, wearing Wearables/<paramref name="name"/>.jpg (the meshes are the same for each).

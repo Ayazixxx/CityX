@@ -80,7 +80,7 @@ and they all have a random chance of having any of these answers"
   gives way (`SwordsmanBrain.Act`): a body turns only as it moves, so he shuffles round as a stroll comes round from a wall
   (`NpcWander.ShuffleShare`) until he faces the talker within 8 degrees (`FacesListenerDegrees`), then stands. The talk closed, he wanders on.
   A second player talking to him takes him over; the first closing does not end the second's.
-- **His name** (owner, 2026-12-01, with two lists, black names and white names, F first and L last; Jesse, Chris, Martin, Tyreek, Dre, Dre'Quan, Demarcus, Shawn, Shantrell, Travis and Antwaine added to the black first names, Kapri to its last, Steel taken off; Sean, Travis, Owen, Bill and Kyle to the white first names, Owens to its last
+- **His name** (owner, 2026-12-01, with two lists, black names and white names, F first and L last; Jesse, Chris, Martin, Tyreek, Dre, Dre'Quan, Demarcus, Shawn, Shantrell, Travis and Antwaine added to the black first names, Kapri to its last, Steel taken off; Sean, Travis, Owen, Bill, Kyle and Paul to the white first names, Owens to its last
   names): a first and a last name of his look's list (`HoboNames`; "Hobo" white, "hobo2", "brack guy", "hobo4" black), picked by his
   persona, never the same name twice. Over his head he is "Hobo" until this player has talked to him; then his name is there and at the top
   of the talk (`NpcTalk.Introduced`, per player).
@@ -99,7 +99,7 @@ and they all have a random chance of having any of these answers"
   hobo characters wear: black fingerless gloves; the black or white T-shirt, or none (as hobo4); the green parka, the Brown Coat or the black coat;
   black jeans, khakis or grey jeans; the black-and-white or black sneakers. And the hoodies, every colourway but the white, in the shirt slot (owner,
   2026-12-01: "make it so hoodies are in the rotation for items hobos can spawn wearing, all the colorways except white";
-  `DuelistBuilder.AlsoInTheRotation`): a hobo in a hoodie wears no coat over it (owner: "make it so hobos wear either parka or hoodie not both"; `RandomOutfit.Choose`). His painted skin, hair and beard stay his look's. The hood goes up
+  `DuelistBuilder.AlsoInTheRotation`; the brown one too, and the GB and Grey Sneakers in the shoes slot, all asked for that day): a hobo in a hoodie wears no coat over it (owner: "make it so hobos wear either parka or hoodie not both"; `RandomOutfit.Choose`). His painted skin, hair and beard stay his look's. The hood goes up
   only on brack guy, the bald one, in the Brown or black coat, half the time (`HoboBuilder.IsBald`).
 
 ## Every screen the same
@@ -130,11 +130,16 @@ smaller than the image i showed you" and "make the chat boxes and dialogue boxes
 - The speaker (`SpeakerPortrait`) is a still picture of the NPC himself taken as the talk opens, head down to the chest, cut out of the world: his
   body put on the portrait layer for one render, as the HUD portrait is. (Lesson: a camera removed while still drawing into a picture takes the
   picture with it; let go of its target first.)
+  Anything else kept on the portrait layer (the player's own body, which `PlayerHudBuilder` leaves there for good) is hidden for the shot
+  (owner, 2026-12-01: "i can see myself visible in the picture of the person im talking to"; `SpeakerPortraitPlayTests`).
 - The text box and the answers slide in from the right, the speaker rises from the bottom (`DialogueSlide`: eased out, the answers a moment apart);
   an answer leading straight into more talk only turns them round, nothing slides out and back.
 - Talking holds nothing (`Conversation`): the pause menu and the chat ask it whether Escape or Enter was the conversation's. Old Guy's talk ends
   on Escape or when the player who started it is past 6 m (`UniqueNpc.LeaveRange`), a hobo's past 8 m.
 - The multiplayer chat's typing box has the same rounded corners.
+- Once a hobo has told this player his story, "Tell me about yourself" is greyed out in every talk with him after (`NpcTalk.ToldHisStory`,
+  `DialogueFrame.Spend`: a fainter grey and dim words, a paler orange when chosen). It can still be taken: it only shows it was (owner,
+  2026-12-01: "that dialogue option becomes greyed out not so you can press it anymore it just visually shows you already did").
 
 Tests: `ConversationLookTests`, `DialogueBoxTests`, `TalkingStaysFreePlayTests` (the body walks through a talk; arrows, Enter, orange; Escape and
 walking away end it; the speaker is shown). Pictures: `DialogueLookCapture` (`dialogue-*.png`).

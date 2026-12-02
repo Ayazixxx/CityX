@@ -109,15 +109,30 @@ namespace CityX.Tests
             Assert.AreEqual(NpcTalker.ByeAnswer, talker.Chosen, "up from the top did not roll round to the bottom");
             yield return Tap(_keyboard.downArrowKey);
             yield return Tap(_keyboard.downArrowKey);
+            Assert.IsFalse(view.Frame.IsSpent(NpcTalker.AskAnswer), "\"Tell me about yourself\" greyed out before it was asked");
             yield return Tap(_keyboard.enterKey);
             Assert.AreEqual(hobo.GetComponent<NpcTalk>().Story, talker.Said, "Enter did not take \"Tell me about yourself\"");
             Assert.AreEqual(NpcTalker.Page.Talking, talker.Showing);
+            // Owner, 2026-12-01: once asked, "that dialogue option becomes greyed out ... it just visually shows you already did".
+            yield return null;
+            Assert.IsTrue(view.Frame.IsSpent(NpcTalker.AskAnswer), "asked, \"Tell me about yourself\" is not greyed out");
+            Assert.AreEqual(DialogueFrame.SpentOrange, view.Frame.AnswerColour(NpcTalker.AskAnswer), "chosen and asked, it is not the paler orange");
+            yield return Tap(_keyboard.downArrowKey);
+            Assert.AreEqual(DialogueFrame.SpentGrey, view.Frame.AnswerColour(NpcTalker.AskAnswer), "asked and not chosen, it is not the faded grey");
+            Assert.AreEqual(DialogueFrame.Grey, view.Frame.AnswerColour(NpcTalker.TradeAnswer), "an answer not asked is greyed out too");
+            yield return Tap(_keyboard.upArrowKey);
+            yield return Tap(_keyboard.enterKey);
+            Assert.AreEqual(hobo.GetComponent<NpcTalk>().Story, talker.Said, "greyed out, it can no longer be asked: it should only look spent");
 
             yield return Tap(_keyboard.escapeKey);
             Assert.AreEqual(NpcTalker.Page.Closed, talker.Showing, "Escape did not end the talk");
             Assert.IsFalse(Conversation.IsOpen);
             for (int i = 0; i < 600 && view.Frame.OnScreen; i++) yield return null;
             Assert.IsFalse(view.Frame.OnScreen, "the talk did not slide away");
+            talker.Talk(hobo.GetComponent<NpcTalk>());   // a second talk with him (the body has walked off and turned: E would not reach)
+            yield return null;
+            Assert.IsTrue(view.Frame.IsSpent(NpcTalker.AskAnswer), "talked to again, he has forgotten he told his story");
+            yield return Tap(_keyboard.escapeKey);
 #else
             Assert.Ignore("needs the editor to load the prefabs.");
             yield break;

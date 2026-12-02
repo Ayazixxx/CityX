@@ -161,6 +161,30 @@ namespace CityX.Tests
             Assert.Less(brightest, 0.22f, "the black pair has light parts");
         }
 
+        /// <summary>
+        /// The GB Sneakers and the Grey Sneakers (owner, 2026-12-01: "called it gbsneakers as in (greyblacksneakers)", "called it greysneakers"):
+        /// Meshy's recolours on the same pair, each its own item, name and map, and other players shown them too.
+        /// </summary>
+        [TestCase(ItemRegistry.GBSneakers, "GB Sneakers", "Assets/CityX/Wearables/GBSneakers.jpg")]
+        [TestCase(ItemRegistry.GreySneakers, "Grey Sneakers", "Assets/CityX/Wearables/GreySneakers.jpg")]
+        public void TheNewColoursAreThePairWithTheirOwnMap(string itemId, string name, string mapPath)
+        {
+            Assert.IsTrue(ItemRegistry.TryGet(itemId, out ItemDefinition item));
+            Assert.AreEqual(name, item.DisplayName);
+            Assert.AreEqual(EquipSlots.Shoes, item.EquipSlot);
+            GameObject networked = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/NetworkedPlayer.prefab");
+            GameObject prefab = networked.GetComponent<Inventory>().PrefabForItem(itemId);
+            Assert.IsNotNull(prefab, $"a copy of another player cannot build the {name} (NetworkedPlayerWiring.ItemPrefabPaths)");
+            var pair = prefab.GetComponent<Shoes>();
+            Shoes white = Pair();
+            Assert.AreSame(MeshOf(white.Left), MeshOf(pair.Left), "each colour should share the one pair of meshes");
+            Assert.AreSame(MeshOf(white.Right), MeshOf(pair.Right), "each colour should share the one pair of meshes");
+            Texture map = pair.Left.GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_BaseMap");
+            Assert.AreEqual(mapPath, AssetDatabase.GetAssetPath(map));
+            Assert.LessOrEqual(map.width, 1024);
+            Assert.AreEqual(white.HiddenBodyTriangles, pair.HiddenBodyTriangles, "the same pair should hide the same feet");
+        }
+
         /// <summary>The BW Sneakers (owner, 2026-10-26): the same pair, its own item, name and map, and other players shown it too.</summary>
         [Test]
         public void TheBWSneakersAreThePairInBlackAndWhite()
