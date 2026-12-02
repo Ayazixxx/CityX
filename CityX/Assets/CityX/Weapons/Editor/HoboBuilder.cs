@@ -21,7 +21,7 @@ namespace CityX.WeaponsEditor
         /// <summary>
         /// Each look's save, in HoboKinds.Looks' order: the owner's "Hobo", "hobo2", "brack guy", "hobo4", then "hobo7" and "Brows" (owner,
         /// 2026-12-01: "add the characters i made \"hobo7\" and \"brows\" as possible hobo skins"), then "asian1", "Asian2" and "asian3" (owner,
-        /// 2026-12-01: "make the asian1 asian2 and asian3 characters i made able to spawn as hobos"), then "hobo8" (owner, 2026-12-02: "make the hobo8 character i made one of the possible white hobos").
+        /// 2026-12-01: "make the asian1 asian2 and asian3 characters i made able to spawn as hobos"), then "hobo8" (owner, 2026-12-02: "make the hobo8 character i made one of the possible white hobos") and "hobo9" ("add the hobo9 character i just made as a white hobo in the rotation").
         /// </summary>
         public static readonly string[] LookPaths =
         {
@@ -35,10 +35,11 @@ namespace CityX.WeaponsEditor
             "Assets/CityX/Character/NpcLooks/Asian2.json",
             "Assets/CityX/Character/NpcLooks/Asian3.json",
             "Assets/CityX/Character/NpcLooks/Hobo8.json",
+            "Assets/CityX/Character/NpcLooks/Hobo9.json",
         };
 
         /// <summary>
-        /// The looks whose clothes the random outfits are drawn from: the first four. hobo7, Brows, the three Asian looks and hobo8 were asked for as skins only;
+        /// The looks whose clothes the random outfits are drawn from: the first four. hobo7, Brows, the three Asian looks, hobo8 and hobo9 were asked for as skins only;
         /// they wear nothing, and drawn from, they would send every hobo out without a shirt, a coat or shoes at times.
         /// </summary>
         public const int OutfitLooks = 4;
@@ -54,14 +55,14 @@ namespace CityX.WeaponsEditor
         }
 
         /// <summary>Each look's hood, in the same order: brack guy's up (owner, 2026-11-24: "make him wearing a brown coat ... and put the hood on").</summary>
-        public static readonly bool[] LookHoodUp = { false, false, true, false, false, false, false, false, false, false };
+        public static readonly bool[] LookHoodUp = { false, false, true, false, false, false, false, false, false, false, false };
 
         /// <summary>
         /// Each look's names, in the same order (owner, 2026-12-01: "make the white names raffled for the white hobos and the black names for the black
-        /// ones"): "Hobo" white, "hobo2", "brack guy", "hobo4" and "hobo7" black, "Brows" white, "asian1", "Asian2" and "asian3" from the Asian names, "hobo8" white.
+        /// ones"): "Hobo" white, "hobo2", "brack guy", "hobo4" and "hobo7" black, "Brows" white, "asian1", "Asian2" and "asian3" from the Asian names, "hobo8" and "hobo9" white.
         /// </summary>
         public static readonly HoboNames.List[] LookNames = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White,
-            HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.White };
+            HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.White, HoboNames.List.White };
 
         /// <summary>
         /// The hairstyles a look is given one of, its save's own among them: hobo7 the bob or the dreads (owner, 2026-12-02: "make hobo7 have the
@@ -77,6 +78,8 @@ namespace CityX.WeaponsEditor
                 case "Asian1": return new[] { CharacterHair.SpikeX, CharacterHair.KickHair, CharacterHair.ShaneHair };
                 case "Asian2": return new[] { CharacterHair.IdkNeedsWork, CharacterHair.KickHair, CharacterHair.ShaneHair };
                 case "Asian3": return new[] { CharacterHair.Hair1, CharacterHair.ShaneHair, CharacterHair.Hyde, CharacterHair.KickHair };
+                case "Hobo9":   // owner, 2026-12-02: "make his hairstyle selection these: kick, shane, spikes, idk, dreads, hyde"
+                    return new[] { CharacterHair.IdkNeedsWork, CharacterHair.KickHair, CharacterHair.ShaneHair, CharacterHair.SpikeX, CharacterHair.Dreads, CharacterHair.Hyde };
                 default: return new string[0];
             }
         }

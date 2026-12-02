@@ -19,7 +19,7 @@ namespace CityX.Tests
         [Test]
         public void EveryLookComesWithEveryWeapon()
         {
-            Assert.AreEqual(50, HoboKinds.All.Length);
+            Assert.AreEqual(55, HoboKinds.All.Length);
             CollectionAssert.AllItemsAreUnique(HoboKinds.All);
             CollectionAssert.Contains(HoboKinds.All, "hobo_1_pole");
             CollectionAssert.Contains(HoboKinds.All, "hobo_2_plank");
@@ -103,7 +103,7 @@ namespace CityX.Tests
             return prefab;
         }
 
-        /// <summary>hobo7 and the three Asian looks have the hairstyles the owner gave them (2026-12-02), their own among them, each as likely; every other look keeps its own.</summary>
+        /// <summary>hobo7, hobo9 and the three Asian looks have the hairstyles the owner gave them (2026-12-02), their own among them, each as likely; every other look keeps its own.</summary>
         [Test]
         public void EachLookHasTheHairstylesItWasGiven()
         {
@@ -113,6 +113,7 @@ namespace CityX.Tests
                 [6] = new[] { CharacterHair.SpikeX, CharacterHair.KickHair, CharacterHair.ShaneHair },
                 [7] = new[] { CharacterHair.IdkNeedsWork, CharacterHair.KickHair, CharacterHair.ShaneHair },
                 [8] = new[] { CharacterHair.Hair1, CharacterHair.ShaneHair, CharacterHair.Hyde, CharacterHair.KickHair },
+                [10] = new[] { CharacterHair.IdkNeedsWork, CharacterHair.KickHair, CharacterHair.ShaneHair, CharacterHair.SpikeX, CharacterHair.Dreads, CharacterHair.Hyde },
             };
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
@@ -251,7 +252,7 @@ namespace CityX.Tests
         public void EachLookWearsItsBeard()
         {
             string[] beards = { CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.None, CharacterHair.SpikyBeard,
-                CharacterHair.None, CharacterHair.CircleBeard, CharacterHair.None, CharacterHair.None };   // hobo7 and hobo8 clean-shaven, Brows spiky; asian1 and asian3 clean-shaven, Asian2 a circle beard
+                CharacterHair.None, CharacterHair.CircleBeard, CharacterHair.None, CharacterHair.None, CharacterHair.SpikyBeard };   // hobo7 and hobo8 clean-shaven, Brows and hobo9 spiky; asian1 and asian3 clean-shaven, Asian2 a circle beard
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)

@@ -287,7 +287,7 @@ namespace CityX.Tests
 
         /// <summary>A hobo with a choice of hair (hobo7, the Asian looks) grows the one his persona rolled, and only that one (owner, 2026-12-02).</summary>
         [UnityTest]
-        public IEnumerator AHoboWithAChoiceOfHairGrowsTheOneHeRolled([Values("Hobo_5_Pole", "Hobo_7_Pole", "Hobo_8_Pole", "Hobo_9_Pole")] string make, [Values(0, 1)] int which)
+        public IEnumerator AHoboWithAChoiceOfHairGrowsTheOneHeRolled([Values("Hobo_5_Pole", "Hobo_7_Pole", "Hobo_8_Pole", "Hobo_9_Pole", "Hobo_11_Pole")] string make, [Values(0, 1)] int which)
         {
             SetUp(make, 8.0f);
             var rolled = _hobo.GetComponent<RandomHair>();

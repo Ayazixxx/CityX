@@ -15,7 +15,7 @@ namespace CityX.Tests
     public sealed class HoboCapture
     {
         [UnityTest]
-        public IEnumerator RenderAHobo([Values(3, 4, 5, 6, 7, 8, 9, 10)] int look)
+        public IEnumerator RenderAHobo([Values(3, 4, 5, 6, 7, 8, 9, 10, 11)] int look)
         {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
