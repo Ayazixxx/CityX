@@ -54,13 +54,13 @@ namespace CityX.Character
         {
             "Chingus", "Chingy", "Yao", "Fei", "Bing", "Fujiyoshi", "Shinji", "Ishida", "Issei", "Wan-Li", "Lee", "Hanate", "Hyundai", "Bang",
             "Kisuke", "Ichimaru", "Teruichi", "Jong", "Ming", "Xing", "Xao", "Lao", "Ling", "Lingy", "Han", "Ching", "Kaiza", "Kaizen", "Ryusuke",
-            "Takeshi", "Sato", "Yoshida", "Kenji", "Huang", "Cho", "Seung", "Zhao", "Kazuma", "Yong-Li", "Yuuji", "Ken",
+            "Takeshi", "Sato", "Yoshida", "Kenji", "Huang", "Cho", "Seung", "Zhao", "Kazuma", "Yong-Li", "Yuuji", "Ken", "Tatsuya",
         };
 
         public static readonly string[] AsianLast =
         {
             "Chingus", "Chingy", "Chung", "Choi", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Chong", "Wong", "Dong", "Ichimaru", "Jong", "Ling",
-            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa",
+            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang",
         };
 
         /// <summary>"First Last" for the hobo whose persona is <paramref name="seed"/>, from <paramref name="list"/>; never the same name twice.</summary>
