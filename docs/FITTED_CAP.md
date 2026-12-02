@@ -46,3 +46,9 @@ The bob cut cut by script (owner, same night: "why dont you try getting rid of t
 the hat wraps around the head and delete everything above"): `SourceArt/HairUnderCap/cut_under_cap.py` cuts a style in `HairUnderCap.blend` along the cap's
 band (very nearly a tilted plane: 10 cm over the head's centre in front, 5 cm under it behind), 1 cm above it, and throws the top away; the uncut hair stays
 hidden beside it (`<style>_hair_original`), and running it again cuts afresh from that. The bob cut: 1,840 faces to 927.
+
+Then (owner, of the level cut: "around the sideburn you cans see a line where you cut everything in front ... make it like the old crop where the sideburn
+stays whole everything in front visible just not underneath the hat"): mode `covered` takes away only what the crown covers. A corner is covered when the
+line out from the head's centre through it crosses the crown's cloth (the brim left out), so under it or poking out through it; a face goes when any of its
+corners is covered (with all, faces reaching from under the brim up into the crown poked out above it). The bob cut: 1,840 faces to 1,302, the sideburns and
+the hair under the brim whole, nothing through the cap.
