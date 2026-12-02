@@ -80,7 +80,7 @@ and they all have a random chance of having any of these answers"
   gives way (`SwordsmanBrain.Act`): a body turns only as it moves, so he shuffles round as a stroll comes round from a wall
   (`NpcWander.ShuffleShare`) until he faces the talker within 8 degrees (`FacesListenerDegrees`), then stands. The talk closed, he wanders on.
   A second player talking to him takes him over; the first closing does not end the second's.
-- **His name** (owner, 2026-12-01, with two lists, black names and white names, F first and L last; Jesse, Chris, Martin, Tyreek, Dre, Dre'Quan, Demarcus, Shawn, Shantrell, Travis and Antwaine added to the black first names, Kapri to its last, Steel taken off; Sean and Travis to the white first names
+- **His name** (owner, 2026-12-01, with two lists, black names and white names, F first and L last; Jesse, Chris, Martin, Tyreek, Dre, Dre'Quan, Demarcus, Shawn, Shantrell, Travis and Antwaine added to the black first names, Kapri to its last, Steel taken off; Sean, Travis, Owen, Bill and Kyle to the white first names, Owens to its last
   names): a first and a last name of his look's list (`HoboNames`; "Hobo" white, "hobo2", "brack guy", "hobo4" black), picked by his
   persona, never the same name twice. Over his head he is "Hobo" until this player has talked to him; then his name is there and at the top
   of the talk (`NpcTalk.Introduced`, per player).

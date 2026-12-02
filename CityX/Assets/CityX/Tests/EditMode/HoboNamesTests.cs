@@ -36,8 +36,8 @@ namespace CityX.Tests
             foreach (string added in new[] { "Dre", "Dre'Quan", "Demarcus", "Shawn", "Shantrell", "Travis", "Antwaine" }) CollectionAssert.Contains(HoboNames.BlackFirst, added);
             CollectionAssert.DoesNotContain(HoboNames.BlackLast, "Steel");
             CollectionAssert.Contains(HoboNames.BlackLast, "Kapri");
-            CollectionAssert.Contains(HoboNames.WhiteFirst, "Sean");
-            CollectionAssert.Contains(HoboNames.WhiteFirst, "Travis");
+            foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
+            CollectionAssert.Contains(HoboNames.WhiteLast, "Owens");
         }
 
         /// <summary>Owner, 2026-12-01: "it just says hobo above their name until you speak with them then it shows their name".</summary>
