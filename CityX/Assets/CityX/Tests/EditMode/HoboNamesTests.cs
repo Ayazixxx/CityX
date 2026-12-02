@@ -43,6 +43,24 @@ namespace CityX.Tests
             foreach (string added in new[] { "Owens", "Peters", "Gacy", "Ray", "Anthony", "Maxim", "Platner", "Gray", "Turner", "Allen", "Ryland", "Mercer", "Silver", "Silverman", "Anson", "Mills", "Rissman", "Reznor", "Stevens", "Wellens", "Rogan", "Steckler", "Dawson" }) CollectionAssert.Contains(HoboNames.WhiteLast, added);
         }
 
+        /// <summary>A pair of NeverTogether is never one hobo's name, though each of its names still comes up (owner, 2026-12-02).</summary>
+        [Test]
+        public void NamesKeptApartNeverMeet()
+        {
+            var firsts = new HashSet<string>();
+            var lasts = new HashSet<string>();
+            for (int seed = 0; seed < 100000; seed++)
+            {
+                string name = HoboNames.Of(seed, HoboNames.List.Black);
+                int space = name.IndexOf(' ');
+                firsts.Add(name.Substring(0, space));
+                lasts.Add(name.Substring(space + 1));
+                foreach ((string first, string last) in HoboNames.NeverTogether) Assert.AreNotEqual(first + " " + last, name);
+            }
+            CollectionAssert.Contains(firsts, "Lando");
+            CollectionAssert.Contains(lasts, "Calrissian");
+        }
+
         /// <summary>The Asian names as the owner marked them (2026-12-01): F a first name, L a last, both in either.</summary>
         [Test]
         public void TheAsianNamesAreFirstAndLastAsMarked()

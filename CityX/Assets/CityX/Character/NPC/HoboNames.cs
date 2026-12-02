@@ -65,6 +65,11 @@ namespace CityX.Character
             "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kazuto", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya", "Jiang", "Liang",
         };
 
+        /// <summary>First and last names never given together: someone else's character (owner, 2026-12-02: "Block the pair").</summary>
+        public static readonly (string First, string Last)[] NeverTogether = { ("Lando", "Calrissian") };
+
+        private static bool MayGoTogether(string first, string last) => first != last && System.Array.IndexOf(NeverTogether, (first, last)) < 0;
+
         /// <summary>"First Last" for the hobo whose persona is <paramref name="seed"/>, from <paramref name="list"/>; never the same name twice.</summary>
         public static string Of(int seed, List list)
         {
@@ -76,7 +81,7 @@ namespace CityX.Character
             string[] lasts = list == List.Black ? BlackLast : list == List.Asian ? AsianLast : WhiteLast;
             string first = firsts[NpcPersona.Pick(seed, FirstSalt, firsts.Length)];
             int last = NpcPersona.Pick(seed, LastSalt, lasts.Length);
-            if (lasts[last] == first)
+            while (!MayGoTogether(first, lasts[last]))
             {
                 last = (last + 1) % lasts.Length;
             }
