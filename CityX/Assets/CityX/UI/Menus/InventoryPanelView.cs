@@ -166,6 +166,11 @@ namespace CityX.UI
             if (IsOpen)
             {
                 PutDrinkOnBar(keyboard);
+                Mouse mouse = Mouse.current;
+                if (mouse != null && mouse.rightButton.wasPressedThisFrame)
+                {
+                    DropUnder(mouse.position.ReadValue(), keyboard.shiftKey.isPressed ? MostDroppedAtOnce : 1);
+                }
             }
         }
 
@@ -257,12 +262,43 @@ namespace CityX.UI
             }
         }
 
-        /// <summary>The bag slot whose button is under <paramref name="screenPoint"/>, or -1.</summary>
-        private int StorageSlotUnder(Vector2 screenPoint)
+        /// <summary>Right-click with Shift held lets go of this many of a stack.</summary>
+        public const int MostDroppedAtOnce = 10;
+
+        /// <summary>
+        /// What is in the slot under <paramref name="screenPoint"/>, carried or worn, is dropped on the ground in front of the player, up to
+        /// <paramref name="most"/> of it (owner, 2026-12-02: "make a way to drop items out of inventory").
+        /// </summary>
+        public void DropUnder(Vector2 screenPoint, int most)
         {
-            for (int i = 0; i < StorageButtons.Length; i++)
+            if (Inventory == null || Player == null)
             {
-                var rect = StorageButtons[i] != null ? StorageButtons[i].transform as RectTransform : null;
+                return;
+            }
+            int storage = StorageSlotUnder(screenPoint);
+            if (storage >= 0 && storage < Inventory.Storage.Length)
+            {
+                string itemId = Inventory.Storage[storage].ItemId;
+                for (int i = 0; i < most && Inventory.Storage[storage].ItemId == itemId && Inventory.DropOne(storage, null, Player); i++)
+                {
+                }
+            }
+            else
+            {
+                int worn = SlotUnder(EquipButtons, screenPoint);
+                if (worn >= 0 && worn < EquipSlotKeys.Length) Inventory.DropOne(-1, EquipSlotKeys[worn], Player);
+            }
+            Refresh();
+        }
+
+        /// <summary>The bag slot whose button is under <paramref name="screenPoint"/>, or -1.</summary>
+        private int StorageSlotUnder(Vector2 screenPoint) => SlotUnder(StorageButtons, screenPoint);
+
+        private static int SlotUnder(Button[] buttons, Vector2 screenPoint)
+        {
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                var rect = buttons[i] != null ? buttons[i].transform as RectTransform : null;
                 Canvas canvas = rect != null ? rect.GetComponentInParent<Canvas>() : null;
                 Camera eye = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
                 if (rect != null && RectTransformUtility.RectangleContainsScreenPoint(rect, screenPoint, eye))

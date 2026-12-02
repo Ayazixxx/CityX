@@ -28,6 +28,10 @@ Only the weapon in hand drops for now.)
   dropped and falls once there is ground within 60 m below. If it falls 60 m past where it was dropped (its street unloaded), it goes back
   there to wait.
 
+- **Dropped from the bag** (owner, 2026-12-02: "make a way to drop items out of inventory"): in the inventory, a right-click on a slot, carried or worn, drops
+  one of it in front of the player, with Shift up to ten of a stack (`Inventory.DropOne`, `InventoryPanelView.DropUnder`). It is shared, taken and kept as a
+  body's drop is. `HoboStreetPlayTests` drops and picks up every item there is. Mouse only so far: the panel has no controller buttons.
+
 ## Multiplayer
 
 `DroppedItems` is this machine's record of what lies around (`DroppedItems.Shared`); `DroppedItemsNetwork` (on the city streamer, added by the
