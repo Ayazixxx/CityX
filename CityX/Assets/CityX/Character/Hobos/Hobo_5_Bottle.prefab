@@ -980,7 +980,7 @@ GameObject:
   - component: {fileID: 6550321680794192162}
   - component: {fileID: 1125323917823433009}
   - component: {fileID: 8812956291475431807}
-  - component: {fileID: 5310774330678393418}
+  - component: {fileID: 6008000714899469471}
   m_Layer: 0
   m_Name: Hobo_5_Bottle
   m_TagString: Untagged
@@ -1448,7 +1448,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &5310774330678393418
+--- !u!114 &6008000714899469471
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1475,6 +1475,7 @@ MonoBehaviour:
   - {fileID: 4300000, guid: cfa0b23418c666c42bf793747015c2c4, type: 2}
   - {fileID: 4300000, guid: 5f3f991859d65ac448aad968a20e12bd, type: 2}
   - {fileID: 4300000, guid: 1eff2fdbe77ea00479f114fa52983c07, type: 2}
+  - {fileID: 4300000, guid: cdac842342678cc4bbd13e2d49ddcf9c, type: 2}
   HairMaterial: {fileID: 2100000, guid: 0b008e783feb73b44af6844a251bcfcf, type: 2}
   _style: hair1
   _colour: {r: 0.010254822, g: 0.010254822, b: 0.010254822, a: 1}

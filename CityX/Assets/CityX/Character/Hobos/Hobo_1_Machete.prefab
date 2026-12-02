@@ -62,7 +62,7 @@ GameObject:
   - component: {fileID: 1244833067466926632}
   - component: {fileID: 3504335171314701214}
   - component: {fileID: 1541390603436875744}
-  - component: {fileID: 6606829988780686589}
+  - component: {fileID: 578515488566399112}
   m_Layer: 0
   m_Name: Hobo_1_Machete
   m_TagString: Untagged
@@ -530,7 +530,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &6606829988780686589
+--- !u!114 &578515488566399112
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -557,6 +557,7 @@ MonoBehaviour:
   - {fileID: 4300000, guid: cfa0b23418c666c42bf793747015c2c4, type: 2}
   - {fileID: 4300000, guid: 5f3f991859d65ac448aad968a20e12bd, type: 2}
   - {fileID: 4300000, guid: 1eff2fdbe77ea00479f114fa52983c07, type: 2}
+  - {fileID: 4300000, guid: cdac842342678cc4bbd13e2d49ddcf9c, type: 2}
   HairMaterial: {fileID: 2100000, guid: 0b008e783feb73b44af6844a251bcfcf, type: 2}
   _style: kickhair
   _colour: {r: 0.3509902, g: 0.3509902, b: 0.3509902, a: 1}

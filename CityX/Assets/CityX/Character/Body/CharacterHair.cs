@@ -44,6 +44,7 @@ namespace CityX.Character
         public const string Hyde = "hyde";
         public const string Dreads = "dreads";
         public const string KickHair = "kickhair";
+        public const string ShaneHair = "shanehair";
 
         /// <summary>
         /// Every style there is, "none" first. The creator's buttons, the mesh list and the
@@ -56,7 +57,7 @@ namespace CityX.Character
         /// ignores a name that is not here, and a head starts out bald, so such a character is
         /// simply bald until they pick again.
         /// </summary>
-        public static readonly string[] ValidStyles = { None, Hair1, Danny, AnimeHair, ChadHair, OldManHair, SpikeX, SwipeCut, IdkNeedsWork, ChadHair2, Hyde, Dreads, KickHair };
+        public static readonly string[] ValidStyles = { None, Hair1, Danny, AnimeHair, ChadHair, OldManHair, SpikeX, SwipeCut, IdkNeedsWork, ChadHair2, Hyde, Dreads, KickHair, ShaneHair };
 
         /// <summary>The short name a button or a console line uses for a style.</summary>
         public static string LabelFor(string style)
@@ -76,6 +77,7 @@ namespace CityX.Character
                 case Hyde: return "HYD";
                 case Dreads: return "DREAD";
                 case KickHair: return "KICK";
+                case ShaneHair: return "SHANE";
                 default: return (style ?? string.Empty).ToUpperInvariant();
             }
         }

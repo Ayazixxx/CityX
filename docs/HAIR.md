@@ -267,3 +267,12 @@ uses). Exported as `Dreads.glb` (109 KB, no textures), style `dreads`, button DR
   (`Logs/CityShots/dreads-parting-*.png`, white behind, from in front and below, close as the creator shows it). Test:
   `HairScalpTests.UnderHairStandingOffTheCrownTheCapIsRaisedToItWithItsEdgeInTheHead`; the dreads' fit test now looks for the cap as far
   out as it may be raised.
+
+## Added 2026-12-01: shanehair
+
+The owner's `shanehair.fbx` (193,567 triangles, one piece, no UVs) brought down to 6,000 by `CityX/SourceArt/ShaneHair/shanehair_reduce.py` (Decimate Collapse;
+10,000 looked the same in front, side and back renders, so the lower count). `ShaneHair.glb` is 120 KB, no textures; style `shanehair`, button SHANE, baked as usual
+(`ShaneHairMesh.asset`), fringe to +Z so yaw 0. Its fit is saved, not automatic, as the dreads' is: the spikes stand tall over a smaller hollow, so the
+automatic fit (sized on the outer width) left the crown showing. It is sized on the largest ball under the hair (0.228 m at (0, 0.67, -0.02) in the model; scale 1.58,
+so the 0.35 m head has 3% to spare), in `HairFits.asset`; the swept fringe stands up off the forehead by design. `CharacterHairFitTests.TheShaneHairIsCutDownAndCoversTheCrown`. `TitleScreenCapture.CaptureShaneHair` shoots
+`Logs/CityShots/hair-shane-*.png`. The title scene, its hair icons and CityMassing (with `NetworkedPlayer.prefab`) were rebuilt.

@@ -347,6 +347,45 @@ namespace CityX.Tests
         }
 
         /// <summary>
+        /// The shane hair (owner, 2026-12-01: "make this a hairstyle in the game lower the face count to a reasonable amount") came as 193,567 triangles. Its spikes stand
+        /// tall over a smaller hollow, so the automatic fit, sized on its outer width, left the crown showing; its saved fit is sized on the hollow, as the dreads' is.
+        /// </summary>
+        [Test]
+        public void TheShaneHairIsCutDownAndCoversTheCrown()
+        {
+            Mesh mesh = BakedMesh(CharacterHair.ShaneHair);
+            Assert.LessOrEqual(mesh.triangles.Length / 3, 6500, "the shane hair is not cut down");
+            var saved = UnityEditor.AssetDatabase.LoadAssetAtPath<HairFitSettings>(UIEditor.HairAssets.FitSettingsPath);
+            Assert.IsTrue(saved.TryGet(CharacterHair.ShaneHair, out CharacterHair.Fit fit), "the shane hair has no saved fit");
+            var cover = new GameObject("ShaneCover");
+            bool hitBackfaces = Physics.queriesHitBackfaces;
+            try
+            {
+                cover.AddComponent<MeshCollider>().sharedMesh = UIEditor.HairAssets.Bake(mesh, Matrix4x4.TRS(fit.Position, Quaternion.Euler(fit.Euler), fit.Scale));
+                Physics.SyncTransforms();
+                Physics.queriesHitBackfaces = true;
+                var misses = new List<string>();
+                for (float turn = 0.0f; turn < 360.0f; turn += 15.0f)
+                {
+                    for (float height = 40.0f; height < 90.0f; height += 10.0f)
+                    {
+                        float h = height * Mathf.Deg2Rad, t = turn * Mathf.Deg2Rad;
+                        var direction = new Vector3(Mathf.Cos(h) * Mathf.Sin(t), Mathf.Sin(h), Mathf.Cos(h) * Mathf.Cos(t));
+                        bool fringe = Mathf.Abs(Mathf.DeltaAngle(turn, 0.0f)) <= 50.0f;   // the swept fringe stands up off the forehead, by design
+                        if (!fringe && !Physics.Raycast(Vector3.zero, direction, FusedBodyShape.HeadRadius * 1.3f)) misses.Add($"{turn:0}/{height:0}");
+                        Assert.IsFalse(Physics.Raycast(Vector3.zero, direction, FusedBodyShape.HeadRadius), $"the shane hair is inside the head {turn:0} degrees round, {height:0} up");
+                    }
+                }
+                Assert.IsEmpty(misses, "the head shows through: " + string.Join(" ", misses));
+            }
+            finally
+            {
+                Physics.queriesHitBackfaces = hitBackfaces;
+                Object.DestroyImmediate(cover);
+            }
+        }
+
+        /// <summary>
         /// Owner, 2026-11-04: "there is a slit where you can see underneath the hair and the sky shows behind it". A surface is drawn only from outside, so any open edge standing off
         /// the head lets the eye in under the hair and out through its far side. Worn where the owner placed it (the head bone at the head's centre), every open edge ends inside the head.
         /// The IDK hair the same (owner, 2026-11-16: "give this hairstyle the same treatment you gave the kick hairstyle"): it showed through under its lowest side locks and at the nape.

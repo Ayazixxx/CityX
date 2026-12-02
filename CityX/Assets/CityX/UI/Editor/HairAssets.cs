@@ -38,6 +38,8 @@ namespace CityX.UIEditor
         public const string DreadsBaked = Folder + "/DreadsMesh.asset";
         public const string KickHairSource = Folder + "/KickHair.glb";
         public const string KickHairBaked = Folder + "/KickHairMesh.asset";
+        public const string ShaneHairSource = Folder + "/ShaneHair.glb";
+        public const string ShaneHairBaked = Folder + "/ShaneHairMesh.asset";
 
         /// <summary>Where the saved hand-tuned fits live: a Resources folder, so every head reads them with nothing wired.</summary>
         public const string FitSettingsPath = HairFitSettings.AssetPath;
@@ -128,6 +130,7 @@ namespace CityX.UIEditor
                 case CharacterHair.Hyde: return BakedFromModel(HydeSource, HydeBaked, "HydeMesh");
                 case CharacterHair.Dreads: return BakedFromModel(DreadsSource, DreadsBaked, "DreadsMesh");
                 case CharacterHair.KickHair: return BakedFromModel(KickHairSource, KickHairBaked, "KickHairMesh");
+                case CharacterHair.ShaneHair: return BakedFromModel(ShaneHairSource, ShaneHairBaked, "ShaneHairMesh");
                 default:
                     Debug.LogWarning($"CityX: no model is wired for the hairstyle \"{style}\" -- add it to HairAssets.MeshFor.");
                     return null;
