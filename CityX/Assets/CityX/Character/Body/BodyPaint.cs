@@ -87,17 +87,18 @@ namespace CityX.Character
 
         public BodyPaint(Color fill)
         {
-            Atlas = new Texture2D(PaintAtlas.Width, PaintAtlas.Height, TextureFormat.RGBA32, false)
-            {
-                // LINEAR, not point: the atlas is low-res and point sampling
-                // makes every stroke read as stair-stepped blocks.
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Repeat,
-            };
-
+            Atlas = NewAtlas();
             _pixels = new Color32[PaintAtlas.Width * PaintAtlas.Height];
             Clear(fill);
         }
+
+        private static Texture2D NewAtlas() => new Texture2D(PaintAtlas.Width, PaintAtlas.Height, TextureFormat.RGBA32, false)
+        {
+            // LINEAR, not point: the atlas is low-res and point sampling
+            // makes every stroke read as stair-stepped blocks.
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Repeat,
+        };
 
         /// <summary>
         /// Takes a whole atlas as it stands, for paint that came from
@@ -171,6 +172,7 @@ namespace CityX.Character
         /// </summary>
         public void Bind(Mesh mesh)
         {
+            _mapping?.Wait();   // a map still being made of the surface bound before
             Soup(mesh, out _positions, out _uvs);
             _bodyTriangles = _positions.Length / 3;
             _texelGrid = null;
@@ -384,9 +386,18 @@ namespace CityX.Character
         /// <summary>Builds the texel map and the bucket's links ahead of the first stroke, so the first click does not stall on them.</summary>
         public void PrepareBrush()
         {
-            EnsureTexelMap();
-            StartBuildingLinks();
+            // On a worker: the map is half a second's work, and the creator wakes with the character select (2026-12-02). Whoever needs it first waits for it.
+            _mapping = System.Threading.Tasks.Task.Run(() =>
+            {
+                EnsureTexelMap();
+                StartBuildingLinks();
+            });
         }
+
+        private System.Threading.Tasks.Task _mapping;
+
+        /// <summary>Waits for <see cref="PrepareBrush"/>'s work to be done (painting does by itself). For the tests.</summary>
+        public void FinishPreparing() => _mapping?.Wait();
 
         /// <summary>One place on the surface that a texel of the atlas is drawn at.</summary>
         private struct TexelPoint
@@ -410,6 +421,11 @@ namespace CityX.Character
         /// </summary>
         private void EnsureTexelMap()
         {
+            System.Threading.Tasks.Task mapping = _mapping;
+            if (mapping != null && System.Threading.Tasks.Task.CurrentId != mapping.Id)
+            {
+                mapping.Wait();   // (not when it is the mapping itself asking)
+            }
             if (_texelGrid != null)
             {
                 return;
@@ -728,9 +744,25 @@ namespace CityX.Character
         /// </summary>
         public bool Decode(byte[] compressed)
         {
-            if (compressed == null || compressed.Length == 0)
+            Color32[] texels = Unpack(compressed);
+            if (texels == null)
             {
                 return false;
+            }
+            System.Array.Copy(texels, _pixels, _pixels.Length);   // (the brush and the undo hold on to this array)
+            Apply();
+            return true;
+        }
+
+        /// <summary>
+        /// Saved paint as the atlas's texels, or null where it will not load. On any thread once <see cref="PaintLayoutUpgrade.Prepare"/> has been called on
+        /// the main one: 30 to 80 ms of work, which the character select did there for every figure on its belt.
+        /// </summary>
+        public static Color32[] Unpack(byte[] compressed)
+        {
+            if (compressed == null || compressed.Length == 0)
+            {
+                return null;
             }
 
             bool marked = IsMarked(compressed);
@@ -749,25 +781,20 @@ namespace CityX.Character
             catch (System.Exception error)
             {
                 Debug.LogError($"CityX: the saved paint would not decompress -- {error.Message}");
-                return false;
+                return null;
             }
 
-            int width;
-            int height;
-            if (raw.Length == _pixels.Length * 4)
-            {
-                width = PaintAtlas.Width;
-                height = PaintAtlas.Height;
-            }
-            else if (raw.Length == PaintAtlas.LegacyWidth * PaintAtlas.LegacyHeight * 4)
+            int width = PaintAtlas.Width;
+            int height = PaintAtlas.Height;
+            if (raw.Length == PaintAtlas.LegacyWidth * PaintAtlas.LegacyHeight * 4)
             {
                 // Saved before the atlas got finer: scaled up, texel for block.
                 width = PaintAtlas.LegacyWidth;
                 height = PaintAtlas.LegacyHeight;
             }
-            else
+            else if (raw.Length != width * height * 4)
             {
-                return false;
+                return null;
             }
 
             var texels = new Color32[width * height];
@@ -775,13 +802,25 @@ namespace CityX.Character
             {
                 texels[i] = new Color32(raw[i * 4], raw[i * 4 + 1], raw[i * 4 + 2], raw[i * 4 + 3]);
             }
-            Take(texels, width, height, flip: false);
+            if (width != PaintAtlas.Width || height != PaintAtlas.Height)
+            {
+                texels = Sized(texels, width, height, flip: false, new Color32[PaintAtlas.Width * PaintAtlas.Height]);
+            }
             if (!marked)
             {
-                PaintLayoutUpgrade.Upgrade(_pixels);   // saved before 2026-11-27, in the old layout: carried over
+                PaintLayoutUpgrade.Upgrade(texels);   // saved before 2026-11-27, in the old layout: carried over
             }
-            Apply();
-            return true;
+            return texels;
+        }
+
+        /// <summary>A whole unpacked atlas as a texture for a body that is only worn: compressed, and nothing of it kept in memory.</summary>
+        public static Texture2D Worn(Color32[] texels)
+        {
+            Texture2D atlas = NewAtlas();
+            atlas.SetPixels32(texels);
+            atlas.Apply(updateMipmaps: false);
+            Shrink(atlas);
+            return atlas;
         }
 
         /// <summary>
@@ -811,7 +850,9 @@ namespace CityX.Character
         /// Copies a whole atlas in, of this size or of Godot's (<see cref="PaintAtlas.LegacyWidth"/>), scaling the latter up -- each old texel
         /// becomes a block -- and, for a picture read from a PNG, turning it the right way up.
         /// </summary>
-        private void Take(Color32[] texels, int width, int height, bool flip)
+        private void Take(Color32[] texels, int width, int height, bool flip) => Sized(texels, width, height, flip, _pixels);
+
+        private static Color32[] Sized(Color32[] texels, int width, int height, bool flip, Color32[] into)
         {
             int toWidth = PaintAtlas.Width;
             int toHeight = PaintAtlas.Height;
@@ -826,9 +867,10 @@ namespace CityX.Character
                 int toRow = y * toWidth;
                 for (int x = 0; x < toWidth; x++)
                 {
-                    _pixels[toRow + x] = texels[fromRow + x * width / toWidth];
+                    into[toRow + x] = texels[fromRow + x * width / toWidth];
                 }
             }
+            return into;
         }
 
         /// <summary>A Godot-sized atlas read from a PNG, turned the right way up (see <see cref="Adopt"/>), at its own size.</summary>
@@ -849,11 +891,16 @@ namespace CityX.Character
         public void ShrinkForWearing()
         {
             Apply();
-            Atlas.Compress(highQuality: false);
-            Atlas.Apply(updateMipmaps: false, makeNoLongerReadable: true);
+            Shrink(Atlas);
             _pixels = new Color32[0];
             _undo.Clear();
             _redo.Clear();
+        }
+
+        private static void Shrink(Texture2D atlas)
+        {
+            atlas.Compress(highQuality: false);
+            atlas.Apply(updateMipmaps: false, makeNoLongerReadable: true);
         }
 
         private static bool Same(Color a, Color b)

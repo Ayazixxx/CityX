@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.UI
@@ -12,13 +13,29 @@ namespace CityX.UI
     /// The character select's frame rate, INSIDE A BUILT PLAYER (owner, 2026-12-01: "improve framerate on character select screen as well as
     /// ingame"): the editor's batch frames draw nothing, so only a built game says what the screen costs. Compiled only with CITYX_BENCH
     /// (PerfBuild.BuildSelectBenchPlayer) and started by -cityxbench-select: waits for the title's city, times the menu, puts the character
-    /// select up, times it, writes select-bench-result.txt beside the game and quits. With the player's own saved characters on the belt.
+    /// select up, times it, plays the character played last into the world, times that, writes select-bench-result.txt beside the game and quits. With
+    /// the player's own saved characters on the belt. Every frame of <see cref="StallMs"/> or more on the way is listed, with when and where it was.
     /// </summary>
     public sealed class SelectFrameBenchmark : MonoBehaviour
     {
         private const float SettleSeconds = 3.0f, TimedSeconds = 8.0f, MostWaitSeconds = 120.0f;
 
+        /// <summary>A frame this long is a freeze that is seen, ms.</summary>
+        private const float StallMs = 60.0f;
+
         private static readonly FrameTiming[] Timings = new FrameTiming[1];
+
+        private readonly StringBuilder _stalls = new StringBuilder();
+        private string _where = "title";
+        private double _lastFrame = -1.0;
+
+        private void Update()
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            double ms = (now - _lastFrame) * 1000.0;
+            if (_lastFrame >= 0.0 && ms >= StallMs) _stalls.AppendLine($"  {_where}: {ms:0} ms, ended {now:0.0} s after launch");
+            _lastFrame = now;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -47,13 +64,32 @@ namespace CityX.UI
             report.AppendLine($"title city in after {waited:0.0} s at {Screen.width}x{Screen.height}, {SystemInfo.graphicsDeviceName}");
             TitleScreen screen = FindFirstObjectByType<TitleScreen>();
 
+            _where = "menu";
             Profile("menu");
             yield return Timed("menu", report);
             screen.Show(TitleScreen.Panel.CharacterSelect);
+            _where = "select";
             Profile("select");
             yield return Timed("character select", report);
             Profile(null);
             report.AppendLine(Census());
+
+            CharacterSave latest = null;
+            CharacterSources.Current.List(characters => latest = TitleHero.MostRecent(characters));
+            for (float t = 0.0f; latest == null && t < 5.0f; t += Time.unscaledDeltaTime) yield return null;
+            if (latest != null)
+            {
+                _where = "world";
+                Profile("world");
+                double pressed = Time.realtimeSinceStartupAsDouble;
+                FindFirstObjectByType<CharacterSelect>(FindObjectsInactive.Include).Play(latest, isNew: false);
+                while (FindFirstObjectByType<CityX.Character.PlayerInputReader>() == null) yield return null;
+                yield return null;
+                report.AppendLine($"in the world {Time.realtimeSinceStartupAsDouble - pressed:0.0} s after play was pressed");
+                yield return Timed("world", report);
+                Profile(null);
+            }
+            report.AppendLine("frames of 60 ms or more:").Append(_stalls);
 
             File.WriteAllText(Path.Combine(Application.dataPath, "..", "select-bench-result.txt"), report.ToString());
             Application.Quit();

@@ -64,6 +64,45 @@ namespace CityX.Tests
             Assert.AreEqual(9, _streamer.LoadedChunkCount);
         }
 
+        /// <summary>
+        /// Many at once (the game's start) is generated and cooked on every core (2026-12-02): the same chunks to the last vertex as one at a time, solid and
+        /// switched on.
+        /// </summary>
+        [Test]
+        public void ChunksBuiltAtOnceAreTheSameAsOneAtATime()
+        {
+            _streamer.RadiusChunks = 2;
+            _streamer.StreamAround(Vector3.zero, budget: 1000);
+            Assert.AreEqual(25, _streamer.LoadedChunkCount);
+            Assert.IsTrue(_streamer.IsLoadedAround(Vector3.zero, 2));
+            Assert.IsFalse(_streamer.IsLoadedAround(Vector3.zero, 3));
+
+            var other = new GameObject("One at a time");
+            try
+            {
+                var single = other.AddComponent<CityStreamer>();
+                single.WorldSeed = _streamer.WorldSeed;
+                single.RadiusChunks = 2;
+                for (int i = 0; i < 100 && single.LoadedChunkCount < 25; i++) single.StreamAround(Vector3.zero, budget: 1, timeBudgetMs: 100000.0f);
+                foreach (Transform one in other.transform)
+                {
+                    Transform same = _object.transform.Find(one.name);
+                    Assert.IsNotNull(same, one.name);
+                    if (one.GetComponent<MeshFilter>() == null) continue;
+                    Mesh a = one.GetComponent<MeshFilter>().sharedMesh, b = same.GetComponent<MeshFilter>().sharedMesh;
+                    CollectionAssert.AreEqual(a.vertices, b.vertices, one.name);
+                    CollectionAssert.AreEqual(a.triangles, b.triangles, one.name);
+                    Assert.IsTrue(same.gameObject.activeSelf, one.name + " is switched off");
+                    Assert.AreSame(b, same.GetComponent<MeshCollider>().sharedMesh, one.name + " is not solid");
+                    Assert.AreEqual(one.childCount, same.childCount, one.name + " has other things in it");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(other);
+            }
+        }
+
         [Test]
         public void TheCountLimitStillApplies()
         {

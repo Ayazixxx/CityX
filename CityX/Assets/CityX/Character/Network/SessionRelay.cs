@@ -37,7 +37,7 @@ namespace CityX.Character
         {
             if (Session == null)
             {
-                Session = Manager != null ? Manager : InstanceFinder.NetworkManager;
+                Session = Manager != null ? Manager : RunningSession.Manager;
                 if (Session == null)
                 {
                     return;

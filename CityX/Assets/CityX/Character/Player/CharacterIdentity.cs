@@ -259,11 +259,10 @@ namespace CityX.Character
             byte[] painted = character.GetPaint();
             if (painted != null)
             {
-                var paint = new BodyPaint(character.Skin);
-                if (paint.Decode(painted))
+                Color32[] texels = BodyPaint.Unpack(painted);
+                if (texels != null)
                 {
-                    paint.ShrinkForWearing();
-                    ApplyPaint(paint.Atlas);
+                    ApplyPaint(BodyPaint.Worn(texels));
                     LookApplied?.Invoke(this);
                     return;
                 }

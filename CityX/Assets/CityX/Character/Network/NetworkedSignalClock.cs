@@ -27,7 +27,7 @@ namespace CityX.Character
         {
             if (_manager == null)
             {
-                _manager = Manager != null ? Manager : InstanceFinder.NetworkManager;
+                _manager = Manager != null ? Manager : RunningSession.Manager;
             }
             bool share = InSession && Manager == null;
             if (share == _sharing)

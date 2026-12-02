@@ -88,7 +88,7 @@ namespace CityX.Character
         /// <summary>A client of a session this machine does not host: the scene's baked body here is the host's.</summary>
         private static bool JoiningSomeoneElsesWorld()
         {
-            FishNet.Managing.NetworkManager manager = FishNet.InstanceFinder.NetworkManager;
+            FishNet.Managing.NetworkManager manager = RunningSession.Manager;
             return manager != null && manager.IsClientStarted && !manager.IsServerStarted;
         }
 

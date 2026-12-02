@@ -20,7 +20,7 @@ namespace CityX.View
     /// synchronous path (StreamAround, BuildChunkObject) is unchanged in behaviour for the spawn pre-stream, for
     /// rebuilding a chunk when a window breaks with no workers, and for tests and captures: solid at once.
     /// </summary>
-    public sealed class CityStreamer : MonoBehaviour
+    public sealed partial class CityStreamer : MonoBehaviour
     {
         [Header("World")]
         // Matches CityMassingSceneBuilder.WorldSeed -- a fallback default
@@ -1064,15 +1064,18 @@ namespace CityX.View
                 return da.CompareTo(db);
             });
 
-            System.Diagnostics.Stopwatch clock = float.IsPositiveInfinity(timeBudgetMs)
-                ? null
-                : System.Diagnostics.Stopwatch.StartNew();
+            if (float.IsPositiveInfinity(timeBudgetMs) && budget > 1)
+            {
+                BuildAtOnce(_wanted, Mathf.Min(budget, _wanted.Count), centreX, centreY);
+                return;
+            }
+            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
             for (int i = 0; i < _wanted.Count && i < budget; i++)
             {
                 Vector2Int wanted = _wanted[i];
                 int distance = Mathf.Max(Mathf.Abs(wanted.x - centreX), Mathf.Abs(wanted.y - centreY));
                 _loaded[wanted] = BuildChunkObject(wanted, WantsFar(distance, true));
-                if (clock != null && clock.Elapsed.TotalMilliseconds >= timeBudgetMs)
+                if (clock.Elapsed.TotalMilliseconds >= timeBudgetMs)
                 {
                     break;
                 }

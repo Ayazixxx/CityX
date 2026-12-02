@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace CityX.Character
@@ -20,7 +21,8 @@ namespace CityX.Character
         private const int EdgePasses = 2;
 
         private static Mesh s_mesh;
-        private static readonly System.Collections.Generic.Dictionary<int, int[]> s_tables = new System.Collections.Generic.Dictionary<int, int[]>();
+        private static readonly object s_lock = new object();
+        private static readonly System.Collections.Generic.Dictionary<int, Task<int[]>> s_tables = new System.Collections.Generic.Dictionary<int, Task<int[]>>();
 
         /// <summary>Tells the body mesh paint is laid out on.</summary>
         public static void Know(Mesh body)
@@ -28,9 +30,18 @@ namespace CityX.Character
             if (body != null && body.name == BodyMeshName && body.isReadable && s_mesh != body)
             {
                 s_mesh = body;
-                s_tables.Clear();
+                lock (s_lock)
+                {
+                    s_tables.Clear();
+                }
             }
         }
+
+        /// <summary>
+        /// Main thread: starts the table (nearly a second's work) on a worker, so paint can then be unpacked on any thread and nothing waits for it later. The
+        /// title asks for it while the city is planned (docs/PERFORMANCE.md, 2026-12-02).
+        /// </summary>
+        public static void Prepare() => Building(PaintAtlas.Width, PaintAtlas.Height);
 
         /// <summary>
         /// Carries a whole atlas in the old layout over, <paramref name="width"/> by <paramref name="height"/> (the paint atlas's own size, or
@@ -55,11 +66,18 @@ namespace CityX.Character
         public static bool Upgrade(Color32[] texels) => Upgrade(texels, PaintAtlas.Width, PaintAtlas.Height);
 
         /// <summary>For each texel of the new layout at that size, the old layout's texel it is carried over from (itself where no skin is drawn).</summary>
-        public static int[] Table(int width, int height)
+        public static int[] Table(int width, int height) => Building(width, height)?.Result;
+
+        /// <summary>The table, made or being made. The first to ask for a size has to be on the main thread: it reads the body mesh.</summary>
+        private static Task<int[]> Building(int width, int height)
         {
-            if (s_tables.TryGetValue(width * 100000 + height, out int[] known))
+            int size = width * 100000 + height;
+            lock (s_lock)
             {
-                return known;
+                if (s_tables.TryGetValue(size, out Task<int[]> known))
+                {
+                    return known;
+                }
             }
             if (s_mesh == null)
             {
@@ -83,9 +101,15 @@ namespace CityX.Character
                 Debug.LogWarning("CityX: paint in the old layout cannot be carried over: no body mesh is loaded to go by.");
                 return null;
             }
-            int[] table = Build(s_mesh.vertices, s_mesh.triangles, s_mesh.uv, width, height);
-            s_tables[width * 100000 + height] = table;
-            return table;
+            Vector3[] vertices = s_mesh.vertices;
+            int[] triangles = s_mesh.triangles;
+            Vector2[] uvs = s_mesh.uv;
+            Task<int[]> building = Task.Run(() => Build(vertices, triangles, uvs, width, height));
+            lock (s_lock)
+            {
+                s_tables[size] = building;
+            }
+            return building;
         }
 
         /// <summary>The table, from a body surface (positions, triangles, and its UVs in the new layout), at the paint atlas's own size.</summary>

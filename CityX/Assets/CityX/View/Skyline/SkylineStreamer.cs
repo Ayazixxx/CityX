@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using CityX.World;
 using UnityEngine;
 
@@ -102,7 +103,10 @@ namespace CityX.View
             _startedAll = false;
         }
 
-        /// <summary>Every group round a point, built and put on screen now, on this thread (the game's start, captures, tests).</summary>
+        /// <summary>Nothing is missing or on its way round the viewer, as of the last frame. For the title's curtain.</summary>
+        public bool Settled { get; private set; }
+
+        /// <summary>Every group round a point, generated on all the cores and put on screen before this returns (the game's start, captures, tests).</summary>
         public void StreamAround(Vector3 at)
         {
             if (_world == null)
@@ -112,6 +116,7 @@ namespace CityX.View
             Vector2Int around = ChunkOf(at);
             Vector2Int centre = GroupOf(at);
             int radius = Mathf.CeilToInt(RadiusMetres / GroupSize);
+            _wanted.Clear();
             for (int dy = -radius; dy <= radius; dy++)
             {
                 for (int dx = -radius; dx <= radius; dx++)
@@ -130,9 +135,16 @@ namespace CityX.View
                         DestroyGroup(had.Object);
                         _loaded.Remove(key);
                     }
-                    ChunkMeshData mesh = Generate(_world, key, around);
-                    _loaded[key] = new Group { Object = Assemble(key, mesh), BuiltAround = around };
+                    _wanted.Add(key);
                 }
+            }
+            CityWorld world = _world;
+            Vector2Int[] keys = _wanted.ToArray();
+            var meshes = new ChunkMeshData[keys.Length];
+            Parallel.For(0, keys.Length, i => meshes[i] = Generate(world, keys[i], around));
+            for (int i = 0; i < keys.Length; i++)
+            {
+                _loaded[keys[i]] = new Group { Object = Assemble(keys[i], meshes[i]), BuiltAround = around };
             }
             _startedAll = true;
         }
@@ -199,6 +211,8 @@ namespace CityX.View
             {
                 Queue(_wanted[i], around);
             }
+
+            Settled = _wanted.Count == 0 && _inFlight.Count == 0 && _loaded.Count > 0;
 
             // Put the finished ones on screen (a rebuilt group replaces the old one in the same frame: no gap).
             int assembled = 0;

@@ -109,9 +109,11 @@ namespace CityX.Tests
             // surface takes the first one's map over; each keeps its own paint.
             BodyPaint first = BuildStretchedSquare();
             first.PrepareBrush();
+            first.FinishPreparing();
             int built = BodyPaint.TexelMapsBuilt;
             BodyPaint second = BuildStretchedSquare();
             second.PrepareBrush();
+            second.FinishPreparing();
             Assert.AreEqual(built, BodyPaint.TexelMapsBuilt, "the second brush on the same surface built a map of its own");
 
             second.PaintAt(Middle, 0, Color.black, 6);
@@ -135,7 +137,34 @@ namespace CityX.Tests
 
             BodyPaint other = BuildStretchedSquare(withBack: true);
             other.PrepareBrush();
+            other.FinishPreparing();
             Assert.AreEqual(built + 1, BodyPaint.TexelMapsBuilt, "a different surface did not get a map of its own");
+        }
+
+        /// <summary>Paint unpacked on a worker for the character select's figures is the same paint, texel for texel (2026-12-02), in the old layout too.</summary>
+        [Test]
+        public void PaintUnpackedOnAWorkerIsThePaintSaved()
+        {
+            BodyPaint paint = BuildStretchedSquare();
+            paint.PaintAt(Middle, 0, new Color(0.2f, 0.4f, 0.6f), 6);
+            byte[] saved = paint.Encode();
+            PaintLayoutUpgrade.Prepare();
+            foreach (byte[] design in new[] { saved, WithoutTheMark(saved) })
+            {
+                var decoded = new BodyPaint(Color.white);
+                Assert.IsTrue(decoded.Decode(design));
+                Color32[] unpacked = System.Threading.Tasks.Task.Run(() => BodyPaint.Unpack(design)).Result;
+                CollectionAssert.AreEqual(decoded.Atlas.GetPixels32(), unpacked);
+            }
+            Assert.IsNull(BodyPaint.Unpack(null));
+            Assert.IsNull(BodyPaint.Unpack(new byte[0]));
+        }
+
+        private static byte[] WithoutTheMark(byte[] saved)
+        {
+            var old = new byte[saved.Length - BodyPaint.LayoutMark.Length];
+            System.Array.Copy(saved, BodyPaint.LayoutMark.Length, old, 0, old.Length);
+            return old;
         }
 
         [Test]

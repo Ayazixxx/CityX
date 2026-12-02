@@ -508,3 +508,29 @@ The frame benchmark (RTX 3070 laptop, 2560x1600, plugged in) has the city GPU-bo
   step: the same picture (`WetMirrorPlayTests`), about 0.3 ms less, within the benchmark's noise.
 - The benchmark's "wet street reflections off" now clears the mirror as the settings do (a feature switched off cannot tell the ground it is
   gone: it measured nothing before), and in rain it times the rain's own pieces too.
+
+## Loading freezes (2026-12-02)
+
+Owner: "see what you can do about loading freezes and ingame performance". `SelectFrameBenchmark` now goes on into the world and lists every frame of
+60 ms or more with when and where it was (built player, the owner's 36 characters, RTX 3070 laptop, 8 cores, plugged in):
+
+| | before | after |
+|---|---|---|
+| launch to the menu answering | 31 s, with frames of 3.5 s and 11.5 s in it | 22 s, the longest after the engine's own start 0.4 s |
+| the character select opening | 0.9 s, then about thirty frames of 60-450 ms | 0.3 s, then about eighteen of 60-370 ms |
+| play pressed to standing in the world | 4.2 s | 1.9 s |
+
+- **The skyline was the 11.5 s frame**: every group out to 2.2 km generated in one frame on one thread (`SkylineStreamer.BuildAllAtStart`). Generated on all
+  the cores now (`StreamAround`), and the title does not do it in a frame at all: the streamers fill the city in under the black with most of each frame
+  (`TitleStage.HurryTheCity`), the loading word pulsing, and the black lifts once the 49 chunks round the camera and the skyline are there.
+- **Many chunks at once** (`CityStreamer.AtOnce`: the 49 round the player as the world loads, captures, teleports): generated and their colliders cooked on
+  all the cores, made on the main thread. The same chunks to the last vertex (`ChunksBuiltAtOnceAreTheSameAsOneAtATime`).
+- **With the plan, on its worker**: the sewers' plan and the title's roof, 0.3 s each of a main thread frame before.
+- **Paint**: the old layout's table (0.9 s, once) is made on a worker from the title's first frame (`PaintLayoutUpgrade.Prepare`); saved paint is unpacked on
+  workers (`BodyPaint.Unpack`, 30-80 ms a character; 27 of the 36 are still in the old layout) and the belt makes a figure once its skin is ready; the
+  creator's brush map (0.5 s) is made on a worker (`BodyPaint.PrepareBrush`), and painting waits for it if it is first.
+- **"NetworkManager not found", 12 times every frame** playing alone: FishNet's `InstanceFinder` logs each time it is asked. `RunningSession.Manager` asks
+  quietly, and `RunningSessionTests` keeps everything on it. In the profiled build it was 1.2 ms and 24 of the 31 KB of garbage a frame; in the ordinary
+  one the frame rate did not measurably change (119-122 fps standing as the world streams in), the garbage did.
+- **Left**: the city's plan itself, about 13 s of the 22 under the black (saving the finished plan to disk would skip it after the first launch); the engine's
+  own second at launch and at the world scene's load; a figure's body and clothes, 60-90 ms each, for the first two seconds of the character select.

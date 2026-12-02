@@ -105,7 +105,7 @@ namespace CityX.Character
             // active (nothing spawns a clone without one), so this is a
             // no-op there and only ever changes behaviour for the baked,
             // no-session case.
-            NetworkManager manager = InstanceFinder.NetworkManager;
+            NetworkManager manager = RunningSession.Manager;
             bool sessionActive = manager != null && (manager.IsServerStarted || manager.IsClientStarted);
             if (!sessionActive)
             {

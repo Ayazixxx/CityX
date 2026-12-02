@@ -1,5 +1,7 @@
 using System.Threading.Tasks;
+using CityX.Character;
 using CityX.View;
+using CityX.World;
 using CityX.World.Plan;
 using UnityEngine;
 using UnityEngine.UI;
@@ -57,8 +59,13 @@ namespace CityX.UI
         /// <summary>How long the black takes to fade away once the city is there, seconds.</summary>
         public const float CurtainFadeSeconds = 0.6f;
 
-        [Tooltip("Chunks built at once when the title opens, nearest first, before the first picture; the rest stream in behind.")]
-        public int BuiltAtOnce = 49;
+        /// <summary>The black lifts once the city is there this many chunks round the camera (49 chunks) and the whole skyline; the rest streams in behind.</summary>
+        public const int NearChunks = 3;
+
+        /// <summary>Under the black the city is made as fast as the loading word can still pulse: this much of a frame goes on it, ms, and skyline groups a frame.</summary>
+        public const float BlackBudgetMs = 12.0f;
+
+        public const int BlackSkylineGroups = 8;
 
         /// <summary>The 16:9 view the placing is worked out on: wider screens see more city at the sides.</summary>
         private const float DesignAspect = 16.0f / 9.0f;
@@ -68,8 +75,15 @@ namespace CityX.UI
 
         private Task _planning;
 
-        /// <summary>The city, the rooftop and the camera are where they belong (the plan was ready).</summary>
+        /// <summary>The roof as the worker chose it; null when the city is put in without it (the editor's captures).</summary>
+        private TitleViewpoint.Pick? _roof;
+
+        /// <summary>The city is there round the camera, and the rooftop, and the black is lifting.</summary>
         public bool Placed { get; private set; }
+
+        private bool _filling;
+        private float _assembleMs, _dressMs;
+        private int _skylineInFlight, _skylinePerFrame;
 
         private void Awake()
         {
@@ -81,8 +95,14 @@ namespace CityX.UI
             {
                 return;
             }
+            PaintLayoutUpgrade.Prepare();   // ready long before the plan, for the character on the roof
             int seed = City.WorldSeed;
-            _planning = Task.Run(() => PlanWorld.For(seed));   // PlanPrewarm may have it under way: For waits for that, never doing it twice
+            _planning = Task.Run(() =>
+            {
+                PlanWorld plan = PlanWorld.For(seed);   // PlanPrewarm may have it under way: For waits for that, never doing it twice
+                SewerPlan.For(plan);                    // kept with the plan: the streamer's first frame would work it out on the main thread
+                _roof = TitleViewpoint.Choose(plan);
+            });
         }
 
         private void Update()
@@ -97,9 +117,17 @@ namespace CityX.UI
                 City.gameObject.SetActive(true);   // its Awake makes its world from the plan now there
                 if (Skyline != null)
                 {
+                    Skyline.BuildAllAtStart = false;   // built in one frame it was an 11 s freeze (2026-12-02)
                     Skyline.gameObject.SetActive(true);
                 }
                 Place();
+                HurryTheCity();
+                _filling = true;
+            }
+            if (_filling && City.IsLoadedAround(View.transform.position, NearChunks) && (Skyline == null || Skyline.Settled))
+            {
+                _filling = false;
+                LetTheCityBe();
                 if (Rooftop != null)
                 {
                     Rooftop.gameObject.SetActive(true);
@@ -122,7 +150,34 @@ namespace CityX.UI
             }
         }
 
-        /// <summary>Chooses the roof and puts the camera, the character and the city's viewer there, and builds the nearest of the city.</summary>
+        /// <summary>Nobody sees the frames under the black: the streamers get most of each, and every core.</summary>
+        private void HurryTheCity()
+        {
+            _assembleMs = City.AssembleTimeBudgetMs;
+            _dressMs = City.DressTimeBudgetMs;
+            City.AssembleTimeBudgetMs = BlackBudgetMs;
+            City.DressTimeBudgetMs = BlackBudgetMs;
+            if (Skyline != null)
+            {
+                _skylineInFlight = Skyline.InFlightLimit;
+                _skylinePerFrame = Skyline.AssemblePerFrame;
+                Skyline.InFlightLimit = Mathf.Max(_skylineInFlight, SystemInfo.processorCount);
+                Skyline.AssemblePerFrame = BlackSkylineGroups;
+            }
+        }
+
+        private void LetTheCityBe()
+        {
+            City.AssembleTimeBudgetMs = _assembleMs;
+            City.DressTimeBudgetMs = _dressMs;
+            if (Skyline != null)
+            {
+                Skyline.InFlightLimit = _skylineInFlight;
+                Skyline.AssemblePerFrame = _skylinePerFrame;
+            }
+        }
+
+        /// <summary>Chooses the roof and puts the camera, the character and the city's viewer there: the streamers fill the city in round them.</summary>
         public void Place()
         {
             if (City == null || View == null)
@@ -133,7 +188,7 @@ namespace CityX.UI
             {
                 City.Rebuild();
             }
-            Chosen = TitleViewpoint.Choose(City.World.Plan);
+            Chosen = _roof ?? TitleViewpoint.Choose(City.World.Plan);
             if (!Chosen.Found)
             {
                 Debug.LogWarning("CityX: no roof in this world for the title to stand on; the camera stays where it was.");
@@ -162,7 +217,6 @@ namespace CityX.UI
             {
                 Skyline.Viewer = View.transform;
             }
-            City.StreamAround(View.transform.position, BuiltAtOnce);
         }
 
         /// <summary>The character's feet from the eye, in the eye's own frame (x right, y up, z ahead), for a view this wide.</summary>

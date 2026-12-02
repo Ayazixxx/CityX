@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CityX.Character;
 using CityX.Core;
 using CityX.Items;
@@ -36,6 +37,12 @@ namespace CityX.UI
 
         private readonly List<CharacterSave> _slots = new List<CharacterSave>();
         private readonly List<GameObject> _figures = new List<GameObject>();
+
+        /// <summary>Each slot's painted skin being unpacked on a worker (null: not begun, or no paint).</summary>
+        private readonly List<Task<Color32[]>> _skins = new List<Task<Color32[]>>();
+
+        /// <summary>How many figures' skins are unpacked ahead of their being made: 5 MB each while they wait.</summary>
+        private const int SkinsAhead = 4;
         private Transform _row;
 
         /// <summary>How far the belt had run (<see cref="ConveyorBelt.Travel"/>) when slot 0 would have stood in the middle of the screen.</summary>
@@ -54,16 +61,25 @@ namespace CityX.UI
         public void Show(IReadOnlyList<CharacterSave> characters)
         {
             Clear();
+            PaintLayoutUpgrade.Prepare();   // here, on the main thread: the workers unpacking the skins go by it
             if (characters != null)
             {
                 foreach (CharacterSave character in characters)
                 {
                     _slots.Add(character);
                     _figures.Add(null);
+                    _skins.Add(null);
                 }
             }
             // Those in sight at once; the rest one a frame (MakeOneMissing), so opening a long row does not stall. Never under a stage that is
             // down: a figure would wake when it comes up, after it was stripped, and start the sounds its strip took away.
+            for (int slot = 0; slot < _slots.Count && isActiveAndEnabled; slot++)
+            {
+                if (InSight(Along(slot)))
+                {
+                    BeginSkin(slot);   // all of them at once, then each waits for its own
+                }
+            }
             for (int slot = 0; slot < _slots.Count && isActiveAndEnabled; slot++)
             {
                 if (InSight(Along(slot)))
@@ -104,6 +120,7 @@ namespace CityX.UI
             }
             _slots[slot] = character;
             Remove(slot);
+            _skins[slot] = null;
             Make(slot);
             Place();
         }
@@ -175,6 +192,7 @@ namespace CityX.UI
             }
             _slots.Clear();
             _figures.Clear();
+            _skins.Clear();
         }
 
         private void OnDisable()
@@ -188,20 +206,62 @@ namespace CityX.UI
             Place();
         }
 
-        /// <summary>The figure nearest the middle that is still to be made, if any: one a frame.</summary>
+        /// <summary>
+        /// The figure nearest the middle that is still to be made, if any: one a frame, once a worker has unpacked its skin (at once if it is in sight). The
+        /// next few nearest have theirs begun.
+        /// </summary>
         private void MakeOneMissing()
+        {
+            for (int ahead = 0; ahead < SkinsAhead; ahead++)
+            {
+                int next = NearestMissing(begun: false);
+                if (next < 0 || Unpacking() >= SkinsAhead)
+                {
+                    break;
+                }
+                BeginSkin(next);
+            }
+            int nearest = NearestMissing(begun: true);
+            if (nearest >= 0 && (_skins[nearest].IsCompleted || InSight(Along(nearest))))
+            {
+                Make(nearest);
+            }
+        }
+
+        private int Unpacking()
+        {
+            int count = 0;
+            for (int slot = 0; slot < _slots.Count; slot++)
+            {
+                if (_skins[slot] != null && _figures[slot] == null)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>The slot nearest the middle with a character and no figure yet, whose skin has been begun or has not; -1 for none.</summary>
+        private int NearestMissing(bool begun)
         {
             int nearest = -1;
             for (int slot = 0; slot < _slots.Count; slot++)
             {
-                if (_slots[slot] != null && _figures[slot] == null && (nearest < 0 || Mathf.Abs(Along(slot)) < Mathf.Abs(Along(nearest))))
+                if (_slots[slot] != null && _figures[slot] == null && (_skins[slot] != null) == begun
+                    && (nearest < 0 || Mathf.Abs(Along(slot)) < Mathf.Abs(Along(nearest))))
                 {
                     nearest = slot;
                 }
             }
-            if (nearest >= 0)
+            return nearest;
+        }
+
+        private void BeginSkin(int slot)
+        {
+            CharacterSave character = _slots[slot];
+            if (character != null && _skins[slot] == null)
             {
-                Make(nearest);
+                _skins[slot] = Task.Run(() => BodyPaint.Unpack(character.GetPaint()));
             }
         }
 
@@ -263,7 +323,9 @@ namespace CityX.UI
             body.transform.localPosition = new Vector3(-Along(slot), 0.0f, 0.0f);
             body.transform.localRotation = Quaternion.identity;
             StripWorldComponents(body);
-            ApplyCosmetics(body, character);
+            BeginSkin(slot);
+            ApplyCosmetics(body, character, _skins[slot].Result);
+            _skins[slot] = null;   // let go of: the texture has it now
             PutOnClothes(body, character);
             foreach (Transform part in body.GetComponentsInChildren<Transform>(true))
             {
@@ -316,19 +378,9 @@ namespace CityX.UI
         /// The character's paint, skin and hair, as CharacterIdentity puts them on the body played, but not by that component: it also counts
         /// play time and saves, and a character looked at in a list is not being played.
         /// </summary>
-        private void ApplyCosmetics(GameObject body, CharacterSave character)
+        private void ApplyCosmetics(GameObject body, CharacterSave character, Color32[] skin)
         {
-            byte[] painted = character.GetPaint();
-            Texture2D atlas = null;
-            if (painted != null)
-            {
-                var paint = new BodyPaint(character.Skin);
-                if (paint.Decode(painted))
-                {
-                    paint.ShrinkForWearing();
-                    atlas = paint.Atlas;
-                }
-            }
+            Texture2D atlas = skin != null ? BodyPaint.Worn(skin) : null;
 
             foreach (Renderer renderer in BodySurface.Renderers(body.transform))
             {

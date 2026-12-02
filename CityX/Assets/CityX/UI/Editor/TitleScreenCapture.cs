@@ -278,6 +278,8 @@ namespace CityX.UIEditor
             if (stage != null)
             {
                 stage.Place();
+                int across = 2 * TitleStage.NearChunks + 1;
+                stage.City.StreamAround(stage.View.transform.position, across * across);   // (playing, it streams in under the black)
             }
 
             var cycle = Object.FindFirstObjectByType<View.DayNightCycle>();
