@@ -64,7 +64,7 @@ namespace CityX.Character
             "That’s none of your business okay. I don’t even know who you are.",
             "I been living here on the streets for over 45 years. I done seen more murders, rapes, killings and dead bodies than you can imagine.",
             "I can’t remember anything since the storm.",
-            "I was a sewer dweller for 27 years and I just decided one day do come to the surface and live with these hobos and do space meth.",
+            "I was a sewer dweller for 27 years and I just decided one day to come to the surface and live with these hobos and do space meth.",
             "Don’t even worry about it man.",
             "That is none of your concern.",
         };
