@@ -150,6 +150,30 @@ namespace CityX.Tests
             Assert.AreEqual((1024, 1), GraphicsQuality.ShadowsOf(ShadowDetail.Medium, 1024, 1), "a quality never draws more than the project's own");
         }
 
+        /// <summary>
+        /// The game drops the screen's ambient occlusion while the cel look is on (GraphicsQuality.ShowAmbientOcclusion), but only while playing:
+        /// the editor turns the look on as it opens, and a feature switched off there is left out of a build, which then had no occlusion for
+        /// /celshade off (2026-12-02).
+        /// </summary>
+        [Test]
+        public void TheCelLookInTheEditorLeavesTheAmbientOcclusionInTheProject()
+        {
+            var renderer = UnityEditor.AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/PC_Renderer.asset");
+            ScriptableRendererFeature occlusion = renderer.rendererFeatures.Find(f => f != null && f.name == GraphicsQuality.AmbientOcclusionFeature);
+            Assert.IsNotNull(occlusion, "no ambient occlusion on the PC renderer");
+            bool celWas = CelShading.Enabled;
+            try
+            {
+                CelShading.Set(false);
+                CelShading.Set(true);
+                Assert.IsTrue(occlusion.isActive, "the cel look in the editor switched the ambient occlusion off: a build would leave it out");
+            }
+            finally
+            {
+                CelShading.Set(celWas);
+            }
+        }
+
         [Test]
         public void TheLowPresetSwitchesTheEffectsOffAndRestoreBringsTheProjectBack()
         {

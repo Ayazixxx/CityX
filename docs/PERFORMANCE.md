@@ -500,6 +500,8 @@ The frame benchmark (RTX 3070 laptop, 2560x1600, plugged in) has the city GPU-bo
 - **The screen's ambient occlusion is worked out only when something shows it.** The cel look lights every surface without it (`CityXOcclusion`
   takes only the material's own), and its pass is not set to darken the picture after the opaques, so under the cel look it cost 1.1-1.4 ms for
   nothing. `GraphicsQuality.ShowAmbientOcclusion` keeps the feature off while `CelShading.Enabled` (the option decides again with /celshade off);
+  only while playing (the editor turns the look on as it opens, and a feature off there is left out of a build: the first try made builds drop the
+  occlusion for /celshade off; `GraphicsSettingsTests.TheCelLookInTheEditorLeavesTheAmbientOcclusionInTheProject`).
   `AmbientOcclusionUnderCelPlayTests` renders a box on a floor with it on and off: not one pixel changes under the cel look, the corners darken
   without it. Standing 119 -> 131 fps, sprinting 113 -> 121 (GPU 8.3 -> 7.3 ms).
 - The wet mirror's steps (`CityXWetMirror.hlsl`) project the line's start and direction once and add along it instead of a matrix product a

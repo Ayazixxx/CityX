@@ -140,9 +140,12 @@ namespace CityX.View
         /// <summary>
         /// The screen's ambient occlusion, worked out only when something shows it: the cel look lights every surface without it
         /// (CityXToonLighting.hlsl, CityXOcclusion), and the pass cost 1.1 to 1.4 ms a frame for nothing (owner, 2026-12-02: "improve framerate ...
-        /// ingame"). With the look off (/celshade off) the option decides again. CelShading calls this as it turns the look on or off.
+        /// ingame"). With the look off (/celshade off) the option decides again. CelShading calls this as it turns the look on or off. The look counts
+        /// only while playing: the editor turns it on as it opens (CelShadingInEditor), and the feature switched off there was what a build saw, which
+        /// then left the occlusion out of the game for /celshade off.
         /// </summary>
-        public static void ShowAmbientOcclusion() => SetFeature(AmbientOcclusionFeature, Current.AmbientOcclusion && !CelShading.Enabled);
+        public static void ShowAmbientOcclusion() =>
+            SetFeature(AmbientOcclusionFeature, Current.AmbientOcclusion && !(Application.isPlaying && CelShading.Enabled));
 
         private static UniversalRenderPipelineAsset Pipeline()
         {
