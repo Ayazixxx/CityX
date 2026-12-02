@@ -25,13 +25,13 @@ namespace CityX.Character
             "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
             "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus", "Shawn",
             "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan",
-            "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah", "Meyer", "Brent", "Jerome", "Kelz", "Kyshawn", "Patrice", "Dice", "Trent", "Chet", "Crack", "Meth", "Lean", "Izaya", "Bane", "Cal", "Pierce", "Shane", "Darwin", "Ralph", "Ralfy", "Miles",   // (owner, 2026-12-01, added after the list; Chris already was on it)
+            "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah", "Meyer", "Brent", "Jerome", "Kelz", "Kyshawn", "Patrice", "Dice", "Trent", "Chet", "Crack", "Meth", "Lean", "Izaya", "Bane", "Cal", "Pierce", "Shane", "Darwin", "Ralph", "Ralfy", "Miles", "Lando",   // (owner, 2026-12-01, added after the list; Chris already was on it)
         };
 
         public static readonly string[] BlackLast =
         {
             "Von", "Briggs", "Black", "Vance", "Marcus", "Johnson", "Brown", "Carter", "Evans", "Bryant", "Jackson", "Zander", "Voss", "De’Shawn",
-            "Harper", "Kane", "Kapri", "Chambers", "Anthony", "Maxim", "Platner", "Mills", "Stevens", "Wellens", "Smith", "Coleman", "Cash", "Freeman", "Franklin", "Washington", "Dawson",   // (no "Steel": owner, 2026-12-01, "get rid of steel thats a bad last name")
+            "Harper", "Kane", "Kapri", "Chambers", "Anthony", "Maxim", "Platner", "Mills", "Stevens", "Wellens", "Smith", "Coleman", "Cash", "Freeman", "Franklin", "Washington", "Dawson", "Calrissian",   // (no "Steel": owner, 2026-12-01, "get rid of steel thats a bad last name")
         };
 
         public static readonly string[] WhiteFirst =
