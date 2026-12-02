@@ -290,10 +290,10 @@ namespace CityX.Tests
         public IEnumerator AHoboWithAChoiceOfHairGrowsTheOneHeRolled([Values("Hobo_5_Pole", "Hobo_9_Pole")] string make, [Values(0, 1)] int which)
         {
             SetUp(make, 8.0f);
-            var outfit = _hobo.GetComponent<RandomOutfit>();
-            string style = outfit.HairStyles[which];
+            var rolled = _hobo.GetComponent<RandomHair>();
+            string style = rolled.Styles[which];
             int seed = 0;
-            while (RandomOutfit.HairFor(outfit.HairStyles, seed) != style)
+            while (RandomHair.StyleFor(rolled.Styles, seed) != style)
             {
                 seed++;
             }
@@ -304,6 +304,25 @@ namespace CityX.Tests
             Assert.IsNotNull(hair.Worn, "he is bald");
             Assert.AreEqual(1, System.Array.FindAll(_hobo.GetComponentsInChildren<MeshRenderer>(true), r => r.name == CharacterHair.WornName).Length,
                 "he wears two heads of hair");
+        }
+
+        /// <summary>Brows' hair and beard are both the shade his persona rolled (owner, 2026-12-02).</summary>
+        [UnityTest]
+        public IEnumerator BrowsHairAndBeardAreTheShadeHeRolled()
+        {
+            SetUp("Hobo_6_Pole", 8.0f);
+            const int seed = 12345;
+            Color expected = RandomHair.ColourFor(_hobo.GetComponent<RandomHair>().Colours, seed).Value;
+            _hobo.GetComponent<NpcPersona>().Settle(seed);
+            yield return null;
+            var hair = _hobo.GetComponentInChildren<CharacterHair>();
+            Assert.AreEqual(expected, hair.Colour);
+            foreach (Transform worn in new[] { hair.Worn, hair.BeardWorn })
+            {
+                var block = new MaterialPropertyBlock();
+                worn.GetComponent<Renderer>().GetPropertyBlock(block, 0);
+                Assert.AreEqual(expected.r, block.GetColor("_BaseColor").r, 0.01f, worn.name + " is another shade");
+            }
         }
 
         /// <summary>

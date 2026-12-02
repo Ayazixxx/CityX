@@ -1329,7 +1329,7 @@ GameObject:
   - component: {fileID: 855080799940899041}
   - component: {fileID: 2222235577273561236}
   - component: {fileID: 3117436826858986807}
-  - component: {fileID: 4674805000160177201}
+  - component: {fileID: 8171874001299586956}
   m_Layer: 0
   m_Name: Hobo_7_Bottle
   m_TagString: Untagged
@@ -1762,7 +1762,6 @@ MonoBehaviour:
   - {fileID: 9128724279061053278, guid: ac34e2c6cb7999b4fb522edee0f9c978, type: 3}
   - {fileID: 391144192278394801, guid: 7fef823fb22897944ab8c1ddae4cb479, type: 3}
   MayHoodUp: 0
-  HairStyles: []
 --- !u!114 &2222235577273561236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1798,7 +1797,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &4674805000160177201
+--- !u!114 &8171874001299586956
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

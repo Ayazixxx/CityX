@@ -114,20 +114,61 @@ namespace CityX.Tests
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)
                 {
                     GameObject prefab = Prefab(look, weapon);
-                    CollectionAssert.AreEqual(expected, prefab.GetComponent<RandomOutfit>().HairStyles, prefab.name);
+                    var hair = prefab.GetComponent<RandomHair>();
+                    CollectionAssert.AreEqual(expected, hair != null ? hair.Styles : new string[0], prefab.name);
                 }
             }
             foreach (int look in new[] { 4, 8 })
             {
-                string[] styles = Prefab(look, 0).GetComponent<RandomOutfit>().HairStyles;
+                string[] styles = Prefab(look, 0).GetComponent<RandomHair>().Styles;
                 int second = 0;
                 for (int seed = 0; seed < 1000; seed++)
                 {
-                    if (RandomOutfit.HairFor(styles, seed) == styles[1]) second++;
+                    if (RandomHair.StyleFor(styles, seed) == styles[1]) second++;
                 }
                 Assert.That(second, Is.InRange(400, 600), "the two hairstyles are not as likely as each other");
             }
-            Assert.IsNull(RandomOutfit.HairFor(new string[0], 5));
+            Assert.IsNull(RandomHair.StyleFor(new string[0], 5));
+        }
+
+        /// <summary>Brows' hair is anywhere from the dark grey of his save to white (owner, 2026-12-02); every other look keeps its own colour.</summary>
+        [Test]
+        public void BrowsHairIsRolledFromDarkGreyToWhite()
+        {
+            const int brows = 5;
+            for (int look = 0; look < HoboKinds.Looks.Length; look++)
+            {
+                for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)
+                {
+                    GameObject prefab = Prefab(look, weapon);
+                    var hair = prefab.GetComponent<RandomHair>();
+                    Assert.AreEqual(look == brows ? 2 : 0, hair != null ? hair.Colours.Length : 0, prefab.name);
+                }
+            }
+            Color[] colours = Prefab(brows, 0).GetComponent<RandomHair>().Colours;
+            Assert.AreEqual(Prefab(brows, 0).GetComponentInChildren<CharacterHair>().Colour, colours[0], "the gradient does not start at his own grey");
+            Assert.AreEqual(Color.white, colours[1]);
+            var quarters = new int[4];
+            for (int seed = 0; seed < 4000; seed++)
+            {
+                Color colour = RandomHair.ColourFor(colours, seed).Value;
+                Assert.AreEqual(colour.r, colour.g, 1e-4f, "not a grey");
+                Assert.That(colour.r, Is.InRange(colours[0].r - 1e-4f, 1.0001f));
+                quarters[Mathf.Min(3, (int)(Mathf.InverseLerp(colours[0].r, 1.0f, colour.r) * 4.0f))]++;
+            }
+            foreach (int quarter in quarters) Assert.That(quarter, Is.InRange(800, 1200), "some shades are likelier than others");
+            Assert.IsNull(RandomHair.ColourFor(new Color[0], 5));
+        }
+
+        /// <summary>A gradient of more than two colours passes through each, evenly spaced (RandomHair is for any NPC).</summary>
+        [Test]
+        public void AHairGradientPassesThroughEachOfItsColours()
+        {
+            var colours = new[] { Color.black, Color.red, Color.white };
+            Assert.AreEqual(Color.black, RandomHair.Along(colours, 0.0f));
+            Assert.AreEqual(Color.red, RandomHair.Along(colours, 0.5f));
+            Assert.AreEqual(Color.white, RandomHair.Along(colours, 1.0f));
+            Assert.AreEqual(Color.red, RandomHair.Along(new[] { Color.red }, 0.7f), "one colour is that colour");
         }
 
         /// <summary>Each is calm until hurt, with its weapon; with the bottle, the bottle broken, three whole ones carried and the throw shared.</summary>

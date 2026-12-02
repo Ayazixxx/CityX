@@ -73,6 +73,13 @@ namespace CityX.WeaponsEditor
             : LookPaths[look].EndsWith("/Hobo7.json") ? new[] { CharacterHair.Hair1, CharacterHair.Dreads }
             : new string[0];
 
+        /// <summary>
+        /// The gradient a look's hair colour is rolled from: Brows from the dark grey he was saved with to white (owner, 2026-12-02: "make the brows
+        /// hobo's hair spawn at a random color from a gradient scale of the dark grey it is now, all the way to white"). Empty: the save's own alone.
+        /// </summary>
+        public static Color[] HairColoursOf(int look) =>
+            LookPaths[look].EndsWith("/Brows.json") ? new[] { DuelistBuilder.Look(LookPaths[look]).HairColour, Color.white } : new Color[0];
+
         /// <summary>The bottle: the plain glass one, broken (BottleWeapon.DurabilityState.Broken).</summary>
         public const string Bottle = GlassBottleKinds.Classic;
 
@@ -157,6 +164,7 @@ namespace CityX.WeaponsEditor
                 OutfitFromLookPaths = OutfitLookPaths,
                 MayHoodUp = IsBald(LookPaths[look]),
                 HairStyles = HairStylesOf(look),
+                HairColours = HairColoursOf(look),
                 TalksAs = "Hobo",
                 Names = LookNames[look],
             });

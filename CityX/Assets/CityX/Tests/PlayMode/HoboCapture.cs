@@ -49,7 +49,14 @@ namespace CityX.Tests
             BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-face", head + new Vector3(0.6f, 0.1f, 2.4f), head);
             BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-under", head + new Vector3(0.3f, -1.1f, 1.0f), head + Vector3.up * 0.2f);
 
-            foreach (string style in hobo.GetComponent<RandomOutfit>().HairStyles)
+            var rolled = hobo.GetComponent<RandomHair>();
+            for (int shade = 0; rolled != null && rolled.Colours.Length > 0 && shade <= 2; shade++)
+            {
+                hobo.GetComponentInChildren<CharacterHair>().SetColour(RandomHair.Along(rolled.Colours, shade * 0.5f));
+                yield return null;
+                BuildingShapeCapture.Shoot(camera, folder, $"hobo{look}-face-shade{shade}", head + new Vector3(0.6f, 0.1f, 2.4f), head);
+            }
+            foreach (string style in rolled != null ? rolled.Styles : new string[0])
             {
                 hobo.GetComponentInChildren<CharacterHair>().SetStyle(style);
                 yield return null;

@@ -26,7 +26,12 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
 - **Beards**: each wears its character's beard (Hobo spiky, hobo2 full, brack guy spiky, hobo4 full, hobo7 clean-shaven, Brows spiky, asian1, asian3 and hobo8 clean-shaven, Asian2 a circle beard), put on with the hair by the scene builder.
 - **hobo7's hair** (owner, 2026-12-02: "make hobo7 have the dreads hairstyle in his rotation for hairstyles"): the bob or the dreads, as asian3's below.
 - **asian3's hair** (owner, 2026-12-02: "make it so asian3 can spawn with either the hairstyle it has now or the new one i applied"): the bob or the
-  Shane hair, half and half, picked by his persona as his clothes are, so every screen shows the same (`HoboBuilder.HairStylesOf`, `RandomOutfit.HairFor`).
+  Shane hair, half and half, picked by his persona as his clothes are, so every screen shows the same (`HoboBuilder.HairStylesOf`).
+- **Brows' hair colour** (owner, 2026-12-02: "a random color from a gradient scale of the dark grey it is now, all the way to white"): any shade
+  between the two, each as likely, his beard with it (`HoboBuilder.HairColoursOf`).
+- **Random hair is for any NPC** (owner, 2026-12-02: "we are making theses sytems to be reused"): `RandomHair` takes a list of hairstyles, a gradient of
+  one or more evenly spaced colours, or both, and rolls them from the NPC's persona, so nothing is sent and every screen shows the same. A character
+  built by `DuelistBuilder` gets it by `Recipe.HairStyles` / `HairColours`; a hobo look by a line in `HairStylesOf` / `HairColoursOf`.
 - **Hit one** and he fights back: whoever is nearest when he is hurt (the one who hit him, nearly always). He fights with the
   swordsman's mind (guards, dashes, punishes) and the weapon's own moves, as the player swings it.
 - **With the broken bottle** he carries three whole empty ones. When the one he fights is 6 to 24 m off, in front of him and in sight,

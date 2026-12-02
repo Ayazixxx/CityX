@@ -69,8 +69,11 @@ namespace CityX.WeaponsEditor
             /// <summary>Dressed at random, he may wear a coat's hood up (the bald look only: the owner).</summary>
             public bool MayHoodUp;
 
-            /// <summary>Dressed at random, the hairstyles he may have (RandomOutfit.HairStyles); empty for his look's own.</summary>
+            /// <summary>The hairstyles he may have (RandomHair.Styles); empty for his look's own.</summary>
             public string[] HairStyles = new string[0];
+
+            /// <summary>The gradient his hair colour is rolled from (RandomHair.Colours); empty for his look's own.</summary>
+            public Color[] HairColours = new Color[0];
 
             /// <summary>Talks and trades when a player taps E on him (NpcTalk), under this name; empty for none.</summary>
             public string TalksAs = "";
@@ -126,7 +129,12 @@ namespace CityX.WeaponsEditor
                     brain.Wearing = new GameObject[0];
                     brain.HoodUp = false;
                     AddRandomOutfit(root, recipe.OutfitFromLookPaths, recipe.MayHoodUp);
-                    root.GetComponent<RandomOutfit>().HairStyles = recipe.HairStyles;
+                }
+                if (recipe.HairStyles.Length > 0 || recipe.HairColours.Length > 0)
+                {
+                    var hair = root.AddComponent<RandomHair>();   // (brings his NpcPersona if he has none yet)
+                    hair.Styles = recipe.HairStyles;
+                    hair.Colours = recipe.HairColours;
                 }
                 if (!string.IsNullOrEmpty(recipe.TalksAs))
                 {

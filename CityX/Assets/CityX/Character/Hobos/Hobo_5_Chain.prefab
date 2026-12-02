@@ -852,9 +852,10 @@ GameObject:
   - component: {fileID: 603138534232128832}
   - component: {fileID: 7278670886975394926}
   - component: {fileID: 8196426425662461538}
+  - component: {fileID: 5470607476339654967}
   - component: {fileID: 2632013193750609108}
   - component: {fileID: 929006263194396414}
-  - component: {fileID: 1615103654593604140}
+  - component: {fileID: 5879540631088525761}
   m_Layer: 0
   m_Name: Hobo_5_Chain
   m_TagString: Untagged
@@ -1287,9 +1288,22 @@ MonoBehaviour:
   - {fileID: 9128724279061053278, guid: ac34e2c6cb7999b4fb522edee0f9c978, type: 3}
   - {fileID: 391144192278394801, guid: 7fef823fb22897944ab8c1ddae4cb479, type: 3}
   MayHoodUp: 0
-  HairStyles:
+--- !u!114 &5470607476339654967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2077362516411149634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02da60eb997820d43b705ae987aa8e2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CityX.Character::CityX.Character.RandomHair
+  Styles:
   - hair1
   - dreads
+  Colours: []
 --- !u!114 &2632013193750609108
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1325,7 +1339,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &1615103654593604140
+--- !u!114 &5879540631088525761
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

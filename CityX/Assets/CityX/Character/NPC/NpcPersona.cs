@@ -11,7 +11,7 @@ namespace CityX.Character
     public sealed class NpcPersona : MonoBehaviour
     {
         /// <summary>What each roll mixes in, so the outfit and the story are not tied to each other.</summary>
-        public const int OutfitSalt = 0x0f17, StorySalt = 0x57a1, HoodSalt = 0x4d0d, HairSalt = 0x3a17;
+        public const int OutfitSalt = 0x0f17, StorySalt = 0x57a1, HoodSalt = 0x4d0d, HairSalt = 0x3a17, HairColourSalt = 0x3c01;
 
         public int Seed { get; private set; }
 
