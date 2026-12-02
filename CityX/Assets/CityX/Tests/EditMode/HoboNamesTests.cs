@@ -39,7 +39,7 @@ namespace CityX.Tests
             foreach (string added in new[] { "Dre", "Dre'Quan", "Demarcus", "Shawn", "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan", "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Anthony", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah" }) CollectionAssert.Contains(HoboNames.BlackFirst, added);
             CollectionAssert.DoesNotContain(HoboNames.BlackLast, "Steel");
             foreach (string added in new[] { "Kapri", "Chambers", "Anthony", "Maxim", "Platner" }) CollectionAssert.Contains(HoboNames.BlackLast, added);
-            foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick", "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Anthony", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
+            foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick", "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Anthony", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer", "Sullivan" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
             foreach (string added in new[] { "Owens", "Peters", "Gacy", "Ray", "Anthony", "Maxim", "Platner", "Gray", "Turner", "Allen", "Ryland" }) CollectionAssert.Contains(HoboNames.WhiteLast, added);
         }
 
