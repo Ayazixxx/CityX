@@ -461,3 +461,17 @@ Where the 6.8 s goes now: the expressway planner 2.8 s (no single hot spot left)
 under every lot, already spread over all the cores), cutting lots 0.8 s, the rest 0.9 s. The ground height is about 10 noise samples and
 0.8 us a call in Mono, and the plan asks it 2.8 million times, nearly all at different points (a cache would save 13%). Saving the
 finished plan to disk would skip all of it after the first launch; that is the next step if the title still waits too long.
+
+## Shader variants trimmed (2026-12-01)
+
+Owner: "see if you can eliminate some amount of the thousands of shaders without affecting how good the ingame graphics look". The game build
+compiled 2,770 shader programs after URP's own stripping, 846 of them CityX/Lit and 577 the post-processing UberPost; now 1,849 (CityX/Lit 423,
+UberPost 145). Nothing the game draws changed: only variants nothing switches on are gone.
+
+- `PC_RPAsset` LOD Cross Fade off: it doubled every lit shader for a fade between levels of detail, and the city has no LOD groups.
+- `View/Editor/UnusedShaderVariants` (a build-time stripper) drops UberPost's `_DITHERING` (no camera dithers) and `_DISTORTION` (only URP's
+  default profile carries Lens Distortion, at intensity 0).
+- `UnusedShaderVariantsTests` fails if a camera dithers, a profile distorts the lens or a LOD group appears, so the build never loses one it needs.
+- Left alone on purpose: the cel shading's off variants (`CITYX_TOON`; `/celshade off` uses them), fog off (the title screen has no fog), the
+  flashlight's light cookies, soft and hard shadows, the two cascade modes and the bloom qualities (each in use somewhere).
+- To count again: build (`ShareBuild.BuildGameToShare`) and sum the "Local cache hits" and "compiled N variants" per pass in the build log.
