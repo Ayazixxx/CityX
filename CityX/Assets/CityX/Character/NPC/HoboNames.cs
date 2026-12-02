@@ -31,7 +31,7 @@ namespace CityX.Character
         public static readonly string[] BlackLast =
         {
             "Von", "Briggs", "Black", "Vance", "Marcus", "Johnson", "Brown", "Carter", "Evans", "Bryant", "Jackson", "Zander", "Voss", "De’Shawn",
-            "Harper", "Kane", "Kapri",   // (no "Steel": owner, 2026-12-01, "get rid of steel thats a bad last name")
+            "Harper", "Kane", "Kapri", "Chambers",   // (no "Steel": owner, 2026-12-01, "get rid of steel thats a bad last name")
         };
 
         public static readonly string[] WhiteFirst =
