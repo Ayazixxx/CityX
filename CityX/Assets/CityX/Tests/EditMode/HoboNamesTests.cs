@@ -49,7 +49,7 @@ namespace CityX.Tests
         {
             string[] both = { "Chingus", "Chingy", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Ichimaru", "Jong", "Ling", "Kaiza", "Kaizen", "Huang", "Cho", "Kazuma", "Kazuto" };
             string[] firstOnly = { "Bing", "Shinji", "Issei", "Wan-Li", "Hanate", "Hyundai", "Bang", "Kisuke", "Teruichi", "Ming", "Xing", "Xao", "Lao",
-                                   "Lingy", "Han", "Ching", "Ryusuke", "Takeshi", "Sato", "Yoshida", "Kenji", "Seung", "Zhao", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Liang", "Chen", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru", "Zaru", "Izaya", "Toyoda" };
+                                   "Lingy", "Han", "Ching", "Ryusuke", "Takeshi", "Sato", "Yoshida", "Kenji", "Seung", "Zhao", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Liang", "Chen", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru", "Zaru", "Izaya", "Toyoda", "Mizuki", "Shao", "Sheng", "Wang", "Kaku", "Wu-Sheng", "Ching-Lao" };
             string[] lastOnly = { "Chung", "Choi", "Chong", "Wong", "Dong", "Nguyen", "Li", "Wu", "Lin", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya" };
             CollectionAssert.AreEquivalent(both.Concat(firstOnly), HoboNames.AsianFirst);
             CollectionAssert.AreEquivalent(both.Concat(lastOnly), HoboNames.AsianLast);
