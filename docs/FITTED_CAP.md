@@ -41,3 +41,8 @@ hobo's hairstyle (kick, dreads, bob cut, hyde, spikex, IDK), each placed by its 
 `HairUnderCap.blend` (not committed) holds them as a scene "HairUnderCap", one collection per style side by side, each with its own head and cap, imported with
 forward -Z, up Y. The trims come back into the game as the styles' under-the-cap versions (not built yet: the hair is hidden under the cap until then).
 Test: `HairUnderCapExportTests` (the export covers every hobo's style).
+
+The bob cut cut by script (owner, same night: "why dont you try getting rid of the all the hair poking through with hair1 ... just above where there bottom of
+the hat wraps around the head and delete everything above"): `SourceArt/HairUnderCap/cut_under_cap.py` cuts a style in `HairUnderCap.blend` along the cap's
+band (very nearly a tilted plane: 10 cm over the head's centre in front, 5 cm under it behind), 1 cm above it, and throws the top away; the uncut hair stays
+hidden beside it (`<style>_hair_original`), and running it again cuts afresh from that. The bob cut: 1,840 faces to 927.
