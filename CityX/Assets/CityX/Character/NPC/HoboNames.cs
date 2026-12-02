@@ -24,7 +24,7 @@ namespace CityX.Character
             "Darryl", "Marcus", "Jalen", "Jaden", "Chris", "Christopher", "Antwon", "Andre", "Anthony", "Keith", "Zander", "Kayden", "Daquan",
             "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
             "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus", "Shawn",
-            "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel",   // (owner, 2026-12-01, added after the list; Chris already was on it)
+            "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan",   // (owner, 2026-12-01, added after the list; Chris already was on it)
         };
 
         public static readonly string[] BlackLast =
