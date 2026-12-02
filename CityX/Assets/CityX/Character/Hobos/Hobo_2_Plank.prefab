@@ -2711,7 +2711,7 @@ GameObject:
   - component: {fileID: 80265136901055222}
   - component: {fileID: 9146281580089265686}
   - component: {fileID: 6082460399743127456}
-  - component: {fileID: 8411471924393811042}
+  - component: {fileID: 4661167001577145830}
   m_Layer: 0
   m_Name: Hobo_2_Plank
   m_TagString: Untagged
@@ -3180,7 +3180,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &8411471924393811042
+--- !u!114 &4661167001577145830
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

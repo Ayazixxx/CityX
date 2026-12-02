@@ -12,8 +12,8 @@ namespace CityX.Character
         public const string Any = "hobo";
 
         /// <summary>The owner's hobo characters (Character/NpcLooks): "Hobo", "hobo2", and "brack guy" (owner, 2026-11-24: "add my character
-        /// "brack guy" as one of the hobos that can spawn"), and "hobo4" (owner, 2026-11-27: "make \"hobo4\" one of the hobos that can spawn"), then "hobo7" and "Brows" (owner, 2026-12-01: "add the characters i made \"hobo7\" and \"brows\" as possible hobo skins"), then "asian1", "Asian2" and "asian3" (owner, 2026-12-01).</summary>
-        public static readonly string[] Looks = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+        /// "brack guy" as one of the hobos that can spawn"), and "hobo4" (owner, 2026-11-27: "make \"hobo4\" one of the hobos that can spawn"), then "hobo7" and "Brows" (owner, 2026-12-01: "add the characters i made \"hobo7\" and \"brows\" as possible hobo skins"), then "asian1", "Asian2" and "asian3" (owner, 2026-12-01), then "hobo8" (owner, 2026-12-02).</summary>
+        public static readonly string[] Looks = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10" };
 
         /// <summary>The weapons a hobo is found with: the bo staff ("metal pole"), a broken glass bottle, the chain, the machete, the wood plank (owner, 2026-11-24: "also make wood plank one of the weapons hobos can spawn with").</summary>
         public static readonly string[] Weapons = { "pole", "bottle", "chain", "machete", "plank" };

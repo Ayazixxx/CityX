@@ -19,7 +19,7 @@ namespace CityX.Tests
         [Test]
         public void EveryLookComesWithEveryWeapon()
         {
-            Assert.AreEqual(45, HoboKinds.All.Length);
+            Assert.AreEqual(50, HoboKinds.All.Length);
             CollectionAssert.AllItemsAreUnique(HoboKinds.All);
             CollectionAssert.Contains(HoboKinds.All, "hobo_1_pole");
             CollectionAssert.Contains(HoboKinds.All, "hobo_2_plank");
@@ -103,26 +103,30 @@ namespace CityX.Tests
             return prefab;
         }
 
-        /// <summary>asian3 has his bob or the Shane hair, each about half the time (owner, 2026-12-02); every other look keeps its own.</summary>
+        /// <summary>asian3 has his bob or the Shane hair, hobo7 the bob or the dreads, each about half the time (owner, 2026-12-02); every other look keeps its own.</summary>
         [Test]
-        public void OnlyTheThirdAsianLookHasAChoiceOfHair()
+        public void OnlyHobo7AndAsian3HaveAChoiceOfHair()
         {
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
-                string[] expected = look == 8 ? new[] { CharacterHair.Hair1, CharacterHair.ShaneHair } : new string[0];
+                string[] expected = look == 8 ? new[] { CharacterHair.Hair1, CharacterHair.ShaneHair }
+                    : look == 4 ? new[] { CharacterHair.Hair1, CharacterHair.Dreads } : new string[0];
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)
                 {
                     GameObject prefab = Prefab(look, weapon);
                     CollectionAssert.AreEqual(expected, prefab.GetComponent<RandomOutfit>().HairStyles, prefab.name);
                 }
             }
-            string[] styles = Prefab(8, 0).GetComponent<RandomOutfit>().HairStyles;
-            int shane = 0;
-            for (int seed = 0; seed < 1000; seed++)
+            foreach (int look in new[] { 4, 8 })
             {
-                if (RandomOutfit.HairFor(styles, seed) == CharacterHair.ShaneHair) shane++;
+                string[] styles = Prefab(look, 0).GetComponent<RandomOutfit>().HairStyles;
+                int second = 0;
+                for (int seed = 0; seed < 1000; seed++)
+                {
+                    if (RandomOutfit.HairFor(styles, seed) == styles[1]) second++;
+                }
+                Assert.That(second, Is.InRange(400, 600), "the two hairstyles are not as likely as each other");
             }
-            Assert.That(shane, Is.InRange(400, 600), "the two hairstyles are not as likely as each other");
             Assert.IsNull(RandomOutfit.HairFor(new string[0], 5));
         }
 
@@ -175,7 +179,7 @@ namespace CityX.Tests
         public void EachLookWearsItsBeard()
         {
             string[] beards = { CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.SpikyBeard, CharacterHair.FullBeard, CharacterHair.None, CharacterHair.SpikyBeard,
-                CharacterHair.None, CharacterHair.CircleBeard, CharacterHair.None };   // hobo7 clean-shaven, Brows spiky; asian1 and asian3 clean-shaven, Asian2 a circle beard
+                CharacterHair.None, CharacterHair.CircleBeard, CharacterHair.None, CharacterHair.None };   // hobo7 and hobo8 clean-shaven, Brows spiky; asian1 and asian3 clean-shaven, Asian2 a circle beard
             for (int look = 0; look < HoboKinds.Looks.Length; look++)
             {
                 for (int weapon = 0; weapon < HoboKinds.Weapons.Length; weapon++)

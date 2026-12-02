@@ -21,7 +21,7 @@ namespace CityX.WeaponsEditor
         /// <summary>
         /// Each look's save, in HoboKinds.Looks' order: the owner's "Hobo", "hobo2", "brack guy", "hobo4", then "hobo7" and "Brows" (owner,
         /// 2026-12-01: "add the characters i made \"hobo7\" and \"brows\" as possible hobo skins"), then "asian1", "Asian2" and "asian3" (owner,
-        /// 2026-12-01: "make the asian1 asian2 and asian3 characters i made able to spawn as hobos").
+        /// 2026-12-01: "make the asian1 asian2 and asian3 characters i made able to spawn as hobos"), then "hobo8" (owner, 2026-12-02: "make the hobo8 character i made one of the possible white hobos").
         /// </summary>
         public static readonly string[] LookPaths =
         {
@@ -34,10 +34,11 @@ namespace CityX.WeaponsEditor
             "Assets/CityX/Character/NpcLooks/Asian1.json",
             "Assets/CityX/Character/NpcLooks/Asian2.json",
             "Assets/CityX/Character/NpcLooks/Asian3.json",
+            "Assets/CityX/Character/NpcLooks/Hobo8.json",
         };
 
         /// <summary>
-        /// The looks whose clothes the random outfits are drawn from: the first four. hobo7, Brows and the three Asian looks were asked for as skins only;
+        /// The looks whose clothes the random outfits are drawn from: the first four. hobo7, Brows, the three Asian looks and hobo8 were asked for as skins only;
         /// they wear nothing, and drawn from, they would send every hobo out without a shirt, a coat or shoes at times.
         /// </summary>
         public const int OutfitLooks = 4;
@@ -53,21 +54,24 @@ namespace CityX.WeaponsEditor
         }
 
         /// <summary>Each look's hood, in the same order: brack guy's up (owner, 2026-11-24: "make him wearing a brown coat ... and put the hood on").</summary>
-        public static readonly bool[] LookHoodUp = { false, false, true, false, false, false, false, false, false };
+        public static readonly bool[] LookHoodUp = { false, false, true, false, false, false, false, false, false, false };
 
         /// <summary>
         /// Each look's names, in the same order (owner, 2026-12-01: "make the white names raffled for the white hobos and the black names for the black
-        /// ones"): "Hobo" white, "hobo2", "brack guy", "hobo4" and "hobo7" black, "Brows" white, "asian1", "Asian2" and "asian3" from the Asian names.
+        /// ones"): "Hobo" white, "hobo2", "brack guy", "hobo4" and "hobo7" black, "Brows" white, "asian1", "Asian2" and "asian3" from the Asian names, "hobo8" white.
         /// </summary>
         public static readonly HoboNames.List[] LookNames = { HoboNames.List.White, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.Black, HoboNames.List.White,
-            HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.Asian };
+            HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.Asian, HoboNames.List.White };
 
         /// <summary>
-        /// The hairstyles a look may have besides the one in its save: asian3 his bob or the Shane hair (owner, 2026-12-02: "make it so asian3 can
+        /// The hairstyles a look is given one of, in place of the one in its save: hobo7 the bob or the dreads (owner, 2026-12-02: "make hobo7 have the
+        /// dreads hairstyle in his rotation for hairstyles"), asian3 his bob or the Shane hair (owner, 2026-12-02: "make it so asian3 can
         /// spawn with either the hairstyle it has now or the new one i applied to asian3"). Empty: the save's own alone.
         /// </summary>
         public static string[] HairStylesOf(int look) =>
-            LookPaths[look].EndsWith("/Asian3.json") ? new[] { CharacterHair.Hair1, CharacterHair.ShaneHair } : new string[0];
+            LookPaths[look].EndsWith("/Asian3.json") ? new[] { CharacterHair.Hair1, CharacterHair.ShaneHair }
+            : LookPaths[look].EndsWith("/Hobo7.json") ? new[] { CharacterHair.Hair1, CharacterHair.Dreads }
+            : new string[0];
 
         /// <summary>The bottle: the plain glass one, broken (BottleWeapon.DurabilityState.Broken).</summary>
         public const string Bottle = GlassBottleKinds.Classic;

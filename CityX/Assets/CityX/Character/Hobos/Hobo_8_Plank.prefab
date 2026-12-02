@@ -2326,7 +2326,7 @@ GameObject:
   - component: {fileID: 6651478740740301985}
   - component: {fileID: 1982396077446870021}
   - component: {fileID: 1898448726611008648}
-  - component: {fileID: 4147223182056410456}
+  - component: {fileID: 4468178926855362978}
   m_Layer: 0
   m_Name: Hobo_8_Plank
   m_TagString: Untagged
@@ -2795,7 +2795,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &4147223182056410456
+--- !u!114 &4468178926855362978
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

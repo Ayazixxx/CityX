@@ -285,12 +285,13 @@ namespace CityX.Tests
             Assert.IsNotNull(vitals);
         }
 
-        /// <summary>asian3 grows the hairstyle his persona rolled, the bob or the Shane hair, and only that one (owner, 2026-12-02).</summary>
+        /// <summary>hobo7 and asian3 grow the hairstyle their persona rolled, and only that one (owner, 2026-12-02).</summary>
         [UnityTest]
-        public IEnumerator TheThirdAsianLookGrowsTheHairHeRolled([Values(CharacterHair.Hair1, CharacterHair.ShaneHair)] string style)
+        public IEnumerator AHoboWithAChoiceOfHairGrowsTheOneHeRolled([Values("Hobo_5_Pole", "Hobo_9_Pole")] string make, [Values(0, 1)] int which)
         {
-            SetUp("Hobo_9_Pole", 8.0f);
+            SetUp(make, 8.0f);
             var outfit = _hobo.GetComponent<RandomOutfit>();
+            string style = outfit.HairStyles[which];
             int seed = 0;
             while (RandomOutfit.HairFor(outfit.HairStyles, seed) != style)
             {
