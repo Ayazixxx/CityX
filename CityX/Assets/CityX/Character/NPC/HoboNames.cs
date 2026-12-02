@@ -62,7 +62,7 @@ namespace CityX.Character
         public static readonly string[] AsianLast =
         {
             "Chingus", "Chingy", "Chung", "Choi", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Chong", "Wong", "Dong", "Ichimaru", "Jong", "Ling",
-            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kazuto", "Kurosaki",
+            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kazuto", "Kurosaki", "Hanazaki",
         };
 
         /// <summary>"First Last" for the hobo whose persona is <paramref name="seed"/>, from <paramref name="list"/>; never the same name twice.</summary>
