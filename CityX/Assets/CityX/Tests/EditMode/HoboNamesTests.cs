@@ -40,7 +40,7 @@ namespace CityX.Tests
             CollectionAssert.DoesNotContain(HoboNames.BlackLast, "Steel");
             foreach (string added in new[] { "Kapri", "Chambers", "Anthony", "Maxim", "Platner", "Mills" }) CollectionAssert.Contains(HoboNames.BlackLast, added);
             foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick", "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Anthony", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer", "Sullivan", "Meyer", "Silver", "Brent", "Brandt", "Melvin", "Dice", "Trent", "Chet" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
-            foreach (string added in new[] { "Owens", "Peters", "Gacy", "Ray", "Anthony", "Maxim", "Platner", "Gray", "Turner", "Allen", "Ryland", "Mercer", "Silver", "Silverman", "Anson", "Mills", "Rissman" }) CollectionAssert.Contains(HoboNames.WhiteLast, added);
+            foreach (string added in new[] { "Owens", "Peters", "Gacy", "Ray", "Anthony", "Maxim", "Platner", "Gray", "Turner", "Allen", "Ryland", "Mercer", "Silver", "Silverman", "Anson", "Mills", "Rissman", "Reznor" }) CollectionAssert.Contains(HoboNames.WhiteLast, added);
         }
 
         /// <summary>The Asian names as the owner marked them (2026-12-01): F a first name, L a last, both in either.</summary>
@@ -49,7 +49,7 @@ namespace CityX.Tests
         {
             string[] both = { "Chingus", "Chingy", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Ichimaru", "Jong", "Ling", "Kaiza", "Kaizen", "Huang", "Cho", "Kazuma", "Kazuto" };
             string[] firstOnly = { "Bing", "Shinji", "Issei", "Wan-Li", "Hanate", "Hyundai", "Bang", "Kisuke", "Teruichi", "Ming", "Xing", "Xao", "Lao",
-                                   "Lingy", "Han", "Ching", "Ryusuke", "Takeshi", "Sato", "Yoshida", "Kenji", "Seung", "Zhao", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Liang", "Chen", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru" };
+                                   "Lingy", "Han", "Ching", "Ryusuke", "Takeshi", "Sato", "Yoshida", "Kenji", "Seung", "Zhao", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Liang", "Chen", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru", "Zaru" };
             string[] lastOnly = { "Chung", "Choi", "Chong", "Wong", "Dong", "Nguyen", "Li", "Wu", "Lin", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kurosaki", "Hanazaki", "Tanaka", "Lang" };
             CollectionAssert.AreEquivalent(both.Concat(firstOnly), HoboNames.AsianFirst);
             CollectionAssert.AreEquivalent(both.Concat(lastOnly), HoboNames.AsianLast);
