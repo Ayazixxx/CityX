@@ -34,11 +34,11 @@ namespace CityX.Tests
             CollectionAssert.Contains(HoboNames.BlackFirst, "Chris");
             CollectionAssert.Contains(HoboNames.BlackFirst, "Martin");
             CollectionAssert.Contains(HoboNames.BlackFirst, "Tyreek");
-            foreach (string added in new[] { "Dre", "Dre'Quan", "Demarcus", "Shawn", "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan" }) CollectionAssert.Contains(HoboNames.BlackFirst, added);
+            foreach (string added in new[] { "Dre", "Dre'Quan", "Demarcus", "Shawn", "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan", "Wade", "Mark", "Leland", "Desmond" }) CollectionAssert.Contains(HoboNames.BlackFirst, added);
             CollectionAssert.DoesNotContain(HoboNames.BlackLast, "Steel");
             CollectionAssert.Contains(HoboNames.BlackLast, "Kapri");
-            foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
-            CollectionAssert.Contains(HoboNames.WhiteLast, "Owens");
+            foreach (string added in new[] { "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick", "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark" }) CollectionAssert.Contains(HoboNames.WhiteFirst, added);
+            foreach (string added in new[] { "Owens", "Peters", "Gacy", "Ray" }) CollectionAssert.Contains(HoboNames.WhiteLast, added);
         }
 
         /// <summary>The Asian names as the owner marked them (2026-12-01): F a first name, L a last, both in either.</summary>

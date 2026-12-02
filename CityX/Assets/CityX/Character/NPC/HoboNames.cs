@@ -24,7 +24,8 @@ namespace CityX.Character
             "Darryl", "Marcus", "Jalen", "Jaden", "Chris", "Christopher", "Antwon", "Andre", "Anthony", "Keith", "Zander", "Kayden", "Daquan",
             "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
             "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus", "Shawn",
-            "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan",   // (owner, 2026-12-01, added after the list; Chris already was on it)
+            "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan",
+            "Wade", "Mark", "Leland", "Desmond",   // (owner, 2026-12-01, added after the list; Chris already was on it)
         };
 
         public static readonly string[] BlackLast =
@@ -39,14 +40,15 @@ namespace CityX.Character
             "Lance", "Landon", "Brandon", "Stan", "Will", "Brian", "Arnold", "Matt", "Matthew", "John", "Andy", "Andrew", "Drew", "Ethan", "Jesse",
             "Mike", "Michael", "Jay", "Jason", "Pete", "Alex", "Max", "Jeff", "Ned", "Larry", "Bryce", "Mitchell", "Scott", "Cole", "Dreyer",
             "Coker", "Alan", "Chris", "Christopher", "Anthony",
-            "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick",   // (owner, 2026-12-01, added after the list)
+            "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick",
+            "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark",   // (owner, 2026-12-01, added after the list)
         };
 
         public static readonly string[] WhiteLast =
         {
             "Zander", "Harper", "Evans", "Bobson", "White", "Mayhew", "Cress", "Vance", "Lance", "Manson", "Hyde", "Smith", "Johnson", "Anderson",
             "Cash", "Payne", "Jay", "Hall", "Mitchell", "Scott", "Coleman", "Grey", "Dreyer", "Coker", "Murphy", "Henderson",
-            "Owens",   // (owner, 2026-12-01, added after the list)
+            "Owens", "Peters", "Gacy", "Ray",   // (owner, 2026-12-01, added after the list)
         };
 
         /// <summary>The Asian hobos' (owner, 2026-12-01: "make their names randomized from this list. same F L code").</summary>
