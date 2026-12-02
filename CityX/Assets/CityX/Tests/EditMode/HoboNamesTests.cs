@@ -47,8 +47,8 @@ namespace CityX.Tests
         {
             string[] both = { "Chingus", "Chingy", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Ichimaru", "Jong", "Ling", "Kaiza", "Kaizen", "Huang", "Cho", "Kazuma" };
             string[] firstOnly = { "Bing", "Shinji", "Issei", "Wan-Li", "Hanate", "Hyundai", "Bang", "Kisuke", "Teruichi", "Ming", "Xing", "Xao", "Lao",
-                                   "Lingy", "Han", "Ching", "Ryusuke", "Takeshi", "Sato", "Yoshida", "Kenji", "Seung", "Zhao", "Yong-Li", "Yuuji" };
-            string[] lastOnly = { "Chung", "Choi", "Chong", "Wong", "Dong", "Nguyen", "Li", "Wu", "Lin", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Takemura", "Yang" };
+                                   "Lingy", "Han", "Ching", "Ryusuke", "Takeshi", "Sato", "Yoshida", "Kenji", "Seung", "Zhao", "Yong-Li", "Yuuji", "Ken" };
+            string[] lastOnly = { "Chung", "Choi", "Chong", "Wong", "Dong", "Nguyen", "Li", "Wu", "Lin", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Takemura", "Yang", "Kitazawa" };
             CollectionAssert.AreEquivalent(both.Concat(firstOnly), HoboNames.AsianFirst);
             CollectionAssert.AreEquivalent(both.Concat(lastOnly), HoboNames.AsianLast);
         }
