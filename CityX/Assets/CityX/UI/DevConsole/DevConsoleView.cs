@@ -480,6 +480,14 @@ namespace CityX.UI
                     Goto(line.Argument(0));
                     return;
 
+                case "home":
+                    GoHome();
+                    return;
+
+                case "furniture":
+                    GiveFurniture(line.Argument(0));
+                    return;
+
                 case "tutorial":
                     Tutorial(line.Argument(0));
                     return;

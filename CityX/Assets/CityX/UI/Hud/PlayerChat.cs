@@ -226,7 +226,7 @@ namespace CityX.UI
         {
             if (IsClaimCommand(text))
             {
-                Claim?.TryClaim();
+                Claim?.SayHow();
                 return;
             }
             if (IsDanceCommand(text))

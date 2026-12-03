@@ -90,7 +90,8 @@ conventions down and apply them every time.
    | `Network` | everything that sends state to other players |
    | `Voice` | proximity voice: the codec, the hearing, playback (sending it is `Network`'s `NetworkedVoice`) |
    | `Interaction` | picking things up and graffiti |
-   | `Story` | the intro cutscene, the tutorial's steps and words, and claiming buildings |
+   | `Story` | the intro cutscene, the tutorial's steps and words, and the banner when a room is claimed |
+   | `Homes` | claimed rooms: the rules, placing furniture, storage (`World/Homes` has the rooms and pieces, `View/Homes` what is seen) |
 
    `View`, `UI` and `Weapons` are sorted the same way (since 2026-10-20):
 

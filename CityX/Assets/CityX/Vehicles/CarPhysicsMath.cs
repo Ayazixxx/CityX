@@ -7,7 +7,7 @@ namespace CityX.Vehicles
     /// ported from vehicles/car.gd's private helper methods (_update_steering,
     /// _apply_engine_force, _apply_drag, _apply_grip, _apply_angular,
     /// _angular_response_curve), factored out exactly the way this project's
-    /// own JetpackTests/ClaimCutsceneMathTests split "the math" from "the
+    /// own JetpackTests split "the math" from "the
     /// MonoBehaviour" -- so the numbers that decide how driving feels can be
     /// tested without a live Rigidbody or a physics step at all.
     ///

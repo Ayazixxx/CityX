@@ -459,17 +459,8 @@ namespace CityX.ViewEditor
                 // case), just not dropped in the player's own path
                 // automatically every time the scene builds.
 
-                // --- /claim. Reuses PlayerAudio.CurrentBuilding for "which
-                // --- building is this," and orbits the same single camera
-                // --- FlyCamera/ThirdPersonCamera already share -- see
-                // --- ClaimCutscene's own doc comment for why that is not a
-                // --- second Camera.
+                // --- the banner and the sound when a room becomes the player's (docs/HOMES.md).
                 var claim = player.AddComponent<CityX.Character.ClaimSystem>();
-                claim.Audio = player.GetComponent<PlayerAudio>();
-                claim.Vitals = player.GetComponent<PlayerVitals>();
-                claim.InputReader = player.GetComponent<PlayerInputReader>();
-                claim.OrbitCamera = follow;
-                claim.CameraTransform = cameraObject.transform;
 
                 var claimSoundObject = new GameObject("ClaimSound");
                 claimSoundObject.transform.SetParent(player.transform, false);
@@ -1044,6 +1035,10 @@ namespace CityX.ViewEditor
             // Every room's light switch (E at the switch), and keeping everyone's switches the same in a session.
             streamerObject.AddComponent<LightSwitchInteractor>();
             streamerObject.AddComponent<CityX.Character.RoomLightsNetwork>();
+            // Claimed rooms (2026-12-02, docs/HOMES.md): the furniture in them and the found furniture, putting it down, the same on every machine.
+            streamerObject.AddComponent<HomeFurnitureView>().Streamer = streamer;
+            streamerObject.AddComponent<FurniturePlacer>();
+            streamerObject.AddComponent<CityX.Character.HomesNetwork>();
             // The doors onto the balconies (2026-10-15): walked into or E to open, kept the same on every machine.
             streamerObject.AddComponent<BalconyDoorInteractor>();
             streamerObject.AddComponent<CityX.Character.BalconyDoorsNetwork>();
@@ -1122,6 +1117,9 @@ namespace CityX.ViewEditor
 
             // --- the loot window: what is in the drawer or cupboard the player opened (docs/LOOTING.md). Builds itself.
             new GameObject("LootWindow").AddComponent<CityX.UI.LootWindowView>();
+            // --- one's own furniture looked into, and the words of putting it down (docs/HOMES.md). Build themselves.
+            new GameObject("StorageWindow").AddComponent<CityX.UI.StorageWindowView>();
+            new GameObject("HomePrompt").AddComponent<CityX.UI.HomePromptView>();
             // --- talking to an NPC and trading with him (docs/HOBO_TALK.md). Build themselves.
             new GameObject("TalkWindow").AddComponent<CityX.UI.TalkWindowView>();
             new GameObject("TradeWindow").AddComponent<CityX.UI.TradeWindowView>();

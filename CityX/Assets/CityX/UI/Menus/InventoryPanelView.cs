@@ -141,7 +141,7 @@ namespace CityX.UI
 
             if ((Console != null && Console.IsOpen) || (Pause != null && Pause.IsOpen) ||
                 (Map != null && Map.IsOpen) || (Menu != null && Menu.IsOpen) ||
-                (Chat != null && Chat.IsOpen) || HeatPressView.IsAnyOpen)
+                (Chat != null && Chat.IsOpen) || HeatPressView.IsAnyOpen || HomeStorage.Current != null)
             {
                 return;   // (over the press screen, a shirt swapped in the bag left the press offering one no longer there)
             }
@@ -214,6 +214,11 @@ namespace CityX.UI
             Inventory.StorageSlot slot = Inventory.Storage[index];
             if (slot.IsEmpty)
             {
+                return;
+            }
+            if (FurniturePlacing.Begin(Inventory, index))
+            {
+                Close();   // furniture: put down in a room (FurniturePlacer), with the bag out of the way
                 return;
             }
             if (!ItemRegistry.TryGet(slot.ItemId, out ItemDefinition definition) ||

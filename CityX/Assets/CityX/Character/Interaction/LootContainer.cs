@@ -27,6 +27,23 @@ namespace CityX.Character
         /// <summary>The item ids inside (ItemRegistry's).</summary>
         public List<string> Items = new List<string>();
 
+        /// <summary>
+        /// False for a part of somebody's own furniture: what is kept there is not loot, and the furniture itself answers E (HomeThing). True where
+        /// nothing says otherwise.
+        /// </summary>
+        public bool Searchable
+        {
+            get => _searchable;
+            set
+            {
+                _searchable = value;
+                if (value && isActiveAndEnabled) All.Add(this);
+                else if (!value) All.Remove(this);
+            }
+        }
+
+        private bool _searchable = true;
+
         public bool IsOpen { get; private set; }
 
         /// <summary>How far open it is now, 0 to 1.</summary>
@@ -45,7 +62,7 @@ namespace CityX.Character
 
         private void OnEnable()
         {
-            All.Add(this);
+            if (_searchable) All.Add(this);
         }
 
         private void OnDisable()

@@ -134,7 +134,7 @@ namespace CityX.Items
         public const int ShotgunShellStack = 60;
         public const int RpgRocketStack = 6;
 
-        private static readonly Dictionary<string, ItemDefinition> Items = WithHoodies(WithCapes(WithCaps(WithStones(WithBottles(WithGloves(new Dictionary<string, ItemDefinition>
+        private static readonly Dictionary<string, ItemDefinition> Items = WithFurniture(WithHoodies(WithCapes(WithCaps(WithStones(WithBottles(WithGloves(new Dictionary<string, ItemDefinition>
         {
             [HoodedCloak] = new ItemDefinition(HoodedCloak, "Hooded Cloak", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
             [MidnightCoat] = new ItemDefinition(MidnightCoat, "Midnight Coat", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
@@ -269,7 +269,17 @@ namespace CityX.Items
             [RifleAmmo] = new ItemDefinition(RifleAmmo, "Rifle Ammo", AmmoCategory, string.Empty, RifleAmmoStack),
             [ShotgunShells] = new ItemDefinition(ShotgunShells, "Shotgun Shells", AmmoCategory, string.Empty, ShotgunShellStack),
             [RpgRockets] = new ItemDefinition(RpgRockets, "RPG Rockets", AmmoCategory, string.Empty, RpgRocketStack),
-        }))))));
+        })))))));
+
+        /// <summary>Furniture carried in the bag (FurnitureItems): never worn or held, put down in a room of one's own.</summary>
+        private static Dictionary<string, ItemDefinition> WithFurniture(Dictionary<string, ItemDefinition> items)
+        {
+            foreach (FurnitureItems.Entry piece in FurnitureItems.All)
+            {
+                items[piece.Id] = new ItemDefinition(piece.Id, piece.Name, FurnitureItems.Category, string.Empty, 1);
+            }
+            return items;
+        }
 
         /// <summary>The glass bottles, one item a shape (GlassBottleKinds): a one-handed club that breaks, thrown whole.</summary>
         private static Dictionary<string, ItemDefinition> WithBottles(Dictionary<string, ItemDefinition> items)

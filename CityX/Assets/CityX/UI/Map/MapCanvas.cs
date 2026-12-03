@@ -180,6 +180,10 @@ namespace CityX.UI
                 MapPainter.DrawRoute(vh, frame, Waypoint.Route, RouteWidth);
             }
             MapPainter.DrawLandmarks(vh, frame, world, LandmarkSize);
+            if (HomePlace.TryGet(out Vector2 home))
+            {
+                MapPainter.DrawHome(vh, frame, home, WaypointSize);
+            }
             if (Waypoint != null && Waypoint.Has)
             {
                 MapPainter.DrawWaypoint(vh, frame, Waypoint.Point, WaypointSize);

@@ -132,8 +132,6 @@ namespace CityX.Tests
         {
             var claimObject = new GameObject("Claim");
             var claim = claimObject.AddComponent<ClaimSystem>();
-            var audioObject = new GameObject("Audio");
-            claim.Audio = audioObject.AddComponent<PlayerAudio>();
             _chat.Claim = claim;
 
             var bubbleObject = new GameObject("Bubble");
@@ -146,15 +144,12 @@ namespace CityX.Tests
                 _chat.Open();
                 _chat.Submit("/claim");
 
-                // Outdoors, so TryClaim refuses -- what matters is that it was
-                // actually invoked, not the outcome. A bubble would be visible
-                // proof it was dispatched down the wrong path.
+                // A bubble would be proof it was dispatched down the wrong path.
                 Assert.IsFalse(bubble.IsShowing, "/claim should never show as a speech bubble");
             }
             finally
             {
                 Object.DestroyImmediate(claimObject);
-                Object.DestroyImmediate(audioObject);
                 Object.DestroyImmediate(bubbleObject);
             }
         }

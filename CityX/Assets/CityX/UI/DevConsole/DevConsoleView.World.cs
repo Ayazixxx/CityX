@@ -193,6 +193,12 @@ namespace CityX.UI
                 found = "highway";
             }
 
+            PutAt(destination);
+            Log($"teleported to the nearest {found}");
+        }
+
+        private void PutAt(Vector3 destination)
+        {
             Streamer.StreamAround(destination, 800);
             Physics.SyncTransforms();
 
@@ -207,8 +213,38 @@ namespace CityX.UI
                 controller.enabled = true;
             }
             Physics.SyncTransforms();
+        }
 
-            Log($"teleported to the nearest {found}");
+        /// <summary>To the middle of the doorway of the player's own room (docs/HOMES.md), till there are teleport crystals for it.</summary>
+        private void GoHome()
+        {
+            HomeSave home = Homes.Mine;
+            HomeRoom room = home != null ? HomeRoom.Of(CurrentWorld.Instance, HomeBook.KeyOf(home)) : null;
+            if (Vitals == null || Streamer == null || room == null)
+            {
+                Log("you have no room here");
+                return;
+            }
+            PutAt(room.ToWorld(room.Doorway.center) + Vector3.up * 0.05f);
+            Log("home");
+        }
+
+        private void GiveFurniture(string which)
+        {
+            string itemId = "furniture_" + (which ?? string.Empty).ToLowerInvariant();
+            if (!FurnitureItems.Is(itemId))
+            {
+                foreach (FurnitureItems.Entry piece in FurnitureItems.All) Log(piece.Id.Substring("furniture_".Length));
+                return;
+            }
+            Inventory bag = Vitals != null ? Vitals.GetComponent<Inventory>() : null;
+            if (bag == null || !bag.AddItem(itemId, 1))
+            {
+                Log("no room in the bag");
+                return;
+            }
+            PlaySession.AdminEdited = true;   // (as /equip: made by the console)
+            Log("a " + FurnitureItems.NameOf(itemId) + " is in your bag: click it there to put it down");
         }
 
         /// <summary>Puts Old Guy's tutorial onto a step, to try one part of it (docs/TUTORIAL.md); alone, says where it is.</summary>

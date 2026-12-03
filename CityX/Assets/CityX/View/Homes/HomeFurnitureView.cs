@@ -1,0 +1,196 @@
+using System.Collections.Generic;
+using CityX.Character;
+using CityX.Core;
+using CityX.World;
+using UnityEngine;
+
+namespace CityX.View
+{
+    /// <summary>
+    /// SHOWS THE FURNITURE NEAR THE PLAYER (docs/HOMES.md): the homes within <see cref="HomesWithinMetres"/>, and what is left of the found furniture
+    /// on the floors near them of the building they are in or beside. Built as they come near, gone as they leave; the same on every machine from the
+    /// homes it knows and the plan.
+    /// </summary>
+    public sealed class HomeFurnitureView : MonoBehaviour
+    {
+        public const float HomesWithinMetres = 90.0f;
+
+        /// <summary>A building's found furniture is there from this far outside its walls, metres, and this far up and down from the player.</summary>
+        public const float BesideMetres = 10.0f, UpDownMetres = 13.0f;
+
+        private const float LookEverySeconds = 0.4f;
+
+        public CityStreamer Streamer;
+
+        private readonly Dictionary<RoomKey, GameObject> _shown = new Dictionary<RoomKey, GameObject>();
+        private readonly HashSet<RoomKey> _wanted = new HashSet<RoomKey>();
+        private readonly Dictionary<RoomKey, HomeRoom> _rooms = new Dictionary<RoomKey, HomeRoom>();
+        private readonly List<RoomKey> _gone = new List<RoomKey>();
+        private readonly List<HomeRoom> _building = new List<HomeRoom>();
+        private int _buildingId = -1;
+        private CityWorld _world;
+        private float _nextLook;
+
+        /// <summary>The rooms whose furniture is there now (for tests).</summary>
+        public IReadOnlyCollection<RoomKey> Shown => _shown.Keys;
+
+        private void OnEnable()
+        {
+            HomeBook.Shared.Changed += OnHomeChanged;
+            TakenFurniture.Shared.Changed += OnTaken;
+        }
+
+        private void OnDisable()
+        {
+            HomeBook.Shared.Changed -= OnHomeChanged;
+            TakenFurniture.Shared.Changed -= OnTaken;
+            Clear();
+        }
+
+        private void Clear()
+        {
+            foreach (GameObject room in _shown.Values)
+            {
+                if (room != null) Destroy(room);
+            }
+            _shown.Clear();
+            _rooms.Clear();
+            _building.Clear();
+            _buildingId = -1;
+        }
+
+        private void OnHomeChanged(RoomKey? key)
+        {
+            if (key == null) Clear();
+            else Forget(key.Value);
+            _nextLook = 0.0f;
+        }
+
+        private void OnTaken()
+        {
+            // (Rare: a piece picked up, a home begun. Whatever found furniture is shown is built again.)
+            foreach (HomeRoom room in _building) Forget(room.Key);
+            _nextLook = 0.0f;
+        }
+
+        private void Forget(RoomKey key)
+        {
+            if (_shown.TryGetValue(key, out GameObject room))
+            {
+                if (room != null) Destroy(room);
+                _shown.Remove(key);
+            }
+        }
+
+        private void Update()
+        {
+            if (Time.unscaledTime < _nextLook)
+            {
+                return;
+            }
+            _nextLook = Time.unscaledTime + LookEverySeconds;
+            CityWorld world = CurrentWorld.Instance;
+            GameObject player = world != null ? LocalPlayerBody.Find() : null;
+            if (player == null)
+            {
+                return;
+            }
+            if (_world != world)
+            {
+                Clear();
+                _world = world;
+            }
+            Look(world, player.transform.position);
+        }
+
+        /// <summary>One look round <paramref name="feet"/>. Public so a capture can ask for it at once.</summary>
+        public void Look(CityWorld world, Vector3 feet)
+        {
+            _wanted.Clear();
+            foreach (HomeSave home in HomeBook.Shared.In(world))
+            {
+                RoomKey key = HomeBook.KeyOf(home);
+                HomeRoom room = RoomOf(world, key);
+                if (room != null && Vector3.Distance(room.ToWorld(room.Inside.center), feet) < HomesWithinMetres) _wanted.Add(key);
+            }
+            foreach (HomeRoom room in RoomsOfBuildingAt(world, feet))
+            {
+                if (Mathf.Abs(room.FloorY - feet.y) < UpDownMetres) _wanted.Add(room.Key);
+            }
+            _gone.Clear();
+            foreach (RoomKey key in _shown.Keys)
+            {
+                if (!_wanted.Contains(key)) _gone.Add(key);
+            }
+            foreach (RoomKey key in _gone) Forget(key);
+            foreach (RoomKey key in _wanted)
+            {
+                if (!_shown.ContainsKey(key)) _shown[key] = Build(world, RoomOf(world, key));
+            }
+        }
+
+        private HomeRoom RoomOf(CityWorld world, RoomKey key)
+        {
+            if (!_rooms.TryGetValue(key, out HomeRoom room))
+            {
+                _rooms[key] = room = HomeRoom.Of(world, key);
+            }
+            return room;
+        }
+
+        private List<HomeRoom> RoomsOfBuildingAt(CityWorld world, Vector3 feet)
+        {
+            int id = world.TryBuildingAt(feet + Vector3.up * 1.5f, out BuildingSite site) || world.TryBuildingAt(feet.x, feet.z, out site, BesideMetres) ? site.Id : -1;
+            if (id != _buildingId)
+            {
+                _buildingId = id;
+                _building.Clear();
+                int floors = id >= 0 ? BuildingInterior.FloorCountFor(site.Params.Height) : 0;
+                for (int floor = 0; floor < floors; floor++)
+                {
+                    HomeRoom room = RoomOf(world, new RoomKey(id, floor, HomeRoom.RoomNumber));
+                    if (room != null) _building.Add(room);
+                }
+            }
+            return _building;
+        }
+
+        private GameObject Build(CityWorld world, HomeRoom room)
+        {
+            var root = new GameObject("Furniture " + room.Key);
+            root.transform.SetParent(transform, false);
+            HomeSave home = HomeBook.Shared.At(world, room.Key);
+            if (home != null)
+            {
+                foreach (HomePiece piece in home.Pieces)
+                {
+                    HomeFurniture what = HomeFurniture.Find(piece.ItemId);
+                    if (what != null) Put(root.transform, room, new PlacedFurniture(what, new Vector2(piece.X, piece.Z), piece.Yaw), piece.Id, home);
+                }
+                return root;
+            }
+            List<PlacedFurniture> found = FoundFurniture.In(room);
+            for (int i = 0; i < found.Count; i++)
+            {
+                if (!TakenFurniture.Shared.Is(room.Key, i)) Put(root.transform, room, found[i], i, null);
+            }
+            return root;
+        }
+
+        private void Put(Transform root, HomeRoom room, PlacedFurniture piece, int number, HomeSave home)
+        {
+            var parts = new List<LootContainer>();
+            GameObject model = FurnitureModel.Build(root, piece.What, Streamer != null ? Streamer.StructureMaterial : null, true, parts);
+            model.transform.SetPositionAndRotation(room.ToWorld(piece.At), Quaternion.Euler(0.0f, room.WorldYaw + piece.Yaw, 0.0f));
+            var thing = model.AddComponent<HomeThing>();
+            thing.Room = room.Key;
+            thing.Piece = number;
+            thing.ItemId = piece.What.ItemId;
+            thing.OwnerId = home != null ? home.OwnerId : string.Empty;
+            thing.OwnerName = home != null ? home.OwnerName : string.Empty;
+            Rect foot = piece.What.Foot;
+            thing.LookPoint = new Vector3(foot.center.x, Mathf.Min(piece.What.Height * 0.6f, 1.4f), foot.center.y);
+            thing.Parts.AddRange(parts);
+        }
+    }
+}

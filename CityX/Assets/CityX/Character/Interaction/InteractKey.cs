@@ -57,6 +57,28 @@ namespace CityX.Character
             }
         }
 
+        private static Object _takenBy;
+        private static int _givenBackOnFrame = -1;
+        private static bool _stillDown;
+
+        /// <summary>Something that shows on screen uses E itself just now (furniture being put down): nothing in the world answers it.</summary>
+        public static bool IsTaken => _takenBy != null || _givenBackOnFrame == Time.frameCount;
+
+        public static void TakeFor(Object who)
+        {
+            _takenBy = who;
+        }
+
+        public static void GiveBack(Object who)
+        {
+            if (_takenBy == who && who != null)
+            {
+                _takenBy = null;
+                _givenBackOnFrame = Time.frameCount;
+                _stillDown = true;
+            }
+        }
+
         private static void Read()
         {
             if (_readFrame == Time.frameCount)
@@ -68,12 +90,19 @@ namespace CityX.Character
                 Press.Reset();   // unread for a while (nothing near to use E on): a press then is a new one
             }
             _readFrame = Time.frameCount;
-            if (Typing)
+            if (Typing || IsTaken)
             {
                 Press.Reset();   // not a let-go either: an E held into the chat must not tap on the way
                 return;
             }
-            Press.Step(GameControls.Now.Interact.Held, Time.deltaTime);   // E, or a controller's X
+            ControlState key = GameControls.Now.Interact;
+            _stillDown &= key.Held && !key.Pressed;   // (a press of now: it has come up since, when nothing may have been reading it)
+            if (_stillDown)
+            {
+                Press.Reset();   // the press that put the furniture down: held on, it would take it up again
+                return;
+            }
+            Press.Step(key.Held, Time.deltaTime);   // E, or a controller's X
         }
     }
 

@@ -91,3 +91,5 @@ Since 2026-10-31 a container looked at in reach names itself under the crosshair
 
 Searching time (instant now; docs/LOOT_AND_BUILDING_LEVELS.md asks whether a few seconds of risk is wanted), locked containers and keys, putting things
 back in, loot tables by room and furniture (the Zomboid distributions, for the generated buildings), sounds for drawers and doors, a gamepad's buttons.
+
+**Putting things in** is built for one's own furniture (2026-12-02, docs/HOMES.md), in its own window; the Old Guy's furniture is still only searched.

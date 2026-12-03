@@ -89,5 +89,36 @@ namespace CityX.Tests
             yield return null;
             Assert.IsFalse(InteractKey.Typing);
         }
+
+        /// <summary>
+        /// The E that puts furniture down (docs/HOMES.md) is no tap as it comes up, or it would take up what it put down. The next E is one even when
+        /// nothing read the key in between: it was swallowed, and a hobo had to be asked twice.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheEThatPutFurnitureDownIsNoTapAndTheNextOneIs([Values(true, false)] bool readMeanwhile)
+        {
+            var bag = new GameObject("Bag");
+            _made.Add(bag);
+            InteractKey.TakeFor(bag);
+            Press(Keyboard.current.eKey);
+            yield return null;
+            InteractKey.GiveBack(bag);
+            for (int i = 0; i < 3; i++)
+            {
+                yield return null;
+                if (readMeanwhile) Assert.IsFalse(InteractKey.IsDown, "the E that put it down is still a press");
+            }
+            Release(Keyboard.current.eKey);
+            yield return null;
+            if (readMeanwhile) Assert.IsFalse(InteractKey.Tapped, "the E that put it down tapped as it came up");
+            yield return null;
+
+            Press(Keyboard.current.eKey);
+            yield return null;
+            Assert.IsTrue(InteractKey.IsDown, "the next E was swallowed");
+            Release(Keyboard.current.eKey);
+            yield return null;
+            Assert.IsTrue(InteractKey.Tapped, "the next E was no tap");
+        }
     }
 }

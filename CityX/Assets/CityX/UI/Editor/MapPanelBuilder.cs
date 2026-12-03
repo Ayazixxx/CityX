@@ -37,7 +37,7 @@ namespace CityX.UIEditor
         private const float PanelMargin = 60.0f;
         private const string TitleText = "CITY MAP";
         private const string HintText = "[M] or [Esc] close   ·   scroll to zoom   ·   drag to pan   ·   right-click: waypoint (again on it: clear)";
-        private const string LegendText = "yellow arrow: you     orange diamonds: landmark towers     purple: waypoint and route";
+        private const string LegendText = "yellow arrow: you     orange diamonds: landmark towers     green house: your room     purple: waypoint and route";
 
         public static MapPanelView AddToScene(CityStreamer streamer, Transform player,
             PlayerInputReader inputReader, ThirdPersonCamera orbitCamera, DevConsoleView console,

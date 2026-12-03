@@ -115,7 +115,7 @@ namespace CityX.Character
 
     /// <summary>
     /// Spins the scene's single shared camera round to a front-on shot of the player for as long as the C-menu is open, then hands it
-    /// back (docs/HUD.md). Drives the existing camera rather than spawning a second one, as ClaimCutscene does; Tick takes its own
+    /// back (docs/HUD.md). Drives the existing camera rather than spawning a second one; Tick takes its own
     /// delta so a test can step straight to the end of the spin.
     /// </summary>
     public sealed class PlayerMenuCamera : MonoBehaviour

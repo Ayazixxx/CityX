@@ -147,6 +147,8 @@ namespace CityX.UI
             "equip",
             "unequip",
             "goto",
+            "home",
+            "furniture",
             "tutorial",
             "pistol",
             "aim",
@@ -190,6 +192,8 @@ namespace CityX.UI
                     "knight_helmet|clawskull|3dglasses|jeans|spikesword|combatsword|knife|bostaff|chain|ak47|shotgun|rpg|crowbar|machete|bat|plank|spraycan|shield|staff|firestaff|icestaff|waterstaff|flamestaff|beamstaff|" +
                     "healstaff|froststaff|wand|magicstaff|wraithstaff|grenade|boomerang|giantboomerang|ironspiked|bow|crossbow|slingshot|gascan|flashlight|wings|darkwings>";
                 case "unequip": return "/unequip <hand_r (primary)|hand_l (secondary)|shield|legs|top|back|helmet|mask>";
+                case "home": return "/home -- teleports to your own room (a claimed one)";
+                case "furniture": return "/furniture [a piece, such as bed or dresser] -- puts one in your bag; alone, lists them";
                 case "goto": return "/goto <slope|highway|manhole|mouth> -- teleports to the nearest one (onto an expressway's deck for highway; beside the " +
                     "nearest open manhole; into the open cut before the nearest sewer mouth)";
                 case "tutorial": return "/tutorial <getin|findweapon|intruder|reportback|power|backtooldguy|stats|skill|lasttalk|ambush> -- " +

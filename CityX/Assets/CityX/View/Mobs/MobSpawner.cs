@@ -316,7 +316,7 @@ namespace CityX.View
                 }
                 building = _near[_dice.Next(_near.Count)];
                 site = plan.Buildings[building];
-                if (IsCleared(building) || !MobHabitats.TryIndoorSpot(plan, site, Roll(), Roll(), out double x, out double z))
+                if (IsCleared(building) || !MobHabitats.TryIndoorSpot(plan, site, Roll(), Roll(), out double x, out double z) || Homes.InOne(site, x, z))
                 {
                     return false;
                 }

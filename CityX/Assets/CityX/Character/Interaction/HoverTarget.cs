@@ -31,6 +31,14 @@ namespace CityX.Character
 
         public abstract void Use(GameObject player);
 
+        /// <summary>E held on it (InteractKey.HoldSeconds): furniture taken up.</summary>
+        public virtual void Hold(GameObject player)
+        {
+        }
+
+        /// <summary>Whether <paramref name="player"/> could see it from where they stand (a wall between hides it).</summary>
+        public virtual bool InSight(Transform player) => true;
+
         protected virtual void OnEnable()
         {
             All.Add(this);
@@ -48,7 +56,7 @@ namespace CityX.Character
             bestDot = float.MinValue;
             foreach (HoverTarget target in All)
             {
-                if (target != null && target.Available && InteractionReach.CanReach(target.Centre, player, target.ReachMetres, target.LookDot, out float dot) && dot > bestDot)
+                if (target != null && target.Available && InteractionReach.CanReach(target.Centre, player, target.ReachMetres, target.LookDot, out float dot) && dot > bestDot && target.InSight(player))
                 {
                     best = target;
                     bestDot = dot;

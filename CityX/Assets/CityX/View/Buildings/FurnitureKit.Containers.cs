@@ -85,6 +85,16 @@ namespace CityX.View
                 case Kind.Crate:
                     parts.Add(Lid(-0.47f, 0.9f, -0.47f, 0.47f, 0.97f, 0.47f, "Crate", Shade(c, 0.2f)));
                     break;
+                case Kind.Locker:
+                    parts.Add(Door(true, -0.38f, 0.06f, 0.58f, 0.38f, 2.36f, 0.6f, "Locker", c));
+                    break;
+                case Kind.FilingCabinet:
+                    for (int i = 3; i >= 0; i--)
+                        parts.Add(Drawer(-0.3f, 0.05f + i * 0.41f, 0.05f, 0.3f, 0.43f + i * 0.41f, 0.7f, 0.5f, "Filing drawer", c));
+                    break;
+                case Kind.Footlocker:
+                    parts.Add(Lid(-0.65f, 0.5f, 0.0f, 0.65f, 0.6f, 0.65f, "Footlocker", Shade(c, 0.15f)));
+                    break;
                 case Kind.Workbench:
                     parts.Add(Lid(0.5f, 1.36f, 0.2f, 0.9f, 1.42f, 0.5f, "Toolbox", new Color(0.65f, 0.15f, 0.12f)));
                     break;
@@ -224,6 +234,18 @@ namespace CityX.View
                 case Kind.Crate:
                     Hollow(b, -0.45f, 0, -0.45f, 0.45f, 0.9f, 0.45f, 0.06f, c, true);
                     B(b, -0.47f, 0.4f, -0.47f, 0.47f, 0.5f, 0.47f, Shade(c, 0.25f));
+                    return true;
+                case Kind.Locker:
+                    Hollow(b, -0.4f, 0, 0, 0.4f, 2.4f, 0.58f, 0.03f, c);
+                    B(b, -0.37f, 1.9f, 0.03f, 0.37f, 1.93f, 0.55f, Shade(c, 0.1f), Metal);    // a shelf
+                    return true;
+                case Kind.FilingCabinet:
+                    B(b, -0.32f, 0, 0, 0.32f, 1.7f, 0.68f, c, Metal);
+                    return true;
+                case Kind.Footlocker:
+                    Hollow(b, -0.63f, 0, 0, 0.63f, 0.5f, 0.63f, 0.04f, c, true);
+                    foreach (float x in new[] { -0.45f, 0.39f })
+                        B(b, x, 0, 0.63f, x + 0.06f, 0.5f, 0.645f, Chrome, Metal);           // straps
                     return true;
                 case Kind.Workbench:
                     B(b, -1.2f, 1.1f, 0, 1.2f, 1.2f, 0.9f, c);

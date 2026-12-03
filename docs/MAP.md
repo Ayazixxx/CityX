@@ -20,7 +20,7 @@ Asked for (2026-10-11): "research video game map systems and implement what you 
 | | |
 |---|---|
 | **M cycles** | nothing on screen by default; M: the full map; M again: the corner minimap; M again: nothing (owner, 2026-10-11) |
-| **Full map** | North up; explored chunks only; roads never thinner than 3.5 px; buildings shaded by height with a soft drop shadow (lit from the top left); **landmark towers** (150 m and over) marked as orange diamonds whether explored or not; the waypoint's route and pin; the player's arrow; a legend and the controls |
+| **Full map** | North up; explored chunks only; roads never thinner than 3.5 px; buildings shaded by height with a soft drop shadow (lit from the top left); **landmark towers** (150 m and over) marked as orange diamonds whether explored or not; the waypoint's route and pin; a green house on the player's own room (docs/HOMES.md; on the minimap too); the player's arrow; a legend and the controls |
 | **Waypoint** | **Right-click** the map to set it; right-click the pin to clear it; it clears itself within 8 m (`MapWaypoint`) |
 | **GPS route** | `World/Plan/RouteFinder`: A* over the city plan's road graph (cost = road length, guess = straight distance), from the road junction nearest the player to the one nearest the pin, with the two real points at the ends. Re-routed whenever the player is 10 m from where it was last worked out |
 | **Beam in the world** | `WaypointBeacon`: a 160 m beam of soft purple light standing on the ground at the pin, fading out between 60 m and 12 m away so it does not blind you on arrival |

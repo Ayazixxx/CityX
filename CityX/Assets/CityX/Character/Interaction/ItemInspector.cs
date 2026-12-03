@@ -91,7 +91,7 @@ namespace CityX.Character
             Hovered = null;
             HoveredContainer = null;
             HoveredTarget = null;
-            if (_reader == null || !_reader.TakesNewPresses || _picker == null)
+            if (_reader == null || !_reader.TakesNewPresses || _picker == null || InteractKey.IsTaken)
             {
                 return;
             }
@@ -103,6 +103,10 @@ namespace CityX.Character
             else if (HoveredTarget != null && InteractKey.Tapped)
             {
                 HoveredTarget.Use(gameObject);
+            }
+            else if (HoveredTarget != null && InteractKey.HoldBegan)
+            {
+                HoveredTarget.Hold(gameObject);
             }
         }
 

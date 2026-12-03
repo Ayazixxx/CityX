@@ -44,6 +44,9 @@ The old file stays where it was, as the backup; the copy happens once (`Characte
 `DataFolder.Path`: Unity's per-user data folder, unless the environment variable `CITYX_DATA_FOLDER` names another (a dedicated
 server's own disk; the tests' scratch folder). Characters, settings, the player key and a local server's data all go under it.
 
+**Homes** (2026-12-02, docs/HOMES.md): `<server data>/homes.json`, one file for the server: each claimed room, whose it is (the character's id), its
+furniture and what is kept in it. Written by the server's `HomeBook` at every change.
+
 ## Tests were filling the real save (found 2026-10-22)
 
 Tests that played a character (the redraw creator, the HUD portrait) let it save into the owner's real `characters.json`: 2,566

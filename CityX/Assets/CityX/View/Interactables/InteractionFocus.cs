@@ -29,7 +29,7 @@ namespace CityX.View
         /// <summary>Offers an action for this frame's press; the offer nearest the crosshair is the one that runs.</summary>
         public static void Offer(float degreesOffCrosshair, Action act)
         {
-            if (act == null)
+            if (act == null || Character.InteractKey.IsTaken)
             {
                 return;
             }

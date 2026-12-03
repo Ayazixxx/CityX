@@ -248,22 +248,38 @@ namespace CityX.UI
         /// <summary>The waypoint: a pin (a disc on a point) at its place, or, when <paramref name="clampRadius"/> is set and it is off the panel, at the edge pointing to it.</summary>
         public static void DrawWaypoint(VertexHelper vh, MapFrame frame, Vector2 world, float sizePixels, float clampRadius = 0.0f)
         {
-            Vector2 at = frame.ToPanel(world.x, world.y);
-            if (clampRadius > 0.0f)
-            {
-                Vector2 offset = at - frame.Centre;
-                if (offset.magnitude > clampRadius)
-                {
-                    at = frame.Centre + offset.normalized * clampRadius;
-                }
-            }
-            Vector2 tip = at;
-            Vector2 head = at + new Vector2(0.0f, -sizePixels * 1.4f);
+            Vector2 tip = OnPanel(frame, world, clampRadius);
+            Vector2 head = tip + new Vector2(0.0f, -sizePixels * 1.4f);
             Triangle(vh, frame, tip, head + new Vector2(-sizePixels * 0.55f, 0.0f), head + new Vector2(sizePixels * 0.55f, 0.0f), new Color(0.1f, 0.0f, 0.15f, 0.9f));
             Disc(vh, frame, head, sizePixels * 0.75f + 1.5f, new Color(0.1f, 0.0f, 0.15f, 0.9f));
             Triangle(vh, frame, tip + new Vector2(0.0f, -1.5f), head + new Vector2(-sizePixels * 0.4f, 0.0f), head + new Vector2(sizePixels * 0.4f, 0.0f), WaypointColour);
             Disc(vh, frame, head, sizePixels * 0.75f, WaypointColour);
             Disc(vh, frame, head, sizePixels * 0.3f, Color.white);
+        }
+
+        public static readonly Color HomeColour = new Color(0.35f, 0.85f, 0.55f);
+
+        /// <summary>The player's own room (docs/HOMES.md): a little house at its place, kept on the edge of a round map as the waypoint is.</summary>
+        public static void DrawHome(VertexHelper vh, MapFrame frame, Vector2 world, float sizePixels, float clampRadius = 0.0f)
+        {
+            Vector2 at = OnPanel(frame, world, clampRadius);
+            House(vh, frame, at, sizePixels + 2.0f, new Color(0.02f, 0.10f, 0.05f, 0.9f));
+            House(vh, frame, at, sizePixels, HomeColour);
+        }
+
+        private static void House(VertexHelper vh, MapFrame frame, Vector2 at, float size, Color colour)
+        {
+            Vector2 left = at + new Vector2(-size * 0.6f, 0.0f), right = at + new Vector2(size * 0.6f, 0.0f), down = new Vector2(0.0f, size * 0.8f);
+            Triangle(vh, frame, at + new Vector2(-size, 0.0f), at + new Vector2(0.0f, -size * 0.9f), at + new Vector2(size, 0.0f), colour);
+            Triangle(vh, frame, left, right, right + down, colour);
+            Triangle(vh, frame, left, right + down, left + down, colour);
+        }
+
+        /// <summary>A place on the panel, or, with a <paramref name="clampRadius"/>, at that edge toward it when it is further off.</summary>
+        private static Vector2 OnPanel(MapFrame frame, Vector2 world, float clampRadius)
+        {
+            Vector2 at = frame.ToPanel(world.x, world.y), offset = at - frame.Centre;
+            return clampRadius > 0.0f && offset.magnitude > clampRadius ? frame.Centre + offset.normalized * clampRadius : at;
         }
 
         /// <summary>The player: an arrow at their place pointing the way they face, with a dark rim so it reads on anything.</summary>

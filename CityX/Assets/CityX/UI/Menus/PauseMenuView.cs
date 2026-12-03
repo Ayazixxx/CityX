@@ -92,7 +92,7 @@ namespace CityX.UI
             }
 
             // A conversation ends on Escape: that press is not a pause (owner, 2026-12-01).
-            if (CityX.Character.Conversation.HasTheKeys)
+            if (CityX.Character.Conversation.HasTheKeys || CityX.Character.FurniturePlacing.HasTheKeys)
             {
                 return;
             }

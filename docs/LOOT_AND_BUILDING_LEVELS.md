@@ -170,11 +170,15 @@ electricity or something. there will also be furniture items you can pick up and
 - **A room first**, with a requirement (a bed placed in it, for example).
 - **A whole building** once it is cleared of every enemy and has electricity.
 - **Furniture is loot too**: picked up in buildings, carried home, placed to decorate your room and house.
-- This replaces the prototype `/claim` (instant, whole building, no requirement, ported from Godot).
+- This replaced the prototype `/claim` (instant, whole building, no requirement, ported from Godot).
+
+**Rooms, beds, furniture and storage are built (2026-12-02, first version): docs/HOMES.md.** Whole buildings, electricity and carrying big furniture in the
+hands are not. The questions below that it answers for now, to be changed freely: neighbours may claim rooms in one building (1), others may walk in but touch
+nothing (2), furniture goes in the bag (4), 40 pieces a room (5).
 
 ### How it fits what exists or is planned (my notes)
 - **The bed is your sethome** (owner, 2026-10-18: "there is no respawns though i guess the bed would be your sethome for teleport crystals"): a teleport
-  crystal takes you to it (GAME_DESIGN.md, Getting home). `ClaimSystem.ClaimedSpawnPosition`, ported from Godot and unused, is where that spot would live.
+  crystal takes you to it (GAME_DESIGN.md, Getting home). `HomePlace` (the map's marker, `/home`) knows that spot.
 - **"Cleared" is already in the level plan** (4.5): the same state that marks a building cleared on the map is the first condition for owning it.
 - **Electricity can build on the room lights**: buildings already have powered and dark rooms (`docs/ROOM_LIGHTS.md`). Ways to give a building power, to be
   decided: a generator brought in and fuelled (Project Zomboid does this), the building's breaker box repaired, or power from a station the faction holds. A

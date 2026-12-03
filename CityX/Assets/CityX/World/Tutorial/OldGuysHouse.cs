@@ -219,6 +219,7 @@ namespace CityX.World
             Toilet, Basin, Bathtub, CoatRack, Plant, SmallTable,
             Bed, DoubleBed, Desk, Bookcase, GlassCase, Wardrobe, Nightstand, Dresser, ToyChest, Poster, Drawing,
             CeilingLamp,
+            Locker, FilingCabinet, Footlocker,
         }
 
         public readonly struct Furniture

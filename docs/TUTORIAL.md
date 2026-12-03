@@ -58,7 +58,7 @@ Right after "Alright, I think we're safe now.":
 - **The faction answer** is kept (yes or no) but does nothing yet; factions are not built.
 - **The cellar boxes:** opening one after his warning is noticed. It changes one line of his and is kept as a flag for karma, which
   does not exist yet. The bat's crate is one of those boxes.
-- **Claiming** is only mentioned ("a room with a bed in it"), since how it works is still yours to decide. The old `/claim` and Old Guy
+- **Claiming** is only mentioned ("a room with a bed in it"), and how it works is docs/HOMES.md. The old `/claim` and Old Guy
   moving into your building (from the Godot version) are gone.
 - **The swordsman's begging** (a karma choice in the design) is not built.
 
