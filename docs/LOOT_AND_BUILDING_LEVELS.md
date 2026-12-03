@@ -161,6 +161,8 @@ Each step with tests, renders, and the chunk build cost measured before and afte
 
 ## 5. Claiming rooms and buildings, and taking furniture home (owner, 2026-10-18)
 
+**Storage is furniture** (owner, 2026-12-02: "the storage should be furniture. we can reuse the ones in the tutorial house and make a bunch more"): no separate storage chest; things are kept in the drawers, wardrobes, fridges and the like placed in the room.
+
 The owner's decisions: "instead of claiming a building i think first you have to claim a room. and there should be some requirements to claim a room like
 you must place a bed in it or something. and in order to claim a whole building you have to clear the whole thing out of enemies and make sure it has
 electricity or something. there will also be furniture items you can pick up and bring back to decorate your house and room".
