@@ -197,7 +197,7 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>What the player has to trade: their bag, one entry an item.</summary>
+        /// <summary>What the player has to trade: their bag, one entry an item (of a stack no more than one trade holds), each as an ItemToken.</summary>
         public List<string> Mine
         {
             get
@@ -209,9 +209,9 @@ namespace CityX.Character
                 }
                 foreach (Inventory.StorageSlot slot in _inventory.Storage)
                 {
-                    for (int i = 0; !slot.IsEmpty && i < Mathf.Max(1, slot.Count); i++)
+                    for (int i = 0; !slot.IsEmpty && i < Mathf.Clamp(slot.Count, 1, TradeOffer.MostASide); i++)
                     {
-                        mine.Add(slot.ItemId);
+                        mine.Add(ItemToken.Write(slot.ItemId, slot.InstanceData));
                     }
                 }
                 return mine;
@@ -249,37 +249,41 @@ namespace CityX.Character
             }
             string[] give = Offer.Yours.ToArray();
             string[] take = Offer.Theirs.ToArray();
-            var gone = new List<(string, ItemInstanceData)>();
-            foreach (string id in give)
+            if (give.Length > take.Length && His.Count - take.Length + give.Length > CarriedLoot.Most)
             {
-                if (_inventory.RemoveFromStorage(id, 1, out ItemInstanceData data))
-                {
-                    gone.Add((id, data));
-                }
+                Outcome = "He can't carry that much";
+                return;
+            }
+            foreach (string token in give)
+            {
+                TakeFromBag(token);
             }
             Waiting = true;
             Outcome = "Waiting...";
             Current.Trade(give, take, accepted =>
             {
                 Waiting = false;
-                if (accepted)
+                foreach (string token in accepted ? take : give)
                 {
-                    foreach (string id in take)
-                    {
-                        _inventory.AddItem(id, 1);
-                    }
-                    Outcome = "Trade accepted";
+                    _inventory.AddItem(ItemToken.IdOf(token), 1, ItemToken.DataOf(token));
                 }
-                else
-                {
-                    foreach ((string id, ItemInstanceData data) in gone)
-                    {
-                        _inventory.AddItem(id, 1, data);
-                    }
-                    Outcome = "Trade fell through";
-                }
+                Outcome = accepted ? "Trade accepted" : "Trade fell through";
                 Offer.Clear();
             });
+        }
+
+        /// <summary>One <paramref name="token"/> out of the bag, the one in just that state.</summary>
+        private void TakeFromBag(string token)
+        {
+            for (int i = 0; i < _inventory.Storage.Length; i++)
+            {
+                Inventory.StorageSlot slot = _inventory.Storage[i];
+                if (!slot.IsEmpty && ItemToken.Write(slot.ItemId, slot.InstanceData) == token)
+                {
+                    _inventory.RemoveFromStorageAt(i, 1, out _);
+                    return;
+                }
+            }
         }
 
         /// <summary>Empty bag slots once <paramref name="giving"/> items have left it (a rough count: a stack given whole frees its slot).</summary>

@@ -254,13 +254,14 @@ namespace CityX.Tests
             onA.GetComponent<SwordsmanBrain>().enabled = false;
             var carriedOnA = onA.GetComponent<CarriedLoot>();
             var carriedOnB = onB.GetComponent<CarriedLoot>();
-            int at = carriedOnA.Items.Count;
+            yield return WaitUntil(() => onA.GetComponent<NpcPersona>().Settled && onB.GetComponent<NpcPersona>().Settled, "him to be dressed on both machines");
+            const string spare = Items.GlassBottleKinds.Classic;
+            int at = carriedOnA.Count(spare);
             Assert.Greater(at, 1, "the bottle hobo carries no spares");
-            Assert.AreEqual(at, carriedOnB.Items.Count);
-            string spare = carriedOnA.Items[0];
+            Assert.AreEqual(at, carriedOnB.Count(spare));
             carriedOnA.Spend(spare);   // two gone on the machine that runs him, with nothing thrown for B to see
             carriedOnA.Spend(spare);
-            yield return WaitUntil(() => carriedOnB.Items.Count == at - 2, "B's copy of him to carry what he carries");
+            yield return WaitUntil(() => carriedOnB.Count(spare) == at - 2, "B's copy of him to carry what he carries");
 
             onA.GetComponent<PlayerVitals>().TakeDamage(10000.0f);
             var lootOnB = onB.GetComponent<CorpseLoot>();

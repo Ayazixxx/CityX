@@ -117,7 +117,7 @@ namespace CityX.UI
                 if (has)
                 {
                     bool picked = i == list.Selected;
-                    _rows[i].text = ItemRegistry.TryGet(list.Items[i], out ItemDefinition definition) ? definition.DisplayName : list.Items[i];
+                    _rows[i].text = ItemToken.NameOf(list.Items[i]);
                     _rows[i].color = picked ? Picked : Row;
                     _rowBacks[i].color = picked ? PickedBack : RowBack;
                 }

@@ -131,7 +131,7 @@ namespace CityX.Weapons
         private DuelistMind _mind;
 
         /// <summary>His mind, made on first use so a test can set <see cref="Seed"/> after spawning him.</summary>
-        private DuelistMind Mind => _mind ?? (_mind = new DuelistMind(Seed != 0 ? Seed : System.Environment.TickCount, DuelistStyle.For(Style)));
+        private DuelistMind Mind => _mind ?? (_mind = new DuelistMind(Seed != 0 ? Seed : System.Environment.TickCount, StyleNow));
         private PlayerLocomotion _locomotion;
         private PlayerVitals _vitals;
         private Ragdoll _ragdoll;
@@ -201,12 +201,17 @@ namespace CityX.Weapons
             {
                 gameObject.AddComponent<HitImpactEffects>();
             }
+            CarryTheWeapon();
             ArmAtSpawn();
             PutOnClothes();
         }
 
         private void OnDestroy()
         {
+            if (_carried != null)
+            {
+                _carried.Changed -= OnCarriedChanged;
+            }
             if (_talk != null)
             {
                 _talk.Provoked -= OnProvoked;
@@ -327,10 +332,19 @@ namespace CityX.Weapons
         {
             EnemyPack.Leave(transform);   // a body on the ground takes no turn and is no one to step round
             StopThrowing();
-            if (_bladeBody == null)
+            if (_bladeBody != null)
             {
-                return;   // none, or it broke away to nothing in his hand (a bottle)
+                LetGoOfTheWeapon();
             }
+            if (WeaponDrawn && _weapon != null && TryGetComponent(out CorpseLoot loot))
+            {
+                loot.Lose(_weapon);   // it lies in the street now, not on him (or broke away to nothing in his hand, a bottle)
+                _weapon = null;
+            }
+        }
+
+        private void LetGoOfTheWeapon()
+        {
             string itemId = !string.IsNullOrEmpty(BladeItemId) ? BladeItemId : (_blade as SwordWeapon)?.ItemId;
             if (!EnemySession.IsCopy(gameObject) && !string.IsNullOrEmpty(itemId))
             {
@@ -339,10 +353,7 @@ namespace CityX.Weapons
                 DroppedItems.Shared.Drop(DroppedItem.LetGo(itemId, _bladeItem.GetInstanceData(), pose, transform, bodyVelocity, _vitals.DeathImpulse),
                     shared: EnemySession.IsShared(gameObject), gameObject, SwordPrefab);
             }
-            _bladeItem.OnUnequip(gameObject);
-            _blade = null;
-            _bladeItem = null;
-            _bladeBody = null;
+            PutWeaponAway();
         }
 
         /// <summary>
@@ -374,9 +385,9 @@ namespace CityX.Weapons
         /// </summary>
         private void EquipSword()
         {
-            if (SwordPrefab == null)
+            if (SwordPrefab == null || (_carried != null && _weapon == null))
             {
-                return;
+                return;   // (of all he carries, nothing to fight with: his fists)
             }
             GameObject sword = Instantiate(SwordPrefab);
             sword.name = SwordPrefab.name;
@@ -390,9 +401,7 @@ namespace CityX.Weapons
                 return;
             }
             _bladeBody = (Component)_blade;
-            _bladeItem.OnEquip(gameObject, BladeDurability >= 0
-                ? new ItemInstanceData { HasDurability = true, Durability = BladeDurability }
-                : ItemInstanceData.None);
+            _bladeItem.OnEquip(gameObject, BladeState(BladeDurability));
             _combat = GetComponent<SoulsSwordCombat>();
             if (_combat != null)
             {
@@ -441,6 +450,7 @@ namespace CityX.Weapons
             }
 
             FindTarget();
+            TickArming();
             TickSheathing(deltaTime);
             TickMood(deltaTime);
             WatchTarget(_targetCombat, _target as PlayerVitals);
@@ -529,7 +539,7 @@ namespace CityX.Weapons
             {
                 HasTarget = has,
                 Stamina = _vitals.MaxStamina > 0.0f ? _vitals.Stamina / _vitals.MaxStamina : 0.0f,
-                Committed = _combat != null && _combat.IsCommitted,
+                Committed = (_combat != null && _combat.IsCommitted) || Punching,
                 CanDash = CanDash && _combat != null && _combat.CanRoll && !_locomotion.IsDashing && _vitals.Stamina > 0.0f && !_vitals.IsExhausted,
                 Stunned = _vitals.IsStunned,
                 TookHit = _hurt,
@@ -560,7 +570,7 @@ namespace CityX.Weapons
             bool stunned = _vitals.IsStunned;
             // NOTHING TO FIGHT: he wanders (NpcWander; owner, 2026-11-14: "they wander around in a natural way rather than awkwardly stand
             // still"), his sword carried, until somebody comes within his notice.
-            bool wandering = !Opponents.Alive(_target) && !stunned && (_combat == null || !_combat.IsCommitted) && !_locomotion.IsDashing;
+            bool wandering = !Opponents.Alive(_target) && !stunned && (_combat == null || !_combat.IsCommitted) && !Punching && !_locomotion.IsDashing;
             NpcWander.Step stroll = default;
             float yaw;
             bool runs = false;
@@ -621,6 +631,10 @@ namespace CityX.Weapons
                 }
                 _combat.AimSwing(yaw);   // a wind-up follows where he turns; the blade goes where he faces when it goes live
             }
+            else if (FightsWithFists)
+            {
+                Punch(intent, stunned, deltaTime);
+            }
             if (intent.Dash && !stunned)
             {
                 TryDash(intent.DashDirection, yaw);
@@ -640,9 +654,9 @@ namespace CityX.Weapons
             {
                 move *= 0.5f;
             }
-            if (stunned)
+            if (stunned || Punching)
             {
-                move = Vector2.zero;
+                move = Vector2.zero;   // (a punch carries him into it itself)
             }
             _locomotion.Tick(new LocomotionInput
             {

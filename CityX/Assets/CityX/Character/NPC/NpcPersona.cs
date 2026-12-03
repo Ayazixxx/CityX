@@ -33,7 +33,16 @@ namespace CityX.Character
 
         private void Update()
         {
-            // A networked one waits for his place in the session, and takes his number from it.
+            if (!Settled)
+            {
+                SettleIfShared();
+            }
+        }
+
+        /// <summary>A networked one waits for his place in the session, and takes his number from it.</summary>
+        public void SettleIfShared()
+        {
+            if (_shared == null) _shared = GetComponent<NetworkedEnemy>();
             if (!Settled && _shared != null && _shared.IsSharedHere)
             {
                 Settle(Mix(_shared.SharedId, 0x2c1b3c6d));

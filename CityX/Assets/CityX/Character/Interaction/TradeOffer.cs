@@ -5,8 +5,8 @@ namespace CityX.Character
     /// <summary>
     /// A TRADE BEING PUT TOGETHER (docs/HOBO_TALK.md; owner, 2026-11-27: "make the trading menu just like the steam trade menu but with our ingame
     /// items"): what the player puts in from their bag and what they ask for from the other's, one item a click, either taken back with a click.
-    /// Items are counted one by one (two bottles are two entries). Plain: the window (UI's TradeWindowView) shows it, the talker
-    /// (<see cref="NpcTalker"/>) sends it.
+    /// Items are counted one by one (two bottles are two entries), each an ItemToken, so a broken one is not a whole one. Plain: the window (UI's
+    /// TradeWindowView) shows it, the talker (<see cref="NpcTalker"/>) sends it.
     /// </summary>
     public sealed class TradeOffer
     {
@@ -28,7 +28,10 @@ namespace CityX.Character
         }
 
         /// <summary>What of <paramref name="have"/> is not in <paramref name="offered"/> yet, in order (each offered entry hides one of the same).</summary>
-        public static List<string> NotOffered(IList<string> have, IList<string> offered)
+        public static List<string> NotOffered(IList<string> have, IList<string> offered) => WhichNotOffered(have, offered).ConvertAll(index => have[index]);
+
+        /// <summary>The same by their places in <paramref name="have"/>.</summary>
+        public static List<int> WhichNotOffered(IList<string> have, IList<string> offered)
         {
             var hidden = new Dictionary<string, int>();
             foreach (string id in offered)
@@ -36,15 +39,15 @@ namespace CityX.Character
                 hidden.TryGetValue(id, out int count);
                 hidden[id] = count + 1;
             }
-            var left = new List<string>();
-            foreach (string id in have)
+            var left = new List<int>();
+            for (int i = 0; i < have.Count; i++)
             {
-                if (hidden.TryGetValue(id, out int count) && count > 0)
+                if (hidden.TryGetValue(have[i], out int count) && count > 0)
                 {
-                    hidden[id] = count - 1;
+                    hidden[have[i]] = count - 1;
                     continue;
                 }
-                left.Add(id);
+                left.Add(i);
             }
             return left;
         }

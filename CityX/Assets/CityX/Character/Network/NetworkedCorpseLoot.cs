@@ -11,7 +11,7 @@ namespace CityX.Character
     /// to ask and tells every machine it is gone, so it comes off every copy of the body and goes into the taker's inventory alone. Buffered
     /// (the whole list taken so far), so a player who arrives later finds the body as it is now.
     ///
-    /// THE SERVER CHECKS: a known item, not taken yet, still worn by the server's own copy of the body, and the asker's body within
+    /// THE SERVER CHECKS: a known item, not taken yet, still on the server's own copy of the body, and the asker's body within
     /// <see cref="TakeReachMetres"/> of it. (Whether it fell is the asker's to see: a dedicated server's copy is never told.)
     /// </summary>
     [RequireComponent(typeof(CorpseLoot))]
@@ -30,6 +30,7 @@ namespace CityX.Character
         public int TakesHeard { get; private set; }
 
         private CarriedLoot _carried;
+        private NpcPersona _persona;
         private int _carriedTold;
 
         private void Awake()
@@ -37,7 +38,7 @@ namespace CityX.Character
             _loot = GetComponent<CorpseLoot>();
             _loot.Relay = this;
             _carried = GetComponent<CarriedLoot>();
-            _carriedTold = _carried != null ? _carried.Items.Count : 0;
+            _persona = GetComponent<NpcPersona>();
             var talk = GetComponent<NpcTalk>();
             if (talk != null)
             {
@@ -48,27 +49,32 @@ namespace CityX.Character
         /// <summary>
         /// WHAT HE STILL CARRIES, KEPT THE SAME ON EVERY SCREEN, LATE ARRIVALS INCLUDED (bug sweep 2026-11-25). A copy of a hobo carries one
         /// bottle fewer as it is told each throw, but a player who joined after a throw was never told: their copy listed bottles already
-        /// thrown on his body, which the server then would not give. The machine that runs him tells the server what he carries whenever it
-        /// goes down; the server keeps it (buffered) for everyone, late arrivals too.
+        /// thrown on his body, which the server then would not give. The machine that runs him tells the server what he carries as it changes; the
+        /// server keeps it (buffered) for everyone, late arrivals too. What he wears and fights with follows from it on each machine (NpcGear), so it is
+        /// told from when he is dressed (his persona settled) on.
         /// </summary>
         private void Update()
         {
-            if (_carried == null || NetworkObject == null || !IsSpawned || !IsOwner || _carried.Items.Count == _carriedTold)
+            if (_carried == null || NetworkObject == null || !IsSpawned || !IsOwner || _carried.Version == _carriedTold || (_persona != null && !_persona.Settled))
             {
                 return;
             }
-            _carriedTold = _carried.Items.Count;
+            _carriedTold = _carried.Version;
             SendCarriedToServer(_carried.Items.ToArray());
         }
 
         [ServerRpc(RequireOwnership = true)]
         private void SendCarriedToServer(string[] items)
         {
-            if (_carried == null || items == null || !CarriesNoMoreThan(items, _carried.Items))
+            if (_persona != null)
             {
-                return;   // what he carries only ever goes down: nothing new appears on him this way
+                _persona.SettleIfShared();   // his outfit is among his things here too before they are compared
             }
-            _carried.Items = new List<string>(items);
+            if (_carried == null || items == null || !CarriesNoMoreThan(items, _carried.Items) || !AllSane(items))
+            {
+                return;   // what he carries only ever goes down, or wears: nothing new appears on him this way
+            }
+            _carried.Replace(items);
             BroadcastCarried(items);
         }
 
@@ -77,21 +83,23 @@ namespace CityX.Character
         {
             if (_carried != null && items != null)
             {
-                _carried.Items = new List<string>(items);
+                _carried.Hear(items);
             }
         }
 
-        /// <summary>Whether <paramref name="items"/> holds no more of anything than <paramref name="had"/> did.</summary>
+        /// <summary>Whether <paramref name="items"/> holds no more of anything than <paramref name="had"/> did, whatever state it is in by now.</summary>
         public static bool CarriesNoMoreThan(string[] items, List<string> had)
         {
             var left = new Dictionary<string, int>();
-            foreach (string id in had)
+            foreach (string token in had)
             {
+                string id = ItemToken.IdOf(token);
                 left.TryGetValue(id, out int count);
                 left[id] = count + 1;
             }
-            foreach (string id in items)
+            foreach (string token in items)
             {
+                string id = ItemToken.IdOf(token);
                 if (id == null || !left.TryGetValue(id, out int count) || count == 0)
                 {
                     return false;
@@ -103,40 +111,38 @@ namespace CityX.Character
 
         public bool IsShared => NetworkObject != null && IsSpawned;
 
-        public void AskToTake(string itemId)
+        public void AskToTake(string token)
         {
-            SendTakeToServer(itemId);
+            SendTakeToServer(token);
         }
 
         [ServerRpc(RequireOwnership = false)]
-        private void SendTakeToServer(string itemId, NetworkConnection sender = null)
+        private void SendTakeToServer(string token, NetworkConnection sender = null)
         {
-            if (sender == null || string.IsNullOrEmpty(itemId) || !ItemRegistry.TryGet(itemId, out _))
+            if (sender == null || !IsSane(token))
             {
                 return;   // unknown
             }
-            // Worn, one of it; carried, as many as it carried (a hobo's three bottles): taken that many times already, someone was first.
-            int there = _loot.Wears(itemId) ? 1 : _loot.Carries(itemId);
-            if (CountOf(_taken, itemId) >= there)
+            if (CountOf(_taken, token) >= _loot.Holds(token))   // (as many as there were: a hobo's three bottles)
             {
-                return;   // not on the body, or all taken
+                return;   // not on the body, or all taken: someone was first
             }
             Vector3 body = _loot.Container != null ? _loot.Container.Centre : transform.position;
             if (!DroppedItemsNetwork.Near(sender, body, TakeReachMetres))
             {
                 return;
             }
-            _taken.Add(itemId);
-            CityX.Core.LocalServer.HandTo(sender.ClientId, itemId);   // theirs now: their next saves may carry it (docs/SERVER_SAVING.md, step 3b)
-            BroadcastTaken(_taken.ToArray(), itemId, sender.ClientId);
+            _taken.Add(token);
+            CityX.Core.LocalServer.HandTo(sender.ClientId, ItemToken.IdOf(token));   // theirs now: their next saves may carry it (docs/SERVER_SAVING.md, step 3b)
+            BroadcastTaken(_taken.ToArray(), sender.ClientId);
         }
 
-        private static int CountOf(List<string> list, string itemId)
+        private static int CountOf(List<string> list, string token)
         {
             int count = 0;
-            foreach (string id in list)
+            foreach (string each in list)
             {
-                if (id == itemId)
+                if (each == token)
                 {
                     count++;
                 }
@@ -145,7 +151,7 @@ namespace CityX.Character
         }
 
         [ObserversRpc(BufferLast = true)]
-        private void BroadcastTaken(string[] taken, string itemId, int takerClientId)
+        private void BroadcastTaken(string[] taken, int takerClientId)
         {
             TakesHeard++;
             bool mine = LocalConnection != null && LocalConnection.ClientId == takerClientId;
@@ -153,14 +159,14 @@ namespace CityX.Character
             var seen = new Dictionary<string, int>();
             for (int i = 0; i < taken.Length; i++)
             {
-                string id = taken[i];
-                seen.TryGetValue(id, out int count);
-                seen[id] = ++count;
-                _heard.TryGetValue(id, out int heard);
+                string token = taken[i];
+                seen.TryGetValue(token, out int count);
+                seen[token] = ++count;
+                _heard.TryGetValue(token, out int heard);
                 if (count > heard)
                 {
-                    _heard[id] = count;
-                    _loot.Taken(id, mine && i == taken.Length - 1);
+                    _heard[token] = count;
+                    _loot.Taken(token, mine && i == taken.Length - 1);
                 }
             }
         }

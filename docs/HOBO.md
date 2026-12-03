@@ -75,6 +75,8 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
 
 E on a hobo talks to him, asks his story or trades; every hobo is dressed at random from all the hobos' clothes, the same on every screen: `docs/HOBO_TALK.md`.
 The fixed outfits above (each look in its own clothes, brack guy's hood always up) are replaced by that.
+Since 2026-12-03 his weapon and clothes are in his list too: he fights with the strongest weapon he has, or his fists, and wears what he has
+(`docs/HOBO_TALK.md`, "His weapon and clothes are his to trade").
 
 ## Online
 
@@ -95,7 +97,8 @@ The fixed outfits above (each look in its own clothes, brack guy's hood always u
 | `Weapons/NPC/SwordsmanBrain` | now takes anything swung the sword's way (`ISwordBlade`), its state at spawn, and `PeacefulUntilHurt` |
 | `Weapons/NPC/SwordsmanBrain.Throwing` | the throw from a distance |
 | `Weapons/NPC/BottleLob` | the arc that lands on the target |
-| `Character/Interaction/CarriedLoot` | what a body carries besides what it wears; listed on the fallen body (`CorpseLoot`) |
+| `Weapons/NPC/SwordsmanBrain.Arming` | fights with the strongest weapon he carries, or his fists |
+| `Character/Interaction/CarriedLoot` | everything he has, his weapon and clothes too; listed on the fallen body (`CorpseLoot`) |
 | `BottleWeapon.ShowSpare`, `BottleThrower` | the whole bottle in the hand for a spare's throw, told to other screens |
 
 ## Tests

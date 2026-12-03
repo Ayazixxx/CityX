@@ -14,7 +14,7 @@ namespace CityX.Tests
     /// A HOBO IS THE SAME MAN ON EVERY SCREEN (docs/HOBO_TALK.md; owner, 2026-11-27: "work on the netcoding of all these new features make sure
     /// the hobos give the same dialogue to different players"): spawned by player A, B's copy of him wears the same random outfit and tells the
     /// same story; B talking to him is heard on A's machine, which runs him (so he stops and faces B on every screen); a trade B makes with him
-    /// goes through the server, and both machines then agree on what he carries, as B's bag does.
+    /// goes through the server, and both machines then agree on what he carries, wears and fights with, as B's bag does.
     /// </summary>
     public sealed partial class NetworkedPlayerStateSyncPlayTests
     {
@@ -63,6 +63,22 @@ namespace CityX.Tests
                 "the hobo, as A's machine runs him, to carry the brick");
             Assert.AreEqual(bottlesBefore - 1, onA.GetComponent<CarriedLoot>().Count(GlassBottleKinds.Classic), "A's hobo still has the bottle B took");
             CollectionAssert.AreEquivalent(onA.GetComponent<CarriedLoot>().Items, onB.GetComponent<CarriedLoot>().Items, "the two machines disagree on what he carries");
+
+            // His weapon and clothes are his to trade too (owner, 2026-12-02), and every screen sees what he uses then: a machete for his coat or his trousers.
+            string trousers = System.Array.Find(outfitOnB.Worn, id => ItemRegistry.TryGet(id, out ItemDefinition item) && item.EquipSlot == EquipSlots.Legs);
+            Assert.IsNotNull(trousers, "setup: he wears no trousers");
+            Assert.IsTrue(inventoryOnB.AddItem(ItemRegistry.Machete, 1), "setup: B's bag would not take a machete");
+            talker.StartTrade();
+            Assert.IsTrue(talker.PutMine(talker.Mine.IndexOf(ItemRegistry.Machete)), "the machete would not go in B's offer");
+            Assert.IsTrue(talker.PutHis(new List<string>(talker.His).IndexOf(trousers)), "the trousers he wears are not in his list to ask for");
+            talker.MakeOffer();
+            yield return WaitUntil(() => !talker.Waiting, "the server to answer B's second trade");
+            Assert.AreEqual("Trade accepted", talker.Outcome, "he did not trade his trousers");
+            yield return WaitUntil(() => System.Array.IndexOf(outfitOnA.Worn, trousers) < 0 && System.Array.IndexOf(outfitOnB.Worn, trousers) < 0,
+                "his trousers to come off him on both screens");
+            CollectionAssert.AreEqual(outfitOnA.Worn, outfitOnB.Worn, "the trade dressed him differently on the two screens");
+            Assert.AreEqual(ItemRegistry.Machete, onA.GetComponent<SwordsmanBrain>().BladeItemId, "A's machine, which runs him, has him fight with his old weapon");
+            Assert.AreEqual(ItemRegistry.Machete, onB.GetComponent<SwordsmanBrain>().BladeItemId, "B sees him with his old weapon");
             talker.Close();
             yield return WaitUntil(() => talkOnA.Listener == null, "A's machine to hear that B stopped talking, so the hobo wanders on");
 

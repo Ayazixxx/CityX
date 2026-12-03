@@ -131,6 +131,8 @@ namespace CityX.Tests
             Assert.IsTrue(brain.WeaponDrawn);
             Assert.Greater(told, 0, "his bottle out, he never told the other screens");
 
+            var carried = _hobo.GetComponent<CarriedLoot>();
+            while (carried.Spend(GlassBottleKinds.Classic)) { }   // no other to take out next (HoboGearPlayTests has that)
             var bottle = _hobo.GetComponentInChildren<BottleWeapon>();
             Assert.IsNotNull(bottle, "no bottle in his hand");
             Object.Destroy(bottle.gameObject);   // broken to nothing (BottleWeapon takes itself away so)

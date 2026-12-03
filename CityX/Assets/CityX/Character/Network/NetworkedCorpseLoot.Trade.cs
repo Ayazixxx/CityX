@@ -33,9 +33,9 @@ namespace CityX.Character
             bool accepted = MakeTrade(give, take, sender);
             if (accepted)
             {
-                foreach (string id in take)
+                foreach (string token in take)
                 {
-                    CityX.Core.LocalServer.HandTo(sender.ClientId, id);   // theirs now (docs/SERVER_SAVING.md)
+                    CityX.Core.LocalServer.HandTo(sender.ClientId, ItemToken.IdOf(token));   // theirs now (docs/SERVER_SAVING.md)
                 }
             }
             AnswerTrade(sender, accepted);
@@ -45,7 +45,7 @@ namespace CityX.Character
         private bool MakeTrade(string[] give, string[] take, NetworkConnection sender)
         {
             if (give == null || take == null || give.Length + take.Length == 0 || give.Length > TradeOffer.MostASide || take.Length > TradeOffer.MostASide
-                || !AllKnown(give) || !AllKnown(take) || !DroppedItemsNetwork.Near(sender, transform.position, TradeReachMetres))
+                || !AllSane(give) || !AllSane(take) || !DroppedItemsNetwork.Near(sender, transform.position, TradeReachMetres))
             {
                 return false;
             }
@@ -54,28 +54,30 @@ namespace CityX.Character
                 _carried = gameObject.AddComponent<CarriedLoot>();
             }
             List<string> after = TradeOffer.After(_carried.Items, take, give);
-            if (after == null)
+            if (after == null || (after.Count > CarriedLoot.Most && give.Length > take.Length))
             {
-                return false;   // he no longer has it: someone else was first, or he threw it
+                return false;   // he no longer has it (someone else was first, or he threw it), or cannot carry that much
             }
-            _carried.Items = after;
+            _carried.Replace(after);
             string[] now = after.ToArray();
             BroadcastTraded(now);
             BroadcastCarried(now);   // (the buffered list late arrivals are given, kept to what he carries now)
             return true;
         }
 
-        private static bool AllKnown(string[] items)
+        private static bool AllSane(string[] items) => System.Array.TrueForAll(items, IsSane);
+
+        /// <summary>A thing the game has, in a state it can be in (as a dropped item's is checked, DroppedItemsNetwork).</summary>
+        public static bool IsSane(string token)
         {
-            foreach (string id in items)
-            {
-                if (string.IsNullOrEmpty(id) || !ItemRegistry.TryGet(id, out _))
-                {
-                    return false;
-                }
-            }
-            return true;
+            return ItemToken.TryRead(token, out string itemId, out ItemInstanceData data) && ItemRegistry.Has(itemId)
+                && (!data.HasDurability || (data.Durability >= 0 && data.Durability <= MostDurability))
+                && (!data.HasAmmo || (data.Magazine >= 0 && data.Reserve >= 0 && data.Magazine <= DroppedItemsNetwork.MaxRounds && data.Reserve <= DroppedItemsNetwork.MaxRounds))
+                && (!data.HasContents || (data.Contents >= 0.0f && data.Contents <= DroppedItemsNetwork.MaxContents))
+                && (!data.HasDesign || CityX.Core.DesignStore.IsValidId(data.DesignId));
         }
+
+        private const int MostDurability = 100;
 
         /// <summary>What he carries after a trade, on every machine, his owner's too (whose own report of it may then only go down again).</summary>
         [ObserversRpc]
@@ -89,8 +91,8 @@ namespace CityX.Character
             {
                 _carried = gameObject.AddComponent<CarriedLoot>();
             }
-            _carried.Items = new List<string>(items);
-            _carriedTold = items.Length;
+            _carried.Hear(items);
+            _carriedTold = _carried.Version;
         }
 
         public void TellTalking(UnityEngine.GameObject talker, bool open)

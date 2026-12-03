@@ -106,6 +106,33 @@ namespace CityX.Character
             StepsInToCut = true,
         };
 
+        /// <summary>
+        /// BARE FISTS: a hobo with no weapon left (owner, 2026-12-02: weapons can be traded off him; docs/HOBO_TALK.md). Their reach is short
+        /// (MeleeAttacker.FistReachMetres and the step into the blow), so he comes in to punch, two to four of the chain, guarding now and then.
+        /// </summary>
+        public static readonly DuelistStyle Fists = new DuelistStyle
+        {
+            EngageMetres = 2.6f,
+            StrikeMetres = 1.7f,
+            SprintBeyondMetres = 6.0f,
+            CircleMin = 0.8f,
+            CircleMax = 1.8f,
+            AttackCooldownMin = 0.6f,
+            AttackCooldownMax = 1.5f,
+            BackOffSeconds = 0.5f,
+            PressSeconds = 0.35f,
+            GuardStanceChance = 0.3f,
+            DodgeChance = 0.2f,
+            HeavyChance = 0.15f,
+            IntoGuardChance = 0.2f,
+            DashWhenHitChance = 0.2f,
+            DashOutChance = 0.2f,
+            DashInPerSecond = 0.2f,
+            ExtraCutsMin = 1,
+            ExtraCutsMax = 3,
+            StepsInToCut = true,
+        };
+
         public static DuelistStyle For(DuelistStyleKind kind) => kind == DuelistStyleKind.Knife ? Knife : Swordsman;
     }
 }

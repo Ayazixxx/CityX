@@ -93,14 +93,39 @@ and they all have a random chance of having any of these answers"
   the window. In a session it goes through the server (`NetworkedCorpseLoot.TellProvoked`) to the machine that runs him.
 - **Let's trade** opens the trade window (`TradeWindowView`), Steam's layout and colours: the inventory on the left with a tab for yours and his,
   "Your offer" and "Hobo's offer" on the right, Make offer. A click puts an item in the offer on its side, a click on an offered item takes
-  it back. He has what he carries (`CarriedLoot`: his empty bottles). He always accepts for now. What he is given he carries: he throws a
-  traded bottle like his own, and it is found on his body if he falls. Only the bag is traded (not what is worn or in hand); stacks go one by one.
+  it back. He has everything on him (next section). He always accepts for now. What he is given he carries: he throws a
+  traded bottle like his own, and it is found on his body if he falls. Only the player's bag is traded (not what they wear or hold); stacks go one
+  by one. He carries twenty things at most (`CarriedLoot.Most`, what the window shows): more is "He can't carry that much".
 - **Outfits** (`RandomOutfit`): every hobo is dressed at random a slot at a time (gloves, shirt, coat, trousers, shoes) from what the owner's four
   hobo characters wear: black fingerless gloves; the black or white T-shirt, or none (as hobo4); the green parka, the Brown Coat or the black coat;
   black jeans, khakis or grey jeans; the black-and-white or black sneakers. And the hoodies, every colourway but the white, in the shirt slot (owner,
   2026-12-01: "make it so hoodies are in the rotation for items hobos can spawn wearing, all the colorways except white";
   `DuelistBuilder.AlsoInTheRotation`; the brown one too, and the GB and Grey Sneakers in the shoes slot, all asked for that day): a hobo in a hoodie wears no coat over it (owner: "make it so hobos wear either parka or hoodie not both"; `RandomOutfit.Choose`). His painted skin, hair and beard stay his look's. The hood goes up
   only on brack guy, the bald one, in the Brown or black coat, half the time (`HoboBuilder.IsBald`).
+
+## His weapon and clothes are his to trade (2026-12-03)
+
+Owner, 2026-12-02: "make it so hobos outfits and weapons are in their items list when trading and you can give them new ones and takes their old ones
+and they will use whatever is strongest as their primary. and same with clothes they will equip what they have so you can take their old ones and give
+them new ones if you want them to wear the new ones. and later we when we make clothes have buffs they will chose to wear whatever is the best armor
+as well but dont worry about that for now."
+
+- **One list is all he has** (`CarriedLoot`): his weapon first, then what he wears, then his pockets. What he holds and wears is worked out from it
+  (`NpcGear`), on every machine the same way, as it changes. The trade window marks his things "weapon" and "wearing".
+- **Each thing keeps its state** (`Items/ItemToken`: the id, and after it how broken it is, its rounds, its contents, its print): his broken bottle is
+  broken in the player's bag, a printed shirt keeps its print, a gun its rounds. `ItemToken.NameOf` is what windows call it ("Glass Bottle (broken)").
+- **The strongest weapon is fought with** (`MeleeRanking`, best first): given a better one it is in his hand at once, or as soon as a swing or
+  a throw under way is over. He fights with melee weapons only: guns, staffs and shields stay in his pocket (my call). Of one kind the first in the
+  list is used, so the broken bottle goes before a whole one; one broken to nothing is followed by the next.
+- **With no weapon left he uses his fists** (`SwordsmanBrain.Arming`, the player's own `MeleeAttacker`, `DuelistStyle.Fists`).
+- **Of the clothes the first of each place is worn** (`NpcGear.Worn`), so he keeps what he has on till it is taken from him: to have him wear a new
+  pair of trousers, take the old. A coat goes over a shirt, a hoodie and a coat are never worn together. Picking the best armour comes when clothes
+  have buffs.
+- **On his body** (`CorpseLoot`) each thing is listed once; the weapon in his hand has fallen beside him, one he never drew is in the list.
+- **In a session** his owner's machine reports the list as it changes (it only ever goes down, or wears: `CarriesNoMoreThan` compares ids), the server
+  checks trades against it (`IsSane`: real things in states they can be in) and tells everyone, late arrivals too.
+
+Tests: `HoboGearTests`, `HoboGearPlayTests`, and the two-player trade test below. Pictures: `DialogueLookCapture.RenderATradeOfHisThings` (`trade-*.png`).
 
 ## Every screen the same
 

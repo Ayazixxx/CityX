@@ -33,7 +33,6 @@ namespace CityX.Weapons
         public int BottlesThrown { get; private set; }
 
         private BottleThrower _thrower;
-        private CarriedLoot _carried;
         private bool _lookedForBottles;
         private bool _throwing;
         private string _spare;
@@ -56,7 +55,6 @@ namespace CityX.Weapons
             {
                 _lookedForBottles = true;
                 _thrower = GetComponent<BottleThrower>();
-                _carried = GetComponent<CarriedLoot>();
             }
             if (_thrower == null || _carried == null || !senses.HasTarget || senses.Stunned || senses.Committed || Time.time < _nextThrow
                 || senses.Distance < ThrowFromMetres || senses.Distance > ThrowToMetres || _locomotion.IsDashing)
@@ -89,14 +87,16 @@ namespace CityX.Weapons
             return true;
         }
 
-        /// <summary>A whole glass bottle he carries, or null.</summary>
+        /// <summary>A whole glass bottle he carries besides the one he fights with, or null.</summary>
         private string SpareBottle()
         {
-            foreach (string id in _carried.Items)
+            int weapon = NpcGear.WeaponOf(_carried.Items);
+            for (int i = 0; i < _carried.Items.Count; i++)
             {
-                if (GlassBottleKinds.IsBottle(id) && System.Array.IndexOf(BottleThrower.Throwables, id) >= 0)
+                string token = _carried.Items[i];   // (a broken one's token is not its id alone)
+                if (i != weapon && GlassBottleKinds.IsBottle(token) && System.Array.IndexOf(BottleThrower.Throwables, token) >= 0)
                 {
-                    return id;
+                    return token;
                 }
             }
             return null;

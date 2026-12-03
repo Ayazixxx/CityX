@@ -161,21 +161,31 @@ namespace CityX.UI
             _yourTab.targetGraphic.color = _showingTheirs ? TabOff : TabOn;
             _theirTab.targetGraphic.color = _showingTheirs ? TabOn : TabOff;
             TradeOffer offer = _talker.Offer;
-            List<string> inventory = _showingTheirs ? TradeOffer.NotOffered(_talker.His, offer.Theirs) : TradeOffer.NotOffered(_talker.Mine, offer.Yours);
-            Fill(_grid, inventory);
+            if (_showingTheirs)
+            {
+                List<int> which = TradeOffer.WhichNotOffered(_talker.His, offer.Theirs);
+                string[] uses = NpcGear.UsesOf(_talker.His);
+                Fill(_grid, which.ConvertAll(index => _talker.His[index]), which.ConvertAll(index => uses[index]));
+            }
+            else
+            {
+                Fill(_grid, TradeOffer.NotOffered(_talker.Mine, offer.Yours));
+            }
             Fill(_yours, offer.Yours);
             Fill(_theirs, offer.Theirs);
             _status.text = _talker.Outcome ?? (offer.IsEmpty ? "Click an item to add it to the trade" : "Ready? Make offer");
         }
 
-        private static void Fill((Button button, Text label)[] tiles, IList<string> items)
+        /// <summary>Each item's name on its tile and, under it, what he uses it for (<paramref name="uses"/>: his weapon, what he is wearing).</summary>
+        private static void Fill((Button button, Text label)[] tiles, IList<string> items, IList<string> uses = null)
         {
             for (int i = 0; i < tiles.Length; i++)
             {
                 bool has = i < items.Count;
                 tiles[i].button.interactable = has;
-                tiles[i].label.text = has ? (ItemRegistry.TryGet(items[i], out ItemDefinition item) ? item.DisplayName : items[i]) : string.Empty;
-                tiles[i].label.color = has ? RarityLook.OnDark(ItemRarity.Of(items[i])) : Ink;
+                string use = has && uses != null ? uses[i] : null;
+                tiles[i].label.text = !has ? string.Empty : use == null ? ItemToken.NameOf(items[i]) : $"{ItemToken.NameOf(items[i])}\n<size=10><color=#8C99A8>{use}</color></size>";
+                tiles[i].label.color = has ? RarityLook.OnDark(ItemRarity.Of(ItemToken.IdOf(items[i]))) : Ink;
             }
         }
     }
