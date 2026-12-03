@@ -620,3 +620,15 @@ Left, each for a reason:
 
 Tests: `NpcDetailRulesTests`, `GarmentSetsTests`, `OutfitChangeTests`, `ItemInstanceDataTests`, `WalkRoundTests`; `NpcDetailPlayTests`, `NearWallsPlayTests`,
 `PlayerBodiesPlayTests`, `SharedClothesPlayTests`.
+
+### The first hobo dressed while the city loads (2026-12-03)
+
+The first hobo of a session cost 200-285 ms the moment he came near: his code run for the first time and his clothes and gloves fitted for the first
+time (the fight benchmark's first pair, 196 ms; the sprint's worst frame). `MobSpawner` now makes one as the city loads, dresses him in the most of
+his clothes any of 32 seeds gives and throws him away before a frame shows him (`WarmAHobo`, as `OldGuysHouseSite` warms its intruder). One run
+each, the same build but for it: the sprint's worst frame 177 ms -> 42 ms (no frame over 100 ms); the fight benchmark's first pair 196 -> 77 ms (the
+other looks' clothes are still fitted the first time they are worn). The loading screen takes the 0.2 s instead. Test: `WarmHoboPlayTests`.
+
+`NearWalls` also takes in a held blade (with nothing round it: a tip held low is near the ground, which is no wall), and leaves out what other bodies
+hold or wear, as the wall checks themselves do (`IsWall`): with the blade in it, a fighter's box could take in his opponent's weapon and ask
+all thirteen for nothing. Without the blade in it, a swordsman pressed at a wall crept on until his sword was through it (`SwordsmenAtAWallPlayTests`).

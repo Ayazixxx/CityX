@@ -76,12 +76,19 @@ namespace CityX.Character
             for (int i = 0; i < hits; i++)
             {
                 Collider near = NearHits[i];
-                if (near.attachedRigidbody == null && !(near is CharacterController) && !near.transform.IsChildOf(transform))
+                if (near.attachedRigidbody == null && !(near is CharacterController) && !near.transform.IsChildOf(transform) && !IsHeld(near))
                 {
                     return true;
                 }
             }
             return false;
         }
+
+        /// <summary>
+        /// Something another body holds or wears, which no wall check here stops at (IsWall): the blade a fighter holds out reaches the one he fights,
+        /// and his weapon would have every fighter's arms asked about walls in the open street.
+        /// </summary>
+        private static bool IsHeld(Collider collider) =>
+            collider.GetComponentInParent<ISwordBlade>() != null || collider.GetComponentInParent<CityX.Items.IEquippableItem>() != null;
     }
 }

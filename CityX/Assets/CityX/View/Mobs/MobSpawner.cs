@@ -170,6 +170,55 @@ namespace CityX.View
             }
         }
 
+        /// <summary>A hobo has been made and dressed once already this session, so the first to walk the streets is a warm one (for tests).</summary>
+        public static bool HoboWarmed { get; private set; }
+
+        /// <summary>How many seeds are tried for the warm hobo's clothes: the one that puts the most on him is taken.</summary>
+        public const int WarmSeedsTried = 32;
+
+        private void Start()
+        {
+            WarmAHobo();
+        }
+
+        /// <summary>
+        /// Makes a hobo, dresses him and throws him away as the city loads, before any frame shows him: the first one to come near paid for the
+        /// dressing code's first run and his gloves' and clothes' first fitting, a 200-285 ms stall (docs/PERFORMANCE.md, "Fights of 10 to 60").
+        /// He is given the seed that dresses him the most, so the most is done here.
+        /// </summary>
+        private void WarmAHobo()
+        {
+            GameObject prefab = System.Array.Find(HoboPrefabs, candidate => candidate != null);
+            if (HoboWarmed || prefab == null || !Application.isPlaying)
+            {
+                return;
+            }
+            HoboWarmed = true;
+            GameObject warm = Instantiate(prefab, transform.position + Vector3.down * 500.0f, Quaternion.identity);
+            if (warm.TryGetComponent(out NpcPersona persona) && warm.TryGetComponent(out RandomOutfit outfit))
+            {
+                persona.Settle(MostDressedSeed(outfit.Slots));   // dressed now (RandomOutfit), not at his first frame
+            }
+            DestroyImmediate(warm);
+        }
+
+        /// <summary>Of the first <see cref="WarmSeedsTried"/> seeds, the one that puts the most on him.</summary>
+        public static int MostDressedSeed(RandomOutfit.Slot[] slots)
+        {
+            int best = 1;
+            int most = -1;
+            for (int seed = 1; seed <= WarmSeedsTried; seed++)
+            {
+                int worn = RandomOutfit.Choose(slots, seed).Length;
+                if (worn > most)
+                {
+                    most = worn;
+                    best = seed;
+                }
+            }
+            return best;
+        }
+
         private void Update()
         {
             NoteTheDead();
