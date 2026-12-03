@@ -137,6 +137,12 @@ namespace CityX.Character
             }
             var oldGuy = Instantiate(OldGuyPrefab, SpawnPosition, SpawnRotation);
             oldGuy.name = "OldGuy";
+            if (gameObject.scene.IsValid())
+            {
+                // In the city's scene, as MobSpawner's hobos are: made into whichever scene was active, he outlived a city loaded beside
+                // another (every test that loads it) and fell through the empty world from then on.
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(oldGuy, gameObject.scene);
+            }
             SpawnedInstance = oldGuy;
         }
     }
