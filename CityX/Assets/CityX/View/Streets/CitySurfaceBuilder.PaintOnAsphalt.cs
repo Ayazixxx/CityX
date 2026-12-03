@@ -8,6 +8,12 @@ namespace CityX.View
         /// <summary>How far paint laid on the asphalt stands off it: too little to see, enough to always draw over it (a 32-bit depth buffer).</summary>
         public const float PaintOnAsphaltLift = 0.01f;
 
+        /// <summary>
+        /// Paint is laid only on asphalt within this of the height it was painted at, metres: far more than a road bends under a stripe, far less than
+        /// one road stands over another (6.3 at the least: ExpresswayPlanner.RampClearance and RampSlab).
+        /// </summary>
+        public const float PaintReach = 1.0f;
+
         /// <summary>Asphalt this steep or steeper is a skirt down a road's edge, not a surface paint lies on.</summary>
         private const float PaintSurfaceMinUp = 0.6f;
 
@@ -22,7 +28,7 @@ namespace CityX.View
             public Vector2 A, B, C;
             public Vector3 Origin;
             public Vector3 Normal;
-            public float MinX, MinZ, MaxX, MaxZ;
+            public float MinX, MinY, MinZ, MaxX, MaxY, MaxZ;
 
             /// <summary>The triangle's own plane, its height at (x, z).</summary>
             public float HeightAt(float x, float z) => Origin.y - (Normal.x * (x - Origin.x) + Normal.z * (z - Origin.z)) / Normal.y;
@@ -35,10 +41,11 @@ namespace CityX.View
         /// a stripe, part of the stripe sank into it and part floated (RoadPaintTests counted 14 % of the paint buried). Now every paint triangle
         /// added since <paramref name="fromTriangle"/> (whose vertices start at <paramref name="fromVertex"/>) is cut along the asphalt's own
         /// triangles under it, and each piece set on that triangle's plane, <see cref="PaintOnAsphaltLift"/> above it: it bends exactly where the
-        /// road bends. Where two surfaces overlap, each gets its piece and the upper one's shows. Paint over no asphalt (a mall's lot) is kept as it
-        /// was. Pure maths on the buffers, safe off the main thread.
+        /// road bends. Where two surfaces of one level overlap, each gets its piece and the upper one's shows; a road over or under the one marked
+        /// gets none (<see cref="PaintReach"/>). Paint with no asphalt at its height (a mall's lot, the bays under a deck) is kept as it was. Pure
+        /// maths on the buffers, safe off the main thread.
         /// </summary>
-        private static void LayPaintOnAsphalt(MeshBuffer paint, int fromTriangle, int fromVertex, MeshBuffer asphalt, Vector3 origin)
+        public static void LayPaintOnAsphalt(MeshBuffer paint, int fromTriangle, int fromVertex, MeshBuffer asphalt, Vector3 origin)
         {
             int paintCount = paint != null && asphalt != null ? paint.Triangles.Count - fromTriangle : 0;
             if (paintCount <= 0 || asphalt.IsEmpty)
@@ -71,6 +78,7 @@ namespace CityX.View
                 {
                     A = new Vector2(a.x, a.z), B = new Vector2(b.x, b.z), C = new Vector2(c.x, c.z), Origin = a, Normal = n,
                     MinX = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), MaxX = Mathf.Max(a.x, Mathf.Max(b.x, c.x)),
+                    MinY = Mathf.Min(a.y, Mathf.Min(b.y, c.y)), MaxY = Mathf.Max(a.y, Mathf.Max(b.y, c.y)),
                     MinZ = Mathf.Min(a.z, Mathf.Min(b.z, c.z)), MaxZ = Mathf.Max(a.z, Mathf.Max(b.z, c.z)),
                 };
                 surfaces.Add(tri);
@@ -131,6 +139,7 @@ namespace CityX.View
                 Vector3 a = corners[t], b = corners[t + 1], c = corners[t + 2];
                 float pMinX = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), pMaxX = Mathf.Max(a.x, Mathf.Max(b.x, c.x));
                 float pMinZ = Mathf.Min(a.z, Mathf.Min(b.z, c.z)), pMaxZ = Mathf.Max(a.z, Mathf.Max(b.z, c.z));
+                float lowest = Mathf.Min(a.y, Mathf.Min(b.y, c.y)) - PaintReach, highest = Mathf.Max(a.y, Mathf.Max(b.y, c.y)) + PaintReach;
                 paint.Look = colours[t];
                 bool laid = false;
                 int pass = t / 3 + 1;
@@ -151,7 +160,7 @@ namespace CityX.View
                             }
                             stamp[s] = pass;
                             AsphaltTriangle tri = surfaces[s];
-                            if (tri.MaxX < pMinX || tri.MinX > pMaxX || tri.MaxZ < pMinZ || tri.MinZ > pMaxZ)
+                            if (tri.MaxX < pMinX || tri.MinX > pMaxX || tri.MaxZ < pMinZ || tri.MinZ > pMaxZ || tri.MaxY < lowest || tri.MinY > highest)
                             {
                                 continue;
                             }

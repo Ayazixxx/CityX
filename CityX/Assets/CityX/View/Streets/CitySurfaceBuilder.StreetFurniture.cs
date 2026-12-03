@@ -98,7 +98,7 @@ namespace CityX.View
 
         /// <summary>
         /// The parking stalls of a road's metered sides: a white T at each stall line, its stem from the kerb out into the road and its bar
-        /// along the edge of the lane.
+        /// along the edge of the lane. None across the mouth of a ramp (<see cref="StallMarked"/>).
         /// </summary>
         private static void PaintStalls(Context ctx, EdgeGeometry g, MeshBuffer white, Func<double, double, double> height)
         {
@@ -114,6 +114,10 @@ namespace CityX.View
                 Vec2 aside = g.Dir.Perp * side;
                 foreach (double along in lines)
                 {
+                    if (!StallMarked(ctx.Plan, g, side, along))
+                    {
+                        continue;
+                    }
                     Vec2 atTheKerb = g.A + g.Dir * along + aside * (g.HalfWidth - StallMarkFromKerb);
                     Vec2 end = g.A + g.Dir * along + aside * (g.HalfWidth - StreetFurniture.StallDepth);
                     StripeAlong(ctx, white, atTheKerb, end, g.Dir, StallMarkHalfWidth, height);
@@ -121,5 +125,13 @@ namespace CityX.View
                 }
             }
         }
+
+        /// <summary>
+        /// Whether a stall line is marked in the road: not where an expressway's ramp lies over the kerb at its meter's place, at the ramp's foot or
+        /// still too low to park under. A ramp that meets its street at a slant lies over the road's edge too, and the marks lay across its lane and
+        /// its own lines. Asked of the plan, so the chunks a mark lies in agree on it.
+        /// </summary>
+        public static bool StallMarked(PlanWorld plan, EdgeGeometry g, int side, double along) =>
+            !BlockGrounds.UnderALowDeck(plan, g.A + g.Dir * along + g.Dir.Perp * (side * (g.HalfWidth + StreetFurniture.MeterFromKerb)), StallMarkBar);
     }
 }

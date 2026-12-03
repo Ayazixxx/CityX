@@ -280,15 +280,9 @@ namespace CityX.World
         /// </summary>
         public static bool ClearOfTheExpressway(PlanWorld plan, Vec2 p, double reach)
         {
+            if (UnderALowDeck(plan, p, reach)) return false;
             ExpresswayNetwork roads = plan.Data.Expressways;
             int cx = PlanWorld.ChunkOf(p.X), cy = PlanWorld.ChunkOf(p.Y);
-            double ground = plan.GroundHeight(p.X, p.Y);
-            foreach (int id in plan.ViaductSegmentsIn(cx, cy))
-            {
-                (int pathId, int seg) = plan.ViaductSegments[id];
-                ViaductPath path = roads.Paths[pathId];
-                if (path.FootprintContains(seg, reach, p) && path.TopAt(seg, p) - path.Slab - ground < DeckHeadroom) return false;
-            }
             for (int dx = -1; dx <= 1; dx++)
             {
                 for (int dy = -1; dy <= 1; dy++)
@@ -310,6 +304,18 @@ namespace CityX.World
                 }
             }
             return true;
+        }
+
+        /// <summary>Whether a deck lower than <see cref="DeckHeadroom"/> lies over a spot or within <paramref name="reach"/> metres beside it: a ramp near its foot.</summary>
+        public static bool UnderALowDeck(PlanWorld plan, Vec2 p, double reach)
+        {
+            foreach (int id in plan.ViaductSegmentsIn(PlanWorld.ChunkOf(p.X), PlanWorld.ChunkOf(p.Y)))
+            {
+                (int pathId, int seg) = plan.ViaductSegments[id];
+                ViaductPath path = plan.Data.Expressways.Paths[pathId];
+                if (path.FootprintContains(seg, reach, p) && path.TopAt(seg, p) - path.Slab - plan.GroundHeight(p.X, p.Y) < DeckHeadroom) return true;
+            }
+            return false;
         }
     }
 }

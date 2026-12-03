@@ -108,7 +108,8 @@ east the joints crossed the walk at a slant, and it read as a plaza's paving, no
 - **One hydrant to a street**, near one of its ends: red, or yellow with green caps.
 - **Dead street trees** in grated pits, 11 m apart, along one street in ten (owner: "make the trees pretty uncommon"; nothing has grown since the rapture, what stood, stands).
 - **Parking meters** on 40% of street sides (never a boulevard), one at each stall line, and the stalls marked in the road with a white T,
-  8.6 m long and 2.4 m out from the kerb (22 ft and 8 ft at the city's 1.3 times life).
+  8.6 m long and 2.4 m out from the kerb (22 ft and 8 ft at the city's 1.3 times life). None is marked where an expressway's ramp lies
+  over the kerb (2026-12-03, docs/HIGHWAYS.md, "The mesh"; `PaintLevelTests`).
 - **A utility cabinet** on a quarter of the sides.
 - The shares are first guesses, mine, easy to change (`StreetFurniture`).
 - They replace the odd hydrant, bin and cabinet that stood by each side of a block wherever its candidate fell, across the walk.

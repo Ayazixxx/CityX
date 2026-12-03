@@ -102,6 +102,12 @@ abuts), a median barrier on main lines, lane paint (dashes by distance along; a 
 inner line only where it has left the main line), piers built by the chunk holding their centre (none under a taper's narrow tip), gantry
 signs and barriers. Kerb cuts subtract from the pavement and kerb faces.
 
+**The lines where roads cross and meet** (2026-12-03). A deck's paint lies on the deck and a street's on the street, never on both
+(docs/SUBVERSION_CITY.md, "only on the road it marks"). At a ramp's foot the ramp's own lines run on its surface to its end, and the
+street's lanes run past in front of it: in the game's city a ramp that comes in at 20 degrees (a loop) lies over the road's edge as far as
+4.5 m from the kerb, its line 4.1 m, and the street's nearest lane line is 5.3 m from it (an arterial's). The parking stalls are the only
+marks nearer the kerb; none is marked where a ramp lies over the kerb, at its foot or too low to park under (`CitySurfaceBuilder.StallMarked`).
+
 ### Numbers (seed 74102958, the game's varied 10 km)
 Seed 70485213 after the 2026-10-15 rework (routes aimed at the outlying centres, loops one exit in eight): 32 km of main line (ring 13.7, a route through the city 11.5, a bypass 7.1), 2 cloverleafs, 24 exits with 66 diamond ramps, 21 loop ramps and 1 slip; the earlier hashed routes gave 5 cloverleafs and 20 exits on this seed. The 2026-10-13 numbers follow.
 
@@ -120,7 +126,9 @@ road; the spawn in the open; mesh checks for the deck chunk, a pier and an exit.
 profiles, and `CutBack` on a straight deck and an infield.
 `ExpresswayCapture` (PlayMode, Explicit, `-Graphics`) renders `Logs/CityShots/xw-*.png` in the game's own varied city: on the deck, under
 it, every ramp shape from the air, the deck, the street and close to its taper tip, a cloverleaf and where its connectors leave and join, the
-ring and a closed end. Map views: `dotnet run -c Release
+ring and a closed end. The lines: `PaintLevelTests` (EditMode), and `RoadLinesCapture` (PlayMode, Explicit, `-Graphics`) to
+`Logs/RoadLines/`: a street under a deck and the deck over it, a car park's bays under a deck, the foot of a ramp that comes in along its
+street and of one square to it. Map views: `dotnet run -c Release
 --project tools/cityplan -- <seed> 0 <px> out.png <x> <z> <half>` (0 = the game's region), `interchanges <seed>` lists them,
 `CITYX_XW_DEBUG=1` prints why connectors were lost.
 

@@ -221,6 +221,10 @@ namespace CityX.Tests
                     {
                         Assert.AreEqual(StreetFurniture.StallLength, lines[k] - lines[k - 1], 1e-6, $"road {g.Edge.Id}: a stall is not a stall long");
                     }
+                    if (!CitySurfaceBuilder.StallMarked(plan, g, side, lines[lines.Count / 2]))
+                    {
+                        continue;   // an expressway's ramp comes down there: none is marked across it (PaintLevelTests)
+                    }
                     // The mark's outer end, out in the road: white paint lies there in the chunk that holds it.
                     Vec2 end = g.A + g.Dir * lines[lines.Count / 2] + g.Dir.Perp * (side * (g.HalfWidth - StreetFurniture.StallDepth));
                     SpawnStreets.Surface built = SpawnStreets.BuildAt(end);

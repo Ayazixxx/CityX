@@ -200,7 +200,7 @@ namespace CityX.Tests
         }
 
         /// <summary>A point on a deck: a sample, moved across it (positive: to the left), at its top.</summary>
-        private static Vector3 Point(ViaductPath path, int i, double across)
+        internal static Vector3 Point(ViaductPath path, int i, double across)
         {
             Vec2 p = path.P[i] + path.N[i] * across;
             return new Vector3((float)p.X, (float)path.Top[i], (float)p.Y);
@@ -217,7 +217,7 @@ namespace CityX.Tests
         /// The first camera position that sees the target with nothing in the way, either way along the line (a camera inside a building sees
         /// out through its back faces, so the line is also cast from the target's end). The last if none does.
         /// </summary>
-        private static Vector3 ClearView(Vector3 target, params Vector3[] candidates)
+        internal static Vector3 ClearView(Vector3 target, params Vector3[] candidates)
         {
             Physics.SyncTransforms();
             foreach (Vector3 c in candidates)
@@ -229,7 +229,7 @@ namespace CityX.Tests
         }
 
         /// <summary>Builds the city round a spot afresh: every chunk at the detail a player there would see (StreamAround never re-details a far one).</summary>
-        private static IEnumerator Stream(CityStreamer streamer, Vector3 at)
+        internal static IEnumerator Stream(CityStreamer streamer, Vector3 at)
         {
             if (streamer.Viewer != null)
             {

@@ -50,10 +50,19 @@ thousand edges, so a server can send it.
   it sank in and part floated (round the spawn of seed 19077151, 14 % of the paint was sunk and 27 % stood more than 8 cm over the road). Now
   `CitySurfaceBuilder.LayPaintOnAsphalt` cuts every stripe along the asphalt's own triangles under it (roads, junction plates, expressway
   decks: the `ground` buffer, its upward faces) and sets each piece on that triangle's plane, `PaintOnAsphaltLift` 1 cm above it, so it bends
-  exactly where the road bends; where two surfaces overlap each gets its piece and the upper one shows. Paint over no asphalt (a mall's lot)
+  exactly where the road bends; where two surfaces of one level overlap, the upper one's piece shows. Paint over no asphalt (a mall's lot)
   is left as it was; car parks lay theirs on their own cells (docs/CITY_LIFE.md). `RoadPaintTests` measures it as the eye sees it, the top
   paint against the top surface at every corner and middle of every stripe piece: 99.8 % within 3 mm of the lift, none sunk, none floating,
   0.2 % hidden under a kerb. `RoadPaintCapture` (Explicit, `-Graphics`) films it low along the streets where the road bends most under it.
+- **...and only on the road it marks** (2026-12-03, owner: "ive noticed street decals like the white lines from the highways appearing on
+  the street below it and vice versa, sometimes street lines will appear on the highway overlapping the natural highway decal lines"). The
+  laying found the asphalt by x and z alone, and a chunk's `ground` buffer holds its streets and its expressway decks: where one road passes
+  over another, every stripe was laid on both, however far apart (a main deck is laid out with its surface 10.9 m or more over a street, 13.9 m
+  over one it runs along, 10.4 m over another deck; a ramp 6.3 m over any road). A car park's bays under a deck, whose paving is no asphalt,
+  were taken up onto the deck. Now a stripe is laid only on asphalt within `PaintReach` (1 m) of the height it was painted at, and one with none
+  there stays as it was painted: lane lines, crossings, stop lines, stall marks and bays alike. Where a ramp meets its street:
+  docs/HIGHWAYS.md, "The mesh". `PaintLevelTests` (roads made by hand, and the game's own city where decks pass over streets);
+  `RoadLinesCapture` (Explicit, `-Graphics`) to `Logs/RoadLines/`.
 - **Rivers and lakes are dry concrete trenches** (user, 2026-10-01: no water yet). They stay in the plan as channels that steer the roads and
   force the bridges. Add a water surface later.
 - **Terrain** is the plan's smooth rolling ground (30 m amplitude times the road scale), and since 2026-10-16 **San Francisco's hills** over it
