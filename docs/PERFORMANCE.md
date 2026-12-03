@@ -675,4 +675,11 @@ Measured, the three together (the release bench build, `-bench-fights "0,20,40,6
 | 60 | 43 -> 44 | 24 -> 30 | 23.1 -> 22.7 | 44.4 -> 34.3 |
 
 The average frame rate is the same within a run's wobble; the main thread does less (2-13%) and the slowest frames are fewer and
-shorter. Left over: the minds (`SwordsmanBrain`, with `WalkRound`'s casts); a new profile would show what the trigger events cost now.
+shorter. Left over: the minds (`SwordsmanBrain`, with `WalkRound`'s casts).
+
+The profile again with the three (`fights-60-less-b.txt` beside the first, `-a`): the main thread 31.3 -> 27.4 ms a frame; the trigger events
+1.07 -> 0.23 ms, the chains 2.46 -> 1.89, the minds 4.31 -> 3.83. Its worst frames (31 to 33 ms, the first's 45 to 67) showed one more:
+the talk, trade, loot, item card and item prompt windows, closed, together 7 ms in one frame. Each asks for this machine's body twice a
+second (`LocalPlayerBody.Find`), which looked for it in the whole scene (`FindObjectsByType`), 1 to 2.5 ms each among 60 fighters; the
+host and a solo player have no claimed body, so it was every game, not only the benchmark. It now looks among the bodies that have woken
+(`PlayerBodies`), as the enemies already did. Test: `PlayerBodiesPlayTests.ThisMachinesOwnBodyIsFoundAmongTheWokenBodies`.

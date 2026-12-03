@@ -24,6 +24,9 @@ namespace CityX.Character
         /// The body this machine plays: the one claimed, else the scene's own player (a body with an input reader that is not another player's
         /// copy). Not "the first body with a reader": on a joiner's machine that can be the host's copy (a screen that latched onto it showed
         /// the host's loot and items). Null with no player in the scene.
+        ///
+        /// Looked for among the readers that have woken (PlayerBodies), not in the whole scene: the talk, trade, loot, item card and item
+        /// prompt windows each ask twice a second while closed, and in a 60-fighter street fight each search took 1 to 2.5 ms.
         /// </summary>
         public static GameObject Find()
         {
@@ -31,8 +34,12 @@ namespace CityX.Character
             {
                 return Current;
             }
-            foreach (PlayerInputReader reader in UnityEngine.Object.FindObjectsByType<PlayerInputReader>(FindObjectsSortMode.None))
+            foreach (PlayerInputReader reader in PlayerBodies.Everyone())
             {
+                if (reader == null || !reader.gameObject.activeInHierarchy)
+                {
+                    continue;   // a body put away (the whole scene's search never saw those either)
+                }
                 var identity = reader.GetComponent<NetworkedPlayerIdentity>();
                 if (identity != null && identity.NetworkObject != null && identity.IsSpawned && !identity.IsOwner)
                 {

@@ -57,5 +57,34 @@ namespace CityX.Tests
             yield break;
 #endif
         }
+
+        /// <summary>
+        /// This machine's own body, which the closed windows ask for twice a second (LocalPlayerBody.Find), is found among the bodies that have
+        /// woken, not looked for in the whole scene: found as soon as it is there, not while put away, and not once gone.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ThisMachinesOwnBodyIsFoundAmongTheWokenBodies()
+        {
+#if UNITY_EDITOR
+            GameObject before = LocalPlayerBody.Find();   // (one another test left behind, found first: it was there first)
+            GameObject player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"),
+                new Vector3(5000.0f, 0.0f, 5000.0f), Quaternion.identity);
+            _made.Add(player);
+            GameObject expected = before != null ? before : player;
+            Assert.AreSame(expected, LocalPlayerBody.Find(), "a body just made is not found");
+            Assert.AreSame(expected.GetComponent<PlayerVitals>(), LocalPlayerBody.Find<PlayerVitals>());
+
+            player.SetActive(false);
+            Assert.AreNotSame(player, LocalPlayerBody.Find(), "a body put away is found");
+            player.SetActive(true);
+            Assert.AreSame(expected, LocalPlayerBody.Find(), "back again, it is not found");
+
+            Object.Destroy(player);
+            yield return null;
+            Assert.AreSame(before, LocalPlayerBody.Find(), "a body gone is still found");
+#else
+            yield break;
+#endif
+        }
     }
 }
