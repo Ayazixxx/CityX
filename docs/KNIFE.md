@@ -115,10 +115,23 @@ slashes stagger no one, its guard thin and its backstab the biggest (3x). So he
   side (`DuelistMind.ClearShotDegrees`, 110 degrees from its face, `Senses.RoundTargetDegrees`) he holds his cut and steps round to the back; behind it,
   in reach, he cuts at once with a quick cut whatever the target is doing; anywhere further in front he fights face on, cutting where he stands
   (until 2026-11-17 he always worked round, cutting from in front only after two seconds of trying);
+- takes an open back (owner, 2026-12-02: "make knife users go for backstabs if the opportunity is open"): a target that cannot turn to him, in the
+  middle of a swing and its recovery or stunned (`Senses.TargetBusy`), is a clear shot from level with its side (90 degrees); and a staggered one's back,
+  a step away, is stepped round to before the first cut;
+- now and then dashes PAST the target (the same day: "maybe they try to dash passed and catch the opponent of guard"): a third of his spells of circling
+  (35%, decided as the spell begins) are ones he may do it in, at most once in 6 s: his pause over, 2.6 to 3.6 m in front of it, its guard down (a guard
+  covers the back too), it neither swinging nor dashing, and half his stamina left. The dash goes past its side just clear of its body (1.1 m from its
+  middle) and stops with the back a step away; he takes the step and stabs, about 0.3 s after he set off. If it has turned with him there is no back to
+  stab, and he fights it face on. Some of his dashes round a slow blow (next) go this way too;
 - dashes ROUND a slow blow, past its side toward the back, instead of away;
 - steps in to cut once his pause is over, instead of waiting for the target to come into reach as the swordsman does;
 - now and then the icepick stab (the knife's heavy), never from behind.
-Against a player standing still (`CrazyGuyPlayTests`): face to face, his cuts land mostly from the front; started past its side, he takes the backstab. `KnifeDuelistTests`, `SwordsmanLookTests`;
+
+Anyone else with a knife in his hand fights this way too: the weapon decides it (`DuelistStyle.ForWeapon`). A hobo who was traded one has no dash, so he
+takes an open back on foot only. The dash past is the player's own dash, and other players see it as any dash.
+
+Against a player (`CrazyGuyPlayTests`): face to face with one who turns to him, his cuts land mostly from the front; started past its side, he takes the
+backstab; in front of one who does not turn, he dashes past it and stabs its back. `KnifeDuelistTests`, `SwordsmanLookTests`;
 `CrazyGuyCapture` (Explicit, -Graphics). Not in the world's spawns yet (only `/spawn`).
 
 ## Carried at the side: blade turned out (2026-11-21)

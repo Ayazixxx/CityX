@@ -1,3 +1,5 @@
+using CityX.Items;
+
 namespace CityX.Character
 {
     /// <summary>Which way a duelist fights (<see cref="DuelistStyle"/>): set on the enemy's brain by its builder.</summary>
@@ -8,6 +10,9 @@ namespace CityX.Character
 
         /// <summary>Crazy Guy's: the kitchen knife's.</summary>
         Knife,
+
+        /// <summary>The chain's: a chain's length off, and now and then down out of the air.</summary>
+        Chain,
     }
 
     /// <summary>
@@ -18,7 +23,12 @@ namespace CityX.Character
     /// Backstab.KnifeMultiplier). So he fights close and fast: in tight, flurries of two to four quick cuts with short pauses, hardly ever a guard
     /// (dashing instead, more often), taking the target's back when he has a clear shot at it (<see cref="FlanksForBackstab"/>; owner, 2026-11-17:
     /// "only goes for that when he has a clear shot"), cutting the moment he is behind it, and when a slow blow comes, dashing round it rather than
-    /// away (<see cref="DashesRound"/>). Now and then the icepick stab (its heavy).
+    /// away (<see cref="DashesRound"/>). Some of the time he dashes past the target's side and cuts from behind it (<see cref="DashPastChance"/>; owner,
+    /// 2026-12-02: "maybe they try to dash passed and catch the opponent of guard"). Now and then the icepick stab (its heavy).
+    ///
+    /// THE CHAIN'S (owner, 2026-12-02: "make chain users use jump attacks"; docs/CHAIN.md): the longest reach of the melee weapons, no guard and no
+    /// heavy. So he keeps a chain's length off, lashes whoever is inside it, and now and then jumps in at one a little outside it and brings the
+    /// chain down on them out of the air (<see cref="LeapInChance"/>).
     /// </summary>
     public sealed class DuelistStyle
     {
@@ -58,6 +68,24 @@ namespace CityX.Character
         /// presses).
         /// </summary>
         public bool StepsInToCut;
+
+        /// <summary>
+        /// A spell of circling is one he would jump in from this often, decided as it begins (as the guard stance is): the blow brought down out of the
+        /// air at one a little outside his reach. The chain's own air attack; 0 for anyone else.
+        /// </summary>
+        public float LeapInChance;
+
+        /// <summary>He jumps in from no further off than this, metres: the blow still reaches one who stands still.</summary>
+        public float LeapMetres;
+
+        /// <summary>
+        /// A spell is one he would dash past the target in this often, decided as it begins: past its side to its back, and a cut at once. Taken only
+        /// from close in front of it and with the stamina for both (<see cref="DuelistMind.PassFromMetres"/>).
+        /// </summary>
+        public float DashPastChance;
+
+        /// <summary>He does not dash past again within this, seconds: a surprise, not his way of fighting.</summary>
+        public float DashPastEverySeconds;
 
         public static readonly DuelistStyle Swordsman = new DuelistStyle
         {
@@ -104,6 +132,28 @@ namespace CityX.Character
             FlanksForBackstab = true,
             DashesRound = true,
             StepsInToCut = true,
+            DashPastChance = 0.35f,
+            DashPastEverySeconds = 6.0f,
+        };
+
+        public static readonly DuelistStyle Chain = new DuelistStyle
+        {
+            EngageMetres = 4.5f,
+            StrikeMetres = DuelistMind.StrikeMetres * ChainRules.ReachShare,
+            SprintBeyondMetres = DuelistMind.SprintBeyondMetres,
+            CircleMin = DuelistMind.CircleMin,
+            CircleMax = DuelistMind.CircleMax,
+            AttackCooldownMin = DuelistMind.AttackCooldownMin,
+            AttackCooldownMax = DuelistMind.AttackCooldownMax,
+            BackOffSeconds = DuelistMind.BackOffSeconds,
+            PressSeconds = DuelistMind.PressSeconds,
+            DodgeChance = DuelistMind.DodgeChance,
+            DashWhenHitChance = DuelistMind.DashWhenHitChance,
+            DashOutChance = DuelistMind.DashOutChance,
+            ExtraCutsMin = 0,
+            ExtraCutsMax = 1,
+            LeapInChance = 0.5f,
+            LeapMetres = 5.6f,
         };
 
         /// <summary>
@@ -133,6 +183,25 @@ namespace CityX.Character
             StepsInToCut = true,
         };
 
-        public static DuelistStyle For(DuelistStyleKind kind) => kind == DuelistStyleKind.Knife ? Knife : Swordsman;
+        public static DuelistStyle For(DuelistStyleKind kind) =>
+            kind == DuelistStyleKind.Knife ? Knife : kind == DuelistStyleKind.Chain ? Chain : Swordsman;
+
+        /// <summary>How the weapon in his hand (an item's id) is fought with: a knife and a chain each their own way, anything else the swordsman's.</summary>
+        public static DuelistStyle ForWeapon(string itemId)
+        {
+            switch (itemId)
+            {
+                case ItemRegistry.KitchenKnife:
+                case ItemRegistry.ButterKnife:
+                    return Knife;
+                case ItemRegistry.Chain:
+                    return Chain;
+                default:
+                    return Swordsman;
+            }
+        }
+
+        /// <summary>A copy to change a number of (the styles themselves are shared by everyone who fights by them): for a test or the tournament.</summary>
+        public DuelistStyle Copy() => (DuelistStyle)MemberwiseClone();
     }
 }

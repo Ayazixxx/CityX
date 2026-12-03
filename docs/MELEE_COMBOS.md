@@ -89,3 +89,25 @@ Owner, 2026-11-05: "make a sledgehammer (two handed) and its still a 3 hit combo
 - **Out of the head** (owner, 2026-11-06, of the smash's wind-up: "looks like its clipping through the head"): the hands went to the crown, so the handle ran through the head and, from the camera behind, the hands were hidden. The smash and the heavy slam (shared with the greatsword) now raise the hands above the brow, a little right of it and in front, and the slam tips the handle back 140 degrees, not 150: tipped further, it brushed the brow on the way up. `SledgehammerTests.TheOverheadHandleStaysOutOfTheHead` sweeps the handle through both wind-ups against the head; `SwordStrikesTests` keeps the left hand's grip in reach.
 
 Tests: `SledgehammerTests` (two-handed, blunt, a handle and a head, the third light the smash and the greatsword's still the diagonal, straight down the middle, listed and carded, built for other players' copies, the console names), `SwordStrikesTests` (every strike, the smash among them), `SoulsCombatRhythmTests` (the backhand holds the victim until the smash lands). Pictures: `SwordStrikeCapture` (`strike-hammer-*.png`, `grip-hammer.png`).
+
+## The tournament: every melee weapon against every other (2026-12-02)
+
+Owner: "do a melee weapons balance test too make all the melee weapons 1v1 eachother with dash on and blocks and see which ones are the strongest and usually win".
+
+`MeleeTournament` (PlayMode, Explicit, needs no graphics) sets two of the swordsman's bodies on each other, 8 m apart on flat ground: 100 health, no armour, dashes and guards on, alike but for the weapon and the way it is fought with. They fight until one is dead or 120 s are up (then whoever has more health left has won), by the game's own combat: its staggers, guards, parries, backstabs and stamina. It is for choosing numbers by; it changes none.
+
+- **Who:** everything swung as a blade is (`MeleeRanking`), a new one by itself once it is in that list; of the empty bottles one kind. Fifteen now, so 105 pairs.
+- **How often:** six duels a pair, in twos, the second with the places and the dice swapped. That tells a weapon's share of wins overall to about 5 %; for a single pair it is a hint (give it 24 or more).
+- **How they fight:** as their weapon is fought with in the game (`DuelistStyle.ForWeapon`: the knives and the chain their own way, the rest the swordsman's), with one change: the swordsman waits for the other to come into his reach, and two of him would circle each other till the time was up, so here he steps in to cut, from as far off as his weapon reaches.
+- **So it measures a weapon in an enemy's hands**, his style with it, and with an enemy's tells before his blows. A player's swings have none: `CITYX_TOURNAMENT_TELLS=0` leaves them out, which favours the quick weapons.
+
+Run it (half an hour or so, my estimate): `powershell -ExecutionPolicy Bypass -File tools/unity_tests.ps1 -Platform PlayMode -Filter CityX.Tests.MeleeTournament -TimeoutMinutes 90`, with any of these set before it:
+
+| `$env:` | What |
+|---|---|
+| `CITYX_TOURNAMENT_ROUNDS` | duels a pair (6; 2 for a quick look) |
+| `CITYX_TOURNAMENT_WEAPONS` | only these item ids, with commas between (its files get `-some`) |
+| `CITYX_TOURNAMENT_TELLS` | `0`: no tells (its files get `-no-tells`) |
+| `CITYX_TOURNAMENT_ARENAS` | duels side by side (8), 80 m apart |
+
+It writes `CityX/Logs/Benchmark/melee-tournament.txt` as it goes, so a run cut short leaves what it had: each weapon's share of wins, the seconds to a kill, the health left, its damage by kind of blow (light, heavy, backstab, jump, fists), how often it dashed, dashed past, guarded, blocked and parried; then who beat whom, the one-sided pairs, and any errors the log showed meanwhile. `melee-tournament.csv` has a line for every duel (`MeleeTournamentReport`).

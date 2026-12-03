@@ -152,7 +152,8 @@ namespace CityX.Weapons
         }
 
         /// <summary>How he fights: by his weapon, if it is one of several he might have; by his make otherwise.</summary>
-        private DuelistStyle StyleNow => FightsWithFists ? DuelistStyle.Fists : DuelistStyle.For(Style);
+        private DuelistStyle StyleNow => _givenStyle ?? (FightsWithFists ? DuelistStyle.Fists
+            : string.IsNullOrEmpty(BladeItemId) ? DuelistStyle.For(Style) : DuelistStyle.ForWeapon(BladeItemId));
 
         /// <summary>What his mind presses, with his fists.</summary>
         private void Punch(DuelistMind.Intent intent, bool stunned, float deltaTime)

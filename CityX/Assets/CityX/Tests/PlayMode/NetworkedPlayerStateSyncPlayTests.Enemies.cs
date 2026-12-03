@@ -34,6 +34,7 @@ namespace CityX.Tests
                 Kind("giant", "Assets/CityX/Character/NetworkedGiant.prefab"),
                 Kind("crimsonclaw", "Assets/CityX/Character/NetworkedCrimsonClaw.prefab"),
                 Kind("hobo_1_bottle", "Assets/CityX/Character/Hobos/NetworkedHobo_1_Bottle.prefab"),
+                Kind("hobo_1_chain", "Assets/CityX/Character/Hobos/NetworkedHobo_1_Chain.prefab"),
             };
             foreach (NetworkManager manager in new[] { _server, _clients[0], _clients[1] })
             {

@@ -507,7 +507,7 @@ namespace CityX.Weapons
                 return;
             }
             bool attacking = Mind.State == DuelistState.Attack || Mind.State == DuelistState.Punish || senses.Committed;
-            bool wants = attacking || senses.Distance <= AskTurnWithinMetres;
+            bool wants = attacking || senses.Distance <= AsksTurnWithin;
             bool turn = wants && EnemyPack.Turns.Ask(transform, _target, TurnKind.Melee, now);
             if (turn)
             {
@@ -558,6 +558,8 @@ namespace CityX.Weapons
             senses.TargetBlocking = _target.IsBlocking || (_targetCombat != null && _targetCombat.IsBlocking);
             senses.TargetStaggered = _target.IsStunned && Time.time < _targetOpenUntil;
             senses.TargetDashing = (_targetBody != null && _targetBody.IsDashing) || _target.IsInvulnerable;
+            senses.TargetBusy = TargetIsBusy;
+            senses.CanJump = CanLeap;
             Vector3 targetFacing = _target.transform.forward;
             targetFacing.y = 0.0f;
             senses.RoundTargetDegrees = Vector3.SignedAngle(targetFacing, -apart, Vector3.up);
@@ -639,6 +641,7 @@ namespace CityX.Weapons
             {
                 TryDash(intent.DashDirection, yaw);
             }
+            EndDashPast(intent);
 
             Vector2 move = wandering ? new Vector2(0.0f, stroll.Move)
                 : Vector2.ClampMagnitude(intent.Move + EnemyPack.SeparationMove(transform, yaw) * SeparationWeight, 1.0f);
@@ -667,6 +670,7 @@ namespace CityX.Weapons
                 Sword1HEquipped = _combat != null && _combat.IsEquipped && _combat.IsOneHanded,
                 SwordEquipped = _combat != null && _combat.IsEquipped && !_combat.IsOneHanded,
                 LockedOn = Opponents.Alive(_target),
+                JumpReleased = intent.Jump,   // as a tap of the player's Space
             }, deltaTime);
         }
 

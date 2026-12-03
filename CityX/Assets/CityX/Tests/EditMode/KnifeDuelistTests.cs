@@ -7,7 +7,7 @@ namespace CityX.Tests
     /// <summary>
     /// Crazy Guy's mind: the duelist fighting the knife's way (DuelistStyle.Knife; owner, 2026-11-16: "make him wield a kitchen knife and utilize its
     /// advantages"). Close and fast, hardly a guard, round to the back for the knife's backstab when he has a clear shot at it, round a slow blow
-    /// instead of away from it.
+    /// instead of away from it, and some of the time a dash past the target to its back.
     /// </summary>
     public sealed class KnifeDuelistTests
     {
@@ -27,16 +27,19 @@ namespace CityX.Tests
         private const float Watched = CirclingSeeds * CirclingSeconds;
 
         /// <summary>Seconds he spends moving toward the target's back and toward its front, standing <paramref name="round"/> degrees round it.</summary>
-        private static (float towardBack, float towardFront) Circling(float round)
+        private static (float towardBack, float towardFront) Circling(float round, bool busy = false, bool canDash = true)
         {
+            DuelistMind.Senses senses = At(DuelistStyle.Knife.EngageMetres, round);   // just out of his reach, so he circles rather than cuts
+            senses.TargetBusy = busy;
+            senses.CanDash = canDash;
             float towardBack = 0.0f, towardFront = 0.0f;
             for (int seed = 1; seed <= CirclingSeeds; seed++)
             {
                 DuelistMind mind = Knife(seed);
                 for (float t = 0.0f; t < CirclingSeconds; t += Dt)
                 {
-                    // Just out of his reach, so he circles rather than cuts.
-                    DuelistMind.Intent intent = mind.Tick(At(DuelistStyle.Knife.EngageMetres, round), Dt);
+                    DuelistMind.Intent intent = mind.Tick(senses, Dt);
+                    Assert.IsTrue(canDash || !intent.Dash, $"seed {seed}: one who cannot dash dashed");
                     if (intent.Light || intent.Heavy || intent.Dash) continue;
                     // On its right (+), his left (-x) takes him behind it; on its left, his right.
                     float back = round > 0.0f ? -intent.Move.x : intent.Move.x;
@@ -67,6 +70,158 @@ namespace CityX.Tests
                 // Ready to cut, he steps straight in (neither way round); between cuts he circles both ways.
                 Assert.LessOrEqual(towardBack, towardFront + 0.25f * Watched,
                     $"{round} degrees round the target, with no clear shot, he still works round for its back");
+            }
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-02: "make knife users go for backstabs if the opportunity is open". Level with its side he leaves the back alone, unless the
+        /// target is in the middle of a swing or stunned, and cannot turn to him.
+        /// </summary>
+        [Test]
+        public void ATargetTooBusyToTurnIsAClearShotFromItsSideOn()
+        {
+            foreach (float round in new[] { 100.0f, -100.0f })
+            {
+                (float towardBack, float towardFront) = Circling(round, busy: true);
+                Assert.Greater(towardBack, towardFront * 10.0f, $"{round} degrees round a target busy swinging he lets its back go");
+                (towardBack, towardFront) = Circling(round);
+                Assert.LessOrEqual(towardBack, towardFront + 0.25f * Watched, $"{round} degrees round a target free to turn to him he works round for its back");
+            }
+        }
+
+        /// <summary>A hobo with a knife cannot dash (owner, 2026-11-26): he takes an open back on foot, and only so.</summary>
+        [Test]
+        public void OneWhoCannotDashWalksRoundToAnOpenBack()
+        {
+            foreach (float round in new[] { 130.0f, -130.0f })
+            {
+                (float towardBack, float towardFront) = Circling(round, canDash: false);
+                Assert.Greater(towardBack, towardFront * 10.0f, $"{round} degrees round it, without a dash he lets an open back go");
+            }
+            Circling(0.0f, canDash: false);   // (in front of it too, never a dash)
+        }
+
+        [Test]
+        public void AStaggeredTargetWithItsBackAStepAwayIsGoneRoundFirst()
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                foreach (float round in new[] { 120.0f, -120.0f })
+                {
+                    DuelistMind.Senses senses = At(2.0f, round);
+                    senses.TargetStaggered = true;
+                    DuelistMind.Intent intent = Knife(seed).Tick(senses, Dt);
+                    Assert.IsFalse(intent.Light || intent.Heavy, $"seed {seed}, {round} degrees: its back a step away, he cut its side");
+                    Assert.Greater(round > 0.0f ? -intent.Move.x : intent.Move.x, 0.5f, $"seed {seed}, {round} degrees: he does not step round to its back");
+                }
+                foreach (float round in new[] { 0.0f, 60.0f, 175.0f })
+                {
+                    DuelistMind.Senses senses = At(2.0f, round);
+                    senses.TargetStaggered = true;
+                    Assert.IsTrue(Knife(seed).Tick(senses, Dt).Light, $"seed {seed}, {round} degrees: he did not cut at once into the opening");
+                }
+            }
+        }
+
+        /// <summary>No nearer than this can two bodies' middles be, metres: two CharacterControllers of half a metre, and their skin.</summary>
+        private const float BodiesApart = 1.06f;
+
+        /// <summary>The body's walk, m/s (PlayerLocomotion.WalkSpeed).</summary>
+        private const float WalkSpeed = 4.0f;
+
+        private static DuelistMind Passer(int seed)
+        {
+            DuelistStyle style = DuelistStyle.Knife.Copy();
+            style.DashPastChance = 1.0f;
+            return new DuelistMind(seed, style);
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-02: "maybe they try to dash passed and catch the opponent of guard". In front of it, close, some of the time: past its side,
+        /// clear of its body, and round by its back; and one that has not turned by then is cut from behind at once.
+        /// </summary>
+        [Test]
+        public void SometimesHeDashesPastTheTargetAndCutsItFromBehind()
+        {
+            const int Fights = 200;
+            int passes = 0;
+            for (int seed = 1; seed <= Fights; seed++)
+            {
+                DuelistMind mind = Knife(seed);
+                float distance = 2.6f + seed % 11 * 0.1f;
+                float round = -80.0f + seed % 17 * 10.0f;
+                DuelistMind.Intent intent = mind.Tick(At(distance, round), Dt);
+                if (!intent.DashPast) continue;
+                passes++;
+                Assert.IsTrue(intent.Dash, $"seed {seed}: a dash past without a dash");
+
+                // Where the dash takes him: the target at the middle, facing +z.
+                string started = $"seed {seed}, from {distance:0.0} m, {round:0} degrees round";
+                Vector3 his = Quaternion.Euler(0.0f, round, 0.0f) * Vector3.forward * distance;
+                Vector3 along = Quaternion.LookRotation(-his) * new Vector3(intent.DashDirection.x, 0.0f, intent.DashDirection.y);
+                Assert.Greater(Vector3.Cross(along, his).magnitude, BodiesApart, $"{started}: his dash runs into the target");
+                his += along * PlayerLocomotion.DashSpeed * PlayerLocomotion.DashSeconds;
+                Assert.IsTrue(Backstab.IsBehind(Vector3.zero, Vector3.forward, his), $"{started}: his dash ends beside it, not by its back");
+
+                // The dash over, he walks as he says to until he cuts.
+                bool cut = false;
+                for (float t = 0.0f; t < DuelistMind.PassSeconds + 0.15f && !cut; t += Dt)
+                {
+                    intent = mind.Tick(At(his.magnitude, Vector3.SignedAngle(Vector3.forward, his, Vector3.up)), Dt);
+                    Assert.IsFalse(intent.Heavy || intent.Dash, $"{started}: by its back he does something slower than cut");
+                    cut = intent.Light;
+                    if (!cut) his += Quaternion.LookRotation(-his) * new Vector3(intent.Move.x, 0.0f, intent.Move.y) * (WalkSpeed * Dt);
+                }
+                Assert.IsTrue(cut, $"{started}: past the target he did not cut at once");
+                Assert.IsTrue(Backstab.IsBehind(Vector3.zero, Vector3.forward, his), $"{started}: he cut it from beside it");
+                Assert.Less(his.magnitude, DuelistStyle.Knife.StrikeMetres + 0.3f, $"{started}: he cut out of his reach of it");
+            }
+            Assert.That(passes / (float)Fights, Is.InRange(DuelistStyle.Knife.DashPastChance - 0.12f, DuelistStyle.Knife.DashPastChance + 0.12f),
+                "he dashes past too rarely or too often");
+        }
+
+        [Test]
+        public void HavingDashedPastHeDoesNotAgainForAWhile()
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DuelistMind mind = Passer(seed);
+                float last = -100.0f;
+                int passes = 0;
+                for (float t = 0.0f; t < 30.0f; t += Dt)
+                {
+                    if (!mind.Tick(At(2.8f, 0.0f), Dt).DashPast) continue;
+                    Assert.Greater(t - last, DuelistStyle.Knife.DashPastEverySeconds - Dt, $"seed {seed}: past it twice in {t - last:0.0} s");
+                    last = t;
+                    passes++;
+                }
+                Assert.Greater(passes, 1, $"seed {seed}: setup: he hardly dashed past at all");
+            }
+        }
+
+        [Test]
+        public void HeDashesPastOnlyWhereItGetsHimTheBack()
+        {
+            AssertNeverPasses("a raised guard, which covers the back too", s => { s.TargetBlocking = true; return s; });
+            AssertNeverPasses("one in the middle of a dash", s => { s.TargetDashing = true; return s; });
+            AssertNeverPasses("out of turn", s => { s.Waiting = true; return s; });
+            AssertNeverPasses("under a quick cut", s => { s.TargetAttacking = true; return s; });
+            AssertNeverPasses("without the stamina for the cut after it", s => { s.Stamina = DuelistMind.AttackStamina + DuelistMind.DashStamina - 0.05f; return s; });
+            AssertNeverPasses("with no dash to do it with", s => { s.CanDash = false; return s; });
+            AssertNeverPasses("from too near: he would end far behind it", s => { s.Distance = DuelistMind.PassFromMetres - 0.1f; return s; });
+            AssertNeverPasses("from too far: he would end beside it", s => { s.Distance = DuelistMind.PassToMetres + 0.1f; return s; });
+            AssertNeverPasses("from its side: he would end past its back", s => { s.RoundTargetDegrees = DuelistMind.PassWithinDegrees + 5.0f; return s; });
+        }
+
+        private static void AssertNeverPasses(string when, System.Func<DuelistMind.Senses, DuelistMind.Senses> change)
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DuelistMind mind = Passer(seed);
+                for (float t = 0.0f; t < 4.0f; t += Dt)
+                {
+                    Assert.IsFalse(mind.Tick(change(At(2.8f, 20.0f)), Dt).DashPast, $"seed {seed}: he dashed past {when}");
+                }
             }
         }
 
@@ -152,8 +307,8 @@ namespace CityX.Tests
                     if (intent.Dash)
                     {
                         dashes++;
-                        // On its right: round toward its back is his left (-x), and onward, past it (+y).
-                        if (intent.DashDirection.x < -0.3f && intent.DashDirection.y > 0.0f) round++;
+                        // On its right: round toward its back is his left (-x), and onward, past it (+y); the dash past it goes closer by.
+                        if (intent.DashDirection.x < -0.2f && intent.DashDirection.y > 0.0f) round++;
                         break;
                     }
                 }

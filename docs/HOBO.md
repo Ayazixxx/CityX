@@ -59,6 +59,11 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
   built by `DuelistBuilder` gets it by `Recipe.HairStyles` / `HairColours`; a hobo look by a line in `HairStylesOf` / `HairColoursOf`.
 - **Hit one** and he fights back: whoever is nearest when he is hurt (the one who hit him, nearly always). He fights with the
   swordsman's mind (guards, dashes, punishes) and the weapon's own moves, as the player swings it.
+- **As the weapon in his hand is fought with** (owner, 2026-12-02: "make chain users use jump attacks and also add that to the chain users movesets
+  ingame", "make knife users go for backstabs if the opportunity is open"): the weapon he holds decides his style (`DuelistStyle.ForWeapon`), so one who
+  trades his changes it. With a **chain** he keeps further off, has no guard, and now and then jumps in from a little outside his reach and brings the
+  chain down out of the air, held and glinting first (`docs/CHAIN.md`); with a **knife** he fights close and takes an open back, on foot only, having no
+  dash (`docs/KNIFE.md`); with anything else as before.
 - **With the broken bottle** he carries three whole empty ones. When the one he fights is 6 to 24 m off, in front of him and in sight,
   he stops and throws one (a whole bottle shows in his hand while the arm goes back), lobbed to land on them, every 2.5 s at most.
   Nearer, he fights with the broken one. Thrown, a bottle does what a player's does (10).
@@ -97,7 +102,8 @@ Since 2026-12-03 his weapon and clothes are in his list too: he fights with the 
 | `Weapons/NPC/SwordsmanBrain` | now takes anything swung the sword's way (`ISwordBlade`), its state at spawn, and `PeacefulUntilHurt` |
 | `Weapons/NPC/SwordsmanBrain.Throwing` | the throw from a distance |
 | `Weapons/NPC/BottleLob` | the arc that lands on the target |
-| `Weapons/NPC/SwordsmanBrain.Arming` | fights with the strongest weapon he carries, or his fists |
+| `Weapons/NPC/SwordsmanBrain.Arming` | fights with the strongest weapon he carries, or his fists, and by that weapon's style |
+| `Weapons/NPC/SwordsmanBrain.StyleMoves` | the moves only some styles have: the chain's leap, the knife's dash past (not a hobo's) |
 | `Character/NPC/NpcDetail` | less of him worked out far off or out of sight, never while he fights a player or has one near (`docs/CROWD_TEST.md`) |
 | `Character/Interaction/CarriedLoot` | everything he has, his weapon and clothes too; listed on the fallen body (`CorpseLoot`) |
 | `BottleWeapon.ShowSpare`, `BottleThrower` | the whole bottle in the hand for a spare's throw, told to other screens |
@@ -106,4 +112,5 @@ Since 2026-12-03 his weapon and clothes are in his list too: he fights with the 
 
 `HoboTests` (the makes and the roll, the name on a fallen one, the lob lands on its mark, hobos out of doors, every prefab's weapon,
 spares, throw and networked copy, the outfits, the put-away share and the hood), `HoboPlayTests` (calm beside a player until hurt, then fights; the weapon out when hit, on the copy too; brack guy's hood up; each weapon in the hand,
-the bottle broken; from 14 m he throws and hits, a copy carries one fewer and shows the whole bottle, the rest are on his body).
+the bottle broken; from 14 m he throws and hits, a copy carries one fewer and shows the whole bottle, the rest are on his body),
+`ChainHoboPlayTests` (the chain hobo's leap: it lands, and can be dashed out of; his style follows his weapon).

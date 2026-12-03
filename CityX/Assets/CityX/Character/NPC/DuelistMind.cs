@@ -52,6 +52,9 @@ namespace CityX.Character
     ///     it out, and only sometimes drives a heavy into it to drain it.
     ///  5. APPROACH -- closing the last stretch with a dash now and then -- then CIRCLE at fighting distance, changing direction every second
     ///     or three, keeping his distance; some spells of circling behind his raised guard (the stance above).
+    /// A STYLE'S OWN MOVES (DuelistStyle) are decided with a spell of circling, as the guard is, and made once his own pause is over: a chain's LEAP at
+    /// one a little out of reach (<see cref="LeapsIn"/>), a knife's DASH PAST the target to its back (<see cref="DashesPast"/>; some of its dashes out
+    /// of a slow blow go that way too).
     /// IN A PACK (EnemyPack) he punishes and attacks only on his turn (<see cref="Senses.Waiting"/>); waiting, he circles out at
     /// <see cref="WaitMetres"/>, the other way from his nearest packmate, still guarding and dashing as ever.
     /// After being hit he sometimes dashes away. Every dash is the player's own (double-tap Shift with a sword out), with its stamina, so he
@@ -169,6 +172,33 @@ namespace CityX.Character
         /// <summary>He takes his guard stance only with this much (a guard costs stamina for every blow it soaks).</summary>
         public const float GuardStamina = 0.2f;
 
+        // ---- the leap (a chain's) ----
+
+        /// <summary>Off the ground this long, he presses the blow: any sooner he would still be on it, and the blow an ordinary one.</summary>
+        public const float LeapRiseSeconds = 0.1f;
+
+        // ---- the dash past (a knife's) ----
+
+        /// <summary>
+        /// He dashes past only from between these, metres: the dash is 4.8 m and straight (PlayerLocomotion.DashSpeed), so from here it ends past the
+        /// target's side, its back a step away.
+        /// </summary>
+        public const float PassFromMetres = 2.6f;
+
+        public const float PassToMetres = 3.6f;
+
+        /// <summary>...and only from this near its face, degrees: from further round, the dash would carry him past its back too.</summary>
+        public const float PassWithinDegrees = 80.0f;
+
+        /// <summary>
+        /// It passes this far from the target's middle, metres, and no wider: clear of its body (two capsules of half a metre and their skin are never
+        /// nearer than 1.06).
+        /// </summary>
+        public const float PassClearanceMetres = 1.1f;
+
+        /// <summary>He is through it this soon (the dash itself is 0.2 s) and goes for the back: left to itself any longer it is turned away.</summary>
+        public const float PassSeconds = 0.25f;
+
         /// <summary>What his body can tell him this frame.</summary>
         public struct Senses
         {
@@ -193,6 +223,9 @@ namespace CityX.Character
             /// </summary>
             public bool TargetStaggered;
 
+            /// <summary>The target cannot turn to him for a moment: in the middle of a swing, its recovery too, or stunned.</summary>
+            public bool TargetBusy;
+
             /// <summary>The target is dashing (it cannot be hit).</summary>
             public bool TargetDashing;
 
@@ -204,6 +237,9 @@ namespace CityX.Character
 
             /// <summary>His combat allows a dash now (idle, or the tail of a swing) and he is not already dashing.</summary>
             public bool CanDash;
+
+            /// <summary>He is on his feet and faces the target: he jumps the way he faces.</summary>
+            public bool CanJump;
 
             /// <summary>He is stunned himself (his blade rebounded, he was hit hard).</summary>
             public bool Stunned;
@@ -245,6 +281,12 @@ namespace CityX.Character
             public bool Dash;
 
             public Vector2 DashDirection;
+
+            /// <summary>The dash is one past the target (<see cref="DashesPast"/>): it is to end by its back.</summary>
+            public bool DashPast;
+
+            /// <summary>Jump (this frame only): the leap (<see cref="LeapsIn"/>).</summary>
+            public bool Jump;
         }
 
         private readonly System.Random _random;
@@ -263,6 +305,11 @@ namespace CityX.Character
         private float _backOff;
         private float _dashBusy;
         private bool _recovering;
+        private bool _leapSpell;
+        private bool _leaping;
+        private float _lashIn;
+        private bool _passSpell;
+        private float _passAgainIn;
 
         /// <summary>A duelist who fights by <paramref name="style"/> (the swordsman's when none is given).</summary>
         public DuelistMind(int seed, DuelistStyle style = null)
@@ -271,6 +318,14 @@ namespace CityX.Character
             _style = style ?? DuelistStyle.Swordsman;
             _circleLeft = Range(_style.CircleMin, _style.CircleMax);
             _guardStance = Chance() < _style.GuardStanceChance;
+            ChooseOwnMoves();
+        }
+
+        /// <summary>Whether this spell of circling is one he would leap in from, or dash past in: no dice for a style that does neither.</summary>
+        private void ChooseOwnMoves()
+        {
+            _leapSpell = _style.LeapInChance > 0.0f && Chance() < _style.LeapInChance;
+            _passSpell = _style.DashPastChance > 0.0f && Chance() < _style.DashPastChance;
         }
 
         /// <summary>Straight behind the target, near enough that a cut from here is a backstab (Backstab.BehindDegrees, with a margin).</summary>
@@ -286,10 +341,20 @@ namespace CityX.Character
         /// </summary>
         public const float ClearShotDegrees = 110.0f;
 
-        private bool ClearShotAtTheBack(in Senses s) => _style.FlanksForBackstab && Mathf.Abs(s.RoundTargetDegrees) >= ClearShotDegrees && !Behind(s);
+        /// <summary>...or from its side on, while it is too busy to turn to him (<see cref="Senses.TargetBusy"/>).</summary>
+        public const float BusyClearShotDegrees = 90.0f;
+
+        private bool ClearShotAtTheBack(in Senses s) =>
+            _style.FlanksForBackstab && Mathf.Abs(s.RoundTargetDegrees) >= (s.TargetBusy ? BusyClearShotDegrees : ClearShotDegrees) && !Behind(s);
 
         /// <summary>Which way he steps (his right +1, his left -1) to work round toward the target's back.</summary>
         private static float TowardItsBack(in Senses s) => s.RoundTargetDegrees >= 0.0f ? -1.0f : 1.0f;
+
+        /// <summary>A step round the target to one side, closing as he goes.</summary>
+        private static Vector2 StepRound(float side) => new Vector2(side * 0.9f, 0.45f);
+
+        /// <summary>The style he fights by.</summary>
+        public DuelistStyle Style => _style;
 
         public DuelistState State { get; private set; } = DuelistState.Idle;
 
@@ -318,12 +383,14 @@ namespace CityX.Character
             _pressTimer -= deltaTime;
             _backOff -= deltaTime;
             _dashBusy -= deltaTime;
+            _passAgainIn -= deltaTime;
             _circleLeft -= deltaTime;
             if (_circleLeft <= 0.0f)
             {
                 _circleSign = -_circleSign;
                 _circleLeft = Range(_style.CircleMin, _style.CircleMax);
                 _guardStance = Chance() < _style.GuardStanceChance;   // the next spell: behind his guard or not, decided now, not when a blow comes
+                ChooseOwnMoves();
             }
 
             if (s.Dead || !s.HasTarget)
@@ -331,6 +398,7 @@ namespace CityX.Character
                 Become(DuelistState.Idle);
                 _chainLeft = 0;
                 _guardUp = false;
+                _lashIn = 0.0f;
                 return intent;
             }
             if (s.Stunned)
@@ -338,11 +406,20 @@ namespace CityX.Character
                 // His own blade rebounded, or he was hit hard: the body is locked; whatever he was about is over.
                 _chainLeft = 0;
                 _guardUp = false;
+                _lashIn = 0.0f;
                 return intent;
             }
             if (_dashBusy > 0.0f)
             {
                 return intent;   // mid-dash: the dash carries him
+            }
+            if (_lashIn > 0.0f)
+            {
+                // Leaping in, not yet off the ground: on toward it, and the blow once he is. He is committed to it.
+                _lashIn -= deltaTime;
+                intent.Move = new Vector2(0.0f, 1.0f);
+                intent.Light = _lashIn <= 0.0f;
+                return intent;
             }
 
             // A swing the target starts in reach: noticed once. Never answered with the guard; with a dash out, sometimes, once he has had
@@ -377,6 +454,11 @@ namespace CityX.Character
                     }
                     return intent;
                 }
+                if (_style.FlanksForBackstab && Mathf.Abs(s.RoundTargetDegrees) >= ClearShotDegrees && !Behind(s))
+                {
+                    intent.Move = StepRound(TowardItsBack(s));   // its back a step away and nothing to turn it: the step first, and the cut there
+                    return intent;
+                }
                 intent.Move = new Vector2(0.0f, 0.4f);
                 if (opening || _pressTimer <= 0.0f)
                 {
@@ -397,8 +479,16 @@ namespace CityX.Character
                     _dodge = false;
                     if (s.TargetWindingUp && !_guardUp && s.CanDash && s.Stamina >= DashStamina)
                     {
-                        // The knife dashes ROUND the blow, past its side toward the target's back; anyone else away from it.
-                        Dash(ref intent, _style.DashesRound && !Behind(s) ? new Vector2(TowardItsBack(s), 0.6f) : AwayDirection());
+                        // The knife dashes ROUND the blow, past its side toward the target's back (now and then close enough to cut it there); anyone
+                        // else away from it.
+                        if (DashesPast(s))
+                        {
+                            DashPast(ref intent, s);
+                        }
+                        else
+                        {
+                            Dash(ref intent, _style.DashesRound && !Behind(s) ? new Vector2(TowardItsBack(s), 0.6f) : AwayDirection());
+                        }
                         return intent;
                     }
                 }
@@ -434,7 +524,7 @@ namespace CityX.Character
             {
                 if (s.Committed)
                 {
-                    intent.Move = new Vector2(0.0f, 0.3f);
+                    intent.Move = new Vector2(0.0f, _leaping ? 1.0f : 0.3f);
                     if (_chainLeft > 0 && _pressTimer <= 0.0f && !s.TargetBlocking)
                     {
                         intent.Light = true;
@@ -447,6 +537,7 @@ namespace CityX.Character
                 {
                     // ...and over: he gets back out -- with a dash now and then, else walking.
                     _chainLeft = 0;
+                    _leaping = false;
                     _backOff = _style.BackOffSeconds;
                     _attackCooldown = Range(_style.AttackCooldownMin, _style.AttackCooldownMax);
                     if (s.CanDash && s.Stamina >= DashStamina && Chance() < _style.DashOutChance)
@@ -472,8 +563,25 @@ namespace CityX.Character
                 StartAttack(ref intent, s, heavy: false, mayHeavy: false);
                 return intent;
             }
+            bool ready = _backOff <= 0.0f && _attackCooldown <= 0.0f && !s.TargetAttacking && !s.Committed;
+            if (ready && DashesPast(s))
+            {
+                DashPast(ref intent, s);
+                return intent;
+            }
+            if (ready && !inReach && LeapsIn(s))
+            {
+                Become(DuelistState.Attack);
+                _guardUp = false;
+                _chainLeft = 0;
+                _leaping = true;
+                _lashIn = LeapRiseSeconds;
+                intent.Jump = true;
+                intent.Move = new Vector2(0.0f, 1.0f);
+                return intent;
+            }
             // With a clear shot at the back he holds his cut for the step round to it; anywhere else he cuts where he stands.
-            if (canStart && !ClearShotAtTheBack(s) && _backOff <= 0.0f && _attackCooldown <= 0.0f && !s.TargetAttacking)
+            if (canStart && !ClearShotAtTheBack(s) && ready)
             {
                 if (!s.TargetBlocking || Chance() < _style.IntoGuardChance)
                 {
@@ -530,7 +638,7 @@ namespace CityX.Character
             if (pressing)
             {
                 // His pause is over: in to cut -- straight in, or, with a clear shot at the back, round to it, closing as he goes.
-                intent.Move = ClearShotAtTheBack(s) ? new Vector2(_circleSign * 0.9f, 0.45f) : new Vector2(0.0f, 1.0f);
+                intent.Move = ClearShotAtTheBack(s) ? StepRound(_circleSign) : new Vector2(0.0f, 1.0f);
                 return intent;
             }
             if (_backOff > 0.0f || s.Distance < ring - 0.7f)
@@ -545,9 +653,40 @@ namespace CityX.Character
             return intent;
         }
 
+        /// <summary>
+        /// THE LEAP (owner, 2026-12-02: "make chain users use jump attacks"): this spell is one he leaps in from, and the target, its guard down, is
+        /// just outside his reach. It tells by itself: the jump, then the blow drawn back over his head through the top of it.
+        /// </summary>
+        private bool LeapsIn(in Senses s) =>
+            _leapSpell && s.CanJump && !s.Waiting && !s.TargetDashing && !s.TargetBlocking && s.Stamina >= AttackStamina && s.Distance <= _style.LeapMetres;
+
+        /// <summary>
+        /// THE DASH PAST (owner, 2026-12-02: "maybe they try to dash passed and catch the opponent of guard"): this spell is one he does it in, the last
+        /// one is a while ago, and he stands close in front of a target with its guard down (a guard covers the back as well).
+        /// </summary>
+        private bool DashesPast(in Senses s) =>
+            _passSpell && _passAgainIn <= 0.0f && s.CanDash && !s.Committed && !s.Waiting && !s.TargetDashing && !s.TargetBlocking
+            && s.Stamina >= AttackStamina + DashStamina && s.Distance >= PassFromMetres && s.Distance <= PassToMetres
+            && Mathf.Abs(s.RoundTargetDegrees) <= PassWithinDegrees;
+
+        /// <summary>
+        /// Past the target's side, just clear of it, toward its back. What is left of the way he steps, as at any clear shot, and cuts the moment he is
+        /// behind it.
+        /// </summary>
+        private void DashPast(ref Intent intent, in Senses s)
+        {
+            float off = PassClearanceMetres / s.Distance;
+            Dash(ref intent, new Vector2(TowardItsBack(s) * off, Mathf.Sqrt(1.0f - off * off)));
+            intent.DashPast = true;
+            _guardStance = false;   // in to cut
+            _dashBusy = PassSeconds;
+            _passAgainIn = _style.DashPastEverySeconds;
+        }
+
         private void StartAttack(ref Intent intent, in Senses s, bool heavy = false, bool mayHeavy = true)
         {
             Become(DuelistState.Attack);
+            _leaping = false;
             _guardUp = false;   // the guard comes down to swing (the sword combat drops it)
             _guardStance = false;
             if (heavy || (mayHeavy && Chance() < _style.HeavyChance))

@@ -55,7 +55,30 @@ After many rounds of pictures the owner settled it by playing (2026-11-22): no f
 Everything shown is worked out on the body it is on from what that body does (the attack's name is sent as every swing's is), so a copy's chain
 comes off, swings, burns and winds on with nothing else sent (`ICosmeticMountable`, `NetworkedPlayerWiring`). Its script keeps running on the copy (`ICosmeticKeepsRunning`): until 2026-11-26 the copy switched it off with the rest of a copy's item scripts, and other players saw it stay wound on the wrist through every swing.
 
+## An enemy with a chain (2026-12-02)
+
+Owner: "make chain users use jump attacks and also add that to the chain users movesets ingame". Whoever fights with a chain in his hand fights by
+`DuelistStyle.Chain`: a chain hobo, or one who was traded a chain. The weapon he holds decides it (`DuelistStyle.ForWeapon`), so no prefab changed.
+
+- **A chain's length off:** he circles at 4.5 m and lashes whoever is within 4.3 m, once or twice (the swordsman 3.4 and 2.8). No guard and no heavy:
+  a chain has neither.
+- **The leap:** half his spells of circling are ones he jumps in from (`LeapInChance`), decided as the spell begins, never in answer to a move. His
+  pause over, the one he fights 4.3 to 5.6 m off, guard down, neither swinging nor dashing, and he on his feet, facing them (within 20 degrees) and
+  with 30% of his stamina: he jumps at them with the player's own jump, and 0.12 s later presses the player's own attack, which off the ground is the
+  swing brought straight down. At somebody who stands still he leaps about once in 10 s, with a lash or two between.
+- **It can be read:** the jump is the first tell; then the blow is held at the top and glints as every enemy's opening blow does (0.28 s), from 0.3 to
+  0.6 s after he left the ground. The chain is live at 0.7 s; he is down at 0.95 s, some 2 m nearer. He turns slowly while it is drawn back and not at
+  all once it falls, so a dash aside when it glints is clear of it.
+- **Other players** see what they see of a player's: the jump, the body going up, the chain thrown out and brought down (the jump's trigger, the blow's
+  name and the body's place are sent, as for any enemy).
+
+Where: `Character/NPC/DuelistMind` (`LeapsIn`) decides, `Weapons/NPC/SwordsmanBrain.StyleMoves` does. The numbers are mine.
+
 ## Tests
+
+`ChainDuelistTests` (when he leaps and when never, one blow a leap, no guard, no heavy), `ChainHoboPlayTests` (the real chain hobo: he leaps in, it
+glints, it lands on a player who stands there and misses one who dashes aside a quarter of a second after the glint; traded a knife he fights the
+knife's way), `NetworkedPlayerStateSyncPlayTests.AChainHobosLeapAndItsBlowShowOnAnotherPlayersCopy`.
 
 `ChainTests` (the four attacks and their clips, which way each throws the chain, the two lashes, no heavy or guard, the sounds, the coils, the
 chain simulation, the built chain), `ChainPlayTests` (worn, thrown and lashed past a blade's reach, wound back on, the air swing, the swing onto
@@ -63,5 +86,6 @@ a body, the hot chain's light, another player's copy), `CoatLegsPlayTests` now s
 
 ## Not done
 
-- A heavy attack, a guard, the running attack; balance untested by play beyond the owner's first go.
+- A heavy attack, a guard, the running attack; balance untested by play beyond the owner's first go (against the other melee weapons: the tournament,
+  `docs/MELEE_COMBOS.md`).
 - The game's fire elsewhere is to be redone (owner: "our games fire looks terrible i think we need a total revamp on the fire").

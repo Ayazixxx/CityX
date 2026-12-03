@@ -97,13 +97,14 @@ namespace CityX.Tests
 
         /// <summary>
         /// Face to face, he fights face on (owner, 2026-11-17: "the crazy guy always seems to go for backstabs make it so he only goes for that when
-        /// he has a clear shot"): most of his cuts land from in front.
+        /// he has a clear shot"): most of his cuts land from in front. (The player turns to him, as a player does: the back of one who never turned
+        /// would be his for good once he had dashed past it.)
         /// </summary>
         [UnityTest]
         public IEnumerator FaceToFaceHeCutsFromTheFront()
         {
 #if UNITY_EDITOR
-            yield return Fight(0.0f, 10.0f);
+            yield return Fight(0.0f, 10.0f, turnsToHim: true);
             Assert.Greater(_hits, 2, "face to face he hardly cut the player");
             Assert.Less(_hitsFromBehind, _hits - _hitsFromBehind, "face to face he still cut the player mostly from behind");
 #else
@@ -123,14 +124,37 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// Owner, 2026-12-02: "maybe they try to dash passed and catch the opponent of guard": in front of a player who does not turn in time he dashes past
+        /// its side, stops behind it and stabs it there.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator HeDashesPastAPlayerCaughtOffGuardAndStabsItsBack()
+        {
+#if UNITY_EDITOR
+            DuelistStyle passer = DuelistStyle.Knife.Copy();
+            passer.DashPastChance = 1.0f;   // sure to, the first time he may
+            yield return Fight(0.0f, 2.5f, by: passer);
+            Assert.AreEqual(1, _crazyGuy.GetComponent<SwordsmanBrain>().DashesPast, "he did not dash past the player once");
+            Assert.Greater(_backstabs, 0, "past the player, he did not stab its back");
+            Assert.AreEqual(_hits, _hitsFromBehind, "he cut it from in front before he dashed past it");
+#else
+            yield break;
+#endif
+        }
+
         private int _hits;
         private int _hitsFromBehind;
+        private int _backstabs;
+
+        /// <summary>How fast the player of a fight turns to him, degrees a second: slower than he can dash past it.</summary>
+        private const float PlayerTurnDegreesPerSecond = 360.0f;
 
         /// <summary>
-        /// Crazy Guy against a player who stands still facing +z, starting 3.5 m from it, <paramref name="startRound"/> degrees round from its face;
-        /// counts his hits and how many land from behind.
+        /// Crazy Guy against a player who stands still facing +z (or turning to him), starting 3.5 m from it, <paramref name="startRound"/> degrees round
+        /// from its face; counts his hits and how many land from behind.
         /// </summary>
-        private IEnumerator Fight(float startRound, float seconds)
+        private IEnumerator Fight(float startRound, float seconds, bool turnsToHim = false, DuelistStyle by = null)
         {
 #if UNITY_EDITOR
             _ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -148,6 +172,7 @@ namespace CityX.Tests
             _crazyGuy = Object.Instantiate(prefab, start, Quaternion.LookRotation(-new Vector3(start.x, 0.0f, start.z)));   // facing the player
             var brain = _crazyGuy.GetComponent<SwordsmanBrain>();
             brain.Seed = 20261116;
+            brain.FightBy(by);
             brain.Target = vitals;
             yield return null;
             Assert.IsNotNull(brain.Combat, "Crazy Guy's knife did not equip");
@@ -155,6 +180,8 @@ namespace CityX.Tests
 
             _hits = 0;
             _hitsFromBehind = 0;
+            _backstabs = 0;
+            brain.Combat.Backstabbed += target => _backstabs++;
             vitals.Hit += from =>
             {
                 _hits++;
@@ -163,6 +190,12 @@ namespace CityX.Tests
             for (float clock = 0.0f; clock < seconds; clock += Dt)
             {
                 vitals.TickHitstun(Dt);
+                if (turnsToHim)
+                {
+                    Vector3 toHim = _crazyGuy.transform.position - _player.transform.position;
+                    toHim.y = 0.0f;
+                    _player.transform.rotation = Quaternion.RotateTowards(_player.transform.rotation, Quaternion.LookRotation(toHim), PlayerTurnDegreesPerSecond * Dt);
+                }
                 yield return null;
             }
             Debug.Log($"CityX crazy guy from {startRound} degrees round: {_hits} hits, {_hitsFromBehind} from behind in {seconds} s");
