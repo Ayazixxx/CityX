@@ -60,6 +60,8 @@ namespace CityX.View
             int dividersFrom = laneDividers?.Triangles.Count ?? 0, dividersVertexFrom = laneDividers?.Vertices.Count ?? 0;
 
             float step = far ? FarTerrainStep : TerrainStep;
+            // The decks lying low on the ground here and the ramps' feet (CitySurfaceBuilder.RampFeet.cs), which the ground and paving are cut from.
+            RampDecksHere(ctx, chunkX, chunkY);
             // The ground is cut away over every basement (BasementCuts): it ran through them a foot under the lobby floor; and under every garage
             // (GarageEntrances: its lowest deck is at the street, dug into the hill).
             var drives = new List<Driveway>();
@@ -83,27 +85,31 @@ namespace CityX.View
             // ground and the pavement are cut away, and the road's own surface is laid there.
             List<Vec2[]> cornerCuts = CornerCuts(ctx, plan.BlocksIn(chunkX, chunkY));
             terrainCuts.AddRange(cornerCuts);
+            // ... and under every deck lying low on it: the deck is the surface there.
+            terrainCuts.AddRange(ctx.LowDecks);
             BuildTerrain(ctx, pavement, step, plan.BlocksIn(chunkX, chunkY), terrainCuts);
-            List<Vec2[]> cuts = KerbCuts(ctx, chunkX, chunkY);
-            List<Vec2[]> pavingCuts = cuts;
-            if (basements.Count > 0 || stairCuts.Count > 0 || cornerCuts.Count > 0)
-            {
-                pavingCuts = new List<Vec2[]>(cuts);
-                pavingCuts.AddRange(basements);
-                pavingCuts.AddRange(stairCuts);
-                pavingCuts.AddRange(cornerCuts);
-            }
+            // The paving likewise, under a low deck exactly along its edges, and under the low part of a ramp's mouth: the plan's kerb cut at a
+            // ramp's foot is a little wider and longer than the ramp, and left the ground showing in a slot beside it.
+            var pavingCuts = new List<Vec2[]>(basements.Count + stairCuts.Count + cornerCuts.Count + ctx.UnderTheDecks.Count);
+            pavingCuts.AddRange(basements);
+            pavingCuts.AddRange(stairCuts);
+            pavingCuts.AddRange(cornerCuts);
+            pavingCuts.AddRange(ctx.UnderTheDecks);
 
             // The drives into the blocks' car parks (CitySurfaceBuilder.Grounds.cs): the pavement and its kerb are cut away under each, from the
             // car park's edge to the road, before any block lays its pavement.
             List<CarParkEntrance> carParkDrives = CarParkDrivesHere(ctx, plan.BlocksIn(chunkX, chunkY), ref pavingCuts);
-            // ... and under an expressway's deck where it comes down near the ground (a ramp's foot over the land beside its street), which the
-            // paving and the yards there met and flickered against (CitySurfaceBuilder.Expressways.cs).
-            LowDeckCuts(ctx, chunkX, chunkY, ref pavingCuts);
+            // The kerb is not drawn across a ramp's mouth either, where the ramp's end lies along the kerb line itself.
+            List<Vec2[]> kerbCuts = pavingCuts;
+            if (ctx.Mouths.Count > 0)
+            {
+                kerbCuts = new List<Vec2[]>(pavingCuts);
+                kerbCuts.AddRange(ctx.Mouths);
+            }
             foreach (int blockIndex in plan.BlocksIn(chunkX, chunkY))
             {
                 PlanBlock block = plan.Data.Blocks[blockIndex];
-                BuildPavement(ctx, block, blockIndex, pavement, pavingCuts);
+                BuildPavement(ctx, block, blockIndex, pavement, pavingCuts, kerbCuts);
                 // The alleys, courts and yards inside the block (CitySurfaceBuilder.Grounds.cs) are cut out of its paving and laid by their use.
                 List<Vec2[]> blockCuts = pavingCuts;
                 List<GroundPatch> grounds = null;
@@ -132,6 +138,7 @@ namespace CityX.View
             var lamps = new List<StreetLamp>();
             var poweredLamps = new List<Vector3>();
             var furnishings = new List<StreetFurnishing>();
+            List<Vec2[]> standClear = far ? null : StandClearOf(ctx, chunkX, chunkY, pavingCuts);
             foreach (int edgeId in plan.EdgesIn(chunkX, chunkY))
             {
                 EdgeGeometry g = plan.Geometry.Edges[edgeId];
@@ -151,8 +158,8 @@ namespace CityX.View
                 {
                     BuildPaint(ctx, g, markings, laneDividers);
                     AddStreetBarricades(ctx, g, structures);
-                    BuildStreetLights(ctx, g, structures, lit, pavingCuts, lamps, poweredLamps);   // CitySurfaceBuilder.StreetLights.cs
-                    BuildStreetFurniture(ctx, g, structures, pavingCuts, stairLanes, furnishings);   // CitySurfaceBuilder.StreetFurniture.cs
+                    BuildStreetLights(ctx, g, structures, lit, standClear, lamps, poweredLamps);   // CitySurfaceBuilder.StreetLights.cs
+                    BuildStreetFurniture(ctx, g, structures, standClear, stairLanes, furnishings);   // CitySurfaceBuilder.StreetFurniture.cs
                     if (PedestrianStreets.Is(plan, g.Edge))
                     {
                         BuildPedestrianStreet(ctx, g, structures, lit);   // CitySurfaceBuilder.Pedestrian.cs: bollards across its ends, furniture down its middle
@@ -212,7 +219,7 @@ namespace CityX.View
                 maxX >= X0 && minX <= X1 && maxZ >= Z0 && minZ <= Z1;
         }
 
-        private sealed class Context
+        private sealed partial class Context
         {
             public readonly PlanWorld Plan;
             public readonly Vector3 Origin;
@@ -606,7 +613,8 @@ namespace CityX.View
         /// <summary>
         /// A road's skirt along one edge (the part in this chunk): a face down (or up) from the road's edge to the ground's mesh beside it and on
         /// past it, both ways round, the terrain under the road being cut away. Under a pavement it is hidden; at the edge of town, or wherever the
-        /// road's straight piece and the ground part, it is the edge of the road's bed.
+        /// road's straight piece and the ground part, it is the edge of the road's bed. Across a ramp's mouth it reaches no higher than the road:
+        /// the ramp's surface goes on from the road's edge there, and the skirt stood up through it as a row of dashes along the kerb line.
         /// </summary>
         private static void RoadSkirt(Context ctx, MeshBuffer buffer, Vec2 a, Vec2 b, Vec2 towardRoad, Func<double, double, double> height, float step)
         {
@@ -617,20 +625,59 @@ namespace CityX.View
             inward.Normalize();
             // Set back a hair from the road's edge: where a kerb runs along it, the kerb's face is in that very plane, and the two fought.
             Vec2 back = towardRoad.Normalized * -SkirtSetBack;
+            List<(double From, double To)> mouths = ctx.LowDecks.Count > 0 ? InsideSpans(ca + back, cb + back, ctx.LowDecks) : null;
+            // In a mouth its top is the road's edge as drawn, straight from one end of the edge to the other, and not the ground's height at
+            // each of its own corners: over a crest those stood a few centimetres up through the ramp's surface (ramp 35 of the classic city).
+            double edgeA = height(ca.X, ca.Y), edgeB = height(cb.X, cb.Y);
             for (int i = 0; i < pieces; i++)
             {
-                Vec2 p = ca + (cb - ca) * ((double)i / pieces) + back, q = ca + (cb - ca) * ((double)(i + 1) / pieces) + back;
-                double rp = height(p.X, p.Y), rq = height(q.X, q.Y);
-                double gp = TerrainMeshHeight(ctx, p.X, p.Y, step), gq = TerrainMeshHeight(ctx, q.X, q.Y, step);
-                double topP = Math.Max(rp, gp), topQ = Math.Max(rq, gq);
-                double lowP = Math.Min(rp, gp) - SkirtPastGround, lowQ = Math.Min(rq, gq) - SkirtPastGround;
-                Vector3 p0 = ctx.Local(p.X, lowP, p.Y), q0 = ctx.Local(q.X, lowQ, q.Y);
-                Vector3 p1 = ctx.Local(p.X, topP, p.Y), q1 = ctx.Local(q.X, topQ, q.Y);
-                float len = (float)(q - p).Length;
-                // Seen from the road where the bank stands over it (a cutting), from outside where the road stands over the ground (its bed).
-                Vector3 facing = gp + gq > rp + rq ? inward : -inward;
-                buffer.AddQuad(p0, q0, q1, p1, facing, new Vector2(0, 0), new Vector2(len, 0), new Vector2(len, 1), new Vector2(0, 1));
+                if (mouths == null)
+                {
+                    Vec2 p = ca + (cb - ca) * ((double)i / pieces) + back, q = ca + (cb - ca) * ((double)(i + 1) / pieces) + back;
+                    SkirtPiece(ctx, buffer, p, q, inward, height(p.X, p.Y), height(q.X, q.Y), step, false);
+                    continue;
+                }
+                // The piece split where it goes into or out of a mouth.
+                double from = (double)i / pieces, end = (double)(i + 1) / pieces;
+                while (from < end - 1e-9)
+                {
+                    double to = end;
+                    bool inMouth = false;
+                    foreach ((double mouthFrom, double mouthTo) in mouths)
+                    {
+                        if (from >= mouthFrom - 1e-9 && from < mouthTo - 1e-9)
+                        {
+                            inMouth = true;
+                            to = Math.Min(to, mouthTo);
+                        }
+                        else if (mouthFrom > from + 1e-9)
+                        {
+                            to = Math.Min(to, mouthFrom);
+                        }
+                    }
+                    Vec2 p = ca + (cb - ca) * from + back, q = ca + (cb - ca) * to + back;
+                    double rp = inMouth ? edgeA + (edgeB - edgeA) * from : height(p.X, p.Y), rq = inMouth ? edgeA + (edgeB - edgeA) * to : height(q.X, q.Y);
+                    SkirtPiece(ctx, buffer, p, q, inward, rp, rq, step, inMouth);
+                    from = to;
+                }
             }
+        }
+
+        /// <summary>
+        /// One piece of a road's skirt (<see cref="RoadSkirt"/>), the road's edge at <paramref name="rp"/> and <paramref name="rq"/> over its ends;
+        /// in a ramp's mouth, from under the ground up to the road only, seen from the road.
+        /// </summary>
+        private static void SkirtPiece(Context ctx, MeshBuffer buffer, Vec2 p, Vec2 q, Vector3 inward, double rp, double rq, float step, bool mouth)
+        {
+            double gp = TerrainMeshHeight(ctx, p.X, p.Y, step), gq = TerrainMeshHeight(ctx, q.X, q.Y, step);
+            double topP = mouth ? rp : Math.Max(rp, gp), topQ = mouth ? rq : Math.Max(rq, gq);
+            double lowP = Math.Min(rp, gp) - SkirtPastGround, lowQ = Math.Min(rq, gq) - SkirtPastGround;
+            Vector3 p0 = ctx.Local(p.X, lowP, p.Y), q0 = ctx.Local(q.X, lowQ, q.Y);
+            Vector3 p1 = ctx.Local(p.X, topP, p.Y), q1 = ctx.Local(q.X, topQ, q.Y);
+            float len = (float)(q - p).Length;
+            // Seen from the road where the bank stands over it (a cutting), from outside where the road stands over the ground (its bed).
+            Vector3 facing = mouth || gp + gq > rp + rq ? inward : -inward;
+            buffer.AddQuad(p0, q0, q1, p1, facing, new Vector2(0, 0), new Vector2(len, 0), new Vector2(len, 1), new Vector2(0, 1));
         }
 
         private static void BuildRoad(Context ctx, EdgeGeometry g, MeshBuffer buffer, float step)
@@ -876,7 +923,8 @@ namespace CityX.View
             return false;
         }
 
-        private static void BuildPavement(Context ctx, PlanBlock block, int blockIndex, MeshBuffer buffer, List<Vec2[]> cuts)
+        /// <summary>A block's pavement, where it keeps a ring of its own, cut by <paramref name="cuts"/>; its kerb, cut by <paramref name="kerbCuts"/>.</summary>
+        private static void BuildPavement(Context ctx, PlanBlock block, int blockIndex, MeshBuffer buffer, List<Vec2[]> cuts, List<Vec2[]> kerbCuts)
         {
             if (block.Inner == null || block.Outer == null) return;
             Bounds(block.Poly, out double bx0, out double bz0, out double bx1, out double bz1);
@@ -934,7 +982,7 @@ namespace CityX.View
                     }
                     Vec2 along = (i1 - i0) * (1.0 / length);
                     if (ClipSegment(i0 + along * straightFrom, i0 + along * straightTo, ctx.Rect, out Vec2 ca, out Vec2 cb) && (cb - ca).Length > 0.02)
-                    foreach ((Vec2 ka, Vec2 kb) in OffTheSteps(OutsideCuts(ca, cb, cuts), steps))
+                    foreach ((Vec2 ka, Vec2 kb) in OffTheSteps(OutsideCuts(ca, cb, kerbCuts), steps))
                     {
                         if ((kb - ka).Length < 0.02) continue;
                         KerbFace(ctx, buffer, ka, kb);

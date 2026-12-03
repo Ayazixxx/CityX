@@ -129,8 +129,9 @@ namespace CityX.Tests
         }
 
         /// <summary>
-        /// A ramp that meets its street at a slant lies over the edge of the road. Its own lines are the ones there: the street's lanes are further in, and
-        /// the parking stalls, the only marks that near the kerb, leave its mouth out.
+        /// A ramp that meets its street at a slant reaches over the edge of the road in the plan (drawn, it begins at the kerb line: docs/HIGHWAYS.md,
+        /// "A ramp's foot"). Nothing is marked there: the street's lanes are further in, and the parking stalls, the only marks that near the kerb,
+        /// leave its mouth out.
         /// </summary>
         [Test]
         public void NoParkingStallIsMarkedAcrossTheMouthOfARamp()

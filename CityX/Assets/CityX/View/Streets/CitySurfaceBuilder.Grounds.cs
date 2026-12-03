@@ -94,6 +94,8 @@ namespace CityX.View
                 }
                 if (far) continue;
 
+                // Nothing of a yard's is laid on a deck lying low over it (CitySurfaceBuilder.RampFeet.cs): its ground is cut away there, and a bay's
+                // line would be laid on the deck's asphalt, a bin or a bollard stand on the ramp's roadway.
                 foreach ((Vec2 a, Vec2 b) in patch.Paint)
                 {
                     if (white == null) break;
@@ -101,7 +103,9 @@ namespace CityX.View
                     const int Pieces = 4;
                     for (int k = 0; k < Pieces; k++)
                     {
-                        StripeAlong(ctx, white, a + (b - a) * ((double)k / Pieces), a + (b - a) * ((double)(k + 1) / Pieces), across, 0.06, height);
+                        Vec2 pa = a + (b - a) * ((double)k / Pieces), pb = a + (b - a) * ((double)(k + 1) / Pieces);
+                        if (ctx.OnALowDeck(pa, LineClear) || ctx.OnALowDeck(pb, LineClear)) continue;
+                        StripeAlong(ctx, white, pa, pb, across, 0.06, height);
                     }
                 }
                 foreach (FenceRun run in patch.Fences)
@@ -110,7 +114,7 @@ namespace CityX.View
                 }
                 foreach (OpenPiece piece in patch.Pieces)
                 {
-                    if (!ctx.Contains(piece.At)) continue;
+                    if (!ctx.Contains(piece.At) || ctx.OnALowDeck(piece.At, StandClear)) continue;
                     DrawPiece(ctx, piece, height(piece.At.X, piece.At.Y), structures, lit, false);
                 }
             }
@@ -118,7 +122,7 @@ namespace CityX.View
             structures.Look = SurfaceLook.Default;
         }
 
-        /// <summary>A run of fence, each span built by the chunk its middle is in, its posts standing on the ground under them.</summary>
+        /// <summary>A run of fence, each span built by the chunk its middle is in, its posts standing on the ground under them; none on a deck lying low.</summary>
         private static void BuildFence(Context ctx, FenceRun run, MeshBuffer structures, Func<double, double, double> height)
         {
             double length = run.Length;
@@ -129,7 +133,7 @@ namespace CityX.View
             {
                 double t0 = length * k / spans, t1 = length * (k + 1) / spans;
                 Vec2 p = run.A + dir * t0, q = run.A + dir * t1, mid = (p + q) * 0.5;
-                if (!ctx.Contains(mid)) continue;
+                if (!ctx.Contains(mid) || ctx.OnALowDeck(p, LineClear) || ctx.OnALowDeck(q, LineClear) || ctx.OnALowDeck(mid, LineClear)) continue;
                 CityProps.AddFenceSpan(structures, ctx.Local(p.X, height(p.X, p.Y), p.Y), ctx.Local(q.X, height(q.X, q.Y), q.Y), run.Kind, run.Seed,
                     run.InGate((t0 + t1) * 0.5), k == spans - 1);
             }
@@ -174,7 +178,8 @@ namespace CityX.View
 
         /// <summary>
         /// Each drive: asphalt from the car park's edge, level with the paving there, sloping down across the pavement to the road at the kerb
-        /// (the kerb cut away) and on a little under the road's edge; and a face down each side, from the pavement to the drive.
+        /// (the kerb cut away) and on a little under the road's edge; and a face down each side, from the pavement to the drive. None of it on a
+        /// deck lying low: a drive can run out across a ramp's foot (BlockGrounds does not ask), and lay a slab of asphalt over its roadway.
         /// </summary>
         private static void BuildCarParkDrives(Context ctx, List<CarParkEntrance> drives, MeshBuffer pavement)
         {
@@ -182,13 +187,7 @@ namespace CityX.View
             foreach (CarParkEntrance way in drives)
             {
                 Vec2 across = way.B - way.A;
-                double Out(double x, double z) => Vec2.Dot(new Vec2(x, z) - way.A, way.Out);
-                double Height(double x, double z)
-                {
-                    double t = Out(x, z), ground = ctx.Plan.GroundHeight(x, z) + RoadLift;
-                    if (t >= way.KerbOut) return ground - GarageEntrances.UnderRoad;
-                    return ground + KerbHeight * (1.0 - Math.Max(0.0, t) / way.KerbOut);
-                }
+                double Height(double x, double z) => DriveHeight(ctx.Plan, way, x, z);
                 pavement.Look = AsphaltLook(RoadClass.Street, (int)(way.A.X * 7.0 + way.A.Y * 13.0));
                 // In pieces out to the kerb, where the slope ends, and one on under the road's edge.
                 var marks = new List<double>();
@@ -206,7 +205,16 @@ namespace CityX.View
                         };
                         if (PlanMath.SignedArea(piece) < 0.0) piece.Reverse();
                         List<Vec2> clipped = Clip(piece, ctx.Rect);
-                        if (clipped.Count >= 3) Fan(ctx, pavement, clipped, Height);
+                        if (clipped.Count < 3) continue;
+                        if (ctx.UnderTheDecks.Count == 0)
+                        {
+                            Fan(ctx, pavement, clipped, Height);
+                            continue;
+                        }
+                        foreach (List<Vec2> part in Subtract(clipped, ctx.UnderTheDecks))
+                        {
+                            Fan(ctx, pavement, part, Height);
+                        }
                     }
                 }
 
@@ -219,17 +227,28 @@ namespace CityX.View
                     int steps = Math.Max(1, (int)Math.Ceiling(way.KerbOut / CarParkDriveStep));
                     for (int i = 0; i < steps; i++)
                     {
-                        Vec2 p = edge + way.Out * (way.KerbOut * i / steps), q = edge + way.Out * (way.KerbOut * (i + 1) / steps);
-                        if (!ctx.Contains((p + q) * 0.5)) continue;
-                        double topP = ctx.Plan.GroundHeight(p.X, p.Y) + RoadLift + KerbHeight, topQ = ctx.Plan.GroundHeight(q.X, q.Y) + RoadLift + KerbHeight;
-                        double lowP = Height(p.X, p.Y), lowQ = Height(q.X, q.Y);
-                        if (topP - lowP < 0.005 && topQ - lowQ < 0.005) continue;
-                        Vector3 a = ctx.Local(p.X, lowP, p.Y), b = ctx.Local(q.X, lowQ, q.Y), c = ctx.Local(q.X, topQ, q.Y), d = ctx.Local(p.X, topP, p.Y);
-                        float length = (float)(q - p).Length;
-                        pavement.AddQuad(a, b, c, d, normal, new Vector2(0, 0), new Vector2(length, 0), new Vector2(length, (float)(topQ - lowQ)), new Vector2(0, (float)(topP - lowP)));
+                        Vec2 from = edge + way.Out * (way.KerbOut * i / steps), to = edge + way.Out * (way.KerbOut * (i + 1) / steps);
+                        if (!ctx.Contains((from + to) * 0.5)) continue;
+                        foreach ((Vec2 p, Vec2 q) in OutsideCuts(from, to, ctx.UnderTheDecks))
+                        {
+                            double topP = ctx.Plan.GroundHeight(p.X, p.Y) + RoadLift + KerbHeight, topQ = ctx.Plan.GroundHeight(q.X, q.Y) + RoadLift + KerbHeight;
+                            double lowP = Height(p.X, p.Y), lowQ = Height(q.X, q.Y);
+                            if (topP - lowP < 0.005 && topQ - lowQ < 0.005) continue;
+                            Vector3 a = ctx.Local(p.X, lowP, p.Y), b = ctx.Local(q.X, lowQ, q.Y), c = ctx.Local(q.X, topQ, q.Y), d = ctx.Local(p.X, topP, p.Y);
+                            float length = (float)(q - p).Length;
+                            pavement.AddQuad(a, b, c, d, normal, new Vector2(0, 0), new Vector2(length, 0), new Vector2(length, (float)(topQ - lowQ)), new Vector2(0, (float)(topP - lowP)));
+                        }
                     }
                 }
             }
+        }
+
+        /// <summary>A drive's surface: level with the paving at the car park's edge, down to the road at the kerb, and on a little under the road's edge.</summary>
+        private static double DriveHeight(PlanWorld plan, CarParkEntrance way, double x, double z)
+        {
+            double t = Vec2.Dot(new Vec2(x, z) - way.A, way.Out), ground = plan.GroundHeight(x, z) + RoadLift;
+            if (t >= way.KerbOut) return ground - GarageEntrances.UnderRoad;
+            return ground + KerbHeight * (1.0 - Math.Max(0.0, t) / way.KerbOut);
         }
     }
 }

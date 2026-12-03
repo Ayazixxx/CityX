@@ -100,13 +100,68 @@ Every deck kind is drawn by the same code: per segment two planar triangles (`Pl
 slab's underside and sides (straight down to the ground where it is low: an embankment), parapets (`DeckParapet` 1.1 m, off where a ramp
 abuts), a median barrier on main lines, lane paint (dashes by distance along; a ramp's outer edge line follows its taper in to the tip, its
 inner line only where it has left the main line), piers built by the chunk holding their centre (none under a taper's narrow tip), gantry
-signs and barriers. Kerb cuts subtract from the pavement and kerb faces.
+signs and barriers. Under a deck lying low the ground and the pavement are cut away ("A ramp's foot", below); the plan's kerb cuts keep
+lamps and street furniture off a ramp's landing.
 
 **The lines where roads cross and meet** (2026-12-03). A deck's paint lies on the deck and a street's on the street, never on both
-(docs/SUBVERSION_CITY.md, "only on the road it marks"). At a ramp's foot the ramp's own lines run on its surface to its end, and the
-street's lanes run past in front of it: in the game's city a ramp that comes in at 20 degrees (a loop) lies over the road's edge as far as
-4.5 m from the kerb, its line 4.1 m, and the street's nearest lane line is 5.3 m from it (an arterial's). The parking stalls are the only
+(docs/SUBVERSION_CITY.md, "only on the road it marks"). At a ramp's foot the ramp's own lines run on its surface down to the kerb line,
+and the street's lanes run past in front of it: in the game's city a ramp that comes in at 20 degrees (a loop) reaches in its plan as far
+as 4.5 m over the road from the kerb, and the street's nearest lane line is 5.3 m from it (an arterial's). The parking stalls are the only
 marks nearer the kerb; none is marked where a ramp lies over the kerb, at its foot or too low to park under (`CitySurfaceBuilder.StallMarked`).
+
+**A ramp's foot** (2026-12-03, `CitySurfaceBuilder.RampFeet.cs`). The owner found a block's slabs and earth lying over a ramp's roadway
+where it comes down to its street, and the parapets of a ramp that comes in at a slant standing out in the carriageway (ramp 65 of the
+game's city, the loop `RoadLinesCapture` shoots). The causes were all in the drawing:
+- Under a deck lying low only the paving was cut (since 2026-12-01), never the ground; inside a block the ground is laid in its paving's
+  looks, and the yards with their bays, fences and things, and the drives out of the car parks, were laid over the deck too.
+- And the ground did stand over the ramps there. `ExpresswayFooting.Settle` lifts a ramp onto the graded ground everywhere but its first
+  `FootRunMetres` (26 m), which keep the heights they were laid out on, the foot set on its street: ramp 65 lay half a metre under the
+  ground 24 m up, then kicked up 0.77 m within 6 m where the lifting starts.
+- The paving was cut by the plan's kerb cut, a landing a little wider and longer than the ramp, so earth showed in a slot beside it.
+- A slanted ramp reaches over the road's edge, up to 4.5 m from the kerb. Its surface was laid there on its own heights, centimetres over
+  or under the road's, its parapets began there, and each parapet's first end was open.
+
+Drawn now:
+- `RampDecksHere` finds the segments in a chunk lying low (`LyingLow`: a corner of the running surface within `LowDeckOverPaving`, 0.6 m,
+  of the paving's height, or under it). The ground, the paving and its kerb, the yards' ground and the drives are cut away under each,
+  exactly along its edges, and the yards' lines, fences and things and the street's lamps and furniture are kept off it (things 1 m, lines
+  and fences 0.1 m: `StandClear`, `LineClear`; lamps and furniture also off the plan's kerb cut and the pavement past a slanted ramp's end:
+  `StandClearOf`).
+- `RampFoot` lifts a ramp's first 26 m, as drawn, onto the graded ground where that stands over it, as the footing lifts the rest (a road's
+  lift over the ground at the foot, the ramp's 5 cm more by 26 m up), and keeps the foot's sideways tilt.
+- A segment with a corner within `MouthEase` (4 m) of the kerb line is laid by `BuildRampMouth`: in cells (`MouthCell` 2.4 m, four
+  across) beyond the kerb line only, its surface eased onto the road's edge as drawn there (`RoadGrading.Fade` of the distance out), so it
+  leaves the road at the very edge whatever the two heights. Its sides, parapets and lines begin where it leaves the carriageway, each
+  parapet closed by an end (`ParapetEnd`). A cell's corner on the kerb line between two of its own is dropped (`Straightened`): a square
+  ramp's end lies along the kerb line a hair across it, and a fan stood a triangle of no width upright along the road's edge (ramp 77 of
+  the game's city).
+- A mouth comes down to the road's edge however high its deck stands: where a street falls away under a slanted ramp's mouth the surface
+  is eased down below the paving beside it, so the paving, the kerb and the drives are cut from every cell of a mouth that lies low
+  (`LowMouthCells`; the ground under it stays, lower still), and things are kept off the whole mouth.
+- Across the mouth (`RampFoot.Mouth`) no kerb is drawn, and the road's skirt rises only to the road, faces it, and runs straight from one
+  end of the road's edge to the other (over a crest it stood up through the ramp: classic ramp 35).
+- An edge lying low gets a face up to what is laid beside it, seen from both sides (`RetainingFace`): the paving, a drive's slope or the
+  bare ground, piece by piece along the edge (`LaidAt`), from the parapet's top where there is one (a ramp in a cutting deeper than its
+  parapet showed the sky under the bank) and from the edge where there is none (a distant chunk draws none). Block 13's paved inside
+  reaches past the kerb line by ramp 47's foot, and ramp 48 ends across bare ground with a drive on it, where a face to the paving's
+  height stood over nothing. A slanted ramp's end, out across the pavement, gets the same.
+
+All of it comes from the plan alone, so chunks agree at their borders (the feet near a chunk are looked up in its neighbours' lists too).
+A chunk by a foot takes about 0.1 ms longer to build (0.80 to 0.90 ms in .NET, the fastest rounds over the 781 chunks round the game's
+feet), the others no longer (the 625 round the spawn, 3.9 ms either way). The plan is unchanged (Not done, below).
+
+The game's city, its 97 ramps that meet a street, each over its first 40 m (`RampFootSurvey`), before and after: something laid on the
+roadway at 50 ramps (2413 square metres) and at none; a parapet in the street at all 30 slanted ones (457 m) and at none; a ray from above
+through the ground or onto a face's back at 93 (428 of 682,566 rays) and at none; a parapet open at its end at all 97 and at none;
+something in the way up from the street at 48 (a step at 4) and at none; two grounds lying together, flickering, at 76 and at none;
+things standing on the roadway in its first 60 m, 22 at 15 ramps, and none. Distant chunks alike, but 5 ramps keep the holes along their
+edges they had before, ray for ray, and 3 a single ray at a corner. The classic city (34 ramps): laid on the
+roadway 18 and 1 (ramp 33: a pier's cap through its deck), parapets in the street 7 and none, open ends 34 and none; ramps 36 and 40
+now show a step on the way up, their plan's own climb there (53 % and 37 %, the classic hills), hidden before under the ground. Seed
+45678679 (80 ramps): laid on the roadway 40 and 1 (ramp 77, Not done), parapets in the street 17 and none, open ends 80 and none, holes
+77 and 3 (the same rays as before), steps 1 and 3 (ramp 56's own plan, and the mouths of ramps 84 and 88, Not done). Of the street's 189
+lamps and 663 pieces of furniture within 40 m of the game's feet, 4 lamps, 6 parking meters, 3 trees and a mailbox are no longer drawn:
+12 stood within a metre of a ramp's mouth, 2 on the pavement just past its end.
 
 ### Numbers (seed 74102958, the game's varied 10 km)
 Seed 70485213 after the 2026-10-15 rework (routes aimed at the outlying centres, loops one exit in eight): 32 km of main line (ring 13.7, a route through the city 11.5, a bypass 7.1), 2 cloverleafs, 24 exits with 66 diamond ramps, 21 loop ramps and 1 slip; the earlier hashed routes gave 5 cloverleafs and 20 exits on this seed. The 2026-10-13 numbers follow.
@@ -128,7 +183,11 @@ profiles, and `CutBack` on a straight deck and an infield.
 it, every ramp shape from the air, the deck, the street and close to its taper tip, a cloverleaf and where its connectors leave and join, the
 ring and a closed end. The lines: `PaintLevelTests` (EditMode), and `RoadLinesCapture` (PlayMode, Explicit, `-Graphics`) to
 `Logs/RoadLines/`: a street under a deck and the deck over it, a car park's bays under a deck, the foot of a ramp that comes in along its
-street and of one square to it. Map views: `dotnet run -c Release
+street and of one square to it, each from over it, the street, up it, down it and both sides (`3-ramp-along-its-street-*`,
+`4-ramp-square-to-its-street-*`). A ramp's foot: `RampFootTests` (EditMode, the game's own city: `RampFootSurvey` builds the chunks round
+every foot, near and distant, and casts rays over them: nothing on the roadway, no parapet in the street, every parapet closed where it
+begins, no hole, no step or thing on the way up, no two grounds together) and
+`PlanChunkMeshTests.AtEveryRampsFootEveryFaceOfTheSurfaceIsWoundTheWayItsNormalClaims`. Map views: `dotnet run -c Release
 --project tools/cityplan -- <seed> 0 <px> out.png <x> <z> <half>` (0 = the game's region), `interchanges <seed>` lists them,
 `CITYX_XW_DEBUG=1` prints why connectors were lost.
 
@@ -138,6 +197,17 @@ street and of one square to it. Map views: `dotnet run -c Release
   connectors, the others finding no way past the long loops). Collector-distributor lanes.
 - The land inside interchanges is the city's plain paving; grass or wasteland would read better.
 - Sound: wind on the deck, the hum under it.
+- In the plan, each a seed reroll: lift a ramp's first 26 m onto the graded ground in `ExpresswayFooting.Settle` too (the view lifts it as
+  drawn); lay no car park's drive out across a deck lying low (`BlockGrounds.TryWayIn`; the view cuts it away); set a pier's underside down
+  with its deck (`Settle` moves only its `Ground`: in the game's city 50 caps stop short of the deck they carry, by up to 6.3 m at ramp 82,
+  and 6 reach into its slab; in the classic city 3 stand up through a deck, at ramp 33); set a slanted ramp's mouth on its street all
+  along, not at its end only (`SettleFoot`): a loop meeting a street that falls 10 % floats up to 1.5 m over the road along its mouth, and
+  the view eases a drop of over a metre down onto the road's edge within 4 m (ramps 84 and 88 of seed 45678679; none in the game's city).
+- Seen while measuring the feet, not of them: 31 slits where a parapet's pieces meet on a bend; holes along the edges of five ramps in
+  distant chunks (62, 110, 21, 30 and 109 of the game's city); a block's paving laid over a dead-end street inside it (classic streets 987
+  and 1660); a road's skirt standing over a steep or cresting street (classic ramp 42); an open ground's dumpster under a ramp 1.4 m over
+  the ground, its lid 16 cm up through the roadway (42 m up ramp 77 of seed 45678679), which `BlockGrounds`' 3.6 m headroom should have
+  kept out (why it did not is not found).
 
 ## Sources
 - Caltrans Highway Design Manual, chapter 500 (traffic interchanges): https://dot.ca.gov/-/media/dot-media/programs/design/documents/chp0500-032020.pdf

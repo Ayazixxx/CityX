@@ -43,10 +43,11 @@ namespace CityX.View
         {
             PlanWorld plan = ctx.Plan;
             ExpresswayNetwork xw = plan.Data.Expressways;
+            float step = far ? FarTerrainStep : TerrainStep;
             foreach (int id in plan.ViaductSegmentsIn(chunkX, chunkY))
             {
                 (int pathId, int seg) = plan.ViaductSegments[id];
-                BuildDeckSegment(ctx, xw.Paths[pathId], seg, ground, pavement, far ? null : guardRail, far ? null : yellow, far ? null : white);
+                BuildDeckSegment(ctx, xw.Paths[pathId], seg, ground, pavement, far ? null : guardRail, far ? null : yellow, far ? null : white, step);
             }
             structures.Look = DeckConcrete;
             foreach (int i in plan.PiersIn(chunkX, chunkY))
@@ -94,16 +95,24 @@ namespace CityX.View
         /// <summary>
         /// One segment of a deck, sample <paramref name="i"/> to the next: the running surface as two planar triangles (so a curved deck's pieces
         /// share their edges exactly), the slab's underside and sides on a viaduct -- or sides straight down to the ground on an embankment -- a
-        /// parapet on each edge that has one, and the paint.
+        /// parapet on each edge that has one, and the paint. A ramp's segment by its foot is laid on the heights the foot sets
+        /// (CitySurfaceBuilder.RampFeet.cs), and one eased into its street by BuildRampMouth.
         /// </summary>
         private static void BuildDeckSegment(Context ctx, ViaductPath path, int i, MeshBuffer ground, MeshBuffer pavement, MeshBuffer guardRail,
-            MeshBuffer yellow, MeshBuffer white)
+            MeshBuffer yellow, MeshBuffer white, float step)
         {
             Vec2 l0 = path.Left(i), r0 = path.Right(i), l1 = path.Left(i + 1), r1 = path.Right(i + 1);
             var quad = new List<Vec2> { l0, r0, r1, l1 };
             Bounds(quad, out double mx, out double mz, out double Mx, out double Mz);
             if (!ctx.Rect.Overlaps(mx - 1.5, mz - 1.5, Mx + 1.5, Mz + 1.5)) return;
-            double h0 = path.Top[i], h1 = path.Top[i + 1];
+            RampFoot foot = ctx.FootOf(path);
+            if (foot != null && foot.Eased(i))
+            {
+                BuildRampMouth(ctx, foot, i, ground, pavement, guardRail, white, step);
+                return;
+            }
+            DeckHeights(ctx, path, i, out double left0, out double right0, out double left1, out double right1);
+            double h0 = foot != null ? foot.Top(i) : path.Top[i], h1 = foot != null ? foot.Top(i + 1) : path.Top[i + 1];
             float slab = (float)path.Slab;
             Vec2 mid = (path.P[i] + path.P[i + 1]) * 0.5;
             double under = Math.Min(h0, h1) - slab - ctx.Plan.GroundHeight(mid.X, mid.Y);
@@ -113,8 +122,8 @@ namespace CityX.View
             pavement.Look = DeckConcrete;
             var triangles = new[]
             {
-                (new List<Vec2> { l0, r0, r1 }, PlaneThrough(l0, r0, r1, path.TopLeft(i), path.TopRight(i), path.TopRight(i + 1))),
-                (new List<Vec2> { l0, r1, l1 }, PlaneThrough(l0, r1, l1, path.TopLeft(i), path.TopRight(i + 1), path.TopLeft(i + 1))),
+                (new List<Vec2> { l0, r0, r1 }, PlaneThrough(l0, r0, r1, left0, right0, right1)),
+                (new List<Vec2> { l0, r1, l1 }, PlaneThrough(l0, r1, l1, left0, right1, left1)),
             };
             foreach ((List<Vec2> tri, Func<double, double, double> plane) in triangles)
             {
@@ -130,17 +139,27 @@ namespace CityX.View
                 }
             }
 
-            // The two edges: the slab's side face, and a parapet where nothing abuts it.
+            // The two edges: the slab's side face, and a parapet where nothing abuts it. Lying low, a face up to the bank where it stands over the
+            // deck, or over its parapet.
             Vec2 nl = (path.N[i] + path.N[i + 1]).Normalized;
-            Func<double, double, double> leftHeight = AlongEdge(l0, l1, path.TopLeft(i), path.TopLeft(i + 1));
-            Func<double, double, double> rightHeight = AlongEdge(r0, r1, path.TopRight(i), path.TopRight(i + 1));
-            AddSlabEdge(ctx, pavement, path.ParapetLeft[i] ? guardRail : null, l0, l1, new Vector3((float)nl.X, 0.0f, (float)nl.Y),
-                leftHeight, slab, DeckParapet, DeckParapetThickness, !viaduct);
-            AddSlabEdge(ctx, pavement, path.ParapetRight[i] ? guardRail : null, r0, r1, new Vector3((float)-nl.X, 0.0f, (float)-nl.Y),
-                rightHeight, slab, DeckParapet, DeckParapetThickness, !viaduct);
+            var outLeft = new Vector3((float)nl.X, 0.0f, (float)nl.Y);
+            bool parapetLeft = guardRail != null && path.ParapetLeft[i], parapetRight = guardRail != null && path.ParapetRight[i];
+            AddSlabEdge(ctx, pavement, parapetLeft ? guardRail : null, l0, l1, outLeft, AlongEdge(l0, l1, left0, left1), slab, DeckParapet, DeckParapetThickness, !viaduct);
+            AddSlabEdge(ctx, pavement, parapetRight ? guardRail : null, r0, r1, -outLeft, AlongEdge(r0, r1, right0, right1), slab, DeckParapet, DeckParapetThickness, !viaduct);
+            if (LyingLow(ctx.Plan, l0, left0) || LyingLow(ctx.Plan, r0, right0) || LyingLow(ctx.Plan, l1, left1) || LyingLow(ctx.Plan, r1, right1))
+            {
+                double overLeft = parapetLeft ? DeckParapet : 0.0, overRight = parapetRight ? DeckParapet : 0.0;
+                int pieces = MouthCellsAlong(l0, r0, l1, r1);
+                for (int k = 0; k < pieces; k++)
+                {
+                    double ta = (double)k / pieces, tb = (double)(k + 1) / pieces;
+                    RetainingFace(ctx, pavement, l0 + (l1 - l0) * ta, l0 + (l1 - l0) * tb, left0 + (left1 - left0) * ta + overLeft, left0 + (left1 - left0) * tb + overLeft, -outLeft, step);
+                    RetainingFace(ctx, pavement, r0 + (r1 - r0) * ta, r0 + (r1 - r0) * tb, right0 + (right1 - right0) * ta + overRight, right0 + (right1 - right0) * tb + overRight, outLeft, step);
+                }
+            }
 
             if (white == null && yellow == null) return;
-            Func<Vec2, double> top = p => path.TopAt(i, p) + PaintLift;
+            Func<Vec2, double> top = foot != null ? (Func<Vec2, double>)(p => foot.Surface(i, p) + PaintLift) : p => path.TopAt(i, p) + PaintLift;
             if (path.Kind == ViaductKind.Mainline)
             {
                 double w = Math.Min(path.HalfLeft[i], path.HalfRight[i]);
@@ -164,18 +183,24 @@ namespace CityX.View
             }
             else
             {
-                // A ramp's one lane: a white line along its outer edge, following a taper in to its tip; and along its inner edge where it has
-                // left its main line (a parapet there) or a gore lies between them -- not where the lane is still part of the main carriageway.
-                double outer0 = path.HalfRight[i] - 0.5, outer1 = path.HalfRight[i + 1] - 0.5;
-                if (outer0 > 0.3 && outer1 > 0.3)
-                {
-                    StripeOnPath(ctx, white, path, i, -outer0, -outer1, 0.08, top, false);
-                }
-                bool gore = path.HalfLeft[i] > path.HalfRight[i] + 0.3 || path.HalfLeft[i + 1] > path.HalfRight[i + 1] + 0.3;
-                if ((path.ParapetLeft[i] || gore) && outer0 > 0.3 && outer1 > 0.3)
-                {
-                    StripeOnPath(ctx, white, path, i, outer0, outer1, 0.08, top, false);
-                }
+                RampLines(ctx, white, path, i, top, null);
+            }
+        }
+
+        /// <summary>
+        /// A ramp's one lane: a white line along its outer edge, following a taper in to its tip; and along its inner edge where it has left its
+        /// main line (a parapet there) or a gore lies between them -- not where the lane is still part of the main carriageway. Where it is eased
+        /// into its street, only beyond the kerb line (<paramref name="mouth"/>).
+        /// </summary>
+        private static void RampLines(Context ctx, MeshBuffer white, ViaductPath path, int i, Func<Vec2, double> top, RampFoot mouth)
+        {
+            double outer0 = path.HalfRight[i] - 0.5, outer1 = path.HalfRight[i + 1] - 0.5;
+            if (white == null || outer0 <= 0.3 || outer1 <= 0.3) return;
+            StripeOnPath(ctx, white, path, i, -outer0, -outer1, 0.08, top, false, mouth);
+            bool gore = path.HalfLeft[i] > path.HalfRight[i] + 0.3 || path.HalfLeft[i + 1] > path.HalfRight[i + 1] + 0.3;
+            if (path.ParapetLeft[i] || gore)
+            {
+                StripeOnPath(ctx, white, path, i, outer0, outer1, 0.08, top, false, mouth);
             }
         }
 
@@ -201,8 +226,12 @@ namespace CityX.View
             StripeOnPath(ctx, buffer, path, i, offset, offset, halfWidth, top, dashed);
         }
 
-        /// <summary>...with the offset changing along the segment, from <paramref name="offset0"/> at its start to <paramref name="offset1"/> at its end (a taper's edge).</summary>
-        private static void StripeOnPath(Context ctx, MeshBuffer buffer, ViaductPath path, int i, double offset0, double offset1, double halfWidth, Func<Vec2, double> top, bool dashed)
+        /// <summary>
+        /// ...with the offset changing along the segment, from <paramref name="offset0"/> at its start to <paramref name="offset1"/> at its end (a taper's
+        /// edge); only beyond the kerb line of a ramp's <paramref name="mouth"/> where one is given.
+        /// </summary>
+        private static void StripeOnPath(Context ctx, MeshBuffer buffer, ViaductPath path, int i, double offset0, double offset1, double halfWidth, Func<Vec2, double> top, bool dashed,
+            RampFoot mouth = null)
         {
             if (buffer == null) return;
             Vec2 a = path.P[i] + path.N[i] * offset0, b = path.P[i + 1] + path.N[i + 1] * offset1;
@@ -211,7 +240,7 @@ namespace CityX.View
             Vec2 perp = (path.N[i] + path.N[i + 1]).Normalized;
             if (!dashed)
             {
-                StripeAlong(ctx, buffer, a, b, perp, halfWidth, (x, z) => top(new Vec2(x, z)));
+                StripeAlong(ctx, buffer, a, b, perp, halfWidth, (x, z) => top(new Vec2(x, z)), mouth);
                 return;
             }
             double period = DashLength + DashGap;
@@ -221,7 +250,7 @@ namespace CityX.View
                 if (u1 - u0 < 0.05) continue;
                 Vec2 pa = a + (b - a) * ((u0 - s0) / (s1 - s0));
                 Vec2 pb = a + (b - a) * ((u1 - s0) / (s1 - s0));
-                StripeAlong(ctx, buffer, pa, pb, perp, halfWidth, (x, z) => top(new Vec2(x, z)));
+                StripeAlong(ctx, buffer, pa, pb, perp, halfWidth, (x, z) => top(new Vec2(x, z)), mouth);
             }
         }
 
@@ -279,53 +308,7 @@ namespace CityX.View
 
         // ---------------------------------------------------------------- kerb cuts: where a ramp meets a street
 
-        /// <summary>The kerb cuts that touch this chunk, as polygons.</summary>
-        /// <summary>A deck whose running surface comes within this of the paving under it has the paving cut away there, metres.</summary>
-        private const double LowDeckOverPaving = 0.6;
-
-        /// <summary>
-        /// The ground under each piece of deck in this chunk that runs within <see cref="LowDeckOverPaving"/> of the paving under it (a ramp coming
-        /// down beside its street, over a yard by the expressway), added to the paving's cuts: the deck is the surface there. The two lay
-        /// within a few centimetres of each other and flickered (owner, 2026-12-01: "still seeing floor textures clipping on eachother").
-        /// </summary>
-        private static void LowDeckCuts(Context ctx, int chunkX, int chunkY, ref List<Vec2[]> pavingCuts)
-        {
-            PlanWorld plan = ctx.Plan;
-            ExpresswayNetwork xw = plan.Data.Expressways;
-            bool copied = false;
-            foreach (int id in plan.ViaductSegmentsIn(chunkX, chunkY))
-            {
-                (int pathId, int seg) = plan.ViaductSegments[id];
-                ViaductPath path = xw.Paths[pathId];
-                Vec2 l0 = path.Left(seg), r0 = path.Right(seg), l1 = path.Left(seg + 1), r1 = path.Right(seg + 1);
-                bool low = false;
-                foreach ((Vec2 p, double top) in new[] { (l0, path.TopLeft(seg)), (r0, path.TopRight(seg)), (l1, path.TopLeft(seg + 1)), (r1, path.TopRight(seg + 1)) })
-                {
-                    low |= top - (plan.GroundHeight(p.X, p.Y) + RoadLift + KerbHeight) < LowDeckOverPaving;
-                }
-                if (!low) continue;
-                var quad = new[] { l0, r0, r1, l1 };
-                if (PlanMath.SignedArea(quad) < 0.0) Array.Reverse(quad);
-                if (!Convex(quad)) continue;
-                if (!copied)
-                {
-                    pavingCuts = new List<Vec2[]>(pavingCuts);
-                    copied = true;
-                }
-                pavingCuts.Add(quad);
-            }
-        }
-
-        private static bool Convex(Vec2[] poly)
-        {
-            int n = poly.Length;
-            for (int i = 0; i < n; i++)
-            {
-                if (Vec2.Cross(poly[(i + 1) % n] - poly[i], poly[(i + 2) % n] - poly[(i + 1) % n]) < -1e-9) return false;
-            }
-            return true;
-        }
-
+        /// <summary>The plan's kerb cuts that touch this chunk, as polygons: a ramp's landing, a little wider and longer than the ramp.</summary>
         private static List<Vec2[]> KerbCuts(Context ctx, int chunkX, int chunkY)
         {
             List<int> ids = ctx.Plan.KerbCutsIn(chunkX, chunkY);
@@ -401,36 +384,53 @@ namespace CityX.View
                 var next = new List<(Vec2 a, Vec2 b)>();
                 foreach ((Vec2 pa, Vec2 pb) in parts)
                 {
-                    // The stretch of pa-pb inside the cut: clip the parameter range by each edge's half plane.
-                    bool ccw = PlanMath.SignedArea(cut) > 0.0;
-                    double t0 = 0.0, t1 = 1.0;
-                    Vec2 d = pb - pa;
-                    bool empty = false;
-                    for (int e = 0; e < cut.Length && !empty; e++)
-                    {
-                        Vec2 ea = cut[e], eb = cut[(e + 1) % cut.Length];
-                        Vec2 inward = (eb - ea).Perp * (ccw ? 1.0 : -1.0);
-                        double num = Vec2.Dot(pa - ea, inward), den = Vec2.Dot(d, inward);
-                        if (Math.Abs(den) < 1e-12)
-                        {
-                            if (num < 0.0) empty = true;
-                            continue;
-                        }
-                        double t = -num / den;
-                        if (den > 0.0) t0 = Math.Max(t0, t); else t1 = Math.Min(t1, t);
-                        if (t0 >= t1) empty = true;
-                    }
-                    if (empty)
+                    if (!SpanIn(pa, pb, cut, out double t0, out double t1))
                     {
                         next.Add((pa, pb));
                         continue;
                     }
+                    Vec2 d = pb - pa;
                     if (t0 > 1e-6) next.Add((pa, pa + d * t0));
                     if (t1 < 1.0 - 1e-6) next.Add((pa + d * t1, pb));
                 }
                 parts = next;
             }
             return parts;
+        }
+
+        /// <summary>The stretches of a segment inside any cut, as fractions along it (they may overlap); null if none.</summary>
+        private static List<(double From, double To)> InsideSpans(Vec2 a, Vec2 b, List<Vec2[]> cuts)
+        {
+            List<(double From, double To)> spans = null;
+            foreach (Vec2[] cut in cuts)
+            {
+                if (SpanIn(a, b, cut, out double t0, out double t1)) (spans ?? (spans = new List<(double From, double To)>())).Add((t0, t1));
+            }
+            return spans;
+        }
+
+        /// <summary>The stretch of <paramref name="pa"/>-<paramref name="pb"/> inside a convex cut, as fractions along it: its parameter range clipped by each edge's half plane.</summary>
+        private static bool SpanIn(Vec2 pa, Vec2 pb, Vec2[] cut, out double t0, out double t1)
+        {
+            bool ccw = PlanMath.SignedArea(cut) > 0.0;
+            t0 = 0.0;
+            t1 = 1.0;
+            Vec2 d = pb - pa;
+            for (int e = 0; e < cut.Length; e++)
+            {
+                Vec2 ea = cut[e], eb = cut[(e + 1) % cut.Length];
+                Vec2 inward = (eb - ea).Perp * (ccw ? 1.0 : -1.0);
+                double num = Vec2.Dot(pa - ea, inward), den = Vec2.Dot(d, inward);
+                if (Math.Abs(den) < 1e-12)
+                {
+                    if (num < 0.0) return false;
+                    continue;
+                }
+                double t = -num / den;
+                if (den > 0.0) t0 = Math.Max(t0, t); else t1 = Math.Min(t1, t);
+                if (t0 >= t1) return false;
+            }
+            return true;
         }
 
         /// <summary>Whether a point lies in any kerb cut.</summary>

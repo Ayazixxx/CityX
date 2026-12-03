@@ -20,18 +20,7 @@ namespace CityX.Tests
             for (int k = 0; k + 2 < t.Count; k += 3)
             {
                 Vector3 a = v[t[k]], b = v[t[k + 1]], c = v[t[k + 2]];
-                Vector3 e1 = b - a, e2 = c - a;
-                Vector3 p = Vector3.Cross(dir, e2);
-                float det = Vector3.Dot(e1, p);
-                if (Mathf.Abs(det) < 1e-8f) continue;
-                float inv = 1.0f / det;
-                Vector3 s = from - a;
-                float bu = Vector3.Dot(s, p) * inv;
-                if (bu < 0.0f || bu > 1.0f) continue;
-                Vector3 q = Vector3.Cross(s, e1);
-                float bv = Vector3.Dot(dir, q) * inv;
-                if (bv < 0.0f || bu + bv > 1.0f) continue;
-                float d = Vector3.Dot(e2, q) * inv;
+                float d = Meets(from, dir, a, b, c);
                 if (d > 0.0f && d < reach && d < distance)
                 {
                     distance = d;
@@ -41,6 +30,26 @@ namespace CityX.Tests
                 }
             }
             return distance < reach;
+        }
+
+        /// <summary>
+        /// How far along the ray from <paramref name="from"/> (unit <paramref name="dir"/>) it meets the triangle, from either side, or -1 if it
+        /// does not. <paramref name="slack"/> widens the triangle by that fraction of itself, so a ray down the edge two triangles share meets one.
+        /// </summary>
+        public static float Meets(Vector3 from, Vector3 dir, Vector3 a, Vector3 b, Vector3 c, float slack = 0.0f)
+        {
+            Vector3 e1 = b - a, e2 = c - a;
+            Vector3 p = Vector3.Cross(dir, e2);
+            float det = Vector3.Dot(e1, p);
+            if (Mathf.Abs(det) < 1e-8f) return -1.0f;
+            float inv = 1.0f / det;
+            Vector3 s = from - a;
+            float bu = Vector3.Dot(s, p) * inv;
+            if (bu < -slack || bu > 1.0f + slack) return -1.0f;
+            Vector3 q = Vector3.Cross(s, e1);
+            float bv = Vector3.Dot(dir, q) * inv;
+            if (bv < -slack || bu + bv > 1.0f + slack) return -1.0f;
+            return Vector3.Dot(e2, q) * inv;
         }
 
         /// <summary>Whether anything of the buffer lies within <paramref name="reach"/> of <paramref name="from"/> along <paramref name="dir"/> (unit).</summary>

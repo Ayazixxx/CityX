@@ -15,7 +15,8 @@ namespace CityX.Tests
     /// Not a test (PaintLevelTests is): the road markings where an expressway passes over a street and where a ramp meets one, in the game's own city
     /// (owner, 2026-12-03: "ive noticed street decals like the white lines from the highways appearing on the street below it and vice versa"). To
     /// Logs/RoadLines: a street under a deck and the deck over it, each with its own lines only; a car park's bays under a deck, on the ground and
-    /// not on the deck; the foot of a ramp that comes in along its street and of one that comes in square to it. Explicit; needs -Graphics.
+    /// not on the deck; the foot of a ramp that comes in along its street and of one that comes in square to it, from over it and the street, and
+    /// (its ground, kerbs and parapets) up it, down it and from both sides. Explicit; needs -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]
     public sealed class RoadLinesCapture
@@ -192,8 +193,8 @@ namespace CityX.Tests
         }
 
         /// <summary>
-        /// The nearest ramp's foot of a kind, one with parking stalls left out across its mouth before one with none: from over it and from the
-        /// street.
+        /// The nearest ramp's foot of a kind, one with parking stalls left out across its mouth before one with none: from over it, from the
+        /// street, up it, down it and from both sides.
         /// </summary>
         private IEnumerator ARampsFoot(string name, bool square)
         {
@@ -219,6 +220,17 @@ namespace CityX.Tests
             yield return ExpresswayCapture.Stream(_streamer, World(foot, 0.0));
             Shoot($"{name}-above", World(foot + up * 14.0, 24.0), World(foot - up * 3.0, 0.0));
             Shoot($"{name}-street", World(foot - up * 20.0 + up.Perp * 3.0, 2.3), World(foot + up * 6.0, 0.3));
+            // The foot itself (docs/HIGHWAYS.md, "A ramp's foot"): from over the street up the ramp, from up the ramp down to the street, and
+            // from either side; nothing lies on its roadway, and its parapets begin where it leaves the carriageway, closed there.
+            Shoot($"{name}-up", World(foot - up * 16.0, 14.0), World(foot + up * 16.0, 0.0));
+            int high = Mathf.Clamp(ramp.StreetAtEnd ? ramp.Count - 10 : 9, 0, ramp.Count - 1);
+            Vector3 overTheRamp = World(ramp.P[high], 0.0);
+            overTheRamp.y = Mathf.Max(overTheRamp.y, (float)ramp.Top[high]) + 7.0f;
+            Shoot($"{name}-down", overTheRamp, World(foot + up * 8.0, 0.0));
+            foreach (int side in new[] { 1, -1 })
+            {
+                Shoot($"{name}-side{(side > 0 ? "L" : "R")}", World(foot + up * 14.0 + up.Perp * (side * 18.0), 7.0), World(foot + up * 12.0, 0.0));
+            }
             Debug.Log($"CityX road lines capture: {ramp.Shape} ramp {ramp.Id} at {foot.X:F0},{foot.Y:F0}, {nearest:F0} m from the spawn, "
                 + (stalls ? "parking stalls left out across its mouth" : "no stalls there"));
         }

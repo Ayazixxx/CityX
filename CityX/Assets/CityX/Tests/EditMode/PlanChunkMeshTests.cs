@@ -140,6 +140,31 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>
+        /// Where a ramp comes down to its street a mouth is laid from the road to its deck, the road's skirt turns to face the road there, and
+        /// retaining faces (seen from both sides) and the parapets' end caps are added (docs/HIGHWAYS.md, "A ramp's foot"): every face of the
+        /// surface in each chunk the first metres of a foot reach is wound the way its normal claims.
+        /// </summary>
+        [Test]
+        public void AtEveryRampsFootEveryFaceOfTheSurfaceIsWoundTheWayItsNormalClaims()
+        {
+            var chunks = new SortedSet<(int, int)>();
+            foreach (ViaductPath path in World.Plan.Data.Expressways.Paths)
+            {
+                if (path.StreetEdge < 0) continue;
+                int end = path.StreetAtEnd ? path.Count - 1 : 0, up = path.StreetAtEnd ? -1 : 1;
+                for (int i = end; i >= 0 && i < path.Count && Math.Abs(path.S[i] - path.S[end]) <= RampFootSurvey.UpTo; i += up)
+                {
+                    foreach (Vec2 corner in new[] { path.Left(i), path.Right(i) }) chunks.Add((PlanWorld.ChunkOf(corner.X), PlanWorld.ChunkOf(corner.Y)));
+                }
+            }
+            Assert.IsNotEmpty(chunks, "no ramp meets a street");
+            foreach ((int cx, int cy) in chunks)
+            {
+                foreach (MeshBuffer buffer in Surface(cx, cy)) AssertWound(buffer, $"chunk ({cx},{cy}) by a ramp's foot");
+            }
+        }
+
         [Test]
         public void NoGeometryContainsNaNOrInfinity()
         {
