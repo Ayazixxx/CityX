@@ -100,6 +100,9 @@ it's often better to allow foot sliding"); let foot IK take the rest; large libr
   measured as it plays; otherwise the feet are placed on the ground but not held (holding one would drag it to the stretch limit every few frames).
 - A planted foot is **pressed onto the ground** (no residual lift kept); a lifted one keeps the clip's lift over the clip's own floor. The foot's lowest
   point comes from its rotation (toe, heel or sole), so a toe-first run plants its toes.
+- The clip's own floor is learnt only from feet placed on the ground for 0.25 s (`FootPlanting.FloorSettleSeconds`). A jump's and a fall's legs hang
+  a quarter of a metre below the body, and so they still do through the 0.15 s blend out of them as it lands: learnt from them, the floor held the
+  feet of the run that followed up to 25 cm off the ground, sinking at 15 cm a second (2026-12-03, found by the footstep tests).
 - The grace over the controller's "not grounded" flicker holds only while ground is within 12 cm under a foot, up to half a second.
 - The **lean turns about the head** (`BodyLean`, second version): the feet's centre chases the body's velocity times 45 ms through an under-damped
   spring, so a steady sprint holds the feet 34 cm behind the head (8.7 degrees), setting off overshoots, a hard stop swings the feet out in front, a
@@ -170,3 +173,57 @@ ground at 0.00 m/s walking, strafing and backing up, and 0.01 m/s sprinting. `Wa
 
 If these look off in play, the next try is Kimodo-generated walks at these speeds. The sword's one-handed carry walks
 (`SwordCarryBaker`) are still the plain clips.
+
+## Update: a footstep is heard as its foot comes down (2026-12-03)
+
+Owner: "try to make the footstep sound effects better timed with when the foot hits the ground, do this with both running and walking".
+
+**What was wrong.** The footsteps were two recordings of somebody's walk and run, looped at their own tempo and switched on and off by "moving, on the
+ground, sprinting". Nothing tied them to the feet:
+
+| | walk_sound | run_sound |
+|---|---|---|
+| a step in the recording every | 0.68 s | 0.28 s |
+| a foot comes down every (walking, sprinting) | 0.32 s | 0.22 s |
+| the first step after the recording starts | 0.40 s | 0.30 s |
+| silence where the loop comes round | 1.27 s | 1.35 s |
+
+A sound was anywhere up to 160 ms (walking) or 110 ms (sprinting) from the nearest footfall, 80 and 55 ms on average. Setting off, the first came late;
+walking, there were fewer than half as many sounds as steps.
+
+**When a foot comes down** is now read off the feet as they are posed, never off a clock or the keys. `Character/Movement/FootLandings.cs` (pure) is
+shown both feet once a frame: a foot has landed when its sole is back within 3.5 cm of the clip's own floor (from where the placement plants it) AND it
+has stopped going forward through the body, after going at least 12 cm that way. By height alone, the walks that skim the floor in mid-swing (backward,
+the sword guard's, the plain walk's right foot) stepped twice a stride. Worked out from the clips, the feet land at these shares of the cycle:
+
+| | walk | run | backward | strafe left | strafe right | one-handed sword walk |
+|---|---|---|---|---|---|---|
+| left foot | 0.49 | 0.39 | 0.29 | 0.50 | 0.48 | 0.47 |
+| right foot | 0.99 | 0.88 | 0.80 | 0.01 | 0.97 | 0.98 |
+
+`PlayerLocomotion.FootLandings.cs` shows it the feet at the end of the pose and raises `FootLanded` (0 left, 1 right):
+
+- It reads the clip's feet as the placement takes them; the drawn ones where a baked move has the legs or the crowd's light tier leaves the placement
+  out; and on a stair the stepper's.
+- It reads them in the legs' own frame: the orientation warp's turn and the body's lean are taken off. Braking, the lean swings both feet out in front of
+  the body, and that read as two steps at once.
+- Under 1 m/s the clip's floor is followed at once. The soles are laid flat there and the idle's then read 6 cm over the walk's floor; waiting for the
+  remembered one to rise that far, a stop's last step was said a tenth of a second after the body stood.
+- Nothing in the air, limp, seated, climbing, dancing or frozen. The feet a jump lands on are its landing, not a step. Its floor is kept through the
+  jump and learnt again only as the placement's is, 0.25 s after the landing: the jump's hanging legs taken for it, the run out of a landing went unheard.
+- A body nobody listens to works nothing out.
+
+**The sounds** are the same two recordings at the same loudness, each cut into its steps once (`Character/Player/FootstepCuts.cs`: 11 of the walk, 23 of
+the run, each beginning on its hit) and played one a landing, in the order they were walked. Walk or run is still `PlayerAudio.StepFor`'s choice; the last
+feet of a stop still sound, and two set down within 0.1 s are one footstep. The recordings have to stay imported **Decompress On Load**, the only kind
+whose samples can be read. One footstep a footfall is more than there were: about 3.1 a second walking (1.5 before) and 4.5 sprinting (3.6).
+
+Only this machine's own player is heard, as before. `FootLanded` says an enemy's steps and another player's copy's too (not off the screen, where nothing
+is posed): whatever is to hear or mark them asks that.
+
+Tests: `FootLandingsTests` (made-up gaits at 30 to 240 frames a second, every way, skimming, shuffling, standing, setting off, stopping, out of a
+landing), `FootstepCutsTests` (the cuts, and the game's two recordings), `PlayerAudioTests`, and `FootLandingsPlayTests` on the real body: each fall of
+a drawn foot has one footstep within 50 ms, walking and sprinting; none standing, in the air or on landing; a stop; every way once a cycle; a copy.
+
+Not done: a jump's landing too soft to hurt is silent, as before. With a stick half pushed the legs hardly step (the idle's long clip is in that blend),
+so few steps are heard.

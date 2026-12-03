@@ -33,6 +33,9 @@ conventions down and apply them every time.
      on another player's copy and on the ground. A new printable top derives from it and lays its front and back out as `ShirtPrintLayout` says.
    - `Character/Posing/StillPose`: fixed poses for a body shown without its Animator.
    - `Character/Movement/PlantedFoot` and `Character/Posing/ClipFootfalls`: a clip's foot kept on the spot it came down on while the body moves over it, from the lifts and landings the clip names (`ev_lift_l`, `ev_plant_r` markers in Blender). Any clip whose feet should not be dragged names its footfalls and has them for free (`SwordPoseDriver` passes them on).
+   - `PlayerLocomotion.FootLanded` (the pure rule is `Character/Movement/FootLandings`): a foot has just come down, left or right, off the body as it is
+     posed. Whatever sounds or marks a step asks it, never a clock or the keys (docs/FOOT_IK.md). `Character/Player/FootstepCuts` cuts a recorded walk
+     into its steps, to be played one a landing.
    - `Character/Posing/BakedBones`: a `BakedPose` put on the bones of a body that has no PlayerLocomotion (the ragdoll getting up, the creator's body), whole or part of the way.
    - `Core/LitShader`: the shader every lit material is made with (CityX/Lit, cel shaded); never ask for URP's Lit by name.
    - `Character/Combat/SeeThroughMaterial.Apply`: a particle material made truly see-through (alpha or additive), so the cel lines skip it.

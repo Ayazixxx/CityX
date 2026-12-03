@@ -19,13 +19,16 @@ namespace CityX.Character
     /// THE AMBIENCE LIVES ON THE PLAYER, which looks odd for a sound belonging
     /// to the city, and is Godot's arrangement for a good reason: it is not
     /// positional. It is the sound of being outdoors, so it follows the ears.
+    ///
+    /// A FOOTSTEP SOUNDS AS ITS FOOT COMES DOWN (PlayerLocomotion.FootLanded),
+    /// not at the pace it was recorded at: see docs/FOOT_IK.md.
     /// </summary>
     public sealed class PlayerAudio : MonoBehaviour, IIndoorAware
     {
-        [Tooltip("walk_sound.mp3 -- loops while walking on the ground.")]
+        [Tooltip("walk_sound.mp3 -- a recorded walk: its steps, cut apart, sound as the feet come down walking.")]
         public AudioClip WalkLoop;
 
-        [Tooltip("run_sound.mp3 -- loops while sprinting on the ground.")]
+        [Tooltip("run_sound.mp3 -- a recorded run: its steps, cut apart, sound as the feet come down sprinting.")]
         public AudioClip RunLoop;
 
         [Tooltip("fall_impact.mp3 -- a landing hard enough to hurt.")]
@@ -60,8 +63,29 @@ namespace CityX.Character
         /// </summary>
         public const float FastFadeSeconds = 0.6f;
 
-        private AudioSource _walk;
-        private AudioSource _run;
+        /// <summary>
+        /// The body stops before its feet do. One set down this soon after still
+        /// sounds, as the end of the walk; later ones are only its weight shifting.
+        /// </summary>
+        public const float LastStepsSeconds = 0.25f;
+
+        /// <summary>
+        /// Feet set down this close together, seconds, are heard as one step: both
+        /// of them, as a body comes to a stand. Sprinting they fall 0.22 apart.
+        /// </summary>
+        public const float TogetherSeconds = 0.1f;
+
+        /// <summary>Two steps of a recording are never closer together than this, seconds (the walk's are 0.65 to 0.7 apart, the run's 0.25 to 0.3).</summary>
+        public const float WalkStepsApart = 0.4f;
+
+        public const float RunStepsApart = 0.2f;
+
+        private PlayerLocomotion _feet;
+        private AudioClip[] _walkSteps;
+        private AudioClip[] _runSteps;
+        private Step _lastStepping;
+        private float _lastSteppingAt;
+        private float _lastStepHeardAt;
         private AudioSource _oneShots;
         private AudioSource _ambience;
 
@@ -87,9 +111,6 @@ namespace CityX.Character
 
         private void Awake()
         {
-            _walk = AddLoop(WalkLoop);
-            _run = AddLoop(RunLoop);
-
             _oneShots = gameObject.AddComponent<AudioSource>();
             _oneShots.playOnAwake = false;
             _oneShots.spatialBlend = 0.0f;
@@ -147,7 +168,7 @@ namespace CityX.Character
             return source;
         }
 
-        /// <summary>Which footstep loop should be running, if any.</summary>
+        /// <summary>Which footsteps a body makes, if any.</summary>
         public enum Step
         {
             None = 0,
@@ -156,7 +177,7 @@ namespace CityX.Character
         }
 
         /// <summary>
-        /// Which loop the last <see cref="UpdateFootsteps"/> asked for.
+        /// Which footsteps the last <see cref="UpdateFootsteps"/> asked for.
         ///
         /// SEPARATE FROM PLAYING IT so the rule can be checked without a scene
         /// and without ears -- the same split SkyCycle and DayNightCycle use,
@@ -166,7 +187,7 @@ namespace CityX.Character
         public Step Stepping { get; private set; }
 
         /// <summary>
-        /// Decides which footstep loop belongs to a body in this state.
+        /// Decides which footsteps belong to a body in this state.
         ///
         /// GATED ON BEING GROUNDED, not just on moving -- a sprint jump carries
         /// its momentum through the air, and without this the footsteps carry
@@ -183,36 +204,81 @@ namespace CityX.Character
             return sprinting ? Step.Run : Step.Walk;
         }
 
-        /// <summary>Runs the matching loop while actually moving on the ground.</summary>
-        public void UpdateFootsteps(bool moving, bool grounded, bool sprinting)
+        /// <summary>
+        /// Which footstep a foot coming down makes: this frame's, or the last
+        /// one's for <see cref="LastStepsSeconds"/> after the body stopped.
+        /// </summary>
+        public static Step StepOf(Step now, Step last, float secondsSinceLast)
         {
-            Stepping = StepFor(moving, grounded, sprinting);
-            Toggle(_run, Stepping == Step.Run);
-            Toggle(_walk, Stepping == Step.Walk);
+            if (now != Step.None)
+            {
+                return now;
+            }
+            return secondsSinceLast <= LastStepsSeconds ? last : Step.None;
         }
 
-        private static void Toggle(AudioSource source, bool wanted)
+        /// <summary>How many footsteps have sounded (for tests).</summary>
+        public int StepsSounded { get; private set; }
+
+        /// <summary>Told every frame how the body moves. Each foot that then comes down makes that footstep.</summary>
+        public void UpdateFootsteps(bool moving, bool grounded, bool sprinting)
         {
-            if (source == null || source.clip == null)
+            ListenToTheFeet();
+            Stepping = StepFor(moving, grounded, sprinting);
+            if (Stepping != Step.None)
+            {
+                _lastStepping = Stepping;
+                _lastSteppingAt = Time.time;
+            }
+        }
+
+        /// <summary>
+        /// Only a body whose footsteps are asked for listens to its feet and has
+        /// its recordings cut up. Both on its first frames, before it has taken a
+        /// step, and one a frame: each is read whole, once.
+        /// </summary>
+        private void ListenToTheFeet()
+        {
+            if (_feet == null && TryGetComponent(out _feet))
+            {
+                _feet.FootLanded += OnFootLanded;
+            }
+            if (_walkSteps == null)
+            {
+                _walkSteps = FootstepCuts.Of(WalkLoop, WalkStepsApart);
+            }
+            else if (_runSteps == null)
+            {
+                _runSteps = FootstepCuts.Of(RunLoop, RunStepsApart);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_feet != null)
+            {
+                _feet.FootLanded -= OnFootLanded;
+            }
+        }
+
+        private void OnFootLanded(int foot)
+        {
+            Step step = StepOf(Stepping, _lastStepping, Time.time - _lastSteppingAt);
+            AudioClip[] steps = step == Step.Run ? _runSteps : step == Step.Walk ? _walkSteps : null;
+            if (steps == null || steps.Length == 0 || Time.time - _lastStepHeardAt < TogetherSeconds)
             {
                 return;
             }
-            if (wanted && !source.isPlaying)
-            {
-                source.Play();
-            }
-            else if (!wanted && source.isPlaying)
-            {
-                source.Stop();
-            }
+            _lastStepHeardAt = Time.time;
+            _oneShots.PlayOneShot(steps[StepsSounded % steps.Length]);   // in the order they were walked
+            StepsSounded++;
         }
 
-        /// <summary>Both loops off at once, for dying or being put in a cutscene.</summary>
+        /// <summary>No footstep from now on, not even a last one: dying, or being put in a cutscene.</summary>
         public void SilenceFootsteps()
         {
             Stepping = Step.None;
-            Toggle(_walk, false);
-            Toggle(_run, false);
+            _lastStepping = Step.None;
         }
 
         public void PlayFallImpact()

@@ -273,5 +273,21 @@ namespace CityX.Tests
             Assert.IsFalse(feet.IsLocked(0) || feet.IsLocked(1), "a lock survived leaving the ground");
             Assert.Less(feet.Of(0).Weight, 0.001f, "the IK stayed on in the air");
         }
+
+        [Test]
+        public void AJumpsHangingLegsAreNotTakenForTheFloorOfTheRunItLandsIn()
+        {
+            var feet = new FootPlanting();
+            // A run whose planted foot comes 2 cm over the floor...
+            Run(feet, 60, i => Foot(-0.12f, 0.0f, 0.02f, 0.0f), i => Foot(0.12f, 0.2f, 0.15f, 0.0f));
+            Assert.AreEqual(0.02f, feet.FloorLift, 0.001f, "setup: the run's floor was not learnt");
+            // ...jumps: in the air, and through the blend out of the jump as it lands, both legs hang a quarter of a metre below the body.
+            Run(feet, 40, i => Foot(-0.12f, 0.0f, -0.25f, 0.0f), i => Foot(0.12f, 0.0f, -0.25f, 0.0f), active: false);
+            Run(feet, 9, i => Foot(-0.12f, 0.0f, -0.25f, 0.0f), i => Foot(0.12f, 0.0f, -0.25f, 0.0f));
+            Assert.AreEqual(0.02f, feet.FloorLift, 0.001f, "the hanging legs were taken for the floor");
+            // Back in the run, its planted foot is on the ground at once, not held up over it.
+            Run(feet, 5, i => Foot(-0.12f, 0.0f, 0.02f, 0.0f), i => Foot(0.12f, 0.2f, 0.15f, 0.0f));
+            Assert.AreEqual(Sole + FootPlanting.SoleLift, feet.Of(0).Target.y, 0.005f, "the run's planted foot hovers after the landing");
+        }
     }
 }

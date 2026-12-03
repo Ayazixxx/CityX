@@ -102,6 +102,12 @@ namespace CityX.Character
             _stairSteps.Reset();
         }
 
+        /// <summary>Whether the body is up on its own two feet, on the ground or over it: not seated, climbing, hanging, vaulting, dancing or at its push-ups.</summary>
+        private bool OnItsFeet => !IsSitting && !InCarSeat && _climbWallWeight <= 0.01f && _ledgeHandsWeight <= 0.01f
+            && (_controller == null || _controller.enabled)
+            && !_animator.GetBool(DancingParameter) && !_animator.GetBool(BreakdancingParameter)
+            && _animator.GetInteger(PushUpPhaseParameter) == 0;   // the push-up clips put the feet (and the hands) where they go
+
         private void ApplyFootIK()
         {
             if (_animator == null)
@@ -148,11 +154,8 @@ namespace CityX.Character
             Vector3 heading = speed > 0.5f ? flat / (speed * deltaTime) : Vector3.zero;
 
             // Everything that decides whether the feet are placed, bar being in the air (below, from the samples).
-            bool placeable = FootIkEnabled && !IsSitting && !InCarSeat && !IsResized   // its rays are metres for a 2.6 m body
-                && _climbWallWeight <= 0.01f && _ledgeHandsWeight <= 0.01f && (_bakedPoseWeight <= 0.0f || BakedPoseIsUpperBodyOnly)
-                && (_controller == null || _controller.enabled)
-                && !_animator.GetBool(DancingParameter) && !_animator.GetBool(BreakdancingParameter)
-                && _animator.GetInteger(PushUpPhaseParameter) == 0;   // the push-up clips put the feet (and the hands) where they go
+            bool placeable = FootIkEnabled && OnItsFeet && !IsResized   // its rays are metres for a 2.6 m body
+                && (_bakedPoseWeight <= 0.0f || BakedPoseIsUpperBodyOnly);
 
             // THE BODY GLIDES OVER THE STEPS (PlayerLocomotion.Stairs.cs): drawn from the blurred ground, not the capsule, before anything is measured from it.
             StepGlide(position, moved, deltaTime, placeable && !_footIkWasInAir);

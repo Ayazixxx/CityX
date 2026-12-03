@@ -7,8 +7,8 @@ namespace CityX.Tests
     /// <summary>
     /// The player's noises. What is worth pinning here is not "does a clip
     /// play" -- that needs ears -- but the bookkeeping around it, which is
-    /// where the real bugs are: loops that never stop, and an indoor count that
-    /// sticks.
+    /// where the real bugs are: footsteps that go on, and an indoor count that
+    /// sticks. When they sound is FootLandingsTests' and FootLandingsPlayTests'.
     /// </summary>
     public sealed class PlayerAudioTests
     {
@@ -106,7 +106,7 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void MovingOnTheGroundPicksTheLoopThatMatchesTheGait()
+        public void MovingOnTheGroundPicksTheFootstepsThatMatchTheGait()
         {
             Assert.AreEqual(PlayerAudio.Step.Walk,
                 PlayerAudio.StepFor(moving: true, grounded: true, sprinting: false));
@@ -121,19 +121,33 @@ namespace CityX.Tests
                 PlayerAudio.StepFor(moving: false, grounded: true, sprinting: false));
 
             // And a body that WAS walking goes quiet when it stops, rather than
-            // keeping the loop because nothing told it to end.
+            // keeping its footsteps because nothing told them to end.
             _audio.UpdateFootsteps(moving: true, grounded: true, sprinting: false);
             _audio.UpdateFootsteps(moving: false, grounded: true, sprinting: false);
             Assert.AreEqual(PlayerAudio.Step.None, _audio.Stepping);
         }
 
         /// <summary>
-        /// Loops do not run out on their own, so every path that takes the
-        /// controls away has to stop them by hand -- otherwise a corpse keeps
-        /// walking on the spot, audibly.
+        /// The body stops before its feet do: the one it sets down to stand on is
+        /// heard as the walk's or the run's last step, and one moved later is not.
         /// </summary>
         [Test]
-        public void SilencingStopsTheLoop()
+        public void TheLastFeetOfAStopStillSoundAndLaterOnesDoNot()
+        {
+            const float soon = 0.5f * PlayerAudio.LastStepsSeconds, later = 2.0f * PlayerAudio.LastStepsSeconds;
+            Assert.AreEqual(PlayerAudio.Step.Run, PlayerAudio.StepOf(PlayerAudio.Step.None, PlayerAudio.Step.Run, soon));
+            Assert.AreEqual(PlayerAudio.Step.None, PlayerAudio.StepOf(PlayerAudio.Step.None, PlayerAudio.Step.Run, later));
+            Assert.AreEqual(PlayerAudio.Step.None, PlayerAudio.StepOf(PlayerAudio.Step.None, PlayerAudio.Step.None, 0.0f));
+            Assert.AreEqual(PlayerAudio.Step.Walk, PlayerAudio.StepOf(PlayerAudio.Step.Walk, PlayerAudio.Step.Run, 0.0f), "slowed to a walk it still ran");
+        }
+
+        /// <summary>
+        /// The footsteps go by the last thing they were told, so every path that
+        /// takes the controls away has to silence them by hand -- otherwise a
+        /// corpse keeps walking, audibly.
+        /// </summary>
+        [Test]
+        public void SilencingStopsTheFootsteps()
         {
             _audio.UpdateFootsteps(moving: true, grounded: true, sprinting: true);
             Assert.AreEqual(PlayerAudio.Step.Run, _audio.Stepping);

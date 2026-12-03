@@ -513,9 +513,9 @@ namespace CityX.Character
                 // Physics owns the body now. Ticking locomotion here would call
                 // Move on a CharacterController the ragdoll has just disabled,
                 // which does nothing useful and complains about it every frame.
-                // The footsteps have to be stopped by hand on every one of
-                // these early returns: they are loops, so they do not run out
-                // on their own, and a corpse walking on the spot is audible.
+                // The footsteps have to be silenced by hand on every one of
+                // these early returns: the last they were told is that the body
+                // walks, and any foot that came down would still be heard.
                 _audio?.SilenceFootsteps();
                 LetGoOfTheTrigger(deltaTime);
 

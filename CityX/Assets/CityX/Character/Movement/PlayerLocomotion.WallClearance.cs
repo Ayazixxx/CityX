@@ -37,6 +37,7 @@ namespace CityX.Character
                 return;
             }
             PoseAfterTheAnimator();
+            WatchTheFeet();   // PlayerLocomotion.FootLandings.cs
             if (_steppedFrame == Time.frameCount)
             {
                 KeepTheBodyOutOfWalls();

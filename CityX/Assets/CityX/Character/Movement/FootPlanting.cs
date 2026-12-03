@@ -74,6 +74,12 @@ namespace CityX.Character
         /// <summary>How fast the remembered floor rises back toward the feet when they stop coming so low (a walk becoming a run), metres per second.</summary>
         public const float FloorLiftRiseSpeed = 0.15f;
 
+        /// <summary>
+        /// The floor is learnt only from feet that have been placed this long: a jump's or a fall's legs hang a quarter of a metre below the body,
+        /// and the blend out of them as it lands (0.15 s, PlayerRigBuilder) still has them there.
+        /// </summary>
+        public const float FloorSettleSeconds = 0.25f;
+
         /// <summary>A planted foot pulled further than this from where the clip has it is let go: the body has outrun the clip (a sprint's last 25% lives here).</summary>
         public const float MaxLockStretch = 0.35f;
 
@@ -172,6 +178,9 @@ namespace CityX.Character
         private float _hipDrop;
         private float _floorLift;
         private bool _hasFloorLift;
+
+        /// <summary>How long the feet have been placed; a body set down on its feet (made, moved) has them placed at once, one in the air does not.</summary>
+        private float _placedSeconds = FloorSettleSeconds;
         private float _dip;
         private float _dipVelocity;
         private float _clipPace;
@@ -266,6 +275,7 @@ namespace CityX.Character
             _dip = 0.0f;
             _dipVelocity = 0.0f;
             _hasFloorLift = false;
+            _placedSeconds = FloorSettleSeconds;
             _clipPace = 0.0f;
             _bodyPace = 0.0f;
             LocksViable = true;
@@ -323,18 +333,24 @@ namespace CityX.Character
             LocksViable = _bodyPace < LockPaceAboveSpeed || (_clipPace > 0.1f && pace >= LockPaceMin && pace <= LockPaceMax);
             _animatedFrames++;
 
-            // THE CLIP'S OWN FLOOR: the lowest either foot has been lately, rising slowly when the feet stop coming so low (a new clip).
-            float lowest = Mathf.Min(left.Animated.y - SoleOf(left, soleOffset), right.Animated.y - SoleOf(right, soleOffset)) - floorY;
-            if (!_hasFloorLift || lowest < _floorLift)
+            // THE CLIP'S OWN FLOOR: the lowest either foot has been lately, rising slowly when the feet stop coming so low (a new clip). Learnt
+            // only from feet placed on the ground a little while (FloorSettleSeconds): learnt from a jump's hanging legs, it held the feet of
+            // the run it landed in a quarter of a metre off the ground for a second and a half.
+            _placedSeconds = active ? _placedSeconds + deltaTime : 0.0f;
+            if (_placedSeconds >= FloorSettleSeconds)
             {
-                _floorLift = lowest;
-                _hasFloorLift = true;
+                float lowest = Mathf.Min(left.Animated.y - SoleOf(left, soleOffset), right.Animated.y - SoleOf(right, soleOffset)) - floorY;
+                if (!_hasFloorLift || lowest < _floorLift)
+                {
+                    _floorLift = lowest;
+                    _hasFloorLift = true;
+                }
+                else
+                {
+                    _floorLift = Mathf.Min(lowest, _floorLift + FloorLiftRiseSpeed * deltaTime);
+                }
+                _floorLift = Mathf.Clamp(_floorLift, -0.3f, 0.3f);
             }
-            else
-            {
-                _floorLift = Mathf.Min(lowest, _floorLift + FloorLiftRiseSpeed * deltaTime);
-            }
-            _floorLift = Mathf.Clamp(_floorLift, -0.3f, 0.3f);
 
             StepFoot(0, deltaTime, active, left, floorY, soleOffset, releaseLocks, heading, out float needLeft);
             StepFoot(1, deltaTime, active, right, floorY, soleOffset, releaseLocks, heading, out float needRight);
