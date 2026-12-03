@@ -25,7 +25,7 @@ namespace CityX.Character
             "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
             "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus", "Shawn",
             "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan",
-            "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah", "Meyer", "Brent", "Jerome", "Kelz", "Kyshawn", "Patrice", "Dice", "Trent", "Chet", "Crack", "Meth", "Lean", "Izaya", "Bane", "Cal", "Pierce", "Shane", "Darwin", "Ralph", "Ralfy", "Miles", "Lando", "Tariq",   // (owner, 2026-12-01, added after the list; Chris already was on it)
+            "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah", "Meyer", "Brent", "Jerome", "Kelz", "Kyshawn", "Patrice", "Dice", "Trent", "Chet", "Crack", "Meth", "Lean", "Izaya", "Bane", "Cal", "Pierce", "Shane", "Darwin", "Ralph", "Ralfy", "Miles", "Lando", "Tariq", "Slade",   // (owner, 2026-12-01, added after the list; Chris already was on it)
         };
 
         public static readonly string[] BlackLast =
@@ -41,7 +41,7 @@ namespace CityX.Character
             "Mike", "Michael", "Jay", "Jason", "Pete", "Alex", "Max", "Jeff", "Ned", "Larry", "Bryce", "Mitchell", "Scott", "Cole", "Dreyer",
             "Coker", "Alan", "Chris", "Christopher", "Anthony",
             "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick",
-            "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer", "Sullivan", "Meyer", "Silver", "Brent", "Brandt", "Melvin", "Dice", "Trent", "Chet", "Crack", "Meth", "Baylen", "Bane", "Cal", "Zane", "Nicholas", "Nick", "Darwin", "Ralph", "Ralfy", "Miles", "Logan", "Jake", "Chad", "Brennan",   // (owner, 2026-12-01, added after the list)
+            "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer", "Sullivan", "Meyer", "Silver", "Brent", "Brandt", "Melvin", "Dice", "Trent", "Chet", "Crack", "Meth", "Baylen", "Bane", "Cal", "Zane", "Nicholas", "Nick", "Darwin", "Ralph", "Ralfy", "Miles", "Logan", "Jake", "Chad", "Brennan", "Slade",   // (owner, 2026-12-01, added after the list)
         };
 
         public static readonly string[] WhiteLast =
