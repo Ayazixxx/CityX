@@ -20,8 +20,8 @@ namespace CityX.Character
     /// the body to beside it as it nears the ground, and the cloud clears, so nothing jumps whatever the physics does. The camera follows a
     /// smoothed point (the body while it falls and lies, the standing player after), so changing what it follows never cuts.
     ///
-    /// The scene's one Camera is driven directly while ThirdPersonCamera and PlayerInputReader are disabled (IntroCutsceneStarter), as
-    /// ClaimCutscene does; the ragdoll is ticked here, since PlayerInputReader (which ticks it in play) is off.
+    /// The scene's one Camera is driven directly while ThirdPersonCamera and PlayerInputReader are disabled (IntroCutsceneStarter);
+    /// the ragdoll is ticked here, since PlayerInputReader (which ticks it in play) is off.
     ///
     /// PITCH SIGN: ThirdPersonCamera puts the camera at pivot - Euler(pitch, yaw, 0) * forward * distance, so a positive pitch is above the
     /// pivot looking down (Godot's values had the other sign).
@@ -160,12 +160,6 @@ namespace CityX.Character
 
         public event System.Action Finished;
 
-        /// <summary>
-        /// Whether the fall plays its music. Off for now (owner, 2026-11-24: "make it so the music that plays during the falling cutscene is muted
-        /// i will let you know when to turn it back on"): set back to true to bring it back.
-        /// </summary>
-        public static readonly bool PlaysMusic = false;
-
         [Tooltip("Reparented onto the player, not this cutscene, so it survives past handoff and plays out to its own natural end.")]
         public AudioClip RuinsMusic;
 
@@ -240,7 +234,7 @@ namespace CityX.Character
             _thirdPersonCamera.Yaw = 0.0f;
             PlaceCamera(OverheadSpringLength, OverheadPitchDegrees, 0.0f);
 
-            if (PlaysMusic && RuinsMusic != null)
+            if (RuinsMusic != null)
             {
                 var musicObject = new GameObject("IntroCutsceneMusic");
                 musicObject.transform.SetParent(transform.parent, false);
@@ -263,7 +257,7 @@ namespace CityX.Character
             Tick(Time.deltaTime);
         }
 
-        /// <summary>Public and taking its own deltaTime, as ClaimCutscene.Tick, so a test can run the sequence at its own pace.</summary>
+        /// <summary>Public and taking its own deltaTime, so a test can run the sequence at its own pace.</summary>
         public void Tick(float deltaTime)
         {
             if (_phase == Phase.Done)

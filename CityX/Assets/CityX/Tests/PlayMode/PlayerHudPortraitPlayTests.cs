@@ -434,6 +434,95 @@ namespace CityX.Tests
         }
 
         /// <summary>
+        /// Owner, 2026-12-02: "i think the red light from the wraith staff that shines on the players face when holding it is visible in the portrait
+        /// in the top left when holding it. fix that". What is held is not in the picture, and nor is its light: the picture is the same to a pixel,
+        /// and the light burns on after. (The same light off the hand does show, so the picture can tell.)
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheLightOfWhatIsHeldIsNotInThePortrait()
+        {
+#if UNITY_EDITOR
+            Build("hair1");
+            for (int i = 0; i < 60; i++)
+            {
+                yield return null;
+            }
+            _hud.CaptureNow();
+            Texture2D plain = Read();
+            Animator animator = _player.GetComponentInChildren<Animator>();
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            var orb = new GameObject("OrbLight");
+            orb.transform.position = head.position + _player.transform.forward * 1.0f;
+            Light glow = orb.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = new Color(1.0f, 0.12f, 0.1f);
+            glow.intensity = 3.0f;
+            glow.range = 3.0f;
+            orb.transform.SetParent(animator.GetBoneTransform(HumanBodyBones.Spine), true);
+            _hud.CaptureNow();
+            Texture2D lit = Read();
+            Assert.Greater(Differs(plain, lit, 0.0f, 1.0f), 0.05f, "setup: a red light by the face does not show in the portrait");
+
+            // Held: the hand is put in its place in the portrait's pose, and the light by the face with it.
+            orb.transform.SetParent(animator.GetBoneTransform(HumanBodyBones.RightHand), true);
+            _hud.CaptureNow();
+            Texture2D held = Read();
+            Save("staff-light-held", held);
+            Assert.Less(Differs(plain, held, 0.0f, 1.0f), 0.002f, "the light of what is held shines on the face in the portrait");
+            Assert.IsTrue(glow.enabled, "taking the portrait put the staff's light out");
+            Object.Destroy(plain);
+            Object.Destroy(lit);
+            Object.Destroy(held);
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-02: "when wearing jetpack my portrait in the top left glitched out and was like zoomed out or invisible". A first portrait
+        /// is framed by the head and its hair: the rain's splashes, which the body carries about and which were left high up by a flight, had the
+        /// camera stand 66 m off.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WhatIsHighOverTheBodyDoesNotZoomThePortraitOut()
+        {
+#if UNITY_EDITOR
+            Build("hair1");
+            for (int i = 0; i < 60; i++)
+            {
+                yield return null;
+            }
+            _hud.CaptureNow();
+            Vector3 before = _portraitCamera.transform.position;
+            TearDown();
+            yield return null;
+
+            Build("hair1");
+            var high = new GameObject("Splashes");
+            high.transform.SetParent(_player.transform, false);
+            ParticleSystem particles = high.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = particles.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = 100.0f;
+            main.startSpeed = 0.0f;
+            particles.Emit(new ParticleSystem.EmitParams { position = _player.transform.position + Vector3.up * 40.0f }, 1);
+            var sign = GameObject.CreatePrimitive(PrimitiveType.Cube);   // and what is drawn on the body but is no part of the head
+            Object.Destroy(sign.GetComponent<Collider>());
+            sign.transform.SetParent(_player.transform, false);
+            sign.transform.localPosition = new Vector3(0.0f, 6.0f, -1.0f);
+            for (int i = 0; i < 60; i++)
+            {
+                yield return null;
+            }
+            Assert.Greater(high.GetComponent<Renderer>().bounds.max.y, 20.0f, "setup: nothing is drawn high up");
+            _hud.CaptureNow();
+            Assert.Less(Vector3.Distance(before, _portraitCamera.transform.position), 0.02f, "what is over the body moved the portrait's camera");
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>
         /// Owner, 2026-10-24: "why is my portrait in the top left switching poses still", "there should be no fists up pose in the portrait or
         /// any poses besides the plain one". A punch thrown as the world loaded put the fists up in the first portrait, and every later one was
         /// taken in that pose. A first shot out of the plain pose now only stands in: once the arms are down it is taken again, and that pose is

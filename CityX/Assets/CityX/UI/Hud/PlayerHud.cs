@@ -268,7 +268,8 @@ namespace CityX.UI
         /// length of one synchronous Render call and put straight back, so whatever the character is
         /// wearing when this runs is what is shown.
         ///
-        /// Anything held in a hand (a sword, a pistol) is left out: the portrait is of the person.
+        /// Anything held in a hand (a sword, a pistol) is left out, and the light it gives (owner, 2026-12-02, of the Wraith Staff's red on the
+        /// face in the portrait: "fix that"): the portrait is of the person. So is whatever is no part of the body or its clothes (particles).
         /// </summary>
         /// <returns>False when there is nothing to photograph yet (no target, camera or head).</returns>
         public bool CaptureNow()
@@ -294,10 +295,20 @@ namespace CityX.UI
             bool first = _portraitPose == null;
             PoseSnapshot current = first ? null : PoseSnapshot.Of(skeleton);
             Transform[] hands = HeldItemRoots(body);
+            Transform headBone = headRenderer.transform.parent;
             var moved = new List<KeyValuePair<Renderer, int>>();
             var standIns = new List<GameObject>();
+            var putOut = new List<Light>();
             try
             {
+                foreach (Light light in Target.GetComponentsInChildren<Light>(false))
+                {
+                    if (light.enabled && IsHeld(light.transform, hands))
+                    {
+                        light.enabled = false;
+                        putOut.Add(light);
+                    }
+                }
                 if (!first && _portraitBody == body)
                 {
                     _portraitPose.Apply();
@@ -310,7 +321,8 @@ namespace CityX.UI
                 Bounds headBounds = headRenderer.bounds;
                 foreach (Renderer renderer in Target.GetComponentsInChildren<Renderer>(false))
                 {
-                    if (!renderer.enabled || IsHeld(renderer.transform, hands) || renderer.transform.IsChildOf(PortraitCamera.transform))
+                    if (!renderer.enabled || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer)
+                        || IsHeld(renderer.transform, hands) || renderer.transform.IsChildOf(PortraitCamera.transform))
                     {
                         continue;
                     }
@@ -327,9 +339,11 @@ namespace CityX.UI
                     }
 
                     // The hair sits at head height or above: it sets how much room the top needs. Worn items do not (owner, 2026-10-18: show
-                    // what is equipped but "dont alter the positioning of the playermodel in the portrait"), so a helmet never moves the shot.
+                    // what is equipped but "dont alter the positioning of the playermodel in the portrait"), so a helmet never moves the shot; nor
+                    // does anything off the head: rain splashes left high up after a flight had the camera 66 m away (owner, 2026-12-02, of the
+                    // jetpack: "my portrait in the top left glitched out and was like zoomed out or invisible").
                     if (renderer.bounds.center.y >= headBounds.center.y - headBounds.extents.y * 0.2f
-                        && renderer.GetComponentInParent<IEquippableItem>() == null)
+                        && renderer.transform.IsChildOf(headBone) && renderer.GetComponentInParent<IEquippableItem>() == null)
                     {
                         top = Mathf.Max(top, renderer.bounds.max.y);
                     }
@@ -362,6 +376,10 @@ namespace CityX.UI
             }
             finally
             {
+                foreach (Light light in putOut)
+                {
+                    if (light != null) light.enabled = true;
+                }
                 foreach (KeyValuePair<Renderer, int> entry in moved)
                 {
                     if (entry.Key != null)
