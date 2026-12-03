@@ -53,6 +53,7 @@ namespace CityX.Tests
         {
             LogAssert.ignoreFailingMessages = true;
             StopListeningForDamage();
+            StopPacingFrames();
             PlaySession.Clear();
             foreach (NetworkManager client in _clients)
             {

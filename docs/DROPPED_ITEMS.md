@@ -22,7 +22,8 @@ Only the weapon in hand drops for now.)
 - **Picking it up** (`DroppedItemPicker`, on the local player's body):
   - E picks up the dropped item the player looks at most directly, within 2.5 m of their feet;
   - the look cone is 45 degrees, wider than other pickups' 35, since the item lies on the ground at the feet;
-  - it goes into the inventory (`Inventory.HasRoomFor` first: a full inventory leaves it lying);
+  - it goes into the inventory (`Inventory.HasRoomFor` first: a full inventory leaves it lying; one that has filled up by the time the server
+    answers sets it down again, `Inventory.AddOrSetDown`);
   - a dead player picks up nothing.
 - **No ground under it yet** (another player's drop far away, where this machine has not built the street): it waits in the air where it was
   dropped and falls once there is ground within 60 m below. If it falls 60 m past where it was dropped (its street unloaded), it goes back

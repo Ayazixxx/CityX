@@ -40,6 +40,26 @@ namespace CityX.Character
             return true;
         }
 
+        /// <summary>
+        /// Puts in what is this player's now (given them, or refused and coming back) though the bag has filled up since it was asked: furniture cannot
+        /// lie in the street, so one single thing that can is set down in front of the body to make room.
+        /// </summary>
+        public bool PutStackMakingRoom(BagEntry entry)
+        {
+            if (PutStack(entry))
+            {
+                return true;
+            }
+            for (int i = Storage.Length - 1; i >= 0 && this != null; i--)
+            {
+                if (Storage[i].Count == 1 && DropOne(i, null, gameObject))
+                {
+                    return PutStack(entry);
+                }
+            }
+            return false;
+        }
+
         private int SlotForStack(BagEntry entry)
         {
             if (entry == null || !ItemRegistry.TryGet(entry.ItemId, out ItemDefinition definition))

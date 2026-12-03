@@ -70,6 +70,8 @@ namespace CityX.Tests
             Vector3 near = caster + new Vector3(1.0f, 1.0f, 0.5f);
             Assert.IsTrue(NetworkedAbilitySync.IsPlausible(near, Vector3.forward, 20.0f, 0.4f, 2, caster));
             Assert.IsTrue(NetworkedAbilitySync.IsPlausible(near, Vector3.zero, 0.0f, 0.0f, 0, caster), "an event with no direction (Bloodrage) is fine");
+            Assert.IsTrue(NetworkedAbilitySync.IsPlausible(near, Vector3.forward, 0.0f, 0.0f, 65533, caster),
+                "a body's session id (a bottle struck out of the air names its thrower's) goes as high as this in a release build");
 
             Assert.IsFalse(NetworkedAbilitySync.IsPlausible(new Vector3(float.NaN, 0, 0), Vector3.forward, 1, 1, 0, caster), "NaN origin");
             Assert.IsFalse(NetworkedAbilitySync.IsPlausible(near, new Vector3(0, float.PositiveInfinity, 0), 1, 1, 0, caster), "infinite direction");

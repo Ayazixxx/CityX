@@ -4,7 +4,7 @@ Owner, 2026-11-13, after the first online duel with a friend on the same Wi-Fi: 
 and the animations werent really synced up so well. at some point the characters stop being synced up and when i looked where he was on
 his screen i didnt see him at the same place on my screen."
 
-Three causes were found, each fixed here.
+Three causes were found, each fixed here. Sections 4 to 6 are the next round (2026-12-03).
 
 ## 1. The stutter: FishNet's NetworkTransform (replaced)
 
@@ -38,14 +38,17 @@ NetworkObject) and the plain class `BodyMotionPlayback`:
   frame's movement, up to 60 times a second while it moves. Because each moment carries its time, it does not matter when it was sent or
   arrived.
 - **Whole, and unreliably.** Every packet has the place, turn and size in full, so a lost one is made good by the next. A body standing
-  still is told again 5 times a second with the very same numbers, so no copy is left where a lost packet put it. Setting off again, the
-  owner first says "it stood here until the last frame", so a copy does not start sliding from the last time it was told.
+  still is told again 5 times a second with the very same numbers, so no copy is left where a lost packet put it (the first three times at
+  the moving pace, `RestWords`: said once and lost, coming to rest looked like a line gone bad). Setting off again, the owner first says
+  "it stood here until the last frame", so a copy does not start sliding from the last time it was told.
 - **The server checks** (real numbers, a real rotation, a sane size, at most 150 a second) and passes it on, and plays the body back
   itself too: what it measures (who is in view of whom, who is near enough to hit) is measured from where bodies stand.
-- **Every other machine shows the body 0.1 s in the past** (`BodyMotionPlayback.DelaySeconds`), between the two moments either side of
-  that time. The playback runs a little faster when it has fallen behind (2% per 10 ms), slows as it runs out of moments (inside the
-  last 40 ms) instead of hitting the newest one and stopping dead, jumps ahead when half a second behind (a stall), never runs past the
-  newest moment, and puts a teleported body there instead of sliding it (two moments further apart than 150 m/s).
+- **Every other machine shows the body a little in the past**, between the two moments either side of that time: 0.1 s at first
+  (`BodyMotionPlayback.DelaySeconds`), then as little as the line allows (the next heading). The playback runs a little faster when it has
+  fallen behind (2% per 10 ms) and a little slower when it is too near the newest moment (by a quarter at most), slows as it runs out of
+  moments (inside the last 40 ms, or 40% of the delay if that is less) instead of hitting the newest one and stopping dead, jumps ahead
+  when half a second behind (a stall), never runs past the newest moment, and puts a teleported body there instead of sliding it (two
+  moments further apart than 150 m/s).
 - While a body stands, the playback is taken back unseen to a full delay behind, so the first step is shown smoothly.
 
 The session's clock ticks 60 times a second now (`NetworkBootstrap.TicksPerSecond`; FishNet's default was 30). FishNet sends and reads
@@ -53,7 +56,29 @@ only on a tick, so at 30 each hop waited up to a thirtieth of a second at both e
 players run the same build).
 
 The walk and run blend, crouch, aim and the rest of the continuous animation state (`NetworkedAnimatorSync`, 20 a second) now also go
-unreliably: sent reliably, each lost one held up every swing and hit behind it until it had been sent again.
+unreliably: sent reliably, each lost one held up every swing and hit behind it until it had been sent again. The climbing pose followed on
+2026-12-03 (letting go is still sent reliably). Each carries its owner's time, so one overtaken on the way is dropped instead of putting an
+older state back.
+
+### How far in the past (2026-12-03)
+
+A fixed 0.1 s is more than a steady line needs and less than a bad one does. Each copy now measures its own line (`PlaybackDelay`): while the
+body moves, how much older the newest moment is than it usually is, usual being the average of the last half second. How long the line takes
+and what the two clocks say drop out of that; how late moments come is left, and that is what the playback needs room for. The delay is one
+and a half times that lateness and 35 ms more, never under 50 ms nor over 250. It grows by up to a second a second and shrinks by 10 ms a
+second, and the playback follows it by running slower or faster, so a body never jumps. A body that stands teaches it nothing: it is told
+of five times a second, late or not.
+
+Worked out beforehand with a script of the same rules on made-up lines, not in the game:
+
+| Line, a body walking on | Delay, average and longest | Stalled frames |
+|---|---|---|
+| steady, the owner at 60 fps | 51, 63 ms | 0 |
+| steady, the owner at 30 fps | 63, 79 ms | 0 |
+| Wi-Fi, 1% lost | 56, 74 ms | 0 |
+| 150 ms late, 40 ms more or less at each hop, 5% lost | 88, 123 ms | 1 of 2099 |
+| 30% lost | 110, 138 ms | 0 |
+| held up for 150 ms every 4 s | 202, 233 ms | 0 (33 with the fixed 0.1 s) |
 
 ## 2. Escape froze the game in a session (fixed)
 
@@ -68,20 +93,88 @@ menu only takes the keys (`PlayerInputReader.Hold`): the body stands, the world 
 screen, then dropped after a few seconds. A session now runs on behind other windows (`NetworkBootstrap.Begin`); alone, the game still
 stops when it is not in front.
 
+## 4. In step (2026-12-03)
+
+A swing, a guard, a shot, a spell, a jump or a weapon drawn was shown on a copy the moment it was heard of, and the body's place some 0.1 s
+later: an enemy's swing began before he had got to where he swung from, by 40 cm at a walk and more at a run. Now each is told with the time
+on its owner's clock, as the body's places are, and shown when the copy is shown at that time (`NetworkedBodyMotion.ShowInStep`). One queue a
+body (`HeldUntilShown`) keeps them in the order they were done, whatever order they came in. The yes-or-no part of the animation state
+(grounded, crouching, shield, aiming, what is held) and a gun's aim wait the same way; the walk blend follows as slowly as the body is behind.
+A body standing still is told of only five times a second, so there the delay itself is the wait. **Nothing waits longer than 0.1 s**
+(`MostWaitSeconds`), however far behind a bad line has put the body.
+
+**Who hits whom is decided as before.** An attacker's machine tries its blades and bullets on the copies it has; the blow goes to the struck
+body's own machine at once, whose real guard, parry, dash, armour and poise answer it, and the answer comes back at once. No blow is checked
+against a copy's guard: that is only a picture. What a blow does read from a copy is where it stands, its size, whether it crouches (how tall
+its capsule is), its arcane barrier's wall and whether it is dead. Its place was always the one shown; its crouch and its wall now come with
+the place, so what is struck is what is seen. A death is not held up: what was waiting is shown first, then the body falls.
+
+**What it costs.** A blow counts when it is heard of, so its blade may be seen to land up to the wait later than the health goes: some 50 ms
+on a steady line, 0.1 s at most. That is the reason for the 0.1 s: a parry's instant is 0.2 s, and half of it has to be left for parrying by
+eye. A spell's ball, an arrow, a grenade and an explosion wait too.
+
+**What does not wait** (`UrgentStates`; each first brings out what was done before it): an enemy's tell (`attack_glint`: there is as much time
+to answer it as before), a blow met by a guard, a parry, what a blow did to the body (whoever struck it has waited a trip there and back for
+that already), `hobo_shot`, `hobo_struck`, `talk_over`, `talk_again`. An ability says it for its own events (`IUrgentAbility`): a thrown
+bottle, brick or rock flies at once, since a bat on another machine has to meet it before its thrower's machine lands it, and a limb goes with
+the death that took it. Untouched: the pose of a limp body (its own 0.1 s, `RagdollMirror`), voice, the Wraith's and the Crimson Claw's phases.
+
+## 5. Far bodies (2026-12-03)
+
+The server passes all of a body's movement on to the players within 30 m of it, every second word to those up to 60 m off and every fourth
+beyond (`RelayPace`; nobody further than 100 m is told at all), and the animation state and a gun's aim by the same rule. The turns go by the
+owner's clock and not by counting, so a game at 30 frames a second, which says less, loses nothing more. What a copy must not miss goes to
+everyone: where a body stands, a state that changes a flag, every one-shot. The playback fills in what is left out as it does between any two
+moments; told less often, its delay settles some 10 ms longer at half the pace and 35 ms at a quarter (the same script). The server itself
+hears everything.
+
+A moving body is about 3.5 KB a second (50 bytes of movement 60 times, some 25 of animation 20 times). For 20 players who all move, 4 of the
+others within 30 m of each, 6 up to 60 m and 9 beyond: each receives about 33 KB a second where it was 67, and the server sends about 0.65 MB a
+second where it was 1.3. Counted, not measured.
+
+## 6. A bad line (2026-12-03)
+
+Fighting, throwing, looting, trading and the rooms were read with 150 ms, 40 ms of unevenness and 5% lost in mind. Whatever is asked of the
+server, and its answer, goes reliably and in order, so the line itself loses none of it. What was wrong:
+
+- **A thing the server gave was lost when it no longer fitted.** Each ask looks whether the thing fits in the bag by itself: "take all" off a
+  body asked for six with room for one, was given six, and kept one (on any line). The same with two things picked up at once, with one of a
+  stack traded for something else in a full bag (alone, too), and with furniture given, or refused and coming back. What does not fit now
+  lies at the player's feet (`Inventory.AddOrSetDown`), and furniture, which has no model to lie there, takes the place of something that has
+  (`Inventory.PutStackMakingRoom`).
+- **An NPC gone while a trade waited for its answer** kept what was offered, and the player could trade with nobody till the session ended. The
+  trade falls through (`NetworkedCorpseLoot.Trade`).
+- **A furniture window closed before the answer came** left the bag unsaved: a crash then had the thing nowhere (`HomeStorage.Ask`).
+- **Of two grenades in the air the first one's word set off the second**, and three explosions were seen for two. They are numbered
+  (docs/GRENADE.md).
+- **A throw struck out of the air by a bat was not passed on** once a body's session id was over 64, as an ability's number might be no more
+  (`NetworkedAbilitySync.MaxCount`).
+- **The climbing pose went reliably, 20 times a second**: a lost one held up the swings and hits behind it.
+
+Known and left:
+
+- A drop is checked against the server's own played-back body. On a very bad line a body at jetpack speed is further behind there than the
+  8 m a drop may be from it: the drop is then its owner's alone, not lost.
+- The connection itself lost between the server's doing a thing and its answer: that thing may be lost or doubled.
+- An ability's "started" is not told to a player who comes into view later, so its "stopped" may be all they hear of it.
+
+`BadLine` (Tests/PlayMode) makes such a line between a test's machines: 75 ms a hop, 20 more or less, 5% lost, now and then a resend that
+holds up the rest.
+
 ## Not done yet
 
-- **The delay is fixed at 0.1 s.** It could follow how steady the line is (shorter on a good one).
-- **One-shot animations are not delayed with the body.** A swing or a jump is shown when it arrives, the body's place 0.1 s later; on a
-  lunge the pose leads the movement by that much.
-- **About 3 KB a second a moving body, uncompressed.** Fine for a handful of players; a crowded shard will want smaller packets and a
-  slower pace for far bodies.
-- Two real machines have only been tried once, before these fixes.
+- **A moving body near by is still about 3.5 KB a second, uncompressed.**
+- Two real machines have only been tried once, before these fixes; the delays and the saving above are worked out, not measured there.
 
 ## Tests
 
 `BodyMotionPlaybackTests` (EditMode: steady however unevenly told, a lost packet, out of order, the delay, never past the newest, setting
-off after standing, a teleport, numbers no body could have), `NetworkedPlayerStateSyncPlayTests.Movement` (two clients and a server over
-real sockets, in real time: four frame rates, a lossy line, standing in place afterwards, the server's copy too),
+off after standing, a teleport, numbers no body could have), `PlaybackDelayTests`, `HeldUntilShownTests`, `UrgentStatesTests` and
+`RelayPaceTests` (EditMode), `NetworkedPlayerStateSyncPlayTests.Movement` (two clients and a server over
+real sockets, in real time: four frame rates, a lossy line, standing in place afterwards, the server's copy too), `.InStep` (what a player
+does on the move is shown where they did it, a tell at once, nothing by a corpse), `.Thinning` (a body walked in each ring), `.BadLine` (blows,
+grenades, a body emptied by two players, trades), the bad-line cases of `NetworkedDroppedItemsPlayTests` and `NetworkedHomesPlayTests`,
+`FullBagPlayTests` (what the server gives a bag that has filled up meanwhile),
 `NetworkBootstrapPlayTests.ASharedWorldRunsOnBehindOtherWindowsAndItsPauseMenuOnlyTakesTheKeys`,
 `EquipmentReplicationGuardTests.TheNetworkedBodyIsMovedByItsOwnersMomentsAlone` (NetworkTransform must not come back),
 `EnemyReplicationGuardTests`.

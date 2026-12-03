@@ -58,11 +58,21 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>Puts A's own body down at (0, 0.5, <paramref name="z"/>), B standing at (2, 0.5, 0).</summary>
+        private void PutA(float z)
+        {
+            var controller = _aOnA.GetComponent<CharacterController>();
+            controller.enabled = false;
+            _aOnA.transform.position = new Vector3(0.0f, 0.5f, z);
+            controller.enabled = true;
+            Physics.SyncTransforms();
+        }
+
         /// <summary>
-        /// Player A walks straight for a while, then turns on the spot and stands, as a fighter does; what player B's copy of A did
-        /// meanwhile, at <paramref name="framesPerSecond"/>.
+        /// Player A walks straight from <paramref name="startZ"/> for a while, then turns on the spot and stands, as a fighter does; what player
+        /// B's copy of A did meanwhile, at <paramref name="framesPerSecond"/>.
         /// </summary>
-        private IEnumerator WalkAndWatch(int framesPerSecond, System.Action<WalkSeen> done)
+        private IEnumerator WalkAndWatch(int framesPerSecond, System.Action<WalkSeen> done, float startZ = -30.0f)
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = framesPerSecond;
@@ -72,11 +82,7 @@ namespace CityX.Tests
             var walk = new LocomotionInput { Move = Vector2.up, YawDegrees = 0.0f };
 
             // Back to the start: each walk would otherwise carry the body off the ground and out of the other player's sight.
-            var controller = _aOnA.GetComponent<CharacterController>();
-            controller.enabled = false;
-            real.position = new Vector3(0.0f, 0.5f, -30.0f);
-            controller.enabled = true;
-            Physics.SyncTransforms();
+            PutA(startZ);
             yield return Drive(owner, 1.0f, _ => default);
             yield return Drive(owner, 1.5f, _ => walk);
 
@@ -120,17 +126,17 @@ namespace CityX.Tests
             done(seen);
         }
 
-        private IEnumerator WatchWalks(string line, int[] frameRates, int mostStallsAndLurches)
+        private IEnumerator WatchWalks(string line, int[] frameRates, int mostStallsAndLurches, float startZ = -30.0f)
         {
             int wasRate = Application.targetFrameRate, wasSync = QualitySettings.vSyncCount;
             try
             {
                 // The first walk only warms the machine up (shaders, the first garbage collection): its frames are not the game's.
-                yield return WalkAndWatch(frameRates[0], _ => { });
+                yield return WalkAndWatch(frameRates[0], _ => { }, startZ);
                 foreach (int framesPerSecond in frameRates)
                 {
                     WalkSeen seen = default;
-                    yield return WalkAndWatch(framesPerSecond, s => seen = s);
+                    yield return WalkAndWatch(framesPerSecond, s => seen = s, startZ);
                     Debug.Log($"CityX copy walk, {line}, {framesPerSecond} fps: {seen}");
                     // Frames, not the spread of their speeds: one long frame of this test's own (the editor's, the collector's) is a stall and a lurch.
                     Assert.LessOrEqual(seen.Stalls + seen.Lurches, mostStallsAndLurches, $"at {framesPerSecond} fps over {line} the copy stalls and lurches: {seen}");

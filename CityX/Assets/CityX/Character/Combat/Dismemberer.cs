@@ -16,7 +16,7 @@ namespace CityX.Character
     /// (<see cref="IReplicatedAbility"/>).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed partial class Dismemberer : MonoBehaviour, IReplicatedAbility
+    public sealed partial class Dismemberer : MonoBehaviour, IReplicatedAbility, IUrgentAbility
     {
         public const string Id = "dismemberment";
 
@@ -219,6 +219,9 @@ namespace CityX.Character
                 Fired?.Invoke(new AbilityEvent((int)what, point, away, seed, 0.0f, (int)part));
             }
         }
+
+        /// <summary>It goes with the death that did it, and that is shown as soon as it is heard of.</summary>
+        bool IUrgentAbility.IsUrgent(AbilityEvent evt) => true;
 
         /// <summary>The owner's machine took its body apart (or made it whole): this copy follows. A packet off the wire: only what it may be.</summary>
         public void PlayRemote(AbilityEvent evt)

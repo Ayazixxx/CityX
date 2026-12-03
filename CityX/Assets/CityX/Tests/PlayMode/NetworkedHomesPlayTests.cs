@@ -118,7 +118,7 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator ARoomOnePlayerClaimsIsTheirsOnEveryMachine()
+        public IEnumerator ARoomOnePlayerClaimsIsTheirsOnEveryMachine([Values(false, true)] bool badLine)
         {
 #if UNITY_EDITOR
             LogAssert.ignoreFailingMessages = true;
@@ -150,6 +150,7 @@ namespace CityX.Tests
                 server.ServerManager.Spawn(body, server.ServerManager.Clients[id]);
                 LocalServer.Plays(id, who);
             }
+            if (badLine) _made.Add(BadLine.Between(server, a, b));
 
             var reply = new HomeReply[1];
             yield return Ask(onA, Place(room, "furniture_bed", true), reply);
@@ -211,6 +212,15 @@ namespace CityX.Tests
                 Assert.IsTrue(reply[0].Gives, reply[0].Text);
             }
             yield return WaitUntil(() => onB.Book.At(_world, room.Key) == null && onC.Book.At(_world, room.Key) == null, "the others to hear the room is nobody's again");
+
+            // Both put a bed down there in the same moment: it is one's, and the other is told no.
+            HomeReply toA = null, toB = null;
+            onA.Ask(Place(room, "furniture_bed", true), answered => toA = answered);
+            onB.Ask(Place(room, "furniture_bed", true), answered => toB = answered);
+            yield return WaitUntil(() => toA != null && toB != null, "both to be answered");
+            Assert.AreNotEqual(toA.Ok, toB.Ok, "the room went to both players, or to neither");
+            string owner = toA.Ok ? "a" : "b";
+            yield return WaitUntil(() => onA.Book.At(_world, room.Key)?.OwnerId == owner && onB.Book.At(_world, room.Key)?.OwnerId == owner, "both to hear whose room it is");
 #else
             yield break;
 #endif

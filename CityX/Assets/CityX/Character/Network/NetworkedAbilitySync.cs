@@ -8,7 +8,8 @@ namespace CityX.Character
     /// Makes the player's abilities visible to every other player. It finds every <see cref="IReplicatedAbility"/> on the body, and when the
     /// OWNER's copy raises one's <c>Fired</c> it sends the event to the server, which relays it to every other player who can see this body
     /// (FishNet's observers: the 100 m view distance applies, so a fireball cast across the city is not sent to the far side of it); each of
-    /// those copies is then told to show it (<see cref="IReplicatedAbility.PlayRemote"/>).
+    /// those copies is then told to show it (<see cref="IReplicatedAbility.PlayRemote"/>), when it is shown at the time it happened
+    /// (<see cref="NetworkedBodyMotion.ShowInStep"/>), so a spell leaves the hand where the caster stood.
     ///
     /// ONE PAIR OF RPCs FOR ALL ABILITIES, keyed by a hash of the ability's id, so a new ability costs no networking code at all: implement
     /// IReplicatedAbility and be on the body. Same shape as NetworkedAnimatorSync's swings: reliable, ExcludeOwner (the owner already did it),
@@ -25,15 +26,18 @@ namespace CityX.Character
 
         public const float MaxSpeedOrDuration = 1000.0f;
 
-        public const int MaxCount = 64;
+        /// <summary>A count is a few; a body's session id, which an event may carry instead (BottleThrower.StruckOutOfTheAir), is anything up to this.</summary>
+        public const int MaxCount = ushort.MaxValue;
 
         private readonly Dictionary<int, IReplicatedAbility> _byHash = new Dictionary<int, IReplicatedAbility>();
         private readonly List<IReplicatedAbility> _abilities = new List<IReplicatedAbility>();
         private readonly List<System.Action<AbilityEvent>> _handlers = new List<System.Action<AbilityEvent>>();
+        private NetworkedBodyMotion _motion;
         private bool _subscribed;
 
         private void Awake()
         {
+            _motion = GetComponent<NetworkedBodyMotion>();
             Gather();
         }
 
@@ -104,28 +108,30 @@ namespace CityX.Character
             {
                 return;
             }
-            SendAbilityToServer(AbilityIds.Hash(ability.AbilityId), evt.Kind, evt.Origin, evt.Direction, evt.A, evt.B, evt.N);
+            SendAbilityToServer(Time.timeAsDouble, AbilityIds.Hash(ability.AbilityId), evt.Kind, evt.Origin, evt.Direction, evt.A, evt.B, evt.N);
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendAbilityToServer(int abilityHash, int kind, Vector3 origin, Vector3 direction, float a, float b, int n)
+        private void SendAbilityToServer(double time, int abilityHash, int kind, Vector3 origin, Vector3 direction, float a, float b, int n)
         {
             if (!IsPlausible(origin, direction, a, b, n, transform.position))
             {
                 return;
             }
-            BroadcastAbility(abilityHash, kind, origin, direction, a, b, n);
+            BroadcastAbility(time, abilityHash, kind, origin, direction, a, b, n);
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastAbility(int abilityHash, int kind, Vector3 origin, Vector3 direction, float a, float b, int n)
+        private void BroadcastAbility(double time, int abilityHash, int kind, Vector3 origin, Vector3 direction, float a, float b, int n)
         {
             // Checked again here: a client does not trust the server's relay any further than the server trusted the sender.
             if (!IsPlausible(origin, direction, a, b, n, transform.position))
             {
                 return;
             }
-            Replay(abilityHash, new AbilityEvent(kind, origin, direction, a, b, n));
+            var evt = new AbilityEvent(kind, origin, direction, a, b, n);
+            bool urgent = _byHash.TryGetValue(abilityHash, out IReplicatedAbility ability) && ability is IUrgentAbility hasty && hasty.IsUrgent(evt);
+            NetworkedBodyMotion.ShowInStep(_motion, time, () => Replay(abilityHash, evt), urgent);
         }
 
         /// <summary>Shows an event on this body, as if it had just arrived over the network. False for an ability this body does not have.</summary>

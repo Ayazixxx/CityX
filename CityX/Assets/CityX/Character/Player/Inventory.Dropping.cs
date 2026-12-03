@@ -23,6 +23,33 @@ namespace CityX.Character
             {
                 return false;
             }
+            SetDown(itemId, data, player, prefab);
+            return true;
+        }
+
+        /// <summary>
+        /// Takes in one thing that is this player's now and must not be lost: the server takes a moment to answer, and the bag may have filled up since
+        /// it was asked. Into the bag, else down in front of the body; a thing with no model to lie there takes the place of one that has.
+        /// </summary>
+        public void AddOrSetDown(string itemId, ItemInstanceData data)
+        {
+            if (AddItem(itemId, 1, data))
+            {
+                return;
+            }
+            GameObject prefab = PrefabForItem(itemId);
+            if (prefab != null)
+            {
+                SetDown(itemId, data, gameObject, prefab);
+            }
+            else
+            {
+                PutStackMakingRoom(Entry(string.Empty, 0, itemId, 1, data));
+            }
+        }
+
+        private static void SetDown(string itemId, ItemInstanceData data, GameObject player, GameObject prefab)
+        {
             Transform body = player.transform;
             Vector3 chest = body.position + Vector3.up * DropHeightMetres;
             float ahead = DropAheadMetres;
@@ -34,7 +61,6 @@ namespace CityX.Character
             var locomotion = player.GetComponent<PlayerLocomotion>();
             DroppedItems.Shared.Drop(DroppedItem.LetGo(itemId, data, new Pose(chest + body.forward * ahead, body.rotation), body,
                 locomotion != null ? locomotion.Velocity : Vector3.zero, Vector3.zero), shared: true, player, prefab);
-            return true;
         }
     }
 }

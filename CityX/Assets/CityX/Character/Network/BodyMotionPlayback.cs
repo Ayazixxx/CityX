@@ -19,20 +19,24 @@ namespace CityX.Character
     /// <summary>
     /// Plays another player's body back from the moments its owner sent (docs/MULTIPLAYER_MOVEMENT.md). Each moment carries the time, on the
     /// owner's clock, at which the body stood there, so it does not matter when a packet was sent or arrived, only what it says: the copy is
-    /// shown <see cref="DelaySeconds"/> behind the newest moment, between the two moments either side of that time. A late or lost packet
+    /// shown <see cref="Delay"/> behind the newest moment, between the two moments either side of that time. A late or lost packet
     /// leaves a longer stretch to cross at the same pace instead of a stall and a lurch. The playback runs a little faster when it has fallen
     /// behind and slower as it runs out of moments, and never past the newest one: with nothing newer it comes to rest there.
     /// </summary>
     public sealed class BodyMotionPlayback
     {
-        /// <summary>How far behind the newest moment the copy is shown, seconds: room for the next packets to come late or not at all.</summary>
+        /// <summary>The <see cref="Delay"/> until something better is known of the line, seconds.</summary>
         public const float DelaySeconds = 0.1f;
 
-        /// <summary>How hard the playback is pulled back to <see cref="DelaySeconds"/> behind the newest: each second off, it runs this much faster.</summary>
+        /// <summary>How hard the playback is pulled back to <see cref="Delay"/> behind the newest: each second off, it runs this much faster.</summary>
         public const float CatchUpPerSecond = 2.0f;
 
-        /// <summary>With less than this left to show, seconds, the playback slows in proportion.</summary>
+        /// <summary>Too close to the newest, the playback slows by no more than this: a delay that grows stretches time, it does not stop it.</summary>
+        public const float MostSlowing = 0.25f;
+
+        /// <summary>With less than this left to show, seconds, or this share of the delay if that is less, the playback slows in proportion.</summary>
         public const float BrakeSeconds = 0.04f;
+        public const float BrakeShare = 0.4f;
 
         /// <summary>Further behind than this, seconds, the playback jumps ahead (this machine stalled, or the line did).</summary>
         public const float JumpAheadSeconds = 0.5f;
@@ -48,6 +52,17 @@ namespace CityX.Character
 
         public bool HasAny => _moments.Count > 0;
 
+        /// <summary>
+        /// How far behind the newest moment the copy is shown, seconds: room for the next packets to come late or not at all. It may be changed
+        /// at any time (<see cref="PlaybackDelay"/>): the playback drifts to it.
+        /// </summary>
+        public float Delay { get; set; } = DelaySeconds;
+
+        /// <summary>The latest time the owner has told of, and whether the body was moving then (it stood elsewhere the time before).</summary>
+        public double NewestTime => _moments.Count > 0 ? _moments[_moments.Count - 1].Time : 0.0;
+
+        public bool IsMoving { get; private set; }
+
         /// <summary>The owner's time the copy is shown at.</summary>
         public double ShownTime => _playback;
 
@@ -55,6 +70,7 @@ namespace CityX.Character
         {
             _moments.Clear();
             _playback = 0.0;
+            IsMoving = false;
         }
 
         /// <summary>A moment arrived, in any order; one already here, or older than everything kept while the buffer is full, is dropped.</summary>
@@ -71,18 +87,22 @@ namespace CityX.Character
             }
             if (_moments.Count == 0)
             {
-                _playback = moment.Time - DelaySeconds;
+                _playback = moment.Time - Delay;
             }
             else if (at == 0 && (_moments.Count >= Capacity || moment.Time < _playback))
             {
                 return;   // from before what is being shown: it would change nothing
+            }
+            if (at > 0 && at == _moments.Count)
+            {
+                IsMoving = !moment.StoodAs(_moments[at - 1]);
             }
             _moments.Insert(at, moment);
             if (_moments.Count > Capacity)
             {
                 _moments.RemoveAt(0);
             }
-            double target = moment.Time - DelaySeconds;
+            double target = moment.Time - Delay;
             if (at == _moments.Count - 1 && at > 0 && _playback >= _moments[0].Time && _playback > target && StandsThroughout())
             {
                 // A body standing still is told rarely, so the playback has all but caught up with the newest moment and has little ahead of
@@ -119,16 +139,17 @@ namespace CityX.Character
                 return default;
             }
             double newest = _moments[_moments.Count - 1].Time;
-            double behind = newest - DelaySeconds - _playback;
+            double behind = newest - Delay - _playback;
             if (behind > JumpAheadSeconds)
             {
-                _playback = newest - DelaySeconds;
+                _playback = newest - Delay;
             }
             else
             {
                 // Nearly out of moments it slows, instead of running into the newest one and stopping dead: a late packet then costs a
                 // slower step, not a stall and a lurch.
-                double rate = Math.Min(1.0 + Mathf.Clamp((float)behind * CatchUpPerSecond, -0.5f, 1.0f), (newest - _playback) / BrakeSeconds);
+                double rate = Math.Min(1.0 + Mathf.Clamp((float)behind * CatchUpPerSecond, -MostSlowing, 1.0f),
+                    (newest - _playback) / Mathf.Min(BrakeSeconds, Delay * BrakeShare));
                 _playback += deltaTime * Math.Max(rate, 0.0);
             }
             _playback = Math.Min(_playback, newest);

@@ -28,6 +28,11 @@ namespace CityX.Character
     /// (vehicles aren't networked) and climbing (its Climbing bool isn't
     /// synced either).
     ///
+    /// SHOWN IN STEP WITH THE BODY: everything goes with the time on the
+    /// owner's clock, and is shown when the copy is shown at that time
+    /// (NetworkedBodyMotion.ShowInStep), but for the few that must not wait
+    /// (UrgentStates).
+    ///
     /// THROTTLED, NOT PER-FRAME: an owner sends its own state a few times a
     /// second rather than on every Update -- Godot's own MultiplayerSynchronizer
     /// applies the same kind of send-rate throttling automatically for its
@@ -62,9 +67,17 @@ namespace CityX.Character
         private static readonly int JumpTriggerParameter = Animator.StringToHash("Jump");
         private static readonly int DashTriggerParameter = Animator.StringToHash("Dash");
 
+        /// <summary>The yes-or-no part of the continuous state, as it travels: a bit each, in this order, and the push-up's phase above them.</summary>
+        private static readonly int[] StateFlags =
+        {
+            GroundedParameter, CrouchingParameter, ShieldRaisedParameter, AimingParameter, SwordEquippedParameter, Sword1HEquippedParameter,
+            GunEquippedParameter, JetpackThrustingParameter, DancingParameter, BreakdancingParameter, ChargingJumpParameter,
+        };
+
         private Animator _animator;
         private PlayerLocomotion _locomotion;
         private PlayerAnimationDriver _animationDriver;
+        private NetworkedBodyMotion _motion;
         private float _sinceSend;
 
         private void Awake()
@@ -73,7 +86,21 @@ namespace CityX.Character
             _locomotion = GetComponent<PlayerLocomotion>();
             _animationDriver = GetComponent<PlayerAnimationDriver>();
             _climbing = GetComponent<PlayerClimbing>();
+            _motion = GetComponent<NetworkedBodyMotion>();
         }
+
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+            // Another owner's clock may be behind the last one's.
+            _stateTime = _climbTime = _aimTime = _relayedStateTime = _relayedAimTime = double.NegativeInfinity;
+            _hasTargets = false;
+            _heldFlags.Clear();
+            _heldAims.Clear();
+        }
+
+        /// <summary>Shows on this copy what its owner did at <paramref name="time"/>, when the copy gets there.</summary>
+        private void InStep(double time, System.Action show, bool urgent = false) => NetworkedBodyMotion.ShowInStep(_motion, time, show, urgent);
 
         // ONE-SHOTS (JUMP, DASH, PUNCHES/SWINGS, BLOCK). The continuous
         // parameters below are re-sent every SendIntervalSeconds, so a missed
@@ -111,21 +138,21 @@ namespace CityX.Character
             {
                 return;
             }
-            SendStateSpeedToServer(stateName, speed);
+            SendStateSpeedToServer(Time.timeAsDouble, stateName, speed);
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendStateSpeedToServer(string stateName, float speed)
+        private void SendStateSpeedToServer(double time, string stateName, float speed)
         {
-            BroadcastStateSpeed(stateName, speed);
+            BroadcastStateSpeed(time, stateName, speed);
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastStateSpeed(string stateName, float speed)
+        private void BroadcastStateSpeed(double time, string stateName, float speed)
         {
             if (_animationDriver != null)
             {
-                _animationDriver.SetRemoteStateSpeed(stateName, speed);
+                InStep(time, () => _animationDriver.SetRemoteStateSpeed(stateName, speed));
             }
         }
 
@@ -174,7 +201,7 @@ namespace CityX.Character
             {
                 return;
             }
-            SendTriggerToServer(parameterHash);
+            SendTriggerToServer(Time.timeAsDouble, parameterHash);
         }
 
         private void OnStatePlayed(string stateName)
@@ -183,7 +210,7 @@ namespace CityX.Character
             {
                 return;
             }
-            SendSwingStateToServer(stateName);
+            SendSwingStateToServer(Time.timeAsDouble, stateName);
         }
 
         private void OnTimedStatePlayed(string stateName, float speed, float startSeconds)
@@ -192,47 +219,50 @@ namespace CityX.Character
             {
                 return;
             }
-            SendTimedSwingToServer(stateName, speed, startSeconds);
+            SendTimedSwingToServer(Time.timeAsDouble, stateName, speed, startSeconds);
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendTriggerToServer(int parameterHash)
+        private void SendTriggerToServer(double time, int parameterHash)
         {
-            BroadcastTrigger(parameterHash);
+            BroadcastTrigger(time, parameterHash);
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastTrigger(int parameterHash)
+        private void BroadcastTrigger(double time, int parameterHash)
         {
             if (_animator == null || !IsReplicatedTrigger(parameterHash))
             {
                 return;
             }
-            if (parameterHash == JumpTriggerParameter)
+            InStep(time, () =>
             {
-                RemoteJumps++;
-            }
-            _animator.SetTrigger(parameterHash);
+                if (parameterHash == JumpTriggerParameter)
+                {
+                    RemoteJumps++;
+                }
+                _animator.SetTrigger(parameterHash);
+            });
         }
 
-        /// <summary>How many of its owner's jumps this copy has been told, a double jump's second one too (for tests).</summary>
+        /// <summary>How many of its owner's jumps this copy has shown, a double jump's second one too (for tests).</summary>
         public int RemoteJumps { get; private set; }
 
         // Named apart from SendStateToServer/BroadcastState (the continuous
         // parameter sync) on purpose -- FishNet identifies an RPC by name, so
         // an overload of the same name is asking for a collision.
         [ServerRpc(RequireOwnership = true)]
-        private void SendSwingStateToServer(string stateName)
+        private void SendSwingStateToServer(double time, string stateName)
         {
-            BroadcastSwingState(stateName);
+            BroadcastSwingState(time, stateName);
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastSwingState(string stateName)
+        private void BroadcastSwingState(double time, string stateName)
         {
             if (_animationDriver != null)
             {
-                _animationDriver.PlayRemoteState(stateName);
+                InStep(time, () => _animationDriver.PlayRemoteState(stateName), UrgentStates.Has(stateName));
             }
         }
 
@@ -240,17 +270,17 @@ namespace CityX.Character
         // offset the owner fitted it to, so a remote copy sees the same
         // paced swing rather than the raw (much slower) clip.
         [ServerRpc(RequireOwnership = true)]
-        private void SendTimedSwingToServer(string stateName, float speed, float startSeconds)
+        private void SendTimedSwingToServer(double time, string stateName, float speed, float startSeconds)
         {
-            BroadcastTimedSwing(stateName, speed, startSeconds);
+            BroadcastTimedSwing(time, stateName, speed, startSeconds);
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastTimedSwing(string stateName, float speed, float startSeconds)
+        private void BroadcastTimedSwing(double time, string stateName, float speed, float startSeconds)
         {
             if (_animationDriver != null)
             {
-                _animationDriver.PlayRemoteState(stateName, speed, startSeconds);
+                InStep(time, () => _animationDriver.PlayRemoteState(stateName, speed, startSeconds), UrgentStates.Has(stateName));
             }
         }
 
@@ -271,7 +301,17 @@ namespace CityX.Character
         private float _targetSpeed, _targetMoveX, _targetMoveZ;
         private bool _hasTargets;
 
-        /// <summary>How quickly a copy's walk/run blend follows what the owner sent, in seconds (a damped follow).</summary>
+        /// <summary>The owner's time of the newest state and climbing pose heard: they come unreliably, so one overtaken on the way is dropped.</summary>
+        private double _stateTime = double.NegativeInfinity, _climbTime = double.NegativeInfinity;
+
+        /// <summary>The flags heard (<see cref="StateFlags"/>), each set when the copy gets there.</summary>
+        private readonly HeldUntilShown<int> _heldFlags = new HeldUntilShown<int>();
+
+        /// <summary>
+        /// How quickly a copy's walk/run blend follows what the owner sent, in seconds (a damped follow), on a body nothing moves in the past.
+        /// On one that is, it follows as slowly as the body is behind (<see cref="NetworkedBodyMotion.ShownBehindSeconds"/>), so the legs keep
+        /// step with the ground; never quicker than the states come.
+        /// </summary>
         public const float RemoteSmoothSeconds = 0.09f;
 
         private bool IsRemoteCopy => NetworkObject != null && IsSpawned && !IsOwner;
@@ -282,24 +322,27 @@ namespace CityX.Character
             {
                 return;
             }
-            SendMantleToServer();
+            SendMantleToServer(Time.timeAsDouble);
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendMantleToServer()
+        private void SendMantleToServer(double time)
         {
-            BroadcastMantle();
+            BroadcastMantle(time);
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastMantle()
+        private void BroadcastMantle(double time)
         {
             if (_animator == null)
             {
                 return;
             }
-            _animator.SetBool(ClimbingParameter, false);
-            _animator.SetTrigger(ClimbTopOutParameter);
+            InStep(time, () =>
+            {
+                _animator.SetBool(ClimbingParameter, false);
+                _animator.SetTrigger(ClimbTopOutParameter);
+            });
         }
 
         /// <summary>The owner's climbing/hands pose, sent at the same rate as the rest of the state, and once more when it ends so a copy lets go.</summary>
@@ -318,14 +361,16 @@ namespace CityX.Character
                 return;
             }
             _motionWasActive = active;
-            SendMotionToServer(climbing, _animator.GetInteger(ClimbDirectionParameter), _locomotion.ClimbTravel, _animator.GetFloat(ClimbSpeedScaleParameter),
+            // Unreliably while it lasts (sent reliably, one lost held up every swing and hit behind it), but the letting go surely.
+            SendMotionToServer(Time.timeAsDouble, climbing, _animator.GetInteger(ClimbDirectionParameter), _locomotion.ClimbTravel,
+                _animator.GetFloat(ClimbSpeedScaleParameter),
                 wall, _locomotion.ClimbWallPoint, _locomotion.ClimbWallNormal,
-                hands, _locomotion.LedgeLip, _locomotion.LedgeNormal);
+                hands, _locomotion.LedgeLip, _locomotion.LedgeNormal, active ? Channel.Unreliable : Channel.Reliable);
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendMotionToServer(bool climbing, int direction, Vector2 travel, float speedScale, float wallWeight, Vector3 wallPoint, Vector3 wallNormal,
-            float handsWeight, Vector3 lip, Vector3 ledgeNormal)
+        private void SendMotionToServer(double time, bool climbing, int direction, Vector2 travel, float speedScale, float wallWeight, Vector3 wallPoint,
+            Vector3 wallNormal, float handsWeight, Vector3 lip, Vector3 ledgeNormal, Channel channel = Channel.Unreliable)
         {
             // A garbled packet must not poison a copy's IK.
             if (!WireChecks.Finite(wallPoint) || !WireChecks.Finite(wallNormal) || !WireChecks.Finite(lip) || !WireChecks.Finite(ledgeNormal)
@@ -333,15 +378,30 @@ namespace CityX.Character
             {
                 return;
             }
-            BroadcastMotion(climbing, Mathf.Clamp(direction, -1, 1), Vector2.ClampMagnitude(travel, 1.0f), Mathf.Clamp(speedScale, 0.0f, 4.0f),
-                Mathf.Clamp01(wallWeight), wallPoint, wallNormal, Mathf.Clamp01(handsWeight), lip, ledgeNormal);
+            BroadcastMotion(time, climbing, Mathf.Clamp(direction, -1, 1), Vector2.ClampMagnitude(travel, 1.0f), Mathf.Clamp(speedScale, 0.0f, 4.0f),
+                Mathf.Clamp01(wallWeight), wallPoint, wallNormal, Mathf.Clamp01(handsWeight), lip, ledgeNormal, channel);
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastMotion(bool climbing, int direction, Vector2 travel, float speedScale, float wallWeight, Vector3 wallPoint, Vector3 wallNormal,
-            float handsWeight, Vector3 lip, Vector3 ledgeNormal)
+        private void BroadcastMotion(double time, bool climbing, int direction, Vector2 travel, float speedScale, float wallWeight, Vector3 wallPoint,
+            Vector3 wallNormal, float handsWeight, Vector3 lip, Vector3 ledgeNormal, Channel channel = Channel.Unreliable)
         {
-            ApplyRemoteMotion(climbing, direction, travel, speedScale, wallWeight, wallPoint, wallNormal, handsWeight, lip, ledgeNormal);
+            if (!IsNewer(time, ref _climbTime))
+            {
+                return;
+            }
+            InStep(time, () => ApplyRemoteMotion(climbing, direction, travel, speedScale, wallWeight, wallPoint, wallNormal, handsWeight, lip, ledgeNormal));
+        }
+
+        /// <summary>Whether a word from <paramref name="time"/> is the newest of its kind yet, noting it: one that was overtaken would put an older state back.</summary>
+        private static bool IsNewer(double time, ref double newest)
+        {
+            if (!(time > newest))
+            {
+                return false;
+            }
+            newest = time;
+            return true;
         }
 
         /// <summary>
@@ -374,10 +434,16 @@ namespace CityX.Character
             }
             if (_hasTargets)
             {
-                _animator.SetFloat(SpeedParameter, _targetSpeed, RemoteSmoothSeconds, deltaTime);
-                _animator.SetFloat(MoveXParameter, _targetMoveX, RemoteSmoothSeconds, deltaTime);
-                _animator.SetFloat(MoveZParameter, _targetMoveZ, RemoteSmoothSeconds, deltaTime);
+                float smooth = _motion != null ? Mathf.Max(_motion.ShownBehindSeconds, SendIntervalSeconds) : RemoteSmoothSeconds;
+                _animator.SetFloat(SpeedParameter, _targetSpeed, smooth, deltaTime);
+                _animator.SetFloat(MoveXParameter, _targetMoveX, smooth, deltaTime);
+                _animator.SetFloat(MoveZParameter, _targetMoveZ, smooth, deltaTime);
             }
+            while (NetworkedBodyMotion.TakeDue(_motion, _heldFlags, out int flags))
+            {
+                ShowFlags(flags);
+            }
+            ShowHeldGunAims();
             AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(0);
             if (info.IsName("ClimbTopOut") && info.length > 0.01f)
             {
@@ -422,38 +488,47 @@ namespace CityX.Character
             _sinceSend = 0.0f;
 
             SendStateToServer(
+                Time.timeAsDouble,
                 _animator.GetFloat(SpeedParameter),
                 _animator.GetFloat(MoveXParameter),
                 _animator.GetFloat(MoveZParameter),
-                _animator.GetBool(GroundedParameter),
-                _animator.GetBool(CrouchingParameter),
-                _animator.GetBool(ShieldRaisedParameter),
-                _animator.GetBool(AimingParameter),
-                _animator.GetBool(SwordEquippedParameter),
-                _animator.GetBool(Sword1HEquippedParameter),
-                _animator.GetBool(GunEquippedParameter),
-                _animator.GetBool(JetpackThrustingParameter),
-                _animator.GetBool(DancingParameter),
-                _animator.GetBool(BreakdancingParameter),
-                _animator.GetBool(ChargingJumpParameter),
-                _animator.GetInteger(PushUpPhaseParameter));
+                ReadFlags());
             SendMotionIfNeeded();
             SendGunAimIfNeeded();
+        }
+
+        private int ReadFlags()
+        {
+            int flags = _animator.GetInteger(PushUpPhaseParameter) << StateFlags.Length;
+            for (int i = 0; i < StateFlags.Length; i++)
+            {
+                if (_animator.GetBool(StateFlags[i]))
+                {
+                    flags |= 1 << i;
+                }
+            }
+            return flags;
+        }
+
+        private void ShowFlags(int flags)
+        {
+            for (int i = 0; i < StateFlags.Length; i++)
+            {
+                _animator.SetBool(StateFlags[i], (flags & (1 << i)) != 0);
+            }
+            _animator.SetInteger(PushUpPhaseParameter, flags >> StateFlags.Length);
         }
 
         // Unreliably, as the body's place is: said again a twentieth of a second later, a lost one is made good by the next, where a reliable
         // one held up every swing and hit behind it until it had been sent again.
         [ServerRpc(RequireOwnership = true)]
-        private void SendStateToServer(float speed, float moveX, float moveZ, bool grounded,
-            bool crouching, bool shieldRaised, bool aiming, bool swordEquipped, bool sword1HEquipped, bool gunEquipped, bool jetpackThrusting,
-            bool dancing, bool breakdancing, bool chargingJump, int pushUpPhase, Channel channel = Channel.Unreliable)
+        private void SendStateToServer(double time, float speed, float moveX, float moveZ, int flags, Channel channel = Channel.Unreliable)
         {
             if (!WireChecks.Finite(new Vector3(speed, moveX, moveZ)))
             {
                 return;   // a broken number set on every copy's Animator would freeze its blend (bug hunt M14)
             }
-            BroadcastState(speed, moveX, moveZ, grounded, crouching, shieldRaised, aiming,
-                swordEquipped, sword1HEquipped, gunEquipped, jetpackThrusting, dancing, breakdancing, chargingJump, pushUpPhase);
+            RelayState(time, speed, moveX, moveZ, flags);
         }
 
         /// <summary>
@@ -462,11 +537,14 @@ namespace CityX.Character
         /// round-trip later would only ever be redundant, never more correct.
         /// </summary>
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastState(float speed, float moveX, float moveZ, bool grounded,
-            bool crouching, bool shieldRaised, bool aiming, bool swordEquipped, bool sword1HEquipped, bool gunEquipped, bool jetpackThrusting,
-            bool dancing, bool breakdancing, bool chargingJump, int pushUpPhase, Channel channel = Channel.Unreliable)
+        private void BroadcastState(double time, float speed, float moveX, float moveZ, int flags, Channel channel = Channel.Unreliable)
         {
-            if (_animator == null)
+            HearState(time, speed, moveX, moveZ, flags);
+        }
+
+        private void HearState(double time, float speed, float moveX, float moveZ, int flags)
+        {
+            if (_animator == null || !IsNewer(time, ref _stateTime))
             {
                 return;
             }
@@ -480,19 +558,10 @@ namespace CityX.Character
                 _animator.SetFloat(SpeedParameter, speed);
                 _animator.SetFloat(MoveXParameter, moveX);
                 _animator.SetFloat(MoveZParameter, moveZ);
+                ShowFlags(flags);
+                return;
             }
-            _animator.SetBool(GroundedParameter, grounded);
-            _animator.SetBool(CrouchingParameter, crouching);
-            _animator.SetBool(ShieldRaisedParameter, shieldRaised);
-            _animator.SetBool(AimingParameter, aiming);
-            _animator.SetBool(SwordEquippedParameter, swordEquipped);
-            _animator.SetBool(Sword1HEquippedParameter, sword1HEquipped);
-            _animator.SetBool(GunEquippedParameter, gunEquipped);
-            _animator.SetBool(JetpackThrustingParameter, jetpackThrusting);
-            _animator.SetBool(DancingParameter, dancing);
-            _animator.SetBool(BreakdancingParameter, breakdancing);
-            _animator.SetBool(ChargingJumpParameter, chargingJump);
-            _animator.SetInteger(PushUpPhaseParameter, pushUpPhase);
+            _heldFlags.Hold(time, Time.timeAsDouble, flags);
         }
     }
 }

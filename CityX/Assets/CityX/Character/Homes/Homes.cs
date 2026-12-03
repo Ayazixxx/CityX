@@ -83,7 +83,7 @@ namespace CityX.Character
             };
             Ask(request, reply =>
             {
-                if (!reply.Ok) bag.PutStack(entry);
+                if (!reply.Ok) bag.PutStackMakingRoom(entry);
                 Finish(reply);
             });
         }
@@ -99,7 +99,7 @@ namespace CityX.Character
             }
             Ask(new HomeRequest { Ask = how, Building = room.Building, Floor = room.Floor, Piece = piece }, reply =>
             {
-                if (reply.Gives && !bag.PutStack(reply.Given)) Say("Your bag is full.");
+                if (reply.Gives && !bag.PutStackMakingRoom(reply.Given)) Say("Your bag is full.");
                 Finish(reply);
             });
         }
@@ -213,7 +213,7 @@ namespace CityX.Character
                 }
                 Ask(HomeAsk.Put, entry, 0, entry.ItemId, reply =>
                 {
-                    if (!reply.Ok) Bag.PutStack(entry);
+                    if (!reply.Ok) Bag.PutStackMakingRoom(entry);
                 });
             }
             else if (Picked < Stored.Count)
@@ -225,7 +225,7 @@ namespace CityX.Character
                 }
                 Ask(HomeAsk.Take, null, Picked, Stored[Picked].ItemId, reply =>
                 {
-                    if (reply.Gives) Bag.PutStack(reply.Given);
+                    if (reply.Gives) Bag.PutStackMakingRoom(reply.Given);
                 });
             }
         }
@@ -241,6 +241,7 @@ namespace CityX.Character
                 _asking = false;
                 _moved |= reply.Ok;
                 then(reply);
+                if (reply.Ok && Current != this) Homes.SaveBag();   // (closed before the answer came: closing saved the bag without it)
                 // (A refusal before the piece was found says nothing of what is in it.)
                 if (reply.Ok || reply.Stored.Count > 0) Stored = reply.Stored;
                 Homes.Say(reply.Text);

@@ -12,7 +12,10 @@ namespace CityX.Weapons
     {
         public const string Id = "grenade";
 
-        /// <summary>The events (<see cref="AbilityEvent.Kind"/>): Thrown (Origin the hand, Direction its way, A its speed, N 1 for Semtex), and Exploded (Origin where).</summary>
+        /// <summary>
+        /// The events (<see cref="AbilityEvent.Kind"/>): Thrown (Origin the hand, Direction its way, A its speed, N twice its number, one more for Semtex),
+        /// and Exploded (Origin where, N its number).
+        /// </summary>
         public const int Thrown = 0;
 
         public const int Exploded = 1;
@@ -27,7 +30,11 @@ namespace CityX.Weapons
         [Tooltip("What another player's thrown Semtex is shown as here. Set by PlayerAbilityWiring.")]
         public GameObject StickyPrefab;
 
-        private ThrownGrenade _copy;
+        /// <summary>A body's grenades are numbered, over and over: several may burn at once, and each is told where it went off itself.</summary>
+        private const int Numbers = 32;
+
+        private readonly ThrownGrenade[] _copies = new ThrownGrenade[Numbers];
+        private int _next;
 
         /// <summary>Whether an explosion's look and sound are made yet: the first body to come in makes them, while the game loads.</summary>
         public static bool ExplosionReady { get; private set; }
@@ -49,9 +56,11 @@ namespace CityX.Weapons
             {
                 return null;
             }
-            grenade.Exploded += at => Fired?.Invoke(new AbilityEvent(Exploded, at, Vector3.zero));
+            int number = _next;
+            _next = (_next + 1) % Numbers;
+            grenade.Exploded += at => Fired?.Invoke(new AbilityEvent(Exploded, at, Vector3.zero, 0.0f, 0.0f, number));
             // The velocity travels as its way and its speed (an event's direction is no longer than 1.5).
-            Fired?.Invoke(new AbilityEvent(Thrown, from, velocity.normalized, velocity.magnitude, 0.0f, grenade.Sticky ? 1 : 0));
+            Fired?.Invoke(new AbilityEvent(Thrown, from, velocity.normalized, velocity.magnitude, 0.0f, number * 2 + (grenade.Sticky ? 1 : 0)));
             return grenade;
         }
 
@@ -66,18 +75,21 @@ namespace CityX.Weapons
                         return;
                     }
                     Vector3 velocity = evt.Direction.normalized * Mathf.Min(evt.A, GrenadeRules.ThrowSpeed * 2.0f);
-                    _copy = ThrownGrenade.Spawn(evt.N == 1 && StickyPrefab != null ? StickyPrefab : ThrownPrefab, evt.Origin, velocity, gameObject, true);
+                    bool sticky = (evt.N & 1) != 0 && StickyPrefab != null;
+                    _copies[(evt.N >> 1) & (Numbers - 1)] = ThrownGrenade.Spawn(sticky ? StickyPrefab : ThrownPrefab, evt.Origin, velocity, gameObject, true);
                     break;
                 case Exploded:
-                    if (_copy != null && !_copy.HasExploded)
+                    int number = evt.N & (Numbers - 1);
+                    ThrownGrenade copy = _copies[number];
+                    _copies[number] = null;
+                    if (copy != null)
                     {
-                        _copy.GoOff(evt.Origin);
+                        copy.GoOff(evt.Origin);
                     }
-                    else
+                    else if (copy is null || !copy.HasExploded)   // (one that went off by itself, the word being late, has been shown; a destroyed one still knows)
                     {
                         Explosion.Show(evt.Origin);
                     }
-                    _copy = null;
                     break;
             }
         }

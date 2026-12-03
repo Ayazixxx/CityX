@@ -63,6 +63,15 @@ namespace CityX.Character
         void PlayRemote(AbilityEvent evt);
     }
 
+    /// <summary>
+    /// An ability with events a copy must be shown as soon as they are heard of, not when the copy is shown at the time they happened
+    /// (NetworkedBodyMotion.ShowInStep): one another machine acts on, or one that belongs to a death, which is shown at once too.
+    /// </summary>
+    public interface IUrgentAbility
+    {
+        bool IsUrgent(AbilityEvent evt);
+    }
+
     public static class AbilityIds
     {
         /// <summary>

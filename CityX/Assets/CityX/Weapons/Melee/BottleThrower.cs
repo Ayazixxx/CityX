@@ -11,7 +11,7 @@ namespace CityX.Weapons
     /// the same way and shatters where it lands, hurting no one: the thrower's machine dealt the blow) and of the bottle in the hand
     /// breaking on something (their copy of it breaks too, its pieces flying).
     /// </summary>
-    public sealed class BottleThrower : MonoBehaviour, IReplicatedAbility
+    public sealed class BottleThrower : MonoBehaviour, IReplicatedAbility, IUrgentAbility
     {
         public const string Id = "bottle";
 
@@ -282,6 +282,12 @@ namespace CityX.Weapons
         {
             Fired?.Invoke(new AbilityEvent(Broke, transform.position, way.sqrMagnitude > 1e-6f ? way.normalized : Vector3.forward, 0.0f, 0.0f, (int)to));
         }
+
+        /// <summary>
+        /// A throw flies at once (the arm's move waits for the body, the thing thrown must not: a bat here has to meet it before its thrower's
+        /// machine lands it), and so is one struck out of the air taken out of it (it still flies on its thrower's machine).
+        /// </summary>
+        bool IUrgentAbility.IsUrgent(AbilityEvent evt) => evt.Kind == Thrown || evt.Kind == StruckOutOfTheAir;
 
         /// <summary>Another player's bottle, on this copy of them.</summary>
         public void PlayRemote(AbilityEvent evt)

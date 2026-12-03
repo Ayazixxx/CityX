@@ -116,6 +116,7 @@ namespace CityX.Character
             var motion = GetComponent<NetworkedBodyMotion>();
             if (motion != null)
             {
+                motion.ShowRest();
                 motion.enabled = false;
             }
             _vitals.DieFromNetwork(NetworkedDamage.SaneKnockdown(fling));

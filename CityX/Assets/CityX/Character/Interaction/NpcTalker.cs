@@ -263,9 +263,13 @@ namespace CityX.Character
             Current.Trade(give, take, accepted =>
             {
                 Waiting = false;
+                if (_inventory == null)
+                {
+                    return;   // (the session ended first, and the body with it)
+                }
                 foreach (string token in accepted ? take : give)
                 {
-                    _inventory.AddItem(ItemToken.IdOf(token), 1, ItemToken.DataOf(token));
+                    _inventory.AddOrSetDown(ItemToken.IdOf(token), ItemToken.DataOf(token));   // (one of a stack given frees no slot for what is taken)
                 }
                 Outcome = accepted ? "Trade accepted" : "Trade fell through";
                 Offer.Clear();

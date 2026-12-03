@@ -73,7 +73,7 @@ Owner, 2026-11-06: "i want enemies to be lootable like skyrim how you can grab t
 - **In a session** (`Character/Network/NetworkedCorpseLoot`, on every networked enemy):
   - The take is asked of the server.
   - The server gives each piece to the first player to ask. It checks that the item is known, not taken yet, still worn by its own copy of the body, and that the asker is within 12 m.
-  - It tells every machine, so the piece comes off every copy of the body and goes into the taker's inventory alone.
+  - It tells every machine, so the piece comes off every copy of the body and goes into the taker's inventory alone. What no longer fits there by then ("take all" asks for each thing that fits by itself) lies at the taker's feet (2026-12-03: it was lost).
   - The message is buffered, so a later arrival finds the body as it is now.
 
 - **What a body carries** (2026-11-24, `CarriedLoot`): a hobo's spare bottles are listed with what he wears; the same item may be listed, and taken, more than once (the server counts the takes). Since 2026-12-03 that list is everything he has, his weapon and clothes too, each thing with its state (`Items/ItemToken`, docs/HOBO_TALK.md): a broken bottle is taken broken.

@@ -25,6 +25,7 @@ namespace CityX.Character
 
         private Inventory _inventory;
         private Animator _animator;
+        private NetworkedBodyMotion _motion;
         private readonly Dictionary<string, GameObject> _shown = new Dictionary<string, GameObject>();
         private bool _subscribed;
 
@@ -39,6 +40,7 @@ namespace CityX.Character
         {
             _inventory = GetComponent<Inventory>();
             _animator = GetComponentInChildren<Animator>();
+            _motion = GetComponent<NetworkedBodyMotion>();
         }
 
         private void OnEnable()
@@ -118,11 +120,11 @@ namespace CityX.Character
                     DesignLibrary.Share(designId);   // before the copies are told: they will ask the server for it
                 }
             }
-            SendEquipmentToServer(ids.ToArray());
+            SendEquipmentToServer(Time.timeAsDouble, ids.ToArray());
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendEquipmentToServer(string[] itemIds)
+        private void SendEquipmentToServer(double time, string[] itemIds)
         {
             if (itemIds == null || itemIds.Length > MaxItems)
             {
@@ -139,13 +141,14 @@ namespace CityX.Character
                     clean.Add(id);
                 }
             }
-            BroadcastEquipment(clean.ToArray());
+            BroadcastEquipment(time, clean.ToArray());
         }
 
+        /// <summary>In step with the body, as what is done with the things is: a weapon is not in a hand before the hand has gone for it.</summary>
         [ObserversRpc(ExcludeOwner = true, BufferLast = true)]
-        private void BroadcastEquipment(string[] itemIds)
+        private void BroadcastEquipment(double time, string[] itemIds)
         {
-            Show(itemIds);
+            NetworkedBodyMotion.ShowInStep(_motion, time, () => Show(itemIds));
         }
 
         /// <summary>Makes this copy show exactly these items. Public so a test can drive it without a network.</summary>

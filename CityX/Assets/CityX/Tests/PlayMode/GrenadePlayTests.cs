@@ -172,5 +172,49 @@ namespace CityX.Tests
             yield return Wait(0.5f);
             Assert.AreEqual(health, vitals.Health, 1e-3f, "a copy's explosion hurt someone: the thrower's machine deals the blast");
         }
+
+        private static bool ExplosionAt(Vector3 where)
+        {
+            foreach (Explosion explosion in Object.FindObjectsByType<Explosion>(FindObjectsSortMode.None))
+            {
+                if (Vector3.Distance(explosion.transform.position, where) < 0.05f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Two burn at once, and over a bad line the second one's word comes after its copy went off by itself.</summary>
+        [UnityTest]
+        public IEnumerator EachOfAnotherPlayersGrenadesGoesOffOnceWhereItsOwnersDid()
+        {
+            var thrower = Body(new Vector3(0.0f, 0.0f, -10.0f)).AddComponent<GrenadeThrower>();
+            thrower.ThrownPrefab = Thrown();
+            void Throw(int number) =>
+                thrower.PlayRemote(new AbilityEvent(GrenadeThrower.Thrown, new Vector3(number * 2.0f, 1.5f, -9.0f), Vector3.forward, 6.0f, 0.0f, number * 2));
+            void GoOff(int number, Vector3 at) => thrower.PlayRemote(new AbilityEvent(GrenadeThrower.Exploded, at, Vector3.zero, 0.0f, 0.0f, number));
+
+            Throw(0);
+            yield return Wait(0.5f);
+            Throw(1);
+            yield return null;
+            Assert.AreEqual(2, Object.FindObjectsByType<ThrownGrenade>(FindObjectsSortMode.None).Length, "setup: two in the air");
+            var first = new Vector3(0.0f, 0.1f, 8.0f);
+            GoOff(0, first);
+            yield return null;
+            Assert.IsTrue(ExplosionAt(first), "the first did not go off where its owner's did");
+            ThrownGrenade left = Object.FindAnyObjectByType<ThrownGrenade>();
+            Assert.IsTrue(left != null && left.transform.position.x > 1.0f, "the second went off with the first one's word");
+
+            yield return Wait(GrenadeRules.FuseSeconds + ThrownGrenade.CopyGraceSeconds + 0.5f, () => left == null);
+            Assert.IsTrue(left == null, "setup: the second did not go off by itself");
+            var late = new Vector3(20.0f, 0.1f, 20.0f);
+            GoOff(1, late);
+            yield return null;
+            Assert.IsFalse(ExplosionAt(late), "the second went off a second time when its late word came");
+
+            var unseen = new Vector3(-20.0f, 0.1f, 20.0f);
+            GoOff(2, unseen);
+            yield return null;
+            Assert.IsTrue(ExplosionAt(unseen), "one thrown before its thrower came into sight did not go off here");
+        }
     }
 }

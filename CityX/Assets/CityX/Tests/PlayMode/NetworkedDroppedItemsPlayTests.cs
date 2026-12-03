@@ -261,7 +261,7 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator ADroppedWeaponLiesOnEveryMachineAndOnlyThePlayerWhoPicksItUpFirstGetsIt()
+        public IEnumerator ADroppedWeaponLiesOnEveryMachineAndOnlyThePlayerWhoPicksItUpFirstGetsIt([Values(false, true)] bool badLine)
         {
 #if UNITY_EDITOR
             LogAssert.ignoreFailingMessages = true;
@@ -289,6 +289,7 @@ namespace CityX.Tests
             yield return WaitUntil(() => a.ClientManager.Objects.Spawned.Count >= 2 && b.ClientManager.Objects.Spawned.Count >= 2,
                 "both players to appear on both clients");
             yield return WaitUntil(() => netA.StatesHeard > 0 && netB.StatesHeard > 0, "both players to be told what lies around on joining");
+            if (badLine) _made.Add(BadLine.Between(server, a, b));
             Inventory aPockets = Pockets("A's inventory");
             Inventory bPockets = Pockets("B's inventory");
 

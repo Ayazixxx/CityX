@@ -138,9 +138,10 @@ namespace CityX.Character
         /// </summary>
         public void Taken(long id, bool byThisMachine)
         {
-            if (byThisMachine && _asked.TryGetValue(id, out Inventory into) && into != null && _drops.TryGetValue(id, out ItemDrop drop))
+            if (byThisMachine && _asked.TryGetValue(id, out Inventory into) && into != null && _drops.TryGetValue(id, out ItemDrop drop)
+                && !into.PickUp(drop.ItemId, drop.Data))
             {
-                into.PickUp(drop.ItemId, drop.Data);
+                into.AddOrSetDown(drop.ItemId, drop.Data);   // (two asked for at once, with room for one)
             }
             Remove(id);
         }

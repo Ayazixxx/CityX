@@ -23,6 +23,9 @@ ability.Fired(event) ───────► SendAbilityToServer ────�
   events as one reliable RPC pair keyed by a hash of the ability id, and calls `PlayRemote` on the other copies. **A new ability costs no
   networking code.**
 - **Interest management applies**: only players within the body's view distance (100 m) are sent it.
+- **Shown where it was done** (2026-12-03, docs/MULTIPLAYER_MOVEMENT.md, "In step"): a copy is shown a little in the past, so `PlayRemote` is
+  called when the copy is shown at the time of the event, 0.1 s after it is heard of at most. An event another machine acts on, or one that goes
+  with a death, must not wait: the component says which with `IUrgentAbility` (a thrown bottle, which a bat on this machine may hit back).
 - **The server does not trust the relay**: numbers must be finite and sane and the origin within 60 m of where the server has the caster
   (`NetworkedAbilitySync.IsPlausible`, checked again on the receiving client).
 - **`PlayRemote` shows, it never does**: no damage, no cooldown, no input, and it must never raise `Fired` (that would bounce it across the

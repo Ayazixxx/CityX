@@ -197,9 +197,11 @@ namespace CityX.Character
             if (byThisMachine)
             {
                 Inventory into = _asked.Answer(token);
-                if (into != null)
+                string itemId = ItemToken.IdOf(token);
+                ItemInstanceData data = ItemToken.DataOf(token);
+                if (into != null && !into.PickUp(itemId, data))
                 {
-                    into.PickUp(ItemToken.IdOf(token), ItemToken.DataOf(token));
+                    into.AddOrSetDown(itemId, data);   // ("take all" asks for each thing that fits; all of them together may not)
                 }
             }
             if (Container != null)

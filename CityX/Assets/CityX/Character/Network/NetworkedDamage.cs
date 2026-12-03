@@ -564,6 +564,10 @@ namespace CityX.Character
         {
             if (_vitals != null)
             {
+                if (health <= 0.0f && TryGetComponent(out NetworkedBodyMotion motion))
+                {
+                    motion.ShowRest();   // a swing still waiting to be shown must not be swung by a corpse
+                }
                 _vitals.SetHealthFromNetwork(health, maxHealth);
             }
         }

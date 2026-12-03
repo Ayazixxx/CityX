@@ -164,6 +164,18 @@ namespace CityX.Character
         [TargetRpc]
         private void AnswerTrade(NetworkConnection target, bool accepted)
         {
+            TradeAnswered(accepted);
+        }
+
+        /// <summary>He is gone from here with a trade unanswered: it fell through, or the player would wait for it, and trade with no one, till the session ended.</summary>
+        public override void OnStopClient()
+        {
+            base.OnStopClient();
+            TradeAnswered(false);
+        }
+
+        private void TradeAnswered(bool accepted)
+        {
             System.Action<bool> answered = _tradeAnswered;
             _tradeAnswered = null;
             answered?.Invoke(accepted);

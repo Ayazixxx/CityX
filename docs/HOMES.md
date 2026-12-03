@@ -36,6 +36,8 @@ size on the floor is not the drawn one. To be found in the city it also goes in 
 
 **Online:** a player asks, the server's `HomeBook` decides and keeps the file, the asker is answered and everybody is told the home as it now is, without
 what is kept in it. The server checks that the body is by the room (8 m), whose character it is (its own record), how often they ask, and every rule again.
+A piece given, or refused and coming back, to a bag that has filled up meanwhile takes the place of a thing that can lie in the street, which is set down
+(`Inventory.PutStackMakingRoom`, 2026-12-03).
 
 **Another world seed:** the homes of other seeds stay in the file, hidden, with what is kept in them. A reroll of the city therefore loses nobody's things
 from the disk, but they cannot be reached. Something for the real launch: the seed must stop changing, or the things be given back.

@@ -138,7 +138,9 @@ Tests: `HoboGearTests`, `HoboGearPlayTests`, and the two-player trade test below
 - **A trade** goes through the server (`NetworkedCorpseLoot.Trade`): it checks he still has what was asked for, the items are real, at most 20 a
   side, and the trader stands within 12 m; then tells every machine what he carries now (his owner's too, and the buffered list late arrivals get)
   and tells the trader it went through, so their bag takes what they asked for. Two players asking for his last bottle at once: the first gets it,
-  the second's trade falls through and their items come back.
+  the second's trade falls through and their items come back. So does the trade of a player still waiting when he is gone from the session
+  (2026-12-03: they waited till it ended, and their items were lost). What the bag has no room for after all, one of a stack having been given
+  for it, lies at the player's feet.
 
 ## The conversation screen (2026-12-01)
 

@@ -8,16 +8,19 @@ namespace CityX.Character
     /// WHERE A BODY IS, ON EVERY OTHER SCREEN (docs/MULTIPLAYER_MOVEMENT.md). The machine that plays a body (a player's own, or the enemy it
     /// runs) says where it stands <see cref="SendsPerSecond"/> times a second while it moves, each time with the moment on its own clock;
     /// the server checks that and passes it on; every other machine, the server too, plays it back a little in the past
-    /// (<see cref="BodyMotionPlayback"/>). Sent unreliably and whole (place, turn and size every time): a lost packet is made good by the next,
-    /// and a body standing still is told again <see cref="RestingSendsPerSecond"/> times a second, so no copy is left standing where a lost
-    /// packet put it.
+    /// (<see cref="BodyMotionPlayback"/>), as little as the line allows (<see cref="PlaybackDelay"/>). Sent unreliably and whole (place, turn and
+    /// size every time): a lost packet is made good by the next, and a body standing still is told again <see cref="RestingSendsPerSecond"/>
+    /// times a second, so no copy is left standing where a lost packet put it. What the owner does meanwhile is shown in step with it (InStep).
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     [DefaultExecutionOrder(-200)]   // a copy is put in its place before anything of the frame asks where it is
-    public sealed class NetworkedBodyMotion : NetworkBehaviour
+    public sealed partial class NetworkedBodyMotion : NetworkBehaviour
     {
         public const float SendsPerSecond = 60.0f;
         public const float RestingSendsPerSecond = 5.0f;
+
+        /// <summary>Coming to rest is said this many times at the moving pace: said once and lost, its silence would look like a line gone bad.</summary>
+        public const int RestWords = 3;
 
         /// <summary>
         /// The moving pace as a wait, a tenth short: a game running at exactly that many frames a second would otherwise miss every other turn
@@ -37,10 +40,11 @@ namespace CityX.Character
         public const float LargestScale = 100.0f;
 
         private readonly BodyMotionPlayback _playback = new BodyMotionPlayback();
+        private readonly PlaybackDelay _delay = new PlaybackDelay();
         private readonly SenderRate _rate = new SenderRate(MaxMomentsPerSecond);
         private BodyMoment _sent;
         private bool _hasSent;
-        private bool _resting;
+        private int _restWords;
         private double _lastFrame;
 
         private bool IsLiveOwner => NetworkObject != null && IsSpawned && IsOwner;
@@ -50,8 +54,11 @@ namespace CityX.Character
         public override void OnStartNetwork()
         {
             _playback.Clear();
+            _delay.Clear();
+            _held.Clear();
+            _heard = default;
             _hasSent = false;
-            _resting = false;
+            _restWords = 0;
         }
 
         private void Update()
@@ -60,9 +67,12 @@ namespace CityX.Character
             {
                 return;
             }
+            _delay.Tick(_playback.NewestTime, _playback.IsMoving, Time.deltaTime);
+            _playback.Delay = _delay.Seconds;
             BodyMoment shown = _playback.Advance(Time.deltaTime);
             transform.SetPositionAndRotation(shown.Position, shown.Rotation);
             transform.localScale = shown.Scale;
+            ShowUntil(_playback.ShownTime);
         }
 
         // After the frame's movement, so what is said is where the body ended this frame, at this frame's time.
@@ -80,7 +90,7 @@ namespace CityX.Character
                 || here.Scale != _sent.Scale;
             if (moved)
             {
-                if (_resting && _lastFrame > _sent.Time)
+                if (_restWords > 0 && _lastFrame > _sent.Time)
                 {
                     // Setting off after standing: it stood here until the last frame. Without this word a copy would start sliding from
                     // the last time it was told, up to a fifth of a second before the body moved.
@@ -93,15 +103,15 @@ namespace CityX.Character
                 {
                     Send(here);
                 }
-                _resting = false;
+                _restWords = 0;
             }
-            else if (now - _sent.Time >= (_resting ? 1.0 / RestingSendsPerSecond : MovingSendSeconds))
+            else if (now - _sent.Time >= (_restWords >= RestWords ? 1.0 / RestingSendsPerSecond : MovingSendSeconds))
             {
-                // Standing still: the same place again (the very numbers last sent), once at the moving pace, then at the resting one.
+                // Standing still: the same place again (the very numbers last sent), a few times at the moving pace, then at the resting one.
                 BodyMoment stood = _sent;
                 stood.Time = now;
                 Send(stood);
-                _resting = true;
+                _restWords++;
             }
             _lastFrame = now;
         }
@@ -113,7 +123,7 @@ namespace CityX.Character
             var turn = new Vector4(moment.Rotation.x, moment.Rotation.y, moment.Rotation.z, moment.Rotation.w);
             if (IsServerInitialized)
             {
-                BroadcastMoment(moment.Time, moment.Position, turn, moment.Scale);   // the host's own body: nobody to ask
+                RelayMoment(moment, turn);   // the host's own body: nobody to ask
             }
             else
             {
@@ -131,7 +141,7 @@ namespace CityX.Character
             }
             // The server plays the body back too: what it checks (who is near whom, who can see whom) is measured from where bodies stand.
             _playback.Add(moment);
-            BroadcastMoment(time, position, turn, scale);
+            RelayMoment(moment, turn);
         }
 
         [ObserversRpc(ExcludeOwner = true)]

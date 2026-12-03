@@ -54,10 +54,16 @@ first blast cost 220 ms in all before this and the fire's noise, docs/FIRE.md, w
 flies the same way, a copy that hurts no one) and **Exploded** (where: their copy goes off there, or by itself half a second past its fuse
 if the word is late). The blast is dealt on the thrower's machine and reaches other players through their copies, as every blow does.
 
+A body's grenades are numbered, 0 to 31 over and over (2026-12-03): with two in the air, the first one's word used to set off the copy of the
+second, the second's showed an explosion with no grenade, and the first one's copy went off by itself, a third. A word that comes after its
+copy went off by itself shows nothing more; one about a grenade never seen here (thrown before its thrower came into view) shows the
+explosion.
+
 ## Tests
 
 `GrenadeRulesTests` (the falloff, the blink, the lob), `GrenadePlayTests` (a body coming in makes the explosion ahead; thrown, it bounces and goes off on time, hurting the body in the
-open and throwing it down, sparing the one behind a wall; the explosion's layers and its end; another player's copy), `BlastsPlayTests` (a grown body hurt by a grenade at its feet; a grenade and a giant's slam throw
+open and throwing it down, sparing the one behind a wall; the explosion's layers and its end; another player's copy, and several of them at once),
+`NetworkedPlayerStateSyncPlayTests.BadLine` (two in the air over a bad line go off once each, in the same places for both players), `BlastsPlayTests` (a grown body hurt by a grenade at its feet; a grenade and a giant's slam throw
 down only whom they hurt); pictures
 `GrenadeCapture` (`grenade-*.png`: frame by frame, day and night).
 
@@ -69,6 +75,6 @@ enemies too wherever it contacts them". Item `semtex` (stacks of 10 like the fra
 The same `GrenadeItem` (its item id from the prefab) and `ThrownGrenade`, with `Sticky` set: thrown with the frag's gesture, the same fuse
 and blast, but on its first touch (`OnCollisionEnter`) it stops dead, flat against what it hit, its colliders off, and is parented to it:
 on a body the bone nearest where it landed (so it rides an arm or a back), on a moving thing its rigid body, else what it hit. It goes off
-there. On other players' screens the throw says it was Semtex (`AbilityEvent.N` 1, `GrenadeThrower.StickyPrefab`), and their copy sticks
+there. On other players' screens the throw says it was Semtex (`AbilityEvent.N` odd, `GrenadeThrower.StickyPrefab`), and their copy sticks
 the same way. Tests: `SemtexPlayTests` (flat on a wall and stays; rides the bone it hit, goes with the body, hurts it going off; a copy is
 Semtex too). Picture: `SemtexCapture`.
