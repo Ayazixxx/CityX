@@ -91,7 +91,7 @@ namespace CityX.Character
         /// </summary>
         private void KeepTheHandsOutOfWalls()
         {
-            if (_animator == null || IsSitting || InCarSeat)
+            if (_animator == null || IsSitting || InCarSeat || !WorldNear)
             {
                 return;
             }

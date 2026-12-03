@@ -162,7 +162,7 @@ namespace CityX.Wearables
             {
                 return null;
             }
-            int bodyTriangles = body.triangles.Length / 3;
+            int bodyTriangles = TrianglesOf(body);
             var masks = new List<byte[]>();
             foreach ((byte[] mask, int madeFor) in garments)
             {
@@ -176,6 +176,17 @@ namespace CityX.Wearables
                 return body;
             }
             return Cut(body, masks.Count == 1 ? masks[0] : Union(masks), bodyTriangles);
+        }
+
+        /// <summary>Counted, not read: reading the body's triangles copied a megabyte of them for every garment put on.</summary>
+        private static int TrianglesOf(Mesh body)
+        {
+            uint corners = 0;
+            for (int i = 0; i < body.subMeshCount; i++)
+            {
+                corners += body.GetIndexCount(i);
+            }
+            return (int)(corners / 3);
         }
 
         private static bool Fits(int bodyTriangles, byte[] mask, int madeForTriangles) =>

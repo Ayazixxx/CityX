@@ -23,7 +23,8 @@ namespace CityX.Weapons
         public const float WayOutSeconds = 1.2f, WayOutMetres = 9.0f;
 
         private StreetStroll _stroll;
-        private readonly WalkRound _round = new WalkRound();
+        private WalkRound _roundMade;
+        private WalkRound _round => _roundMade ??= new WalkRound(NpcPersona.Pick(GetInstanceID(), 0, 100) * 0.01f);
         private WalkRound.Clear _clear;
         private CharacterController _body;
         private float _reach;

@@ -146,6 +146,15 @@ namespace CityX.Character
         /// <summary>A dash costs this share of the bar or more: he keeps it in hand for one.</summary>
         public const float DashStamina = 0.2f;
 
+#if CITYX_BENCH
+        /// <summary>The fight benchmark's: everyone steps in to cut (two who each wait for the other to come in, as the swordsman does, never come to blows).</summary>
+        public static bool EveryoneStepsIn;
+
+        private bool StepsIn => _style.StepsInToCut || EveryoneStepsIn;
+#else
+        private bool StepsIn => _style.StepsInToCut;
+#endif
+
         // ---- stamina (shares of the bar) ----
 
         /// <summary>Below this he breaks off to recover...</summary>
@@ -516,7 +525,7 @@ namespace CityX.Character
             }
             Become(_guardUp ? DuelistState.Guard : DuelistState.Circle);
             float inOut = 0.0f;
-            bool pressing = _style.StepsInToCut && _backOff <= 0.0f && _attackCooldown <= 0.0f && s.Stamina >= AttackStamina && !s.Waiting
+            bool pressing = StepsIn && _backOff <= 0.0f && _attackCooldown <= 0.0f && s.Stamina >= AttackStamina && !s.Waiting
                             && !s.TargetAttacking && !_guardUp;
             if (pressing)
             {

@@ -98,6 +98,7 @@ Since 2026-12-03 his weapon and clothes are in his list too: he fights with the 
 | `Weapons/NPC/SwordsmanBrain.Throwing` | the throw from a distance |
 | `Weapons/NPC/BottleLob` | the arc that lands on the target |
 | `Weapons/NPC/SwordsmanBrain.Arming` | fights with the strongest weapon he carries, or his fists |
+| `Character/NPC/NpcDetail` | less of him worked out far off or out of sight, never while he fights a player or has one near (`docs/CROWD_TEST.md`) |
 | `Character/Interaction/CarriedLoot` | everything he has, his weapon and clothes too; listed on the fallen body (`CorpseLoot`) |
 | `BottleWeapon.ShowSpare`, `BottleThrower` | the whole bottle in the hand for a spare's throw, told to other screens |
 

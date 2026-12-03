@@ -57,7 +57,20 @@ namespace CityX.Character
                 return;
             }
             ahead.Normalize();
-            _walls.RemoveAll(wall => Mathf.Abs(Vector3.Dot(wall.Out, ahead)) > headOnDot);
+            Forget(ahead, headOnDot, true);
+        }
+
+        /// <summary>The head-on ones or the others. (A loop, not RemoveAll: every body asks every frame, and the test handed to it was garbage each time.)</summary>
+        private void Forget(Vector3 ahead, float headOnDot, bool headOn)
+        {
+            for (int i = _walls.Count - 1; i >= 0; i--)
+            {
+                bool isHeadOn = Mathf.Abs(Vector3.Dot(_walls[i].Out, ahead)) > headOnDot;
+                if (isHeadOn == headOn)
+                {
+                    _walls.RemoveAt(i);
+                }
+            }
         }
 
         /// <summary>
@@ -72,7 +85,7 @@ namespace CityX.Character
                 return;
             }
             ahead.Normalize();
-            _walls.RemoveAll(wall => Mathf.Abs(Vector3.Dot(wall.Out, ahead)) <= headOnDot);
+            Forget(ahead, headOnDot, false);
         }
 
         /// <summary>
@@ -81,7 +94,13 @@ namespace CityX.Character
         /// </summary>
         public void ForgetUnless(System.Predicate<Vector3> stillBeside)
         {
-            _walls.RemoveAll(wall => !stillBeside(wall.Out));
+            for (int i = _walls.Count - 1; i >= 0; i--)
+            {
+                if (!stillBeside(_walls[i].Out))
+                {
+                    _walls.RemoveAt(i);
+                }
+            }
         }
 
         /// <summary>

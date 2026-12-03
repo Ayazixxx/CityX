@@ -11,16 +11,11 @@ namespace CityX.Character
     /// crowd is ranked by distance from the camera a few times a second and each body given a tier (CrowdTiers): in full near the camera; past
     /// that, or past the nearest few, no shadow and its costliest posing details left out (ICrowdDetailed parts: a coat's skirt kept off the
     /// legs; PlayerLocomotion: the feet and fingers); off the screen, no shadow and nothing posed that only shows. Its animator stops moving the
-    /// bones while none of it is seen. Its skinned meshes keep no last-frame shape for motion vectors: nothing in the game draws with them (the
-    /// cameras smooth edges with SMAA, the motion blur is at nothing), and keeping them doubled the bending of every body (measured: 3.9 ms a
-    /// frame for 50). With no game camera, or nothing drawn at all (a server, a run with no graphics: nothing could be seen), every body stays
-    /// in full.
+    /// bones while none of it is seen. What is taken off a body and given back is ThinnedBody's; an enemy has rules of his own (NpcDetail). With
+    /// no game camera, or nothing drawn at all (a server, a run with no graphics: nothing could be seen), every body stays in full.
     /// </summary>
     public sealed class CrowdDetail : MonoBehaviour
     {
-        /// <summary>How often a body's renderers are gathered again (clothes and things held come and go), seconds.</summary>
-        private const float RegatherEvery = 1.0f;
-
         private static readonly List<CrowdDetail> Crowd = new List<CrowdDetail>();
         private static readonly List<CrowdDetail> Ranking = new List<CrowdDetail>();
         private static float _rankedAt = float.NegativeInfinity;
@@ -36,16 +31,12 @@ namespace CityX.Character
         private AnimatorCullingMode _cullingWas;
         private float _metres;
         private int _nearer;
-        private float _gatheredAt = float.NegativeInfinity;
-        private readonly List<Renderer> _renderers = new List<Renderer>();
-        private readonly Dictionary<Renderer, ShadowCastingMode> _shadowsWere = new Dictionary<Renderer, ShadowCastingMode>();
-        private readonly List<ICrowdDetailed> _parts = new List<ICrowdDetailed>();
-        private readonly List<Renderer> _gone = new List<Renderer>();
-        private readonly List<SkinnedMeshRenderer> _bending = new List<SkinnedMeshRenderer>();
+        private ThinnedBody _body;
 
         private void OnEnable()
         {
             Crowd.Add(this);
+            _body ??= new ThinnedBody(gameObject);
             Transform skin = TransformSearch.FindDeep(transform, BodySurface.SkinName);
             _skin = skin != null ? skin.GetComponent<Renderer>() : null;
             _animator = GetComponentInChildren<Animator>();
@@ -71,7 +62,7 @@ namespace CityX.Character
             RankTheCrowdIfDue();
             bool seen = _skin == null || _skin.isVisible;
             CrowdTier tier = NothingDrawn || Camera.main == null ? CrowdTier.Full : CrowdTiers.For(_metres, _nearer, seen);
-            if (tier != Tier || Time.time - _gatheredAt >= RegatherEvery)
+            if (tier != Tier || _body.IsDue)
             {
                 Show(tier);
             }
@@ -109,50 +100,7 @@ namespace CityX.Character
         private void Show(CrowdTier tier)
         {
             Tier = tier;
-            _gatheredAt = Time.time;
-            _renderers.Clear();
-            GetComponentsInChildren(_renderers);
-            bool shadows = tier == CrowdTier.Full;
-            foreach (Renderer r in _renderers)
-            {
-                if (shadows)
-                {
-                    if (_shadowsWere.TryGetValue(r, out ShadowCastingMode was) && r.shadowCastingMode == ShadowCastingMode.Off)
-                    {
-                        r.shadowCastingMode = was;
-                    }
-                }
-                else if (r.shadowCastingMode != ShadowCastingMode.Off)
-                {
-                    _shadowsWere[r] = r.shadowCastingMode;
-                    r.shadowCastingMode = ShadowCastingMode.Off;
-                }
-            }
-            _bending.Clear();
-            GetComponentsInChildren(true, _bending);
-            foreach (SkinnedMeshRenderer skinned in _bending)
-            {
-                skinned.skinnedMotionVectors = false;
-            }
-            if (shadows)
-            {
-                _shadowsWere.Clear();
-            }
-            else
-            {
-                _gone.Clear();
-                foreach (Renderer r in _shadowsWere.Keys)
-                {
-                    if (r == null) _gone.Add(r);
-                }
-                foreach (Renderer r in _gone) _shadowsWere.Remove(r);
-            }
-            _parts.Clear();
-            GetComponentsInChildren(true, _parts);
-            foreach (ICrowdDetailed part in _parts)
-            {
-                part.ShowAt(tier);
-            }
+            _body.Show(tier, tier == CrowdTier.Full ? ShadowShare.Whole : ShadowShare.None);
         }
     }
 }

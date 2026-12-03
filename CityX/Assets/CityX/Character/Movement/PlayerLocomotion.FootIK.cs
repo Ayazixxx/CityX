@@ -454,12 +454,7 @@ namespace CityX.Character
                 LegLength = Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, foot.position),
             };
             float scale = foot.lossyScale.y;
-            float lowest = float.MaxValue;
-            foreach (float along in new[] { FusedBodyShape.FootToeCentreForward + FusedBodyShape.FootToeRadius, 0.06f, FusedBodyShape.FootHeelCentreForward - FusedBodyShape.FootHeelRadius })
-            {
-                Vector3 corner = foot.position + foot.rotation * (new Vector3(0.0f, -BodyRig.FootY, along) * scale);
-                lowest = Mathf.Min(lowest, corner.y);
-            }
+            float lowest = LowestOfSole(foot, scale);
             // (The clip's own sole depth, a tiptoe's deeper than a flat foot's; a foot laid flat (standing) is FootY deep.)
             sample.SoleBelowAnkle = Mathf.Lerp(Mathf.Max(0.01f, foot.position.y - lowest), BodyRig.FootY * scale, flatten);
 
@@ -475,6 +470,17 @@ namespace CityX.Character
             return sample;
         }
 
+        /// <summary>How high in the world a foot's lowest point is, its toe, its middle or its heel, whichever way it is pitched.</summary>
+        private static float LowestOfSole(Transform foot, float scale)
+        {
+            Vector3 ankle = foot.position;
+            Quaternion turn = foot.rotation;
+            float toe = (ankle + turn * (new Vector3(0.0f, -BodyRig.FootY, FusedBodyShape.FootToeCentreForward + FusedBodyShape.FootToeRadius) * scale)).y;
+            float middle = (ankle + turn * (new Vector3(0.0f, -BodyRig.FootY, 0.06f) * scale)).y;
+            float heel = (ankle + turn * (new Vector3(0.0f, -BodyRig.FootY, FusedBodyShape.FootHeelCentreForward - FusedBodyShape.FootHeelRadius) * scale)).y;
+            return Mathf.Min(toe, Mathf.Min(middle, heel));
+        }
+
         /// <summary>The nearest solid thing straight down that is not this body, a person or a trigger.</summary>
         private bool GroundUnder(Vector3 origin, float length, out RaycastHit best)
         {
@@ -485,17 +491,18 @@ namespace CityX.Character
             for (int i = 0; i < count; i++)
             {
                 RaycastHit h = FootHits[i];
+                if (h.distance >= nearest)
+                {
+                    continue;   // (first: whose it is, a search up its parents, is the dear part)
+                }
                 Collider c = h.collider;
                 if (c == null || c.transform.IsChildOf(transform) || c.GetComponentInParent<IDamageable>() != null)
                 {
                     continue;
                 }
-                if (h.distance < nearest)
-                {
-                    nearest = h.distance;
-                    best = h;
-                    found = true;
-                }
+                nearest = h.distance;
+                best = h;
+                found = true;
             }
             return found;
         }

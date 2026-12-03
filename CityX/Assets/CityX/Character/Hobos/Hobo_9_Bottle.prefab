@@ -1694,7 +1694,7 @@ SkinnedMeshRenderer:
   serializedVersion: 2
   m_Quality: 4
   m_UpdateWhenOffscreen: 1
-  m_SkinnedMotionVectors: 1
+  m_SkinnedMotionVectors: 0
   m_Mesh: {fileID: 4300000, guid: 131632d6289954244aeddb19156c0f83, type: 2}
   m_Bones:
   - {fileID: 2480574513106992791}
@@ -2008,7 +2008,7 @@ GameObject:
   - component: {fileID: 8907746833708616614}
   - component: {fileID: 2364448444723147912}
   - component: {fileID: 4106281486645929471}
-  - component: {fileID: 7972179999592860085}
+  - component: {fileID: 3501967396172732203}
   m_Layer: 0
   m_Name: Hobo_9_Bottle
   m_TagString: Untagged
@@ -2496,7 +2496,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &7972179999592860085
+--- !u!114 &3501967396172732203
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

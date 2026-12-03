@@ -8,8 +8,8 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// An enemy looks for a player about once a second, whether or not it has one (docs/PERFORMANCE.md, 2026-10-31): the search scans the
-    /// whole scene, and every idle enemy used to run it every frame. A target that dies is replaced at once.
+    /// An enemy looks for a player about once a second, whether or not it has one (docs/PERFORMANCE.md, 2026-10-31): every idle enemy used to
+    /// search every frame, through the whole scene (since 2026-12-03 the players are in a list: PlayerBodies). A target that dies is replaced at once.
     /// </summary>
     public sealed class EnemyTargetSearchPlayTests
     {

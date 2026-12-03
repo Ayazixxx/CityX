@@ -282,6 +282,7 @@ namespace CityX.Character
 
         private void Awake()
         {
+            PlayerBodies.Join(this);
             _locomotion = GetComponent<PlayerLocomotion>();
             // All optional. A body with no vitals, no fists and no ragdoll
             // still walks -- useful for tests and for anything that is not the
@@ -399,6 +400,7 @@ namespace CityX.Character
 
         private void OnDestroy()
         {
+            PlayerBodies.Leave(this);
             LetGoOfEveryHolder();
             if (_vitals != null)
             {

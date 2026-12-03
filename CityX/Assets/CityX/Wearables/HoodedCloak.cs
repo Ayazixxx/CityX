@@ -60,6 +60,7 @@ namespace CityX.Wearables
 
         protected override void OnEquipped(GameObject player)
         {
+            OutfitChange.CatchUp();   // (it keeps the skin as it is drawn, and puts the stub in its place)
             Transform skin = TransformSearch.FindDeep(player.transform, "Skin");
             if (skin != null)
             {

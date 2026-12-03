@@ -115,6 +115,30 @@ namespace CityX.Tests
             Assert.Greater(Mathf.DeltaAngle(0.0f, way), 0.0f);
         }
 
+        /// <summary>Each with a second look of his own (a look among others is dozens of casts: all in one frame, every tenth of a second, was a hitch).</summary>
+        [Test]
+        public void ACrowdThatSetOffTogetherLooksAtOnceAndThenNotAllInTheSameFrame()
+        {
+            const int crowd = 10;
+            var rounds = new WalkRound[crowd];
+            for (int i = 0; i < crowd; i++) rounds[i] = new WalkRound((i + 0.5f) / crowd);
+            int looks = 0, most = 0;
+            float Counted(float yaw, float margin)
+            {
+                looks++;   // (nothing in the way: one question a look)
+                return _reach;
+            }
+
+            for (int frame = 0; frame < 60; frame++)
+            {
+                looks = 0;
+                foreach (WalkRound round in rounds) round.Way(0.0f, 0.0f, _reach, Counted, Dt);
+                if (frame == 0) Assert.AreEqual(crowd, looks, "somebody set off without looking");
+                else most = Mathf.Max(most, looks);
+            }
+            Assert.LessOrEqual(most, crowd / 3, "they still look all together");
+        }
+
         [Test]
         public void ShutInOnEverySideHeDoesNotSpin()
         {

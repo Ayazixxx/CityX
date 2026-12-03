@@ -34,12 +34,27 @@ namespace CityX.Character
         /// <summary>No way has more than this clear: he is shut in, metres.</summary>
         public const float ShutInMetres = 0.4f;
 
+        private readonly float _secondLookAfter;
         private float _untilLook, _turn, _side;
+        private bool _looked;
+
+        /// <summary>
+        /// <paramref name="secondLook"/>: how long after his first look he looks again, 0 to 1 of <see cref="LookAgainSeconds"/>. A crowd that set off
+        /// together, each with his own, does not look all in the same frame ever after (a look among them is dozens of casts).
+        /// </summary>
+        public WalkRound(float secondLook = 1.0f)
+        {
+            _secondLookAfter = LookAgainSeconds * Mathf.Clamp01(secondLook);
+        }
 
         /// <summary>How far he is turned from the way he means to go, degrees (right positive; 0: nothing in the way).</summary>
         public float Turn => _turn;
 
-        public void Reset() => _untilLook = _turn = _side = 0.0f;
+        public void Reset()
+        {
+            _untilLook = _turn = _side = 0.0f;
+            _looked = false;
+        }
 
         /// <summary>The way to go this frame, degrees, meaning to go <paramref name="wanted"/> and now going <paramref name="facing"/>.</summary>
         public float Way(float wanted, float facing, float reach, Clear clear, float deltaTime)
@@ -47,7 +62,8 @@ namespace CityX.Character
             _untilLook -= deltaTime;
             if (_untilLook <= 0.0f)
             {
-                _untilLook = LookAgainSeconds;
+                _untilLook = _looked ? LookAgainSeconds : _secondLookAfter;
+                _looked = true;
                 Look(wanted, facing, reach, clear);
             }
             return Mathf.Repeat(wanted + _turn, 360.0f);

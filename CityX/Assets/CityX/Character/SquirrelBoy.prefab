@@ -1977,7 +1977,7 @@ GameObject:
   - component: {fileID: 4730747669171613795}
   - component: {fileID: 8128505981948085362}
   - component: {fileID: 3819119024568931886}
-  - component: {fileID: 5282439460747979864}
+  - component: {fileID: 9016829600777337011}
   m_Layer: 0
   m_Name: SquirrelBoy
   m_TagString: Untagged
@@ -2318,7 +2318,7 @@ MonoBehaviour:
   - {fileID: 3717271276691646498, guid: f0b4700e8a9d5314bbe35feb52b50c30, type: 3}
   ShirtDesign: {fileID: 4900000, guid: 24f9e79cfb2a82b47b17291b13c983fc, type: 3}
   XpReward: 80
---- !u!114 &5282439460747979864
+--- !u!114 &9016829600777337011
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2345,6 +2345,7 @@ MonoBehaviour:
   - {fileID: 4300000, guid: cfa0b23418c666c42bf793747015c2c4, type: 2}
   - {fileID: 4300000, guid: 5f3f991859d65ac448aad968a20e12bd, type: 2}
   - {fileID: 4300000, guid: 1eff2fdbe77ea00479f114fa52983c07, type: 2}
+  - {fileID: 4300000, guid: cdac842342678cc4bbd13e2d49ddcf9c, type: 2}
   HairMaterial: {fileID: 2100000, guid: 0b008e783feb73b44af6844a251bcfcf, type: 2}
   _style: none
   _colour: {r: 0.4745098, g: 0.26666668, b: 0, a: 1}
@@ -2890,7 +2891,7 @@ SkinnedMeshRenderer:
   serializedVersion: 2
   m_Quality: 4
   m_UpdateWhenOffscreen: 1
-  m_SkinnedMotionVectors: 1
+  m_SkinnedMotionVectors: 0
   m_Mesh: {fileID: 4300000, guid: 131632d6289954244aeddb19156c0f83, type: 2}
   m_Bones:
   - {fileID: 6791671534146649660}

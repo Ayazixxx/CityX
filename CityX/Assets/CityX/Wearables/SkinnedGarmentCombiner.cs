@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CityX.Character;
 using CityX.Items;
 using UnityEngine;
 
@@ -29,8 +30,11 @@ namespace CityX.Wearables
     /// bone remapping at all, just concatenating vertices/weights and
     /// offsetting triangle indices, verified directly by
     /// SkinnedGarmentCombinerTests rather than assumed from the API name.
+    ///
+    /// The mesh is made once for a set of garments and shared by everyone wearing it (GarmentSets), and once for several put on together
+    /// (OutfitChange).
     /// </summary>
-    public sealed class SkinnedGarmentCombiner : MonoBehaviour
+    public sealed class SkinnedGarmentCombiner : MonoBehaviour, OutfitChange.IMadeOfAllWorn
     {
         private const string RendererName = "CombinedGarmentSkin";
 
@@ -65,6 +69,7 @@ namespace CityX.Wearables
         private const float LodFarDistance = 30.0f;
 
         private SkinnedMeshRenderer _renderer;
+        private Mesh _drawn;
         private Transform[] _humanBones;
         private bool _bonesResolved;
         private float _sinceLodCheck;
@@ -147,6 +152,23 @@ namespace CityX.Wearables
 
         private void Rebuild()
         {
+            if (!OutfitChange.Waits(this))
+            {
+                ((OutfitChange.IMadeOfAllWorn)this).Make();
+            }
+        }
+
+        private void OnDestroy() => GarmentSets.TakeOff(_drawn);
+
+        private void Draw(Mesh mesh)
+        {
+            GarmentSets.TakeOff(_drawn);
+            _drawn = mesh;
+            _renderer.sharedMesh = mesh;
+        }
+
+        void OutfitChange.IMadeOfAllWorn.Make()
+        {
             EnsureRenderer();
             ResolveBonesOnce();
 
@@ -182,7 +204,7 @@ namespace CityX.Wearables
 
             if (visible.Count == 0)
             {
-                _renderer.sharedMesh = null;
+                Draw(null);
                 _renderer.enabled = false;
                 BindHelperBones(System.Array.Empty<Matrix4x4>());
                 return;
@@ -194,7 +216,7 @@ namespace CityX.Wearables
                 materials[i] = visible[i].Material;
             }
 
-            _renderer.sharedMesh = BuildCombinedMesh(visible);
+            Draw(GarmentSets.Wear(visible.ConvertAll(entry => entry.Mesh).ToArray(), () => BuildCombinedMesh(visible)));
             _renderer.sharedMaterials = materials;
             _renderer.enabled = true;
             BindHelperBones(_renderer.sharedMesh.bindposes, _renderer.sharedMesh);
@@ -324,6 +346,7 @@ namespace CityX.Wearables
             // more than one bone influences a vertex.
             _renderer.quality = SkinQuality.Bone4;
             _renderer.updateWhenOffscreen = true;
+            _renderer.skinnedMotionVectors = false;   // (a second skin, of the frame before, for motion vectors: nothing in the game draws with them)
         }
 
         /// <summary>

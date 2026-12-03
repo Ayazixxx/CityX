@@ -963,7 +963,7 @@ SkinnedMeshRenderer:
   serializedVersion: 2
   m_Quality: 4
   m_UpdateWhenOffscreen: 1
-  m_SkinnedMotionVectors: 1
+  m_SkinnedMotionVectors: 0
   m_Mesh: {fileID: 4300000, guid: 131632d6289954244aeddb19156c0f83, type: 2}
   m_Bones:
   - {fileID: 7721889704909772104}
@@ -1568,11 +1568,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2195227834877327381, guid: 1a6940b80ae2d7b44b2ee294839c1047, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.02
+      value: 0.25
       objectReference: {fileID: 0}
     - target: {fileID: 2195227834877327381, guid: 1a6940b80ae2d7b44b2ee294839c1047, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.34
+      value: -0.395
       objectReference: {fileID: 0}
     - target: {fileID: 2195227834877327381, guid: 1a6940b80ae2d7b44b2ee294839c1047, type: 3}
       propertyPath: m_LocalRotation.w

@@ -12,10 +12,16 @@ namespace CityX.Character
     ///
     /// The legs move by their thigh joints' positions, which the humanoid Animator never writes (no translation DoF), so the offset is set
     /// from the rest position each frame rather than added.
+    ///
+    /// Off the screen (CrowdTier.Unseen) the Animator writes no bones, and the head's turn would pile up on itself: nothing is laid over it then.
     /// </summary>
     [DefaultExecutionOrder(-150)]
-    public sealed class BodyPosture : MonoBehaviour
+    public sealed class BodyPosture : MonoBehaviour, ICrowdDetailed
     {
+        private CrowdTier _tier = CrowdTier.Full;
+
+        public void ShowAt(CrowdTier tier) => _tier = tier;
+
         private Animator _animator;
         private Transform _head;
         private Transform _neck;
@@ -44,7 +50,7 @@ namespace CityX.Character
 
         private void LateUpdate()
         {
-            if (_animator == null || !_animator.enabled)
+            if (_animator == null || !_animator.enabled || _tier == CrowdTier.Unseen)
             {
                 return;
             }

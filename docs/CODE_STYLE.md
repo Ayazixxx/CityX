@@ -43,6 +43,8 @@ conventions down and apply them every time.
    - `Wearables/Editor/ModelParts.Add`: one named part of an imported model, baked with its own material under a rigid wearable's prefab (the
      3D Glasses, the Squirrel Mask).
    - `Wearables/WornBodyCover.Hide`/`Show`: hide the body under whatever is worn (garments, shoes), several at once.
+   - `Character/Body/OutfitChange.Begin`/`End`: several things put on a body at once, what is made of all of them made once, at the end.
+   - `Character/NPC/PlayerBodies`: every player's body here (the nearest, any within reach, this machine's own), from a list: never search the scene for one.
    - `Wearables/Editor/LongCoatBody`: what a long open-fronted coat hides of the body and how it lies on the ground (the Midnight Coat, the
      Fur Hooded Parka). In Blender, `SourceArt/garment_rig.py` holds the skinning steps every garment's build script shares.
    - `Tests/PlayMode/BuildingShapeCapture.Shoot` and `ShotsFolder`: render a camera to `Logs/CityShots/<name>.png` (20 captures use it).
@@ -206,6 +208,7 @@ Looked at and left, each for a reason:
   player at its sill, so every way in would have to wake it. Not worth a door that fails to swing.
 - **Posing skipped for bodies nobody can see**: the largest cost left in an enemy is its posing (0.08 ms a body), and most of the
   world's enemies are behind walls. It would change what is simulated, and a headless test sees nothing at all; a design decision.
+  (Decided by the owner on 2026-12-03: `NpcDetail`, docs/CROWD_TEST.md.)
 
 ## Known debts (not fixed yet)
 

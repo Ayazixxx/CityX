@@ -350,6 +350,8 @@ namespace CityX.CharacterEditor
             // ragdolls, and a renderer culled by its rest bounds vanishes at
             // exactly the moment somebody is watching it fall.
             renderer.updateWhenOffscreen = true;
+            // No second skin, of the frame before, for motion vectors: nothing in the game draws with them (docs/CROWD_TEST.md).
+            renderer.skinnedMotionVectors = false;
 
             AttachHead(named["head"], material);
             return root;

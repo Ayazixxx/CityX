@@ -53,7 +53,8 @@ Flags: `-force-d3d11`, `-bench-msaa N`, `-bench-shadow M`, `-bench-shadowres P`,
 `-bench-exact S` (0 = off), `-bench-gcslice MS`, `-bench-settle S` (how long the city streams in before anything is timed: the whole
 view takes about 25 s, the default is 6), `-bench-vsync N`, `-bench-fps N`, `-bench-physics HZ` (what-ifs for the pacing, below),
 `-bench-smaa 0` (the cameras' own smoothing pass off), `-bench-effects S` (instead of the phases: each graphics effect's cost by day, by night and at night in heavy rain,
-S seconds on and S off each; docs/GRAPHICS_SETTINGS.md). The benchmark runs with its window behind others (it sets
+S seconds on and S off each; docs/GRAPHICS_SETTINGS.md), `-bench-fights "0,10,20,30,40,50,60"` (instead of the phases: that many hobos
+fighting in the street, "Fights of 10 to 60" below). The benchmark runs with its window behind others (it sets
 `Application.runInBackground`; the game itself pauses there). Results go to `bench-result.txt`; the census (renderers, draws,
 triangles, in-frustum) is in it. Three phases: standing, sprinting, and flying 40 m over the ground (the body carried along a
 straight line). Each reports its garbage collections, the managed heap, how much was allocated, the chunk mesh arrays made new and
@@ -534,3 +535,88 @@ Owner: "see what you can do about loading freezes and ingame performance". `Sele
   one the frame rate did not measurably change (119-122 fps standing as the world streams in), the garbage did.
 - **Left**: the city's plan itself, about 13 s of the 22 under the black (saving the finished plan to disk would skip it after the first launch); the engine's
   own second at launch and at the world scene's load; a figure's body and clothes, 60-90 ms each, for the first two seconds of the character select.
+
+## Fights of 10 to 60, and what a fighting hobo costs (2026-12-03)
+
+Owner: "i want you to do tests with 10 people fighting then 20 people fighting then 30 people fighting, and so on and so on and test the lag and see
+what you can do to improve upon it. have the people fighting have full outfits you can use the hobos"; and of cheaper far-away enemies: "lets do that
+why not make this game run as smoothly as possible".
+
+### The benchmark
+
+The frame benchmark's build (`PerfBuild.BuildBenchmarkPlayer`, above), started with `-bench-fights`; the whole run is about seven minutes:
+
+```
+CityX/Builds/Bench/CityX.exe -cityxbench -bench-fights "0,10,20,30,40,50,60" -screen-width 2560 -screen-height 1600 -screen-fullscreen 0
+```
+
+- `View/Tools/PlayerFrameBenchmark.Fights`: hobos of every look with every weapon, something on in every slot, in pairs set on each other on open street
+  near the spawn (`PlayerFrameBenchmark.FightGround` finds it by rays). One fixed camera has all of them in view, by day; the player stands under it.
+  They are one pack, so in this build alone their blows land on each other (`EnemyPack.FightsItself`); a pair each, so nobody waits for a turn.
+  Their health is put back every frame and their stamina has no end, so the number stays and they never rest. The same seeds every run.
+- Each number is timed twice from the same start: every enemy in full, then those far off worked out less (`NpcDetail.On`, docs/CROWD_TEST.md).
+  `-bench-npcdetail 0` or `1` does one alone. `-bench-fight-seconds` (12) is each timing's length, `-bench-fight-calm` has the same hobos stand about
+  with nobody to fight, and `-bench-exact`, `-bench-settle` (25 here), `-bench-vsync` and `-bench-fps` (both off here unless given) work as above.
+- `fights-result.txt`, beside `bench-result.txt`: for each number the frame rate and its 1% low, the mean, median and worst frame, the main thread, the
+  render thread and the graphics card, garbage a second and collections, what each cost to spawn and dress, draws, shadow casters, skinned meshes,
+  triangles, memory, how often they swung, struck, guarded and dashed, how many stood at each level of detail, and **what one of them costs a frame
+  against the street with none**. The screen of the biggest fight is saved as `fights-*.bmp`.
+- `PerfBuild.BuildBenchmarkPlayerProfiled` is the same as a development build, which records two seconds of each fight (`fights-*.raw`, `ProfileReport`).
+
+### Measured (2026-12-03)
+
+The laptop's RTX 3070 and Ryzen 7 5800H, 2560x1600, no V-Sync, by day; 12 s a number. **Before** is the game as it was (6d940e29), built with
+the same benchmark; **after** is this change, everyone in full (`-bench-npcdetail 0`) and then as the game plays it (far ones worked out less).
+Frames a second, the slowest hundredth's in brackets:
+
+| fighters | before | after, all in full | after, as played |
+|---:|---:|---:|---:|
+| 0 | 133 (90) | 131 (95) | 125 (73) |
+| 10 | 101 (68) | 99 (68) | 96 (66) |
+| 20 | 78 (38) | 73 (52) | 76 (57) |
+| 30 | 54 (40) | 52 (34) | **67 (50)** |
+| 40 | 41 (32) | 42 (33) | **56 (31)** |
+| 50 | 32 (21) | 34 (25) | **49 (30)** |
+| 60 | 24 (15) | 26 (21) | **41 (31)** |
+
+- Two runs of the same build differ by about 5% (no fighters: 131 and 125), so up to 20 fighters nothing changed that can be told apart. From 30 on the
+  far ones' lighter work is the gain: 60 fighters went from 41.8 ms a frame to 24.4 (the worst frame 67 ms to 33).
+- **The main thread is what a fight costs**: with 60 it is the whole frame (24.4 ms; the graphics card 12.2, the render thread 5.5). One fighter costs
+  0.34 ms of it as played, 0.57 in full (0.64 before). Draws hardly change (about 37 a fighter): it is not the drawing.
+- **Spawning a dressed hobo**: 42-54 ms each before, 12 now (the clothes shared, `GarmentSets`, and dressed once, `OutfitChange`). The first pair of the
+  session still takes about 200 ms in full: the code and the fitting are done for the first time.
+- **Memory** with 60: 4,114 MB before, 3,524 after (about 10 MB less a hobo). **Garbage**: 0.5-1.0 MB a second before, 0.16-0.25 after; one collection
+  in all thirteen timings, of 3.4 ms.
+- How they fought, after as before: some 0.3 swings and 0.2 blows a second a fighter, a guard every 8 s; nobody dashes (hobos never do). Everyone they
+  struck has its health put back, so all of them stood to the end.
+- Looked at (`fights-60-full.bmp`, `fights-60-less.bmp`): 58 of the 60 were light in the second, and nothing tells them from the first's.
+
+To make every fighter step in to cut, the benchmark sets `DuelistMind.EveryoneStepsIn` (the swordsman's style waits for the other to come in: two of
+them circle for good) and takes the pack's push apart off (`EnemyPack.Separation`: each one's opponent is a packmate here). Both only in this build.
+
+The table below says what a hobo costs and what was done about it; figures with "reckoned" were read from the code.
+
+### What a hobo costs a frame, the dearest first, and what was done
+
+| what | done |
+|---|---|
+| **Drawing and bending**: nine or ten pieces a body, each for the picture, the depth and every shadow cascade it is in; a second bending of every skinned mesh for motion vectors nothing draws with (3.9 ms for 50 bodies); bodies behind the camera bent too (`updateWhenOffscreen`) | the level of detail takes shadows off far ones and the bending off unseen ones; the clothes keep no motion vectors for anybody (the skin: `FusedBodyBuilder`, with the next body rebuild) |
+| **A coat's skirt kept off the legs** (`SkirtCloth`): about 0.3 ms a coat | past 20 m from the camera, left as the bones have it |
+| **Posing**: the foot placement two thirds of it; 0.08 ms a body in all | past 20 m the feet and fingers as the clip has them; unseen and calm, nothing. The arrays and closures it threw away every frame went |
+| **Thirteen questions about walls a body a frame** (the arms, head and hands: five overlaps and eight rays) | one box first (`PlayerLocomotion.NearWalls`, round the arms, the head and a held blade): in the open street, nothing is there and the rest are not asked |
+| **Looking for a player**: the whole scene searched for each enemy about once a second (0.33 ms each), on the same frame for those spawned together | `PlayerBodies` keeps the players in a list they join as they wake |
+| **The way round things** (`WalkRound`): up to 23 ways, each one to three capsule casts, ten times a second, a crowd all on the same frame | each looks on frames of his own after the first |
+| **Being dressed**: with every garment put on, the 46,000 point skin was cut again and all the clothes combined again, each result kept for good: some 5 MB a hobo (reckoned) | `OutfitChange`: once, when the last is on. `GarmentSets`: hobos in the same clothes draw the same mesh, and what nobody wears goes after 40 spares |
+| **The pack** (`EnemyPack`): each asks about every other, three times a frame: some 1 ms for 60, next to nothing for 10 (reckoned) | whether a friend stands in the way is asked only when it decides something, and each loop asks the engine once for its own place |
+| **His weapon written out as text every frame** to see whether his list has to change | its state is compared first (`ItemInstanceData.IsSameAs`) |
+
+Left, each for a reason:
+
+- A kinematic hit shape on eleven bones follows the body (about 0.04 ms a body): blows and shots land on them, so they stay for far ones too.
+- The Animator at a lower rate for far ones: it shows in a walk at 30 m, and its share is small (0.02 ms).
+- About 25 idle `Update`s a body (every power and item sync looks once a frame): small each, and other players' bodies share them.
+- The pieces of a body merged into one draw: the biggest thing left, and a change to how hair, hats and shoes are put on (docs/CROWD_TEST.md, "Next").
+- A calm hobo's look for other walkers (`NpcWander.SenseWalker`) is a cast and a ray every frame; unseen ones do it in one frame of three.
+
+Tests: `NpcDetailRulesTests`, `GarmentSetsTests`, `OutfitChangeTests`, `ItemInstanceDataTests`, `WalkRoundTests`; `NpcDetailPlayTests`, `NearWallsPlayTests`,
+`PlayerBodiesPlayTests`, `SharedClothesPlayTests`.

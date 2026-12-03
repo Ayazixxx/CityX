@@ -24,7 +24,8 @@ namespace CityX.View
     /// contains none of this. Started by the -cityxbench command-line flag: settles the city, times a phase
     /// standing still, a phase sprinting down the streets and a phase flying over them at jetpack speed, writes
     /// bench-result.txt beside the game and quits. Each phase also reports the garbage collections in it and how
-    /// long they stopped the game (a watchdog thread, see <see cref="Watchdog"/>).
+    /// long they stopped the game (a watchdog thread, see <see cref="Watchdog"/>). -bench-effects and -bench-fights measure
+    /// something else instead: the graphics effects (PlayerFrameBenchmark.Effects), hobos fighting (PlayerFrameBenchmark.Fights).
     /// </summary>
     public sealed partial class PlayerFrameBenchmark : MonoBehaviour
     {
@@ -206,8 +207,9 @@ namespace CityX.View
             _watchdog = new Watchdog();
             _watchdog.Start();
 
-            // Let the first ring of the city stream in before timing anything (-bench-settle SECONDS: the whole view takes about 25).
-            float settle = 0.0f, settleFor = ArgSeconds("-bench-settle", 6.0f);
+            // Let the first ring of the city stream in before timing anything (-bench-settle SECONDS: the whole view takes about 25, which the
+            // fights wait for: they look for open ground as it stands).
+            float settle = 0.0f, settleFor = ArgSeconds("-bench-settle", HasFlag("-bench-fights") ? 25.0f : 6.0f);
             while (settle < settleFor)
             {
                 locomotion.Tick(new LocomotionInput(), Time.deltaTime);
@@ -221,6 +223,12 @@ namespace CityX.View
                 Finish(sb);
                 yield break;
             }
+            if (HasFlag("-bench-fights"))
+            {
+                yield return MeasureFights(sb, locomotion);
+                Finish(sb);
+                yield break;
+            }
 
             float exactSeconds = ArgSeconds("-bench-exact", 3.0f);
 
@@ -230,6 +238,7 @@ namespace CityX.View
             yield return MeasureExactly(sb, locomotion, exactSeconds, Motion.Standing);
             Census(sb, "(standing)");
 
+            StartCoroutine(Profile("sprint", ArgSeconds("-bench-profile", 0.0f)));
             var running = new Phase { Name = "SPRINTING DOWN THE STREETS (the city streams in around the player)" };
             yield return Measure(locomotion, running, ArgSeconds("-bench-running", 30.0f), Motion.Sprinting);
             Report(sb, running, _watchdog);
@@ -248,6 +257,21 @@ namespace CityX.View
             _phases.Add(flying);
             WriteFrames();
             Finish(sb);
+        }
+
+        /// <summary>Records a Unity profile (<paramref name="name"/>.raw, for ProfileReport), in a development build: -bench-profile SECONDS, of the sprint's first.</summary>
+        private static IEnumerator Profile(string name, float seconds)
+        {
+            if (!Debug.isDebugBuild || seconds <= 0.0f)
+            {
+                yield break;
+            }
+            Profiler.logFile = Path.GetFullPath(Path.Combine(Application.dataPath, "..", name + ".raw"));
+            Profiler.enableBinaryLog = true;
+            Profiler.enabled = true;
+            yield return new WaitForSecondsRealtime(seconds);
+            Profiler.enabled = false;
+            Profiler.enableBinaryLog = false;
         }
 
         /// <summary>Every timed frame of every phase, one a line, beside the result (bench-frames.csv): what the pacing figures are worked out from.</summary>
@@ -276,7 +300,8 @@ namespace CityX.View
         /// grows and its growth is what was allocated (with it on, a collection hides some of it). The main thread's own share is counted on
         /// its own. Then the collector is switched back on and the heap collected, outside every phase's numbers.
         /// </summary>
-        private static IEnumerator MeasureExactly(StringBuilder sb, PlayerLocomotion locomotion, float seconds, Motion motion, float flySpeed = 0.0f)
+        private static IEnumerator MeasureExactly(StringBuilder sb, PlayerLocomotion locomotion, float seconds, Motion motion, float flySpeed = 0.0f,
+            Action<double> megabytesASecond = null)
         {
             if (seconds <= 0.0f)
             {
@@ -295,6 +320,7 @@ namespace CityX.View
             GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
             int generated = streamer != null ? streamer.ChunksGenerated - generatedBefore : 0;
             int streamed = streamer != null ? streamer.ChunksStreamedIn - streamedBefore : 0;
+            megabytesASecond?.Invoke(grew / (1024.0 * 1024.0) / Mathf.Max(0.01f, window.Seconds));
             sb.AppendLine($"Exactly, with the collector off for {window.Seconds:0.0} s more: allocated {Mb(grew)} MB " +
                           $"({grew / (1024.0 * 1024.0) / Mathf.Max(0.01f, window.Seconds):0} MB/s), the main thread {Mb(main)} MB of it" +
                           $"{(main == 0 ? " (or this runtime does not count per thread)" : "")}; chunks generated {generated}, put on screen {streamed}");

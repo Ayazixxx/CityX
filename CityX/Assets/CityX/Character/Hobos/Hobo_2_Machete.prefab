@@ -737,7 +737,7 @@ SkinnedMeshRenderer:
   serializedVersion: 2
   m_Quality: 4
   m_UpdateWhenOffscreen: 1
-  m_SkinnedMotionVectors: 1
+  m_SkinnedMotionVectors: 0
   m_Mesh: {fileID: 4300000, guid: 131632d6289954244aeddb19156c0f83, type: 2}
   m_Bones:
   - {fileID: 5721270847405549724}
@@ -811,7 +811,7 @@ GameObject:
   - component: {fileID: 1990632160906028376}
   - component: {fileID: 4071820208069939778}
   - component: {fileID: 5750934548640541138}
-  - component: {fileID: 991498002795149467}
+  - component: {fileID: 8421245096094145384}
   m_Layer: 0
   m_Name: Hobo_2_Machete
   m_TagString: Untagged
@@ -1280,7 +1280,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &991498002795149467
+--- !u!114 &8421245096094145384
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

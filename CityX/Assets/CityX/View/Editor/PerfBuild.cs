@@ -21,6 +21,10 @@ namespace CityX.ViewEditor
     ///   Unity.exe -batchmode -quit -projectPath CityX -executeMethod CityX.ViewEditor.PerfBuild.BuildSelectBenchPlayer
     ///   CityX/Builds/BenchSelect/CityX.exe -cityxbench-select -screen-width 2560 -screen-height 1600 -screen-fullscreen 0
     /// writing select-bench-result.txt beside it.
+    ///
+    /// Hobos fighting in the street (PlayerFrameBenchmark.Fights) is the same build as the frame benchmark, started with -bench-fights:
+    ///   CityX/Builds/Bench/CityX.exe -cityxbench -bench-fights "0,10,20,30,40,50,60" -screen-width 2560 -screen-height 1600 -screen-fullscreen 0
+    /// writing fights-result.txt beside it; BuildBenchmarkPlayerProfiled builds it as a development build, which also records a profile of each fight.
     /// </summary>
     public static class PerfBuild
     {
@@ -29,6 +33,10 @@ namespace CityX.ViewEditor
 
         [MenuItem("CityX/Build Benchmark Player")]
         public static void BuildBenchmarkPlayer() => Build(new[] { "Assets/CityX/Scenes/CityMassing.unity" }, OutputFolder);
+
+        /// <summary>The same as a development build, which records a Unity profile of each fight (fights-*.raw) for ProfileReport.</summary>
+        public static void BuildBenchmarkPlayerProfiled() =>
+            Build(new[] { "Assets/CityX/Scenes/CityMassing.unity" }, OutputFolder + "Profiled", BuildOptions.Development);
 
         [MenuItem("CityX/Build Character Select Benchmark Player")]
         public static void BuildSelectBenchPlayer() => Build(EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(), SelectOutputFolder);

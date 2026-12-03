@@ -159,3 +159,29 @@ a built game), the physics (about 0.04 ms: the hit shapes, kept because blows an
 Next, if the hub needs more: fewer pieces a body (the rigid pieces merged into one draw), the crowd budget hiding the furthest when very many
 are on the screen, abilities that sleep when idle instead of looking every frame, and a measurement in a built game (the editor overstates
 the scripts).
+
+## Enemies: less of them far off and out of sight (2026-12-03)
+
+Owner, asked whether far-away hobos and enemies should get the cheaper treatment other players' bodies get: "lets do that why not make this game run as
+smoothly as possible". `CrowdDetail` cannot do it: the enemies are run by this machine, and their blows come from their pose. `NpcDetail`
+(`Character/NPC`, added by `SwordsmanBrain`: every hobo, the swordsman, the Crazy Guy, and this machine's copies of those another runs) has rules of its
+own (`NpcDetailRules`, pure):
+
+- **In full**: fighting a player (wherever they are), within 15 m of any player, or within 20 m of the camera. A narrower view (a scope) counts as nearer.
+- **Light** (further off; or off the screen while he fights anybody, reels, dashes or lies): the feet and fingers as the clip puts them, the coat's skirt
+  as the bones have it. The rest of his pose is worked out as ever, since his blows come from it.
+- **Unseen** (off the screen half a second, and calm): nothing posed or bent, the bones still, and his mind and step taken in one frame of three for all the
+  time since the last, so he is where he would have been. With another player's body within 120 m he steps in every frame all the same: their screen shows
+  each step as it was taken here (`NetworkedBodyMotion`), and one frame of three would be a walk in hops. One whose shadow alone is in view counts as seen
+  (`Renderer.isVisible`), so no shadow stands still.
+- **His shadow**: past 35 m from the camera not his small pieces' (hair, shoes, a beard), past 70 m none. Each line has 4 m of slack, so one walking along
+  it does not flicker. At 70 m he is some 60 pixels tall on a 1600 line screen.
+- No game camera, or nothing drawn at all (a server, a run with no graphics): everyone in full. `NpcDetail.On` false: the same (the fight benchmark's
+  `-bench-npcdetail 0`, docs/PERFORMANCE.md).
+
+What is taken off a body and given back is one class for both (`ThinnedBody`). Not covered: the Shoota, the Claw, the Giant, Squirrel Boy, the Wraith and
+the civilians, whose minds have no `IDetailedMind` yet. The distances are mine; in the fight benchmark's picture of 60 (58 of them light) nothing
+tells them from everyone in full. What it gains: docs/PERFORMANCE.md, "Fights of 10 to 60".
+
+Tests: `NpcDetailRulesTests`, `NpcDetailPlayTests` (a far hobo thins out and comes back in full near a player; one fighting a player never thins; two
+fighting each other unseen keep their pose).

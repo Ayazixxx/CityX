@@ -80,9 +80,17 @@ namespace CityX.Character
             return null;
         }
 
+#if CITYX_BENCH
+        /// <summary>The fight benchmark's: packmates are set on each other (PlayerFrameBenchmark.Fights), and their blows land.</summary>
+        public static bool FightsItself;
+#endif
+
         /// <summary>A blow by <paramref name="striker"/> on <paramref name="target"/> is one packmate's on another (or on itself).</summary>
         public static bool AreAllies(GameObject striker, IDamageable target)
         {
+#if CITYX_BENCH
+            if (FightsItself) return false;
+#endif
             return striker != null && target is Component hit && MemberOf(striker.transform) != null && MemberOf(hit) != null;
         }
 
@@ -90,13 +98,14 @@ namespace CityX.Character
         public static Vector3 Separation(Transform self)
         {
             Vector3 push = Vector3.zero;
+            Vector3 at = self.position;   // (asked of the engine once, not once for every other: each of a big pack asks about all of it every frame)
             foreach (Transform member in _members)
             {
-                if (member == null || member == self)
+                if (ReferenceEquals(member, self) || member == null)
                 {
                     continue;
                 }
-                Vector3 away = self.position - member.position;
+                Vector3 away = at - member.position;
                 away.y = 0.0f;
                 float distance = away.magnitude;
                 if (distance >= PersonalSpaceMetres)
@@ -106,6 +115,9 @@ namespace CityX.Character
                 Vector3 direction = distance > 1e-3f ? away / distance : Quaternion.Euler(0.0f, member.GetInstanceID() % 360, 0.0f) * Vector3.forward;
                 push += direction * (1.0f - distance / PersonalSpaceMetres);
             }
+#if CITYX_BENCH
+            if (FightsItself) return Vector3.zero;   // (the one each fights is a packmate too: the push would hold every pair apart)
+#endif
             return Vector3.ClampMagnitude(push, 1.0f);
         }
 
@@ -126,7 +138,8 @@ namespace CityX.Character
         /// </summary>
         public static float CrowdSide(Transform self, Vector3 target)
         {
-            Vector3 facing = target - self.position;
+            Vector3 at = self.position;
+            Vector3 facing = target - at;
             facing.y = 0.0f;
             if (facing.sqrMagnitude < 1e-4f)
             {
@@ -137,11 +150,11 @@ namespace CityX.Character
             float side = 0.0f;
             foreach (Transform member in _members)
             {
-                if (member == null || member == self)
+                if (ReferenceEquals(member, self) || member == null)
                 {
                     continue;
                 }
-                Vector3 toward = member.position - self.position;
+                Vector3 toward = member.position - at;
                 toward.y = 0.0f;
                 float distance = toward.magnitude;
                 if (distance < nearest)
@@ -166,7 +179,7 @@ namespace CityX.Character
             Vector3 along = line / length;
             foreach (Transform member in _members)
             {
-                if (member == null || member == self)
+                if (ReferenceEquals(member, self) || member == null)
                 {
                     continue;
                 }

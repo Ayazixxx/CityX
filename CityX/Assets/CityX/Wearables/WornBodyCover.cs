@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CityX.Character;
 using UnityEngine;
 
 namespace CityX.Wearables
@@ -11,12 +12,17 @@ namespace CityX.Wearables
     ///
     /// With shoes on, a garment hides what it hides then instead (the jeans: the ankles under their hems as well, which they leave drawn for
     /// bare feet; in shoes that skin poked through the shoes when a jump pointed the feet, owner 2026-10-26).
+    ///
+    /// Several put on together cut the skin once, when the last is on (OutfitChange): cutting it takes milliseconds, and every cut is kept.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class WornBodyCover : MonoBehaviour
+    public sealed class WornBodyCover : MonoBehaviour, OutfitChange.IMadeOfAllWorn
     {
         private SkinnedMeshRenderer _skin;
         private Mesh _whole;
+
+        /// <summary>The skin is yet to be drawn by what is worn now: what it draws is an earlier cut, not the body whole.</summary>
+        private bool _due;
         private readonly Dictionary<Object, (byte[] mask, byte[] withShoes, int madeForTriangles, bool shoes)> _worn =
             new Dictionary<Object, (byte[], byte[], int, bool)>();
 
@@ -45,7 +51,7 @@ namespace CityX.Wearables
                 cover = skin.gameObject.AddComponent<WornBodyCover>();
                 cover._skin = skin;
             }
-            if (cover._worn.Count == 0)
+            if (cover._worn.Count == 0 && !cover._due)
             {
                 cover._whole = skin.sharedMesh;
             }
@@ -57,7 +63,7 @@ namespace CityX.Wearables
         public static Mesh Whole(SkinnedMeshRenderer skin)
         {
             WornBodyCover cover = skin.GetComponent<WornBodyCover>();
-            return cover != null && cover._worn.Count > 0 && cover._whole != null ? cover._whole : skin.sharedMesh;
+            return cover != null && (cover._worn.Count > 0 || cover._due) && cover._whole != null ? cover._whole : skin.sharedMesh;
         }
 
         /// <summary><paramref name="garment"/> taken off <paramref name="skin"/>: what it alone hid drawn again.</summary>
@@ -73,6 +79,16 @@ namespace CityX.Wearables
 
         private void Draw()
         {
+            _due = OutfitChange.Waits(this);
+            if (!_due)
+            {
+                ((OutfitChange.IMadeOfAllWorn)this).Make();
+            }
+        }
+
+        void OutfitChange.IMadeOfAllWorn.Make()
+        {
+            _due = false;
             bool shod = false;
             foreach (var (_, _, _, shoes) in _worn.Values)
             {

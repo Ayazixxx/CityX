@@ -82,6 +82,7 @@ namespace CityX.Character
 
         private void KeepTheBodyOutOfWalls()
         {
+            WorldNear = true;
             if (IsSitting || InCarSeat || _controller == null || !_controller.enabled)
             {
                 _standoff.Clear();
@@ -97,12 +98,13 @@ namespace CityX.Character
             {
                 return;
             }
-            int contacts = BesideTheBody(_wallRagdoll.WallContacts(_wallContacts));
+            WorldNear = WorldWithinReach();   // (PlayerLocomotion.NearWalls.cs)
+            int contacts = WorldNear ? BesideTheBody(_wallRagdoll.WallContacts(_wallContacts)) : 0;
             int ahead = 0;
             Vector3 forward = transform.forward;
             forward.y = 0.0f;
             forward.Normalize();
-            int hands = HandsIntoWalls(_handContacts);
+            int hands = WorldNear ? HandsIntoWalls(_handContacts) : 0;
             for (int i = 0; i < hands; i++)
             {
                 if (Mathf.Abs(Vector3.Dot(_handContacts[i].normalized, forward)) > HeadOnDot)
@@ -136,6 +138,7 @@ namespace CityX.Character
             Vector3 push = Vector3.ClampMagnitude(WallClearance.Combined(_wallNeeds, needs, SqueezeDot), MostOutOfWallsPerStep * BodyScale);
             if (push.sqrMagnitude > 1e-8f)
             {
+                WorldNear = true;   // moved (off a wall remembered): the hands are asked about where it stands now
                 Vector3 before = transform.position;
                 _controller.Move(push);
                 // Not the body's own going: the lean (PlayerLocomotion.Lean) tilts into the body's measured acceleration, and a push it counted

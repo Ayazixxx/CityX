@@ -83,7 +83,7 @@ namespace CityX.Weapons
                     _rearm = true;
                     _carried.Spend(gone);
                 }
-                else if (_bladeItem != null)
+                else if (_bladeItem != null && HasChanged(_bladeItem.GetInstanceData()))
                 {
                     string now = ItemToken.Write(BladeItemId, _bladeItem.GetInstanceData());
                     if (now != _weapon)

@@ -204,6 +204,7 @@ namespace CityX.Weapons
             CarryTheWeapon();
             ArmAtSpawn();
             PutOnClothes();
+            _detail = gameObject.AddComponent<NpcDetail>();   // (SwordsmanBrain.Detail.cs)
         }
 
         private void OnDestroy()
@@ -415,8 +416,7 @@ namespace CityX.Weapons
 
         private void Update()
         {
-            float deltaTime = Mathf.Min(Time.deltaTime, 0.1f);
-            if (_vitals == null || _locomotion == null)
+            if (_vitals == null || _locomotion == null || !ThinksThisFrame(out float deltaTime))
             {
                 return;
             }
@@ -527,7 +527,7 @@ namespace CityX.Weapons
             {
                 _turnHeldFor = 0.0f;
             }
-            bool blocked = EnemyPack.AllyInTheWay(transform, transform.position, _target.transform.position);
+            bool blocked = turn && !attacking && EnemyPack.AllyInTheWay(transform, transform.position, _target.transform.position);   // (asked only when it decides)
             senses.Waiting = !attacking && wants && (!turn || blocked);   // further off he comes in as ever, to ask
             senses.CrowdSide = EnemyPack.CrowdSide(transform, _target.transform.position);
         }

@@ -161,6 +161,21 @@ namespace CityX.Character
             }
             string[] worn = wanted.ConvertAll(ItemToken.IdOf).ToArray();
             bool hoodUp = HoodUpFor(_persona.Seed, MayHoodUp, worn);
+            OutfitChange.Begin();
+            try
+            {
+                Change(wanted, hoodUp);
+            }
+            finally
+            {
+                OutfitChange.End();
+            }
+            Worn = worn;
+            HoodIsUp = hoodUp;
+        }
+
+        private void Change(List<string> wanted, bool hoodUp)
+        {
             for (int i = _on.Count - 1; i >= 0; i--)
             {
                 if (!wanted.Remove(_on[i].Token))
@@ -191,8 +206,6 @@ namespace CityX.Character
                 IHooded hooded = piece.Model != null ? piece.Model.GetComponent<IHooded>() : null;
                 hooded?.SetHood(hoodUp);
             }
-            Worn = worn;
-            HoodIsUp = hoodUp;
         }
     }
 }

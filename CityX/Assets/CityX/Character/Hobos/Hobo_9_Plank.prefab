@@ -1391,7 +1391,7 @@ GameObject:
   - component: {fileID: 5422982173703024753}
   - component: {fileID: 7950058170627041801}
   - component: {fileID: 4458824103298574293}
-  - component: {fileID: 2937806738233364790}
+  - component: {fileID: 5897590491083089593}
   m_Layer: 0
   m_Name: Hobo_9_Plank
   m_TagString: Untagged
@@ -1879,7 +1879,7 @@ MonoBehaviour:
   - {fileID: 3681511651364361429, guid: b805037809474b244835eeb8e2979de1, type: 3}
   - {fileID: 6170512612197581146, guid: dcafbd7b2df273a468fba3779c587dd0, type: 3}
   - {fileID: 2156607228361208720, guid: cf756cca6d1220049acf9f754a078a0d, type: 3}
---- !u!114 &2937806738233364790
+--- !u!114 &5897590491083089593
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3006,7 +3006,7 @@ SkinnedMeshRenderer:
   serializedVersion: 2
   m_Quality: 4
   m_UpdateWhenOffscreen: 1
-  m_SkinnedMotionVectors: 1
+  m_SkinnedMotionVectors: 0
   m_Mesh: {fileID: 4300000, guid: 131632d6289954244aeddb19156c0f83, type: 2}
   m_Bones:
   - {fileID: 7648965674293162967}

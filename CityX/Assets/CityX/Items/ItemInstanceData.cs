@@ -35,5 +35,9 @@ namespace CityX.Items
         public static readonly ItemInstanceData None = default;
 
         public bool IsEmpty => !HasDurability && !HasAmmo && !HasContents && !HasDesign;
+
+        public bool IsSameAs(in ItemInstanceData other) =>
+            HasDurability == other.HasDurability && Durability == other.Durability && HasAmmo == other.HasAmmo && Magazine == other.Magazine
+            && Reserve == other.Reserve && HasContents == other.HasContents && Contents == other.Contents && DesignId == other.DesignId;
     }
 }
