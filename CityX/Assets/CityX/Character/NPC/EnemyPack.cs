@@ -35,10 +35,20 @@ namespace CityX.Character
 
         public static IReadOnlyList<Transform> Members => _members;
 
+        /// <summary>
+        /// Where each member stood when the pack was first asked this frame, in the order of <see cref="_members"/> (<see cref="Places"/>):
+        /// every member asks where every other is twice a frame (<see cref="Separation"/>, <see cref="CrowdSide"/>), and a pack of 60 read
+        /// 7,200 places off the engine a frame for it.
+        /// </summary>
+        private static readonly List<Vector3> _places = new List<Vector3>();
+
+        private static int _placesFrame = -1;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ForgetEveryone()
         {
             _members.Clear();
+            _placesFrame = -1;
             Turns.Clear();
         }
 
@@ -47,14 +57,35 @@ namespace CityX.Character
             if (body != null && !_members.Contains(body))
             {
                 _members.Add(body);
+                _placesFrame = -1;
             }
         }
 
         public static void Leave(Transform body)
         {
             _members.Remove(body);
+            _placesFrame = -1;
             Turns.Leave(body);
         }
+
+        /// <summary>The members' places this frame, read once; the destroyed are let go first.</summary>
+        private static List<Vector3> Places()
+        {
+            if (_placesFrame == Time.frameCount)
+            {
+                return _places;
+            }
+            _placesFrame = Time.frameCount;
+            _members.RemoveAll(IsGone);
+            _places.Clear();
+            foreach (Transform member in _members)
+            {
+                _places.Add(member.position);
+            }
+            return _places;
+        }
+
+        private static readonly System.Predicate<Transform> IsGone = member => member == null;
 
         /// <summary>The member <paramref name="part"/> is (or is a part of), or null.</summary>
         public static Transform MemberOf(Component part)
@@ -70,6 +101,7 @@ namespace CityX.Character
                 if (member == null)
                 {
                     _members.RemoveAt(i);
+                    _placesFrame = -1;
                     continue;
                 }
                 if (at == member || at.IsChildOf(member))
@@ -97,22 +129,23 @@ namespace CityX.Character
         /// <summary>The push away from packmates closer than <see cref="PersonalSpaceMetres"/>: flat, stronger the closer, up to about 1.</summary>
         public static Vector3 Separation(Transform self)
         {
+            List<Vector3> places = Places();
             Vector3 push = Vector3.zero;
-            Vector3 at = self.position;   // (asked of the engine once, not once for every other: each of a big pack asks about all of it every frame)
-            foreach (Transform member in _members)
+            Vector3 at = self.position;
+            for (int i = 0; i < places.Count; i++)
             {
-                if (ReferenceEquals(member, self) || member == null)
+                if (ReferenceEquals(_members[i], self))
                 {
                     continue;
                 }
-                Vector3 away = at - member.position;
+                Vector3 away = at - places[i];
                 away.y = 0.0f;
                 float distance = away.magnitude;
                 if (distance >= PersonalSpaceMetres)
                 {
                     continue;
                 }
-                Vector3 direction = distance > 1e-3f ? away / distance : Quaternion.Euler(0.0f, member.GetInstanceID() % 360, 0.0f) * Vector3.forward;
+                Vector3 direction = distance > 1e-3f ? away / distance : Quaternion.Euler(0.0f, _members[i].GetInstanceID() % 360, 0.0f) * Vector3.forward;
                 push += direction * (1.0f - distance / PersonalSpaceMetres);
             }
 #if CITYX_BENCH
@@ -148,13 +181,14 @@ namespace CityX.Character
             Vector3 right = Vector3.Cross(Vector3.up, facing.normalized);
             float nearest = CrowdMetres;
             float side = 0.0f;
-            foreach (Transform member in _members)
+            List<Vector3> places = Places();
+            for (int i = 0; i < places.Count; i++)
             {
-                if (ReferenceEquals(member, self) || member == null)
+                if (ReferenceEquals(_members[i], self))
                 {
                     continue;
                 }
-                Vector3 toward = member.position - at;
+                Vector3 toward = places[i] - at;
                 toward.y = 0.0f;
                 float distance = toward.magnitude;
                 if (distance < nearest)

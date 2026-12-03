@@ -147,5 +147,39 @@ namespace CityX.Tests
             yield break;
 #endif
         }
+
+        /// <summary>
+        /// Worn, a shirt or a pair of trousers is no longer lying there to be picked up: its pickup sphere (2.5 m round the wearer) is off, on
+        /// the wearer and on another player's copy of him alike. Left on, a street fight's hobos carried well over a hundred of them, every
+        /// body part going in or out of one looked up (docs/PERFORMANCE.md, "Where a 60-fighter fight's frame goes").
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AWornGarmentsPickupSphereIsOffOnTheWearerAndOnACopy()
+        {
+#if UNITY_EDITOR
+            foreach (string path in new[] { "Assets/CityX/Wearables/TShirt.prefab", "Assets/CityX/Wearables/Khakis.prefab" })
+            {
+                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(prefab, path + " is missing -- rebuild the scene");
+                var wearer = new GameObject("Wearer");
+                wearer.AddComponent<Animator>();
+                GameObject lying = Object.Instantiate(prefab);
+                GameObject worn = Object.Instantiate(prefab, wearer.transform, false);
+                GameObject copied = Object.Instantiate(prefab, wearer.transform, false);
+                worn.GetComponent<SkinnedGarment>().OnEquip(wearer, ItemInstanceData.None);
+                copied.GetComponent<SkinnedGarment>().MountCosmetic(wearer);
+                yield return null;
+
+                var onTheGround = lying.GetComponent<SphereCollider>();
+                Assert.IsTrue(onTheGround != null && onTheGround.enabled && onTheGround.isTrigger, path + ": lying on the ground, it is not there to pick up");
+                Assert.IsFalse(worn.GetComponent<SphereCollider>().enabled, path + ": worn, its pickup sphere is still on");
+                Assert.IsFalse(copied.GetComponent<SphereCollider>().enabled, path + ": drawn on a copy, its pickup sphere is still on");
+                Object.Destroy(wearer);
+                Object.Destroy(lying);
+            }
+#else
+            yield break;
+#endif
+        }
     }
 }

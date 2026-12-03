@@ -632,3 +632,47 @@ other looks' clothes are still fitted the first time they are worn). The loading
 `NearWalls` also takes in a held blade (with nothing round it: a tip held low is near the ground, which is no wall), and leaves out what other bodies
 hold or wear, as the wall checks themselves do (`IsWall`): with the blade in it, a fighter's box could take in his opponent's weapon and ask
 all thirteen for nothing. Without the blade in it, a swordsman pressed at a wall crept on until his sword was through it (`SwordsmenAtAWallPlayTests`).
+
+### Where a 60-fighter fight's frame goes (a profile, 2026-12-03)
+
+The profiled build (`PerfBuild.BuildBenchmarkPlayerProfiled`, `-bench-fights "60" -bench-npcdetail 1`, then `ProfileReport` on
+`fights-60-less.raw`): the main thread 31.3 ms a frame (a development build's), the render thread waiting on it most of that. The dearest, by
+their own time:
+
+| what | ms a frame | each |
+|---|---|---|
+| `SwordsmanBrain.Update`: the fighters' minds, 60 | 4.31 | 0.07 |
+| `PlayerLocomotion.LateUpdate`: posing, 60 | 2.56 | 0.04 |
+| `ChainWeapon.LateUpdate`: 12 chains | 2.46 | 0.21 |
+| physics: its step, the trigger events (1.1), the hit shapes' poses (1.4) | about 3.9 | |
+| skinning and its matrices | 1.4 | |
+| rays, overlaps and casts: 440 a frame | 1.5 | |
+| `GarmentHelperBones.LateUpdate`, 60 | 0.55 | 0.009 |
+
+Its worst frames (45 to 67 ms) are the minds' (up to 11 ms in one) with the sphere casts round things (`WalkRound`: 2.1 ms for 43 in one
+frame) and the trigger events (4.4 ms in one).
+
+Done about it:
+- **The pack's places are read once a frame** (`EnemyPack.Places`): every member asked where every other stood twice a frame (`Separation`,
+  `CrowdSide`), 7,200 reads off the engine a frame for 60. Now 60, shared; a destroyed member is let go there. `AllyInTheWay` still reads
+  them live: it is asked only when one decides to swing, and a test moves a packmate within a frame.
+- **A far chain is pulled to its length in fewer passes** (`ChainLash.Coarse`, told by `ChainWeapon.ShowAt` with the rest of a body's
+  parts): 8 instead of 12, for a body below full detail. It still hangs, goes out and trails as a near one does
+  (`ChainTests.ACoarseChainFarOffHangsGoesOutAndTrailsAsANearOneDoes`). Steps of 1/60 s with 6 passes were tried first: a hanging chain
+  stretches with the square of the step and the inverse of the passes, and it hung 3.67 m for its 2.90 (the full chain 3.01).
+- **A worn garment's pickup sphere is off** (`SkinnedGarment.PutOn`, as `GroundWearable.MarkEquipped` does for a hat): a shirt, trousers
+  or a coat kept its 2.5 m trigger sphere on round its wearer, so 60 hobos in full outfits carried well over a hundred of them, and every
+  body part that went in or out of one was looked up (`InteractionReach.LocalPlayerBody`): the trigger events above.
+
+Measured, the three together (the release bench build, `-bench-fights "0,20,40,60" -bench-npcdetail 1`, 2560x1600, one run each; a first
+"after" run, taken while code compiled on the same machine, was thrown away):
+
+| fighters | fps | 1% low fps | main thread ms | worst frame ms |
+|---|---|---|---|---|
+| 0 | 133 -> 121 (drawing-bound: the GPU's 7.0 -> 8.2 ms is the laptop's own wobble) | 90 -> 105 | 3.6 -> 3.2 | 13.4 -> 11.9 |
+| 20 | 84 -> 83 | 48 -> 66 | 9.4 -> 8.4 | 32.7 -> 16.1 |
+| 40 | 58 -> 59 | 30 -> 48 | 16.1 -> 14.0 | 34.3 -> 21.6 |
+| 60 | 43 -> 44 | 24 -> 30 | 23.1 -> 22.7 | 44.4 -> 34.3 |
+
+The average frame rate is the same within a run's wobble; the main thread does less (2-13%) and the slowest frames are fewer and
+shorter. Left over: the minds (`SwordsmanBrain`, with `WalkRound`'s casts); a new profile would show what the trigger events cost now.

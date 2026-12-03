@@ -48,6 +48,15 @@ namespace CityX.Weapons
         public const int MostSteps = 6;
         public const int ConstraintPasses = 12;
 
+        /// <summary>
+        /// A chain in a far body's hand (its crowd detail below full: ChainWeapon.ShowAt): pulled to its length in fewer passes, so it hangs a
+        /// little longer. Nobody can tell at that distance, and in full twelve chains in a street fight cost 2.5 ms a frame. Its steps stay as
+        /// fine: a hanging chain stretches with the square of the step and only with the inverse of the passes.
+        /// </summary>
+        public bool Coarse { get; set; }
+
+        public const int CoarseConstraintPasses = 8;
+
         /// <summary>How many moments of the fist's line are remembered: enough for <see cref="TipLagSeconds"/> at any frame rate.</summary>
         private const int Remembered = 48;
 
@@ -204,7 +213,8 @@ namespace CityX.Weapons
                 }
             }
 
-            for (int pass = 0; pass < ConstraintPasses; pass++)
+            int passes = Coarse ? CoarseConstraintPasses : ConstraintPasses;
+            for (int pass = 0; pass < passes; pass++)
             {
                 // No further than a link's length from the one before it (the fist's does not give), and on the ground rather than in it.
                 // Nearer is slack, as a chain bunches: pushed apart to a link's length instead, links let out of the fist together folded back

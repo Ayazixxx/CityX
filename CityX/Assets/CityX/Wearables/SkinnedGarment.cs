@@ -134,6 +134,12 @@ namespace CityX.Wearables
         private void PutOn(GameObject player)
         {
             _equipped = true;
+            // Worn, it is no longer lying there to be picked up: its pickup sphere (2.5 m round the wearer) off, as a hat's is
+            // (GroundWearable.MarkEquipped). Left on, every worn garment in a street fight was told of every body part that brushed it.
+            if (TryGetComponent(out SphereCollider pickupTrigger))
+            {
+                pickupTrigger.enabled = false;
+            }
             // Left showing, the ground pose's own raw, unposed mesh sits
             // right where the live skin also renders and the two z-fight
             // into a flickering, wrongly-shaded mess -- confirmed by

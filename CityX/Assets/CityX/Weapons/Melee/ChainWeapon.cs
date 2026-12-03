@@ -22,7 +22,8 @@ namespace CityX.Weapons
     /// </summary>
     [RequireComponent(typeof(SphereCollider))]
     [DefaultExecutionOrder(500)]   // after the body's own posing (PlayerLocomotion's LateUpdate): the links hang from the hand where this frame has it
-    public sealed class ChainWeapon : MonoBehaviour, IEquippableItem, IEquippableWeapon, ISwordBlade, ICosmeticMountable, ICosmeticKeepsRunning, IHandGripStyle
+    public sealed class ChainWeapon : MonoBehaviour, IEquippableItem, IEquippableWeapon, ISwordBlade, ICosmeticMountable, ICosmeticKeepsRunning, IHandGripStyle,
+        ICrowdDetailed
     {
         public const float InteractRange = 2.5f;
         public const float LookDotThreshold = 0.82f;
@@ -82,6 +83,7 @@ namespace CityX.Weapons
         private FireEnhancementAbility _fire;
         private ChainLash _lash;
         private float _lashScale;
+        private CrowdTier _tier = CrowdTier.Full;
         private bool _equipped;
         private bool _mounted;
         private SphereCollider _pickupTrigger;
@@ -290,10 +292,14 @@ namespace CityX.Weapons
                 _lashScale = scale;
                 _lash.Gather(BladeBaseWorld);
             }
+            _lash.Coarse = _tier != CrowdTier.Full;
             Step(Time.deltaTime);
             PlaceLinks(scale);
             Glow(scale, Time.deltaTime);
         }
+
+        /// <summary>A far body's chain (NpcDetail, CrowdDetail) swings coarser (<see cref="ChainLash.Coarse"/>).</summary>
+        public void ShowAt(CrowdTier tier) => _tier = tier;
 
         /// <summary>The chain off, out, in and on again as the body swings and stops, and its free length moved on. Public so a test can step it without frames.</summary>
         public void Step(float deltaTime)

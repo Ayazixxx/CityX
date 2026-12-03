@@ -116,17 +116,18 @@ namespace CityX.Tests
             }
             Assert.IsNotNull(InHand(), "setup: nothing in his hand");
 
-            Trade(ItemRegistry.Sledgehammer, null);
+            // The chain: the one weapon that ranks above his pole (MeleeRanking, the tournament's order).
+            Trade(ItemRegistry.Chain, null);
             yield return Run(0.1f);
-            Assert.AreEqual(ItemRegistry.Sledgehammer, _brain.BladeItemId, "given a sledgehammer, he kept to his pole");
+            Assert.AreEqual(ItemRegistry.Chain, _brain.BladeItemId, "given a chain, he kept to his pole");
             Assert.IsNotNull(InHand(), "nothing in his hand after the trade");
-            Assert.IsTrue(((ISwordBlade)InHand()).IsHammer, "the sledgehammer is not in his hand");
+            Assert.IsTrue(InHand() is ChainWeapon, "the chain is not in his hand");
             Assert.AreEqual(1, _hobo.GetComponentsInChildren<ISwordBlade>().Length, "he holds two weapons");
 
-            Trade(GlassBottleKinds.Beer, ItemRegistry.Sledgehammer);
+            Trade(GlassBottleKinds.Beer, ItemRegistry.Chain);
             yield return Run(0.1f);
-            Assert.AreEqual(ItemRegistry.BoStaff, _brain.BladeItemId, "his sledgehammer taken again, he did not go back to his pole");
-            Assert.IsTrue(_bag.HasItem(ItemRegistry.Sledgehammer));
+            Assert.AreEqual(ItemRegistry.BoStaff, _brain.BladeItemId, "his chain taken again, he did not go back to his pole");
+            Assert.IsTrue(_bag.HasItem(ItemRegistry.Chain));
 
             string trousers = System.Array.Find(outfit.Worn, id => ItemRegistry.TryGet(id, out ItemDefinition item) && item.EquipSlot == EquipSlots.Legs);
             string other = trousers == "khakis" ? "black_jeans" : "khakis";

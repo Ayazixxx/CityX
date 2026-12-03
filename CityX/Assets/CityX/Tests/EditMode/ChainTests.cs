@@ -273,6 +273,43 @@ namespace CityX.Tests
             Assert.Greater(far, 20.0f, "the far end did not come round at all");
         }
 
+        /// <summary>
+        /// In a far body's hand the chain is pulled to its length in fewer passes (ChainLash.Coarse; at a street fight's 30 frames a second): it
+        /// still hangs its own length, goes out along the line it is thrown along, and trails through a swing, as a near one does.
+        /// </summary>
+        [Test]
+        public void ACoarseChainFarOffHangsGoesOutAndTrailsAsANearOneDoes()
+        {
+            const float Frame = 1.0f / 30.0f;
+            ChainLash lash = NewLash();
+            lash.Coarse = true;
+            var fist = new Vector3(0.0f, 5.0f, 0.0f);
+            lash.Gather(fist);
+            float length = (lash.Links - 1) * lash.Pitch;
+            for (float t = 0.0f; t < 3.0f; t += Frame)
+            {
+                lash.Step(fist, Vector3.down, 0.0f, Mathf.Min(lash.Links, 1.0f + lash.Links * t / 0.2f), 0.0f, Frame);
+            }
+            TestContext.WriteLine($"coarse, hanging: its far end {fist.y - lash.At[lash.Links - 1].y:0.00} m under the fist, {length:0.00} m of chain");
+            Assert.That(fist.y - lash.At[lash.Links - 1].y, Is.EqualTo(length).Within(0.2f), "let alone, it does not hang its own length straight down");
+
+            for (float t = 0.0f; t < 0.5f; t += Frame)
+            {
+                lash.Step(fist, Vector3.forward, 1.0f, lash.Links, 0.0f, Frame);
+            }
+            Assert.Greater(lash.At[lash.Links - 1].z - fist.z, length * 0.9f, "held thrown ahead, it is not out along the line");
+
+            for (int frame = 1; frame <= 3; frame++)
+            {
+                lash.Step(fist, Quaternion.AngleAxis(30.0f * frame, Vector3.up) * Vector3.forward, 1.0f, lash.Links, 0.0f, Frame);
+            }
+            float near = Mathf.Atan2(lash.At[6].x - fist.x, lash.At[6].z - fist.z) * Mathf.Rad2Deg;
+            float far = Mathf.Atan2(lash.At[lash.Links - 1].x - fist.x, lash.At[lash.Links - 1].z - fist.z) * Mathf.Rad2Deg;
+            TestContext.WriteLine($"coarse, swung 90 degrees round: the near links at {near:0}, the far end at {far:0}");
+            Assert.Greater(near, far + 15.0f, "through a swing the far end does not trail the near");
+            Assert.Greater(far, 20.0f, "the far end did not come round at all");
+        }
+
         [Test]
         public void TheLinksNotPaidOutStayInTheFistAndASwingPullsOnlyWhileItLasts()
         {
