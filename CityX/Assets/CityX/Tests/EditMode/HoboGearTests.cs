@@ -67,7 +67,7 @@ namespace CityX.Tests
         [Test]
         public void TheStrongestWeaponIsFoughtWithAndNoneWhenThereIsNone()
         {
-            var items = new List<string> { GlassBottleKinds.Classic, ItemRegistry.BoStaff, "khakis", ItemRegistry.Sledgehammer };
+            var items = new List<string> { GlassBottleKinds.Classic, ItemRegistry.Sledgehammer, "khakis", ItemRegistry.BoStaff };
             Assert.AreEqual(3, NpcGear.WeaponOf(items));
             CollectionAssert.AreEqual(new[] { null, null, NpcGear.Wearing, NpcGear.Weapon }, NpcGear.UsesOf(items));
             items.RemoveAt(3);

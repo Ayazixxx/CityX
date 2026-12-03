@@ -122,8 +122,14 @@ slashes stagger no one, its guard thin and its backstab the biggest (3x). So he
   (35%, decided as the spell begins) are ones he may do it in, at most once in 6 s: his pause over, 2.6 to 3.6 m in front of it, its guard down (a guard
   covers the back too), it neither swinging nor dashing, and half his stamina left. The dash goes past its side just clear of its body (1.1 m from its
   middle) and stops with the back a step away; he takes the step and stabs, about 0.3 s after he set off. If it has turned with him there is no back to
-  stab, and he fights it face on. Some of his dashes round a slow blow (next) go this way too;
-- dashes ROUND a slow blow, past its side toward the back, instead of away;
+  stab, and he fights it face on;
+- out of a slow blow (a heavy, 70% of them, once he has had time to react) dashes PAST it the same way, from 2 to 3.6 m in front of it and
+  whatever the spell: its swinger cannot turn after him, so the back is still there when he stabs (`DuelistMind.SlowBlowPassFromMetres`). Before
+  2026-12-03 he dashed ROUND it and came out beside the target, which turned to him: in the tournament his backstabs were in 3 duels of 84
+  (docs/MELEE_COMBOS.md, "Results"). Measured after, against the combat sword, machete, bat and sledgehammer and the other knife
+  (30 duels a knife): the kitchen knife backstabbed in 5 duels (none before), 6 damage a duel from them, and killed in 61 s instead of 68;
+  its share of wins stayed where it was, within chance (33 % against 37). From anywhere else he still dashes round it, past its side
+  toward the back, instead of away;
 - steps in to cut once his pause is over, instead of waiting for the target to come into reach as the swordsman does;
 - now and then the icepick stab (the knife's heavy), never from behind.
 

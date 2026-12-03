@@ -111,3 +111,34 @@ Run it (half an hour or so, my estimate): `powershell -ExecutionPolicy Bypass -F
 | `CITYX_TOURNAMENT_ARENAS` | duels side by side (8), 80 m apart |
 
 It writes `CityX/Logs/Benchmark/melee-tournament.txt` as it goes, so a run cut short leaves what it had: each weapon's share of wins, the seconds to a kill, the health left, its damage by kind of blow (light, heavy, backstab, jump, fists), how often it dashed, dashed past, guarded, blocked and parried; then who beat whom, the one-sided pairs, and any errors the log showed meanwhile. `melee-tournament.csv` has a line for every duel (`MeleeTournamentReport`).
+
+### Results (2026-12-03: 630 duels, 6 a pair, the enemy's tells on, 21 minutes)
+
+| | weapon | won | kept all its health in | kill, s |
+|---|---|---|---|---|
+| 1 | chain | 100 % | 68 of its 84 wins | 67 |
+| 2 | spear | 93 % | 51 of 78 | 54 |
+| 3 | bo staff | 86 % | 35 of 72 | 58 |
+| 4 | combat sword | 61 % | 5 of 51 | 68 |
+| 5 | machete | 57 % | 2 of 48 | 63 |
+| 6 | spike sword | 57 % | 2 of 48 | 51 |
+| 7 | baseball bat | 52 % | 2 of 44 | 63 |
+| 8 | wood plank | 46 % | 1 of 39 | 63 |
+| 9 | metal crowbar | 45 % | 3 of 38 | 81 |
+| 10 | sledgehammer | 38 % | 2 of 32 | 63 |
+| 11 | rock | 38 % | 2 of 32 | 66 |
+| 12 | kitchen knife | 29 % | 1 of 24 | 68 |
+| 13 | brick | 27 % | 2 of 23 | 76 |
+| 14 | empty bottle | 19 % | 1 of 16 | 83 |
+| 15 | butter knife | 1 % | 0 of 1 | - |
+
+`MeleeRanking` takes this order (the sledgehammer above the rock: level on 38 %, it beat the rock in 4 of their 6). 40 duels (6 %) ran to the 120 s.
+
+What it says:
+- **Reach decides it.** The top three are the three weapons that reach further than a sword, in the order of their reach (the chain 1.6 times a sword's, `ChainRules.ReachShare`; the spear 1.35; the staff 1.25), and each beat every weapon below it in every duel, the chain mostly without being touched. Everyone steps in to his own reach (`DuelistMind.StrikeMetres`), which is inside theirs. In a player's hands the shorter weapons could dash in under a long swing; nobody here does.
+- **The rest are close.** From the combat sword (61 %) to the crowbar (45 %) the one-handed and two-handed weapons beat each other by turns; no pair among them is one-sided but for the combat sword over the plank and the crowbar and the spike sword over the crowbar (5 of 6 each).
+- **The sledgehammer wins less than its weight would say** (38 %, level with a rock).
+- **The knife's backstab hardly happened**: about four dashes past a duel, and a backstab in 3 of the kitchen knife's 84 duels (7 of the butter knife's). The other fighter turns at 540 degrees a second (`SwordsmanBrain.TurnDegreesPerSecond`) and faced him again by the time he cut. Out of a slow blow he now dashes past it to its back instead of round it, since its swinger cannot turn then (docs/KNIFE.md): against five of the others his backstabs came in 5 duels of 30 instead of none, his wins the same within chance.
+- The junk (rock, brick, bottles, butter knife) is at the bottom, as it should be.
+
+Nothing here changed a number (owner's rule); the proposals are in the report of the day.

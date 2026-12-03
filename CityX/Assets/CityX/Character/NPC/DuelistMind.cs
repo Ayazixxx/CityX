@@ -53,8 +53,8 @@ namespace CityX.Character
     ///  5. APPROACH -- closing the last stretch with a dash now and then -- then CIRCLE at fighting distance, changing direction every second
     ///     or three, keeping his distance; some spells of circling behind his raised guard (the stance above).
     /// A STYLE'S OWN MOVES (DuelistStyle) are decided with a spell of circling, as the guard is, and made once his own pause is over: a chain's LEAP at
-    /// one a little out of reach (<see cref="LeapsIn"/>), a knife's DASH PAST the target to its back (<see cref="DashesPast"/>; some of its dashes out
-    /// of a slow blow go that way too).
+    /// one a little out of reach (<see cref="LeapsIn"/>), a knife's DASH PAST the target to its back (<see cref="DashesPast"/>; so do its dashes out
+    /// of a slow blow from in front of it).
     /// IN A PACK (EnemyPack) he punishes and attacks only on his turn (<see cref="Senses.Waiting"/>); waiting, he circles out at
     /// <see cref="WaitMetres"/>, the other way from his nearest packmate, still guarding and dashing as ever.
     /// After being hit he sometimes dashes away. Every dash is the player's own (double-tap Shift with a sword out), with its stamina, so he
@@ -186,6 +186,12 @@ namespace CityX.Character
         public const float PassFromMetres = 2.6f;
 
         public const float PassToMetres = 3.6f;
+
+        /// <summary>
+        /// ...or from this near, past a slow blow: the dash ends wider of the back and further off it, and the blow holds its swinger's turn
+        /// (SwordsmanBrain.WindUpTurnDegreesPerSecond, none from the strike on) while he steps in to it.
+        /// </summary>
+        public const float SlowBlowPassFromMetres = 2.0f;
 
         /// <summary>...and only from this near its face, degrees: from further round, the dash would carry him past its back too.</summary>
         public const float PassWithinDegrees = 80.0f;
@@ -479,9 +485,9 @@ namespace CityX.Character
                     _dodge = false;
                     if (s.TargetWindingUp && !_guardUp && s.CanDash && s.Stamina >= DashStamina)
                     {
-                        // The knife dashes ROUND the blow, past its side toward the target's back (now and then close enough to cut it there); anyone
-                        // else away from it.
-                        if (DashesPast(s))
+                        // The knife dashes PAST the blow to the target's back wherever that dash ends there: its swinger cannot turn after him, so the
+                        // back is still there to cut. From anywhere else he dashes ROUND it, past its side toward its back; anyone else away from it.
+                        if (_style.FlanksForBackstab && PassEndsByItsBack(s, SlowBlowPassFromMetres))
                         {
                             DashPast(ref intent, s);
                         }
@@ -666,8 +672,11 @@ namespace CityX.Character
         /// </summary>
         private bool DashesPast(in Senses s) =>
             _passSpell && _passAgainIn <= 0.0f && s.CanDash && !s.Committed && !s.Waiting && !s.TargetDashing && !s.TargetBlocking
-            && s.Stamina >= AttackStamina + DashStamina && s.Distance >= PassFromMetres && s.Distance <= PassToMetres
-            && Mathf.Abs(s.RoundTargetDegrees) <= PassWithinDegrees;
+            && s.Stamina >= AttackStamina + DashStamina && PassEndsByItsBack(s, PassFromMetres);
+
+        /// <summary>A dash past from here ends by the target's back (the dash is straight and 4.8 m): in front of it, from no nearer than <paramref name="fromMetres"/>.</summary>
+        private static bool PassEndsByItsBack(in Senses s, float fromMetres) =>
+            s.Distance >= fromMetres && s.Distance <= PassToMetres && Mathf.Abs(s.RoundTargetDegrees) <= PassWithinDegrees;
 
         /// <summary>
         /// Past the target's side, just clear of it, toward its back. What is left of the way he steps, as at any clear shot, and cuts the moment he is

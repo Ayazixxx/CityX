@@ -316,5 +316,42 @@ namespace CityX.Tests
             Assert.Greater(dashes, 60, "he hardly ever dashes out of a slow blow");
             Assert.Greater(round, dashes * 0.6f, "he dashes away from a slow blow instead of round it");
         }
+
+        /// <summary>
+        /// A slow blow holds its swinger's turn (SwordsmanBrain.WindUpTurnDegreesPerSecond), so out of one from in front of it he dashes PAST it,
+        /// whatever this spell of circling is: clear of its body, and ending by its back. Dashing round it instead, he came out beside the target,
+        /// which then turned to him.
+        /// </summary>
+        [Test]
+        public void OutOfASlowBlowInFrontOfItHeDashesPastItToItsBack()
+        {
+            int dashes = 0;
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                DuelistMind mind = Knife(seed);
+                float distance = DuelistMind.SlowBlowPassFromMetres + seed % 9 * 0.2f;   // to 3.6 m
+                float round = -80.0f + seed % 17 * 10.0f;
+                DuelistMind.Senses senses = At(distance, round);
+                senses.TargetAttacking = true;
+                for (float t = 0.0f; t < 1.0f; t += Dt)
+                {
+                    senses.TargetWindingUp = t < 0.8f;   // a heavy
+                    DuelistMind.Intent intent = mind.Tick(senses, Dt);
+                    if (!intent.Dash) continue;
+                    dashes++;
+                    string started = $"seed {seed}, from {distance:0.0} m, {round:0} degrees round";
+                    Assert.IsTrue(intent.DashPast, $"{started}: he dashed round or away from a slow blow, not past it");
+
+                    // Where the dash takes him: the target at the middle, facing +z.
+                    Vector3 his = Quaternion.Euler(0.0f, round, 0.0f) * Vector3.forward * distance;
+                    Vector3 along = Quaternion.LookRotation(-his) * new Vector3(intent.DashDirection.x, 0.0f, intent.DashDirection.y);
+                    Assert.Greater(Vector3.Cross(along, his).magnitude, BodiesApart, $"{started}: his dash runs into the target");
+                    his += along * PlayerLocomotion.DashSpeed * PlayerLocomotion.DashSeconds;
+                    Assert.IsTrue(Backstab.IsBehind(Vector3.zero, Vector3.forward, his), $"{started}: his dash ends beside it, not by its back");
+                    break;
+                }
+            }
+            Assert.Greater(dashes, 100, "he hardly ever dashes out of a slow blow");
+        }
     }
 }
