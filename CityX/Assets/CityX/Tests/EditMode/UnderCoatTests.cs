@@ -69,7 +69,7 @@ namespace CityX.Tests
             // Whole: every triangle in the opening, none cut away round the panels (owner, 2026-11-24: "there is a bunch of "shards" missing
             // from the t shirt").
             Assert.AreEqual(UnderCoat.FrontOnly(shirt).triangles.Length, close.triangles.Length, "triangles of the shirt are cut away under the coat");
-            Dictionary<(int, int), float> panels = UnderCoat.PanelsInFront(coat);
+            ClothGrid panels = UnderCoat.PanelsInFront(coat);
             Assert.Greater(panels.Count, 1000, "the coat covers nothing of the front");
             Vector3[] drawn = close.vertices;
             float loosest = 0.0f;
@@ -80,7 +80,7 @@ namespace CityX.Tests
                 {
                     loosest = Mathf.Max(loosest, new Vector2(drawn[v].x, drawn[v].z).magnitude);
                 }
-                if (panels.TryGetValue((Mathf.FloorToInt(drawn[v].x / UnderCoat.CoverCell), Mathf.FloorToInt(drawn[v].y / UnderCoat.CoverCell)), out float panel))
+                if (panels.TryGet(Mathf.FloorToInt(drawn[v].x / UnderCoat.CoverCell), Mathf.FloorToInt(drawn[v].y / UnderCoat.CoverCell), out float panel))
                 {
                     Assert.LessOrEqual(drawn[v].z, panel - UnderCoat.BehindThePanels + 1e-4f, $"the shirt comes out in front of the coat at {drawn[v]}");
                     behind++;
@@ -110,7 +110,7 @@ namespace CityX.Tests
         public void UnderTheBrownCoatTrousersStayBehindItsCloth()
         {
             Mesh coat = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Wearables/BrownCoat.prefab").GetComponent<SkinnedGarment>().GarmentMesh;
-            Dictionary<(int, int), float> front = UnderCoat.PanelsInFront(coat), back = UnderCoat.PanelsBehind(coat);
+            ClothGrid front = UnderCoat.PanelsInFront(coat), back = UnderCoat.PanelsBehind(coat);
             Assert.Greater(back.Count, 1000, "the coat covers nothing of the back");
             int checkedTrousers = 0;
             foreach (Character.Inventory.ItemPrefabEntry entry in CityX.CharacterEditor.NetworkedPlayerWiring.ItemPrefabEntries(definition =>
@@ -128,12 +128,12 @@ namespace CityX.Tests
                 int moved = 0;
                 for (int i = 0; i < after.Length; i++)
                 {
-                    var cell = (Mathf.FloorToInt(after[i].x / UnderCoat.CoverCell), Mathf.FloorToInt(after[i].y / UnderCoat.CoverCell));
-                    if (after[i].z >= 0.0f && front.TryGetValue(cell, out float panel))
+                    int x = Mathf.FloorToInt(after[i].x / UnderCoat.CoverCell), y = Mathf.FloorToInt(after[i].y / UnderCoat.CoverCell);
+                    if (after[i].z >= 0.0f && front.TryGet(x, y, out float panel))
                     {
                         Assert.LessOrEqual(after[i].z, panel - UnderCoat.TrousersBehindTheCoat + 1e-4f, $"{entry.ItemId} come out in front of the coat at {after[i]}");
                     }
-                    if (after[i].z < 0.0f && back.TryGetValue(cell, out float cloth))
+                    if (after[i].z < 0.0f && back.TryGet(x, y, out float cloth))
                     {
                         Assert.GreaterOrEqual(after[i].z, cloth + UnderCoat.TrousersBehindTheCoat - 1e-4f, $"{entry.ItemId} come out through the coat's back at {after[i]}");
                     }

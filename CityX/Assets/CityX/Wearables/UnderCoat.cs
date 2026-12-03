@@ -89,7 +89,7 @@ namespace CityX.Wearables
                 close = Object.Instantiate(shirt);
                 close.name = shirt.name + " (under a close coat)";
                 close.SetTriangles(InTheOpening(shirt.triangles, shirt.vertices), 0);
-                Dictionary<(int, int), float> panels = PanelsInFront(coat);
+                ClothGrid panels = PanelsInFront(coat);
                 Vector3[] points = close.vertices;
                 for (int i = 0; i < points.Length; i++)
                 {
@@ -128,7 +128,7 @@ namespace CityX.Wearables
             {
                 close = Object.Instantiate(trousers);
                 close.name = trousers.name + " (under a close coat)";
-                Dictionary<(int, int), float> front = PanelsInFront(coat), back = PanelsBehind(coat);
+                ClothGrid front = PanelsInFront(coat), back = PanelsBehind(coat);
                 Vector3[] points = close.vertices;
                 for (int i = 0; i < points.Length; i++)
                 {
@@ -145,7 +145,7 @@ namespace CityX.Wearables
         /// <paramref name="point"/> kept <see cref="TrousersBehindTheCoat"/> inside the coat's cloth where <paramref name="cloth"/> (the innermost
         /// layer's z, cell by cell) lies over it, or within <see cref="TuckCells"/> of where it does; <paramref name="inward"/> the way in along z.
         /// </summary>
-        private static Vector3 Covered(Vector3 point, Dictionary<(int, int), float> cloth, float inward)
+        private static Vector3 Covered(Vector3 point, ClothGrid cloth, float inward)
         {
             int cx = Mathf.FloorToInt(point.x / CoverCell), cy = Mathf.FloorToInt(point.y / CoverCell);
             bool found = false;
@@ -154,7 +154,7 @@ namespace CityX.Wearables
             {
                 for (int dy = -TuckCells; dy <= TuckCells; dy++)
                 {
-                    if (cloth.TryGetValue((cx + dx, cy + dy), out float z) && (!found || z * inward > innermost * inward))
+                    if (cloth.TryGet(cx + dx, cy + dy, out float z) && (!found || z * inward > innermost * inward))
                     {
                         innermost = z;
                         found = true;
@@ -170,10 +170,10 @@ namespace CityX.Wearables
         }
 
         /// <summary>The coat's back half seen from behind: for each cell (x, y) it covers, how far back its innermost layer is (the largest z).</summary>
-        public static Dictionary<(int, int), float> PanelsBehind(Mesh coat)
+        public static ClothGrid PanelsBehind(Mesh coat)
         {
-            var depth = new Dictionary<(int, int), float>();
             Vector3[] points = coat.vertices;
+            ClothGrid depth = ClothGrid.Over(points, CoverCell);
             int[] triangles = coat.triangles;
             for (int t = 0; t + 2 < triangles.Length; t += 3)
             {
@@ -182,13 +182,13 @@ namespace CityX.Wearables
                 {
                     continue;   // the front half
                 }
-                Rasterize(a, b, c, depth, Mathf.Max);
+                Rasterize(a, b, c, depth, smallest: false);
             }
             return depth;
         }
 
-        /// <summary>Each cell the triangle covers seen straight on (x, y), its z there kept in <paramref name="depth"/> by <paramref name="keep"/>.</summary>
-        private static void Rasterize(Vector3 a, Vector3 b, Vector3 c, Dictionary<(int, int), float> depth, System.Func<float, float, float> keep)
+        /// <summary>Each cell the triangle covers seen straight on (x, y), its z there kept in <paramref name="depth"/>: the smallest or the largest.</summary>
+        private static void Rasterize(Vector3 a, Vector3 b, Vector3 c, ClothGrid depth, bool smallest)
         {
             int x0 = Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x)) / CoverCell), x1 = Mathf.FloorToInt(Mathf.Max(a.x, Mathf.Max(b.x, c.x)) / CoverCell);
             int y0 = Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b.y, c.y)) / CoverCell), y1 = Mathf.FloorToInt(Mathf.Max(a.y, Mathf.Max(b.y, c.y)) / CoverCell);
@@ -200,7 +200,14 @@ namespace CityX.Wearables
                     if (Across(middle, a, b, c, out Vector3 share))
                     {
                         float z = share.x * a.z + share.y * b.z + share.z * c.z;
-                        depth[(x, y)] = depth.TryGetValue((x, y), out float there) ? keep(there, z) : z;
+                        if (smallest)
+                        {
+                            depth.KeepSmallest(x, y, z);
+                        }
+                        else
+                        {
+                            depth.KeepLargest(x, y, z);
+                        }
                     }
                 }
             }
@@ -215,37 +222,54 @@ namespace CityX.Wearables
         public static BoneWeight[] OffTheLegs(BoneWeight[] weights)
         {
             int hips = System.Array.IndexOf(SkinnedGarment.Bones, HumanBodyBones.Hips);
-            var legs = new HashSet<int>();
+            var isLeg = new bool[SkinnedGarment.Bones.Length];
             foreach (HumanBodyBones bone in new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg })
             {
-                legs.Add(System.Array.IndexOf(SkinnedGarment.Bones, bone));
+                isLeg[System.Array.IndexOf(SkinnedGarment.Bones, bone)] = true;
             }
             var moved = new BoneWeight[weights.Length];
-            var shares = new Dictionary<int, float>(4);
+            var bones = new int[4];
+            var shares = new float[4];
             for (int i = 0; i < weights.Length; i++)
             {
                 BoneWeight w = weights[i];
-                shares.Clear();
-                foreach ((int bone, float share) in new[] { (w.boneIndex0, w.weight0), (w.boneIndex1, w.weight1), (w.boneIndex2, w.weight2), (w.boneIndex3, w.weight3) })
+                int count = 0;
+                Share(w.boneIndex0, w.weight0);
+                Share(w.boneIndex1, w.weight1);
+                Share(w.boneIndex2, w.weight2);
+                Share(w.boneIndex3, w.weight3);
+                for (int k = count; k < 4; k++)
                 {
-                    int to = legs.Contains(bone) ? hips : bone;
-                    shares.TryGetValue(to, out float had);
-                    shares[to] = had + share;
+                    bones[k] = 0;
+                    shares[k] = 0.0f;
                 }
-                var order = new List<KeyValuePair<int, float>>(shares);
-                order.Sort((a, b) => b.Value.CompareTo(a.Value));
-                var result = new BoneWeight();
-                for (int k = 0; k < order.Count && k < 4; k++)
+                moved[i] = new BoneWeight
                 {
-                    switch (k)
+                    boneIndex0 = bones[0], weight0 = shares[0], boneIndex1 = bones[1], weight1 = shares[1],
+                    boneIndex2 = bones[2], weight2 = shares[2], boneIndex3 = bones[3], weight3 = shares[3],
+                };
+
+                // Added to what its bone has already, and the bones kept with the largest share first.
+                void Share(int bone, float share)
+                {
+                    int to = bone < isLeg.Length && isLeg[bone] ? hips : bone;
+                    int at = 0;
+                    while (at < count && bones[at] != to)
                     {
-                        case 0: result.boneIndex0 = order[k].Key; result.weight0 = order[k].Value; break;
-                        case 1: result.boneIndex1 = order[k].Key; result.weight1 = order[k].Value; break;
-                        case 2: result.boneIndex2 = order[k].Key; result.weight2 = order[k].Value; break;
-                        default: result.boneIndex3 = order[k].Key; result.weight3 = order[k].Value; break;
+                        at++;
+                    }
+                    if (at == count)
+                    {
+                        bones[count] = to;
+                        shares[count++] = 0.0f;
+                    }
+                    shares[at] += share;
+                    for (; at > 0 && shares[at] > shares[at - 1]; at--)
+                    {
+                        (bones[at], bones[at - 1]) = (bones[at - 1], bones[at]);
+                        (shares[at], shares[at - 1]) = (shares[at - 1], shares[at]);
                     }
                 }
-                moved[i] = result;
             }
             return moved;
         }
@@ -254,10 +278,10 @@ namespace CityX.Wearables
         /// Where a coat's cloth lies over the body's front at rest, seen from straight ahead: for each cell (x, y) it covers, how far forward its
         /// innermost layer there is (z, the body's rest frame).
         /// </summary>
-        public static Dictionary<(int, int), float> PanelsInFront(Mesh coat)
+        public static ClothGrid PanelsInFront(Mesh coat)
         {
-            var depth = new Dictionary<(int, int), float>();
             Vector3[] points = coat.vertices;
+            ClothGrid depth = ClothGrid.Over(points, CoverCell);
             int[] triangles = coat.triangles;
             for (int t = 0; t + 2 < triangles.Length; t += 3)
             {
@@ -266,7 +290,7 @@ namespace CityX.Wearables
                 {
                     continue;   // the back half
                 }
-                Rasterize(a, b, c, depth, Mathf.Min);
+                Rasterize(a, b, c, depth, smallest: true);
             }
             return depth;
         }
@@ -290,7 +314,7 @@ namespace CityX.Wearables
         /// A point of a shirt kept <see cref="BehindThePanels"/> behind the coat's front panels wherever they lie over it, or within
         /// <see cref="TuckCells"/> of where they do (so it goes under their edge, not out beside it); elsewhere as it is.
         /// </summary>
-        public static Vector3 BehindPanels(Vector3 point, Dictionary<(int, int), float> panels)
+        public static Vector3 BehindPanels(Vector3 point, ClothGrid panels)
         {
             int cx = Mathf.FloorToInt(point.x / CoverCell), cy = Mathf.FloorToInt(point.y / CoverCell);
             float innermost = float.MaxValue;
@@ -298,7 +322,7 @@ namespace CityX.Wearables
             {
                 for (int dy = -TuckCells; dy <= TuckCells; dy++)
                 {
-                    if (panels.TryGetValue((cx + dx, cy + dy), out float z))
+                    if (panels.TryGet(cx + dx, cy + dy, out float z))
                     {
                         innermost = Mathf.Min(innermost, z);
                     }
