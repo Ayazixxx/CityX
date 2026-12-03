@@ -23,7 +23,12 @@ namespace CityX.Weapons
         public const float WayOutSeconds = 1.2f, WayOutMetres = 9.0f;
 
         private StreetStroll _stroll;
-        private readonly NpcSteering _steering = new NpcSteering();
+        private readonly WalkRound _round = new WalkRound();
+        private WalkRound.Clear _clear;
+        private CharacterController _body;
+        private float _reach;
+        private bool _mindsDrops, _keepsOffRoads;
+        private Transform _past;
         private NpcPersona _persona;
 
         /// <summary>Put down to fight (WaitingEnemies: the intruder in Old Guy's house): none of this is for him.</summary>
@@ -59,7 +64,6 @@ namespace CityX.Weapons
                 return;
             }
             if (_persona == null) _persona = GetComponent<NpcPersona>();
-            _steering.ConfigureFrom(GetComponent<CharacterController>());
             StreetNews.ShotHeard += OnGunshot;
             StreetNews.HoboHurt += OnHoboHurt;
         }
@@ -187,8 +191,92 @@ namespace CityX.Weapons
                 _nextWayOut = Time.time + WayOutSeconds;
                 _wayOut = HoboNerves.WayOut(transform.position, _dangerFrom != null ? _dangerFrom.position : _danger, Openness);
             }
-            Vector3 steered = _steering.Steer(transform, Quaternion.Euler(0.0f, _wayOut, 0.0f) * Vector3.forward, deltaTime);
-            return Facing(Mathf.Atan2(steered.x, steered.z) * Mathf.Rad2Deg, deltaTime);
+            return Facing(WayRound(_wayOut, WalkRound.RunReachMetres, mindsDrops: true, deltaTime), deltaTime);
+        }
+
+        /// <summary>The way to go this frame, meaning to go <paramref name="wanted"/>: round whatever stands in it (WalkRound).</summary>
+        private float WayRound(float wanted, float reach, bool mindsDrops, float deltaTime, bool keepsOffRoads = false, Transform past = null)
+        {
+            if (_body == null && !TryGetComponent(out _body))
+            {
+                return wanted;
+            }
+            _reach = reach;
+            _mindsDrops = mindsDrops;
+            _keepsOffRoads = keepsOffRoads;
+            _past = past;
+            return _round.Way(wanted, SteeredYaw, reach, _clear ??= ClearWay, deltaTime);
+        }
+
+        private float ClearWay(float yaw, float margin)
+        {
+            float room = WalkRoundProbe.Clear(_body, yaw, _reach, margin, _mindsDrops, _past);
+            if (_keepsOffRoads && room > 0.0f)
+            {
+                Vector3 there = transform.position + Quaternion.Euler(0.0f, yaw, 0.0f) * Vector3.forward * room;
+                if (IsRoad(there))
+                {
+                    room *= 0.5f;   // round a post by the pavement; by the road only where there is no other way
+                }
+            }
+            return room;
+        }
+
+        private static bool IsRoad(Vector3 at) =>
+            CurrentWorld.Instance != null && StreetCrossings.OntoARoad(CurrentWorld.Instance.Plan, new CityX.World.Plan.Vec2(at.x, at.z)) > 0.1;
+
+        /// <summary>
+        /// After somebody, round what is between them: further off than a step or two he turns and runs the way round; near, he faces them and only his
+        /// steps go round. Gives the way to face; <paramref name="move"/> is by that.
+        /// </summary>
+        private float ChasesRound(float toward, ref Vector2 move, float deltaTime)
+        {
+            if (!StreetFolk || !Opponents.Alive(_target) || move.sqrMagnitude < 0.01f || (_combat != null && _combat.IsCommitted))
+            {
+                return toward;
+            }
+            float apart = Vector3.Distance(transform.position, _target.transform.position);
+            float going = toward + Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg;
+            float way = WayRound(going, Mathf.Clamp(apart - 1.0f, 1.0f, WalkRound.RunReachMetres), mindsDrops: false, deltaTime, past: _target.transform);
+            if (Mathf.Approximately(_round.Turn, 0.0f))
+            {
+                return toward;
+            }
+            if (apart > AskTurnWithinMetres)
+            {
+                move = new Vector2(0.0f, move.magnitude);
+                return way;
+            }
+            float off = (way - toward) * Mathf.Deg2Rad;
+            move = new Vector2(Mathf.Sin(off), Mathf.Cos(off)) * move.magnitude;
+            return toward;
+        }
+
+        /// <summary>
+        /// Wandering with no street, something he can get by with a turn this small he walks round; a wall he still turns back from (NpcWander), having
+        /// nowhere he means to get to.
+        /// </summary>
+        private const float WandersRoundDegrees = 60.0f;
+
+        /// <summary>A wander's step, round what is in the way.</summary>
+        private NpcWander.Step Wanders(float deltaTime)
+        {
+            _wander ??= new NpcWander(GetInstanceID(), turnsOnTheSpot: false);
+            // (Standing, he is steered the way he faces: a stroll sets off from there and comes round.)
+            float from = _wander.Walking ? SteeredYaw : transform.eulerAngles.y;
+            NpcWander.Senses ahead = NpcWanderProbe.SenseWalker(transform, from);
+            float way = StreetFolk && _wander.Walking ? WayRound(_wander.Heading, WalkRound.WalkReachMetres, mindsDrops: true, deltaTime) : 0.0f;
+            bool round = StreetFolk && _wander.Walking && !Mathf.Approximately(_round.Turn, 0.0f) && Mathf.Abs(_round.Turn) <= WandersRoundDegrees;
+            if (round)
+            {
+                ahead.ClearAheadMetres = NpcWander.ProbeMetres;
+            }
+            NpcWander.Step step = _wander.Tick(ahead, deltaTime);
+            if (round && _wander.Walking)
+            {
+                step.YawDegrees = Mathf.MoveTowardsAngle(from, way, NpcWander.TurnDegreesPerSecond * deltaTime);
+            }
+            return step;
         }
 
         /// <summary>How open a way is, 0 to 1; -1 where there is a drop a stride ahead.</summary>
@@ -214,8 +302,8 @@ namespace CityX.Weapons
             apart.y = 0.0f;
             if (apart.magnitude < HoboNerves.WatchRoomMetres)
             {
-                Vector3 steered = _steering.Steer(transform, apart.normalized, deltaTime);
-                step.YawDegrees = Facing(Mathf.Atan2(steered.x, steered.z) * Mathf.Rad2Deg, deltaTime);
+                float back = WayRound(Mathf.Atan2(apart.x, apart.z) * Mathf.Rad2Deg, WalkRound.WalkReachMetres, mindsDrops: true, deltaTime);
+                step.YawDegrees = Facing(back, deltaTime);
                 step.Move = NpcWanderProbe.SenseWalker(transform, step.YawDegrees).GroundAhead ? NpcWander.StrollShare : 0.0f;
                 return;
             }
@@ -259,8 +347,8 @@ namespace CityX.Weapons
             else
             {
                 Vector2 aim = _stroll.Aim(new Vector2(at.x, at.z));
-                Vector3 steered = _steering.Steer(transform, new Vector3(aim.x - at.x, 0.0f, aim.y - at.z).normalized, deltaTime);
-                float yaw = Mathf.Atan2(steered.x, steered.z) * Mathf.Rad2Deg;
+                float yaw = WayRound(Mathf.Atan2(aim.x - at.x, aim.y - at.z) * Mathf.Rad2Deg, Mathf.Clamp(toGoal.magnitude, 1.0f, WalkRound.WalkReachMetres),
+                    mindsDrops: true, deltaTime, keepsOffRoads: _stroll.Now == StreetStroll.Stage.Along && !IsRoad(at));
                 step.YawDegrees = Mathf.MoveTowardsAngle(from, yaw, NpcWander.TurnDegreesPerSecond * deltaTime);
                 step.Move = Mathf.Abs(Mathf.DeltaAngle(step.YawDegrees, yaw)) < 80.0f ? NpcWander.StrollShare : NpcWander.ShuffleShare;
             }

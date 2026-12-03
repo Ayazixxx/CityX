@@ -586,9 +586,7 @@ namespace CityX.Weapons
             }
             else if (wandering)
             {
-                _wander ??= new NpcWander(GetInstanceID(), turnsOnTheSpot: false);
-                // (Standing, he is steered the way he faces: a stroll sets off from there and comes round.)
-                stroll = _wander.Tick(NpcWanderProbe.SenseWalker(transform, _wander.Walking && _facingSet ? _facingYaw : transform.eulerAngles.y), deltaTime);
+                stroll = Wanders(deltaTime);
                 yaw = stroll.YawDegrees;
                 _facingYaw = yaw;
                 _facingSet = true;
@@ -597,7 +595,8 @@ namespace CityX.Weapons
             {
                 _wander?.Reset();
                 _stroll?.Reset();
-                yaw = Facing(Opponents.Alive(_target) ? YawTo(_target.transform.position) : transform.eulerAngles.y, deltaTime);
+                float toward = Opponents.Alive(_target) ? YawTo(_target.transform.position) : transform.eulerAngles.y;
+                yaw = Facing(stunned ? toward : ChasesRound(toward, ref intent.Move, deltaTime), deltaTime);
             }
 
             if (_combat != null && _combat.IsEquipped)

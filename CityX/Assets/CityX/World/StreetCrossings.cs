@@ -194,6 +194,10 @@ namespace CityX.World
             // The near end is the one on this block's side of the road.
             Vec2 kerbMiddle = (block.Inner[side] + block.Inner[next]) * 0.5;
             Vec2 toFar = away.Perp * (Vec2.Dot(kerbMiddle - middle, away.Perp) > 0.0 ? -(g.HalfWidth + BehindKerb) : g.HalfWidth + BehindKerb);
+            if (OntoARoad(plan, middle - toFar) > 0.1 || OntoARoad(plan, middle + toFar) > 0.1)
+            {
+                return;   // at a sharp corner its end is on the next street: he would wait for the lights in the road
+            }
             foreach (int other in plan.BlocksBeside(edge))
             {
                 PlanBlock far = plan.Data.Blocks[other];

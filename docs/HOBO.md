@@ -28,6 +28,13 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
   crossings, and decides the zebras `CitySurfaceBuilder` paints). He keeps to his own line along the pavement and comes back to it round a lamp post. Put
   down out of doors he appears on the pavement. Where there is no street (indoors, a roof, a test's floor) he wanders as below. `HoboStreetCapture`: ten
   of them, 150 s in the real city, none stuck, 5 s in all in a road outside a crossing.
+- **Round what is in his way** (owner, 2026-12-02: "make it so hobos avoid walls and street poles, or not avoid them per se but walk around them if they
+  are in their path"): calm, running or after somebody, his whole body's width is felt ahead (3 m walking, 4.5 m running), and he takes the way nearest
+  his own that it fits down: a small turn before a post, along a wall to its end, kept to one side till the way is clear (`Character/NPC/WalkRound`, pure,
+  for any NPC; `WalkRoundProbe` asks the physics: kerbs, slopes and stairs are no obstacle, anything over 0.45 m is). On the pavement he passes a post on
+  the side away from the road where he can. After somebody further off than 5 m he turns and runs the way round; nearer he faces them. It is not a path:
+  a pocket deeper than he sees can hold him. Measured by `HoboStreetCapture` (ten hobos, the real city), seconds pushing against something, before and
+  after: calm 5.5 of 1143, then 0.9 of 1206; hostile 87 of 138, then 1.3 of 104. A crossing whose end is on another road is not used (two waited there).
 - **Gunfire** (owner, the same day: "make them run away from gunshot except for a rare few that will turn hostile when the another hobo is shot ... also make
   most hobos run away if shot with a gun"): every gun, any player's or enemy's, is heard (`StreetNews`; a crossbow is quiet) and a calm hobo within 60 m
   runs, 9 to 14 s, the most open way from the shooter. One in ten is bold: he does not run, and turns on whoever shoots another hobo within 40 m. Shot

@@ -41,7 +41,7 @@ namespace CityX.Tests
             Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
         }
 
-        [UnityTest]
+        [UnityTest, Timeout(900000)]
         public IEnumerator RenderHobosInTheStreet()
         {
             CaptureGuard.NeedsGraphics();
@@ -110,6 +110,7 @@ namespace CityX.Tests
             var last = new Vector3[n];
             var stage = new StreetStroll.Stage[n];
             for (int i = 0; i < n; i++) last[i] = hobos[i].transform.position;
+            Bumps calm = new Bumps("calm", n), running = new Bumps("running from the shot", n), hostile = new Bumps("hostile", n);
             var shot = new HashSet<StreetStroll.Stage>();
             for (float t = 0.0f; t < 150.0f; t += Time.deltaTime)
             {
@@ -132,6 +133,7 @@ namespace CityX.Tests
                         Picture(camera, hobos[i].transform, $"hobostreet-{now}", fromAhead: now == StreetStroll.Stage.Waiting);
                     }
                     stage[i] = now;
+                    calm.Watch(i, hobos[i], now != StreetStroll.Stage.Lost && hobos[i].Stroll.Walks);
                 }
             }
             var log = new StringBuilder();
@@ -142,13 +144,59 @@ namespace CityX.Tests
 
             Vector3 bang = hobos[1].transform.position + Vector3.forward * 12.0f;   // (the rest may have walked out of hearing)
             StreetNews.TellShot(bang, player);
-            for (float t = 0.0f; t < 4.0f; t += Time.deltaTime) yield return null;
+            for (float t = 0.0f; t < 4.0f; t += Time.deltaTime)
+            {
+                yield return null;
+                for (int i = 0; i < n; i++) running.Watch(i, hobos[i], hobos[i].IsFleeing && t > HoboNerves.StartleSecondsMax);
+            }
             for (int i = 0; i < n; i++)
             {
                 if (hobos[i] == null) continue;
                 log.AppendLine($"  after a shot, hobo {i + 1}: {(hobos[i].IsFleeing ? "running" : "calm")}, {Vector3.Distance(hobos[i].transform.position, last[i]):0.0} m in 4 s, {Vector3.Distance(last[i], bang):0} m from it");
                 if (hobos[i].IsFleeing && shot.Add(StreetStroll.Stage.Lost)) Picture(camera, hobos[i].transform, "hobostreet-Running");
             }
+            for (float t = 0.0f; t < 12.0f; t += Time.deltaTime)
+            {
+                yield return null;
+                for (int i = 0; i < n; i++) running.Watch(i, hobos[i], hobos[i].IsFleeing);
+            }
+
+            // All of them after somebody who is round another corner every ten seconds.
+            for (int spot = 0; spot < 8; spot++)
+            {
+                Vector3 near = hobos[spot].transform.position;
+                for (int tries = 0; tries < 24; tries++)
+                {
+                    Vector3 way = Quaternion.Euler(0.0f, spot * 77.0f + tries * 15.0f, 0.0f) * Vector3.forward * 22.0f;
+                    if (Physics.Raycast(near + way + Vector3.up * 1.5f, Vector3.down, out RaycastHit under, 3.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                        && plan.BuildingAt(under.point.x, under.point.z) < 0 && Physics.Linecast(near + Vector3.up * 1.5f, under.point + Vector3.up * 1.5f))
+                    {
+                        controller.enabled = false;
+                        player.transform.position = under.point + Vector3.up * 0.1f;
+                        controller.enabled = true;
+                        break;
+                    }
+                }
+                for (int i = 0; i < n; i++) hobos[i].Target = player.GetComponent<PlayerVitals>();
+                for (float t = 0.0f; t < 10.0f; t += Time.deltaTime)
+                {
+                    yield return null;
+                    for (int i = 0; i < n; i++)
+                    {
+                        float apart = Vector3.Distance(hobos[i].transform.position, player.transform.position);
+                        hostile.Watch(i, hobos[i], apart > 6.0f && apart < 60.0f);
+                    }
+                }
+                int there = 0, about = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    float apart = Vector3.Distance(hobos[i].transform.position, player.transform.position);
+                    if (apart < 60.0f) about++;
+                    if (apart < 6.0f) there++;
+                }
+                log.AppendLine($"  chase {spot + 1}: {there} of {about} reached the player in 10 s");
+            }
+            log.Append(calm).Append(running).Append(hostile);
             Debug.Log("CityX hobos in the street:\n" + log);
             foreach (SwordsmanBrain hobo in hobos)
             {
@@ -157,6 +205,59 @@ namespace CityX.Tests
 #else
             yield break;
 #endif
+        }
+
+        /// <summary>How long hobos who mean to be getting on push against something, or get nowhere, and against what.</summary>
+        private sealed class Bumps
+        {
+            private const float WindowSeconds = 0.5f, GettingNowhereMetres = 0.35f;
+
+            private readonly string _when;
+            private readonly Vector3[] _from;
+            private readonly float[] _since;
+            private readonly Dictionary<string, int> _against = new Dictionary<string, int>();
+            private float _going, _touching, _nowhere;
+
+            public Bumps(string when, int count)
+            {
+                _when = when;
+                _from = new Vector3[count];
+                _since = new float[count];
+            }
+
+            public void Watch(int i, SwordsmanBrain hobo, bool going)
+            {
+                if (!going)
+                {
+                    _since[i] = 0.0f;
+                    return;
+                }
+                if (_since[i] <= 0.0f) _from[i] = hobo.transform.position;
+                _going += Time.deltaTime;
+                _since[i] += Time.deltaTime;
+                if ((hobo.GetComponent<PlayerLocomotion>().LastMoveCollisionFlags & CollisionFlags.Sides) != 0) _touching += Time.deltaTime;
+                if (_since[i] < WindowSeconds) return;
+                if (Vector3.Distance(_from[i], hobo.transform.position) < GettingNowhereMetres)
+                {
+                    _nowhere += _since[i];
+                    string what = "nothing";
+                    foreach (Collider near in Physics.OverlapCapsule(hobo.transform.position + Vector3.up * 0.9f, hobo.transform.position + Vector3.up * 2.0f, 0.7f,
+                                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        if (!near.transform.IsChildOf(hobo.transform)) what = near.transform.root == near.transform ? near.name : near.transform.root.name + "/" + near.name;
+                    }
+                    _against.TryGetValue(what, out int times);
+                    _against[what] = times + 1;
+                }
+                _since[i] = 0.0f;
+            }
+
+            public override string ToString()
+            {
+                var line = new StringBuilder($"  {_when}: {_going:0} s on the move, {_touching:0.0} s of it against something, {_nowhere:0.0} s getting nowhere");
+                foreach (KeyValuePair<string, int> what in _against) line.Append($"; {what.Key} x{what.Value}");
+                return line.AppendLine().ToString();
+            }
         }
 
         private static void Picture(Camera camera, Transform hobo, string name, bool fromAhead = false)

@@ -20,6 +20,29 @@ namespace CityX.Tests
         private static PlanWorld Plan => _plan ??= new CityWorld(CitySeed.Default).Plan;
 
         [Test]
+        public void NobodyWaitsToCrossStandingInAnotherRoad()
+        {
+            var crossings = new List<StreetCrossing>();
+            int seen = 0;
+            for (int block = 0; block < Plan.Data.Blocks.Count; block++)
+            {
+                PlanBlock at = Plan.Data.Blocks[block];
+                if (at.Inner == null || at.Inner.Count != at.Poly.Count) continue;
+                for (int corner = 0; corner < at.Poly.Count; corner++)
+                {
+                    StreetCrossings.At(Plan, block, corner, crossings);
+                    foreach (StreetCrossing crossing in crossings)
+                    {
+                        seen++;
+                        Assert.LessOrEqual(StreetCrossings.OntoARoad(Plan, crossing.From), 0.1, $"block {block}, corner {corner}");
+                        Assert.LessOrEqual(StreetCrossings.OntoARoad(Plan, crossing.To), 0.1, $"block {block}, corner {corner}");
+                    }
+                }
+            }
+            Assert.Greater(seen, 100);
+        }
+
+        [Test]
         public void WalkersKeepToThePavementsAndCrossOnlyWhenTheyMay()
         {
             int crossings = 0, atLights = 0, waits = 0, strayed = 0, steps = 0;
