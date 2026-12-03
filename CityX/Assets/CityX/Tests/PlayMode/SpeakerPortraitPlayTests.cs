@@ -67,5 +67,78 @@ namespace CityX.Tests
             yield break;
 #endif
         }
+
+        /// <summary>
+        /// Whatever he is doing, he is as big in his picture as he always is (owner, 2026-12-02: "it showed a stretched version of his face"): one knocked
+        /// down or bent double had the camera come right up to his face.
+        /// </summary>
+        [Test]
+        public void HeIsFramedByHisStandingHeightWhateverHisPose()
+        {
+            const float standing = 2.6f;
+            Assert.AreEqual(2.7f, SpeakerPortrait.HeightShown(2.7f, standing), 1e-4f, "standing, with his hair");
+            Assert.AreEqual(standing * SpeakerPortrait.LeastHeightShare, SpeakerPortrait.HeightShown(0.5f, standing), 1e-4f, "lying down");
+            Assert.AreEqual(standing * SpeakerPortrait.LeastHeightShare, SpeakerPortrait.HeightShown(-1.0f, standing), 1e-4f, "his head under his feet");
+            Assert.AreEqual(standing * SpeakerPortrait.MostHeightShare, SpeakerPortrait.HeightShown(9.0f, standing), 1e-4f, "something far over his head");
+        }
+
+        /// <summary>A pole held upright is in the picture and does not make him smaller in it. Needs -Graphics.</summary>
+        [UnityTest]
+        public IEnumerator APoleHeldUprightDoesNotMakeHimSmall()
+        {
+#if UNITY_EDITOR
+            GameObject hobo = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Hobos/Hobo_3_Bottle.prefab"),
+                Vector3.zero, Quaternion.identity);
+            hobo.GetComponent<SwordsmanBrain>().enabled = false;
+            RenderTexture target = SpeakerPortrait.NewTarget();
+            var picture = new Texture2D(SpeakerPortrait.Width, SpeakerPortrait.Height, TextureFormat.RGBA32, false);
+            GameObject pole = null;
+            try
+            {
+                for (int i = 0; i < 5; i++) yield return null;
+                if (!SpeakerPortrait.Take(hobo.transform, target))
+                {
+                    Assert.AreEqual(UnityEngine.Rendering.GraphicsDeviceType.Null, SystemInfo.graphicsDeviceType, "no picture taken with a graphics device");
+                    yield break;
+                }
+                int without = Drawn(target, picture);
+                Transform hand = hobo.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
+                pole = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                // Its top 0.7 m over his head, as a pole carried upright has it.
+                float top = System.Array.Find(hobo.GetComponentsInChildren<Renderer>(), r => r.name == BodySurface.HeadName).bounds.max.y + 0.7f;
+                pole.transform.SetPositionAndRotation(new Vector3(hand.position.x, top - 1.1f, hand.position.z), Quaternion.identity);
+                pole.transform.localScale = new Vector3(0.04f, 2.2f, 0.04f);
+                pole.transform.SetParent(hand, true);
+                Assert.IsTrue(SpeakerPortrait.Take(hobo.transform, target));
+                int with = Drawn(target, picture);
+                Assert.That(with / (float)without, Is.InRange(0.97f, 1.15f), "he is another size with a pole in his hand");
+            }
+            finally
+            {
+                Object.Destroy(picture);
+                target.Release();
+                Object.Destroy(target);
+                Object.Destroy(pole);
+                Object.Destroy(hobo);
+            }
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>How many pixels of the picture something is drawn in.</summary>
+        private static int Drawn(RenderTexture target, Texture2D picture)
+        {
+            RenderTexture before = RenderTexture.active;
+            RenderTexture.active = target;
+            picture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            RenderTexture.active = before;
+            int drawn = 0;
+            foreach (Color32 pixel in picture.GetPixels32())
+            {
+                if (pixel.a > 128) drawn++;
+            }
+            return drawn;
+        }
     }
 }

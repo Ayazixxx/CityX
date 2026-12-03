@@ -156,7 +156,10 @@ smaller than the image i showed you" and "make the chat boxes and dialogue boxes
   body put on the portrait layer for one render, as the HUD portrait is. (Lesson: a camera removed while still drawing into a picture takes the
   picture with it; let go of its target first.)
   Anything else kept on the portrait layer (the player's own body, which `PlayerHudBuilder` leaves there for good) is hidden for the shot
-  (owner, 2026-12-01: "i can see myself visible in the picture of the person im talking to"; `SpeakerPortraitPlayTests`).
+  (owner, 2026-12-01: "i can see myself visible in the picture of the person im talking to"; `SpeakerPortraitPlayTests`). He is framed by his
+  standing height whatever his pose (2026-12-03: one bent double or knocked down had the camera come right up to his face, and a pole held upright
+  made him small). That was the only way found for a face to come out stretched, as the owner saw once at speed; thirty pictures taken in the built
+  game while sprinting, dashing, jumping and strafing up to a hobo were all sound.
 - The text box and the answers slide in from the right, the speaker rises from the bottom (`DialogueSlide`: eased out, the answers a moment apart);
   an answer leading straight into more talk only turns them round, nothing slides out and back.
 - Talking holds nothing (`Conversation`): the pause menu and the chat ask it whether Escape or Enter was the conversation's. Old Guy's talk ends

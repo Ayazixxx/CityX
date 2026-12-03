@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CityX.Character;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -20,6 +21,12 @@ namespace CityX.UI
 
         /// <summary>How much of him the picture shows, from the top of his head down: head, chest and belt, as the robot in the owner's picture.</summary>
         public const float BodyShown = 0.62f;
+
+        /// <summary>
+        /// His height, for the picture, is never less or more than these shares of it standing straight: bent double, knocked down or in the air he is
+        /// drawn at the size he always is, where the camera came right up to the face of one lying down and stretched it.
+        /// </summary>
+        public const float LeastHeightShare = 0.85f, MostHeightShare = 1.25f;
 
         /// <summary>Room above the hair, in head radii.</summary>
         public const float Headroom = 0.25f;
@@ -51,6 +58,7 @@ namespace CityX.UI
             Bounds headBounds = head.bounds;
             float radius = Mathf.Max(headBounds.extents.x, Mathf.Max(headBounds.extents.y, headBounds.extents.z));
             float top = headBounds.max.y;
+            Transform headBone = head.transform.parent;
             var moved = new List<KeyValuePair<GameObject, int>>();
             var standIns = new List<GameObject>();
             var hidden = new List<Renderer>();
@@ -82,8 +90,8 @@ namespace CityX.UI
                         moved.Add(new KeyValuePair<GameObject, int>(renderer.gameObject, renderer.gameObject.layer));
                         renderer.gameObject.layer = layer;
                     }
-                    // A hat or the hair sets the top, nothing held up in a hand does.
-                    if (renderer.bounds.center.y >= headBounds.center.y - headBounds.extents.y * 0.2f && renderer.bounds.max.y < headBounds.max.y + radius * 2.0f)
+                    // A hat or the hair sets the top, nothing held up in a hand does (a pole carried upright made him small).
+                    if (headBone != null && renderer.transform.IsChildOf(headBone) && renderer.bounds.max.y < headBounds.max.y + radius * 2.0f)
                     {
                         top = Mathf.Max(top, renderer.bounds.max.y);
                     }
@@ -103,7 +111,9 @@ namespace CityX.UI
                 UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();
                 data.renderPostProcessing = false;
                 data.renderShadows = false;
-                Frame(camera, headBounds, top + radius * Headroom, Mathf.Lerp(top, speaker.position.y, BodyShown), radius, speaker.forward);
+                var locomotion = speaker.GetComponent<PlayerLocomotion>();
+                float standing = locomotion != null ? locomotion.WorldHeight : BodyRig.StandingHeight;
+                Frame(camera, headBounds, top + radius * Headroom, top - BodyShown * HeightShown(top - speaker.position.y, standing), radius, speaker.forward);
 
                 var lightObject = new GameObject("SpeakerPortraitLight");
                 lightObject.transform.SetParent(cameraObject.transform, false);
@@ -139,6 +149,9 @@ namespace CityX.UI
             }
             return true;
         }
+
+        /// <summary>The height the picture is framed by, for one whose head's top is now <paramref name="now"/> over his feet and <paramref name="standing"/> when he stands.</summary>
+        public static float HeightShown(float now, float standing) => Mathf.Clamp(now, standing * LeastHeightShare, standing * MostHeightShare);
 
         /// <summary>Puts the camera before him, a little round to his right, looking level, the picture running from <paramref name="top"/> down to <paramref name="bottom"/>.</summary>
         private static void Frame(Camera camera, Bounds head, float top, float bottom, float radius, Vector3 facing)
