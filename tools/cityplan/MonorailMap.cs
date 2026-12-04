@@ -197,6 +197,17 @@ public static class MonorailMap
             g.DrawLine(new Pen(Color.Gold, 3.0f), at.X - 14, at.Y, at.X + 14, at.Y);
             g.DrawLine(new Pen(Color.Gold, 3.0f), at.X, at.Y - 14, at.X, at.Y + 14);
         }
+        // A place to find on it (CITYX_MAP_MARK="x,z"): where a player starts, say.
+        string[] mark = (Environment.GetEnvironmentVariable("CITYX_MAP_MARK") ?? "").Split(',');
+        if (mark.Length == 2 && double.TryParse(mark[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double markX)
+            && double.TryParse(mark[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double markY))
+        {
+            PointF at = At(new Vec2(markX, markY));
+            using var red = new Pen(Color.FromArgb(255, 70, 60), 6.0f);
+            g.DrawEllipse(red, at.X - 22, at.Y - 22, 44, 44);
+            g.FillEllipse(Brushes.OrangeRed, at.X - 8, at.Y - 8, 16, 16);
+            g.DrawString("START", font, Brushes.OrangeRed, at.X + 28, at.Y - 18);
+        }
         image.Save(path, ImageFormat.Png);
         Console.WriteLine($"-> {path}");
     }

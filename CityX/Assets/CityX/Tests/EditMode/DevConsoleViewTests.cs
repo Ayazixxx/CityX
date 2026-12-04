@@ -285,6 +285,48 @@ namespace CityX.Tests
             Assert.AreEqual(top + 2.0, at.y, 0.5, "not just over the deck's surface");
         }
 
+        /// <summary>/goto monorail lands the player on the platform of the station nearest them, just over its floor.</summary>
+        [Test]
+        public void GotoMonorailLandsOnTheNearestStationsPlatform()
+        {
+            _bodyObject = new GameObject("Body");
+            PlayerVitals vitals = _bodyObject.AddComponent<PlayerVitals>();
+            vitals.Revive();
+            _bodyObject.AddComponent<CharacterController>();
+
+            _streamerObject = new GameObject("Streamer");
+            CityStreamer streamer = _streamerObject.AddComponent<CityStreamer>();
+            streamer.WorldSeed = CitySeed.Default;
+            streamer.RadiusChunks = 0;
+
+            _consoleObject = new GameObject("DevConsole");
+            var view = _consoleObject.AddComponent<DevConsoleView>();
+            view.Vitals = vitals;
+            view.Streamer = streamer;
+            view.Bind();
+
+            view.Submit("/goto monorail");
+
+            Vector3 at = vitals.transform.position;
+            var world = new CityWorld(streamer.WorldSeed);
+            CityX.World.Plan.MonorailNetwork monorail = CityX.World.Plan.MonorailPlan.For(world.Plan);
+            Assert.IsNotEmpty(monorail.Stations, "setup: the city has no monorail");
+            CityX.World.Plan.MonorailStation nearest = null;
+            double best = double.MaxValue;
+            foreach (CityX.World.Plan.MonorailStation station in monorail.Stations)
+            {
+                double d = (station.P - new CityX.World.Plan.Vec2(0.0, 0.0)).Length;
+                if (d < best) { best = d; nearest = station; }
+            }
+            CityX.World.Plan.StationShape shape = monorail.ShapeOf(world.Plan, nearest.Id);
+            var from = new CityX.World.Plan.Vec2(at.x - nearest.P.X, at.z - nearest.P.Y);
+            double along = from.X * nearest.Along.X + from.Y * nearest.Along.Y;
+            double across = from.X * nearest.Along.Perp.X + from.Y * nearest.Along.Perp.Y;
+            Assert.Less(System.Math.Abs(along), CityX.World.Plan.StationShape.HalfLength, "not along the nearest station");
+            Assert.That(System.Math.Abs(across), Is.InRange(shape.Edge, shape.Outer), "not on one of its platforms");
+            Assert.AreEqual(shape.PlatformTop, at.y, 0.5, "not just over the platform's floor");
+        }
+
         [Test]
         public void GotoWithNoArgumentPrintsUsageRatherThanThrowing()
         {

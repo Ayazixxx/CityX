@@ -194,8 +194,8 @@ namespace CityX.UI
                 case "unequip": return "/unequip <hand_r (primary)|hand_l (secondary)|shield|legs|top|back|helmet|mask>";
                 case "home": return "/home -- teleports to your own room (a claimed one)";
                 case "furniture": return "/furniture [a piece, such as bed or dresser] -- puts one in your bag; alone, lists them";
-                case "goto": return "/goto <slope|highway|manhole|mouth> -- teleports to the nearest one (onto an expressway's deck for highway; beside the " +
-                    "nearest open manhole; into the open cut before the nearest sewer mouth)";
+                case "goto": return "/goto <slope|highway|monorail|manhole|mouth> -- teleports to the nearest one (onto an expressway's deck for highway; onto a " +
+                    "station's platform for monorail; beside the nearest open manhole; into the open cut before the nearest sewer mouth)";
                 case "tutorial": return "/tutorial <getin|findweapon|intruder|reportback|power|backtooldguy|stats|skill|lasttalk|ambush> -- " +
                     "puts Old Guy's tutorial straight onto that step (from reportback on he waits in his den); alone, says which step it is on";
                 case "pistol": return "/pistol <pos|rot> <x> <y> <z>, /pistol scale <value>, or /pistol pose -- " +

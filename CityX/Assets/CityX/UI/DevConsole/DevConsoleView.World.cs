@@ -154,7 +154,7 @@ namespace CityX.UI
                 Log("no city streamer in this scene");
                 return;
             }
-            if (what != "slope" && what != "highway" && what != "district" && what != "manhole" && what != "mouth")   // "district": the highway's old name here, kept
+            if (what != "slope" && what != "highway" && what != "district" && what != "manhole" && what != "mouth" && what != "monorail")   // "district": the highway's old name here, kept
             {
                 Log(DevCommands.UsageFor("goto"));
                 return;
@@ -173,6 +173,15 @@ namespace CityX.UI
                     return;
                 }
                 found = "sloped road";
+            }
+            else if (what == "monorail")
+            {
+                if (!TryFindNearestStation(world, from, out destination))
+                {
+                    Log("no monorail in this city");
+                    return;
+                }
+                found = "monorail station";
             }
             else if (what == "manhole" || what == "mouth")
             {
@@ -345,6 +354,37 @@ namespace CityX.UI
         }
 
         /// <summary>The nearest point of an expressway's main deck, in the middle of its nearer carriageway, a couple of metres up.</summary>
+        /// <summary>The middle of the platform of the nearest monorail station, on the side nearer <paramref name="from"/>, just over its floor.</summary>
+        private static bool TryFindNearestStation(CityWorld world, Vector3 from, out Vector3 destination)
+        {
+            destination = Vector3.zero;
+            CityX.World.Plan.MonorailNetwork monorail = CityX.World.Plan.MonorailPlan.For(world.Plan);
+            CityX.World.Plan.MonorailStation nearest = null;
+            double best = double.MaxValue;
+            foreach (CityX.World.Plan.MonorailStation station in monorail.Stations)
+            {
+                double dx = station.P.X - from.x, dz = station.P.Y - from.z, d = dx * dx + dz * dz;
+                if (d < best)
+                {
+                    best = d;
+                    nearest = station;
+                }
+            }
+            if (nearest == null)
+            {
+                return false;
+            }
+            CityX.World.Plan.StationShape shape = monorail.ShapeOf(world.Plan, nearest.Id);
+            CityX.World.Plan.Vec2 left = shape.At(0.0, shape.Edge + shape.Width * 0.5), right = shape.At(0.0, -(shape.Edge + shape.Width * 0.5));
+            var here = new CityX.World.Plan.Vec2(from.x, from.z);
+            CityX.World.Plan.Vec2 on = (left - here).Length <= (right - here).Length ? left : right;
+            destination = new Vector3((float)on.X, (float)shape.PlatformTop + PlatformDrop, (float)on.Y);
+            return true;
+        }
+
+        /// <summary>How far over a platform's floor /goto monorail sets the feet down.</summary>
+        private const float PlatformDrop = 0.3f;
+
         private static bool TryFindNearestHighway(CityWorld world, Vector3 from, out Vector3 destination)
         {
             destination = Vector3.zero;
