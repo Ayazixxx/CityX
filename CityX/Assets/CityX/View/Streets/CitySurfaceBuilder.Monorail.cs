@@ -12,9 +12,6 @@ namespace CityX.View
         /// <summary>A pier's column (half its side) and the cap the beam rests on (half its length along the beam, half across, its depth).</summary>
         private const float MonorailColumn = 0.6f, MonorailCapAlong = 0.8f, MonorailCapAcross = 1.1f, MonorailCapDepth = 0.9f;
 
-        /// <summary>Under a station with a block over it the columns are this much thicker, their caps this much longer and deeper.</summary>
-        private const float BlockColumnTimes = 2.0f;
-
         /// <summary>A station's platform is drawn in panels this long (each the chunk's it is in), a parapet's height and thickness, a post's half side.</summary>
         private const float PlatformPanel = 8.0f, StationParapet = 1.15f, StationParapetThickness = 0.12f, StationPost = 0.12f;
 
@@ -47,7 +44,7 @@ namespace CityX.View
             foreach (int i in monorail.PiersIn(chunkX, chunkY))
             {
                 MonorailPier pier = monorail.Piers[i];
-                BuildMonorailColumn(ctx, pier.P, pier.Along, pier.Ground, pier.Underside, (float)pier.Out + MonorailCapAcross, 1.0f, structures);
+                BuildMonorailColumn(ctx, pier.P, pier.Along, pier.Ground, pier.Underside, (float)pier.Out + MonorailCapAcross, structures);
             }
             var near = new List<int>();
             monorail.StationsNear(chunkX, chunkY, StationReachChunks, near);
@@ -84,14 +81,13 @@ namespace CityX.View
         }
 
         /// <summary>A column on the street's centreline with a cap under what it carries, <paramref name="capAcross"/> either side of the line.</summary>
-        private static void BuildMonorailColumn(Context ctx, Vec2 p, Vec2 along, double ground, double underside, float capAcross, float times, MeshBuffer structures)
+        private static void BuildMonorailColumn(Context ctx, Vec2 p, Vec2 along, double ground, double underside, float capAcross, MeshBuffer structures)
         {
             structures.SetFrame(ctx.Local(p.X, 0.0, p.Y), along.X, along.Y);
-            float column = MonorailColumn * times, capAlong = MonorailCapAlong * times;
-            float top = ctx.LocalY(underside), capBottom = top - MonorailCapDepth * times, foot = ctx.LocalY(ground) - 0.6f;
+            float top = ctx.LocalY(underside), capBottom = top - MonorailCapDepth, foot = ctx.LocalY(ground) - 0.6f;
             structures.Look = MonorailConcrete;
-            structures.AddBox(new Vector3(-column, foot, -column), new Vector3(column, capBottom, column));
-            structures.AddBox(new Vector3(-capAlong, capBottom, -capAcross), new Vector3(capAlong, top + 0.02f, capAcross), includeBottom: true);
+            structures.AddBox(new Vector3(-MonorailColumn, foot, -MonorailColumn), new Vector3(MonorailColumn, capBottom, MonorailColumn));
+            structures.AddBox(new Vector3(-MonorailCapAlong, capBottom, -capAcross), new Vector3(MonorailCapAlong, top + 0.02f, capAcross), includeBottom: true);
             structures.ClearFrame();
         }
 
@@ -104,11 +100,6 @@ namespace CityX.View
             double top = shape.PlatformTop, under = top - StationShape.PlatformThickness;
             double edge = shape.Edge, outer = shape.Outer;
             double beamUnder = shape.Station.Top - MonorailNetwork.BeamDepth;
-            bool block = shape.HasBlock;
-            if (block)
-            {
-                BuildStationBlock(ctx, shape, structures, far);
-            }
 
             // The columns: under the beam, their caps out under both platforms, a strut up to each platform's edges.
             foreach (double along in shape.Columns)
@@ -118,8 +109,7 @@ namespace CityX.View
                 {
                     continue;
                 }
-                BuildMonorailColumn(ctx, at, shape.Station.Along, ctx.Plan.GroundHeight(at.X, at.Y), beamUnder, (float)(block ? shape.BlockHalf : shape.Outer),
-                    block ? BlockColumnTimes : 1.0f, structures);
+                BuildMonorailColumn(ctx, at, shape.Station.Along, ctx.Plan.GroundHeight(at.X, at.Y), beamUnder, (float)shape.Outer, structures);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     foreach (double out_ in new[] { edge + 0.45, outer - 0.45 })
@@ -147,10 +137,6 @@ namespace CityX.View
                     }
                     Vec2 p0 = shape.At(a0, sign * edge), p1 = shape.At(a1, sign * edge), q0 = shape.At(a0, sign * outer), q1 = shape.At(a1, sign * outer);
                     CityMeshBuilder.AddSlopedSlab(structures, V(p0, top), V(p1, top), V(q1, top), V(q0, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
-                    if (block)
-                    {
-                        continue;   // its walls and the floor over the hall are the block's (BuildStationBlock)
-                    }
                     double roof = top + StationShape.CanopyHeight;
                     Vec2 r0 = shape.At(a0, sign * (edge - 0.6)), r1 = shape.At(a1, sign * (edge - 0.6)), s0 = shape.At(a0, sign * (outer + 0.3)), s1 = shape.At(a1, sign * (outer + 0.3));
                     CityMeshBuilder.AddSlopedSlab(structures, V(r0, roof), V(r1, roof), V(s1, roof), V(s0, roof), 0.18f, MonorailCanopy, MonorailSteel);
@@ -228,163 +214,6 @@ namespace CityX.View
                             structures.AddBox(new Vector3(at.x - StationPost, ground - 0.3f, at.z - StationPost), new Vector3(at.x + StationPost, under_, at.z + StationPost));
                         }
                     }
-                }
-            }
-        }
-
-        // ---------------------------------------------------------------- a block over a station (StationShape.HasBlock)
-
-        /// <summary>A block's storey, from its floor: a band of wall, a band of windows, the wall over them; a pier between windows every so far.</summary>
-        private const float BlockSpandrel = 1.0f, BlockWindows = 1.6f, BlockPier = 0.5f, BlockBay = 2.8f, BlockParapet = 1.1f;
-
-        /// <summary>The hall's long walls: open over a sill between piers this far apart, a band of wall under the ceiling; the door a gangway leaves by.</summary>
-        private const float HallPier = 0.6f, HallBay = 4.0f, HallLintel = 0.8f, GangwayDoorHeight = 3.5f;
-
-        /// <summary>A block's walls, the bands between its storeys' windows, its windows and its roof.</summary>
-        private readonly struct BlockPaint
-        {
-            public readonly Color32 Wall, Band, Glass, Roof;
-
-            public BlockPaint(Color32 wall, Color32 band, Color32 glass)
-            {
-                Wall = SurfaceLook.Pack(wall, (int)WallMaterial.Plaster, 0.45f);
-                Band = SurfaceLook.Pack(band, (int)WallMaterial.Concrete, 0.4f);
-                Glass = SurfaceLook.Pack(glass, (int)WallMaterial.Metal, 0.1f);
-                Roof = SurfaceLook.Pack(new Color32(92, 94, 98, 255), (int)WallMaterial.Concrete, 0.6f);
-            }
-        }
-
-        /// <summary>The looks a block wears (StationShape.BlockLooks of them): cream and orange, mint and white, grey concrete, brown brick and cream.</summary>
-        private static BlockPaint PaintOf(int look)
-        {
-            switch (look)
-            {
-                case 0: return new BlockPaint(new Color32(226, 204, 160, 255), new Color32(198, 122, 62, 255), new Color32(44, 58, 78, 255));
-                case 1: return new BlockPaint(new Color32(178, 206, 192, 255), new Color32(228, 230, 226, 255), new Color32(40, 60, 70, 255));
-                case 2: return new BlockPaint(new Color32(152, 154, 158, 255), new Color32(98, 102, 110, 255), new Color32(36, 48, 66, 255));
-                default: return new BlockPaint(new Color32(150, 88, 70, 255), new Color32(214, 200, 172, 255), new Color32(46, 52, 64, 255));
-            }
-        }
-
-        /// <summary>
-        /// The block over a station, bay by bay along it (each bay the chunk's its middle is in): the hall's long walls, open over a sill so
-        /// the trains are seen from the street; its ends, closed but for the trains' doorway; the floor over the hall; the storeys over
-        /// that, a sealed shell of walls and windows; the roof. A distant chunk leaves out the piers between the windows.
-        /// </summary>
-        private static void BuildStationBlock(Context ctx, StationShape shape, MeshBuffer structures, bool far)
-        {
-            Vector3 V(Vec2 p, double y) => ctx.Local(p.X, y, p.Y);
-            BlockPaint paint = PaintOf(shape.Station.BlockLook);
-            double half = StationShape.HalfLength, wall = StationShape.BlockWall;
-            double outer = shape.Outer, blockHalf = shape.BlockHalf, portal = shape.PortalHalf;
-            double floor = shape.PlatformTop, under = floor - StationShape.PlatformThickness, ceiling = shape.HallCeiling;
-            double storeys = ceiling + StationShape.BlockFloor, top = shape.BlockTop;
-            int count = shape.Station.BlockStoreys;
-
-            // A box of the station's own frame: from a0 to a1 along the line, from l0 to l1 left of it, from y0 up to y1.
-            void Box(double a0, double a1, double l0, double l1, double y0, double y1, Color32 look)
-            {
-                if (a1 - a0 < 0.01 || System.Math.Abs(l1 - l0) < 0.01 || y1 - y0 < 0.01)
-                {
-                    return;
-                }
-                Vec2 p0 = shape.At(a0, l0), p1 = shape.At(a1, l0), p2 = shape.At(a1, l1), p3 = shape.At(a0, l1);
-                CityMeshBuilder.AddSlopedSlab(structures, V(p0, y1), V(p1, y1), V(p2, y1), V(p3, y1), (float)(y1 - y0), look, look);
-            }
-
-            // One storey's wall along a line of the frame (along the station when lengthways, else across it at a fixed place along).
-            void StoreyWall(bool lengthways, double fixedAt, double inward, double from, double to, double y)
-            {
-                void Piece(double f, double t, double set, double y0, double y1, Color32 look)
-                {
-                    double near = fixedAt - inward * set, farSide = fixedAt - inward * wall;
-                    if (lengthways) Box(f, t, System.Math.Min(near, farSide), System.Math.Max(near, farSide), y0, y1, look);
-                    else Box(System.Math.Min(near, farSide), System.Math.Max(near, farSide), f, t, y0, y1, look);
-                }
-                Piece(from, to, 0.0, y, y + BlockSpandrel, paint.Band);
-                Piece(from, to, 0.14, y + BlockSpandrel, y + BlockSpandrel + BlockWindows, paint.Glass);
-                Piece(from, to, 0.0, y + BlockSpandrel + BlockWindows, y + StationShape.BlockStorey, paint.Wall);
-                if (far)
-                {
-                    return;
-                }
-                int bays = Mathf.Max(1, Mathf.RoundToInt((float)((to - from) / BlockBay)));
-                for (int k = 0; k <= bays; k++)
-                {
-                    double at = from + (to - from) * k / bays;
-                    double f = System.Math.Max(from, at - BlockPier * 0.5), t = System.Math.Min(to, at + BlockPier * 0.5);
-                    Piece(f, t, 0.0, y + BlockSpandrel, y + BlockSpandrel + BlockWindows, paint.Wall);
-                }
-            }
-
-            int panels = Mathf.CeilToInt((float)(2.0 * half / PlatformPanel));
-            double each = 2.0 * half / panels;
-            for (int k = 0; k < panels; k++)
-            {
-                double a0 = -half + k * each, a1 = a0 + each;
-                if (!ctx.Contains(shape.At((a0 + a1) * 0.5, 0.0)))
-                {
-                    continue;
-                }
-                bool first = k == 0, last = k == panels - 1;
-
-                // The floor over the hall, and the roof with its parapet.
-                Box(a0, a1, -blockHalf, blockHalf, ceiling, storeys, MonorailUnder);
-                Box(a0, a1, -blockHalf, blockHalf, top - 0.3, top, paint.Roof);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Box(a0, a1, System.Math.Min(side * blockHalf, side * (blockHalf - 0.3)), System.Math.Max(side * blockHalf, side * (blockHalf - 0.3)), top, top + BlockParapet, paint.Wall);
-                }
-
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    double l0 = System.Math.Min(side * outer, side * blockHalf), l1 = System.Math.Max(side * outer, side * blockHalf);
-                    // The hall's long wall: a sill, piers, a band under the ceiling; open where the gangway leaves (StationShape.Of: the left
-                    // platform's at the line's near end, the right one's at its far end).
-                    double gangway = -side * (half - StationShape.GangwayLength * 0.5);
-                    double g0 = gangway - StationShape.GangwayLength * 0.5, g1 = gangway + StationShape.GangwayLength * 0.5;
-                    foreach ((double f, double t) in new[] { (a0, System.Math.Min(a1, g0)), (System.Math.Max(a0, g1), a1) })
-                    {
-                        Box(f, t, l0, l1, under, floor + StationParapet, paint.Band);
-                    }
-                    Box(System.Math.Max(a0, g0), System.Math.Min(a1, g1), l0, l1, floor + GangwayDoorHeight, ceiling, paint.Wall);
-                    Box(a0, System.Math.Min(a1, g0), l0, l1, ceiling - HallLintel, ceiling, paint.Wall);
-                    Box(System.Math.Max(a0, g1), a1, l0, l1, ceiling - HallLintel, ceiling, paint.Wall);
-                    int hallBays = Mathf.Max(1, Mathf.RoundToInt((float)(each / HallBay)));
-                    for (int p = 0; p <= hallBays; p++)
-                    {
-                        double at = a0 + each * p / hallBays;
-                        double f = System.Math.Max(a0, at - HallPier * 0.5), t = System.Math.Min(a1, at + HallPier * 0.5);
-                        if (t > g0 && f < g1)
-                        {
-                            continue;   // the gangway's doorway
-                        }
-                        Box(f, t, l0, l1, floor + StationParapet, ceiling - HallLintel, paint.Wall);
-                    }
-                    // The storeys over it.
-                    for (int s = 0; s < count; s++)
-                    {
-                        StoreyWall(true, side * blockHalf, side, a0, a1, storeys + s * StationShape.BlockStorey);
-                    }
-                }
-
-                // The ends: the hall's, closed either side of the trains' doorway and over it; the storeys' over that.
-                foreach ((bool here, double at, double inward) in new[] { (first, -half, -1.0), (last, half, 1.0) })
-                {
-                    if (!here)
-                    {
-                        continue;
-                    }
-                    double e0 = System.Math.Min(at, at - inward * wall), e1 = System.Math.Max(at, at - inward * wall);
-                    double doorTop = shape.Station.Top + MonorailCarKit.RoofTop + StationShape.PortalOver;
-                    Box(e0, e1, -blockHalf, -portal, under, ceiling, paint.Wall);
-                    Box(e0, e1, portal, blockHalf, under, ceiling, paint.Wall);
-                    Box(e0, e1, -portal, portal, doorTop, ceiling, paint.Band);
-                    for (int s = 0; s < count; s++)
-                    {
-                        StoreyWall(false, at, inward, -blockHalf, blockHalf, storeys + s * StationShape.BlockStorey);
-                    }
-                    Box(e0, System.Math.Min(e1, e0 + 0.3), -blockHalf, blockHalf, top, top + BlockParapet, paint.Wall);
                 }
             }
         }

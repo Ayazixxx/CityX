@@ -1093,7 +1093,7 @@ namespace CityX.World
                 var endB = new End { Site = b, Wall = wallB, Column = columnB, U = uB, Point = endWorld2, Out = outBWorld, Along = DirectionToWorld(b, alongB) };
 
                 List<Vector2> plan = PlanPath(shape, endA, endB, out int stairStretch);
-                if (plan == null || Obstructed(world, a, b, plan) || NearExpressway(world, plan) || ThroughAStation(world, plan)) continue;
+                if (plan == null || Obstructed(world, a, b, plan) || NearExpressway(world, plan)) continue;
 
                 // The floors: each of A's from the lowest allowed with B's nearest that this path can join, weighted by the deck's height.
                 float length = 0.0f;
@@ -1280,40 +1280,6 @@ namespace CityX.World
                     }
                 }
                 s += l;
-            }
-            return false;
-        }
-
-        /// <summary>
-        /// Whether the path crosses a monorail station: its platforms, its canopies or the block built over it stand in the street from
-        /// the first storey to the block's roof, and a bridge across there would go through them.
-        /// </summary>
-        private static bool ThroughAStation(CityWorld world, List<Vector2> plan)
-        {
-            Plan.MonorailNetwork monorail = Plan.MonorailPlan.For(world.Plan);
-            if (monorail.Stations.Count == 0)
-            {
-                return false;
-            }
-            const double Beyond = 3.0;
-            foreach (Plan.MonorailStation station in monorail.Stations)
-            {
-                double halfAlong = Plan.MonorailPlanner.StationLength * 0.5 + Beyond;
-                double halfAcross = station.BeamOut + Plan.StationShape.PlatformEdge + Plan.StationShape.PlatformWidth + Plan.StationShape.BlockWall + Beyond;
-                for (int i = 0; i + 1 < plan.Count; i++)
-                {
-                    // (Sampled along the stretch: a bridge's stretches are a few metres long and the station tens.)
-                    for (int k = 0; k <= 4; k++)
-                    {
-                        Vector2 p = Vector2.Lerp(plan[i], plan[i + 1], k / 4.0f);
-                        double dx = p.x - station.P.X, dz = p.y - station.P.Y;
-                        double along = dx * station.Along.X + dz * station.Along.Y, across = dx * station.Along.Perp.X + dz * station.Along.Perp.Y;
-                        if (System.Math.Abs(along) < halfAlong && System.Math.Abs(across) < halfAcross)
-                        {
-                            return true;
-                        }
-                    }
-                }
             }
             return false;
         }

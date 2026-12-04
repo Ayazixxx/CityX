@@ -31,7 +31,7 @@ namespace CityX.World.Plan
         /// From a beam's middle to its platform's edge, a platform's width (and the least, where the street is narrow: the stair beside
         /// it has to come down on the pavement) and thickness, and how high over it its canopy is.
         /// </summary>
-        public const double PlatformEdge = MonorailNetwork.CarHalfWidth + 0.25, PlatformWidth = 3.6, NarrowPlatform = 2.2, PlatformThickness = 0.35, CanopyHeight = 4.6;
+        public const double PlatformEdge = 2.05, PlatformWidth = 3.6, NarrowPlatform = 2.2, PlatformThickness = 0.35, CanopyHeight = 4.6;
 
         /// <summary>The stair: its width, a step's rise at most and its tread, the most steps in a flight, a landing's length.</summary>
         public const double StairWidth = 2.2, MaxRiser = 0.2, Tread = 0.36, FlightRisers = 16, Landing = 1.8;
@@ -72,17 +72,23 @@ namespace CityX.World.Plan
             PlanConfig config = world.Data.Config;
 
             // The street it stands over: the widest road at the nearest junction decides where the pavement is.
-            double roadHalf = RoadHalfAt(world, station.P);
+            RoadNode node = RouteFinder.Nearest(world.Data, station.P);
+            double roadHalf = config.StreetHalfWidth;
+            if (node != null)
+            {
+                foreach (RoadEdge edge in node.Edges)
+                {
+                    if (edge.Alive && RoadNetwork.SegmentDistance(edge.A.P, edge.B.P, station.P, station.P) < 3.0)
+                    {
+                        roadHalf = Math.Max(roadHalf, CityPlan.HalfWidth(config, edge.Class));
+                    }
+                }
+            }
             // As wide as a platform is, or as the street leaves between the beams and a stair that still comes down on the pavement.
             const double StairGap = 0.3, OffTheFronts = 0.1;
             shape.Edge = station.BeamOut + PlatformEdge;
             shape.Width = Math.Min(PlatformWidth, Math.Max(NarrowPlatform, roadHalf + config.SidewalkWidth - OffTheFronts - StairWidth - StairGap - shape.Edge));
             shape.StairOut = Math.Max(shape.Outer + StairGap + StairWidth * 0.5, roadHalf + config.SidewalkWidth * 0.5);
-            if (shape.HasBlock)
-            {
-                // (Beside a block's wall, not in it.)
-                shape.StairOut = Math.Max(shape.StairOut, shape.BlockHalf + StairGap + StairWidth * 0.5);
-            }
 
             for (double along = -HalfLength + 3.0; along <= HalfLength - 3.0 + 1e-6; along += ColumnSpacing)
             {
@@ -137,81 +143,6 @@ namespace CityX.World.Plan
                 }
             }
             return shape;
-        }
-
-        // ---- a block over the station (MonorailStation.BlockStoreys) ----
-
-        /// <summary>A block's walls are this thick, each of its storeys this high, the floor between its hall and its storeys this deep.</summary>
-        public const double BlockWall = 0.4, BlockStorey = 3.2, BlockFloor = 0.4;
-
-        /// <summary>How many looks a block can wear, how many storeys it has at least and at most, and the share of the stations that could carry one that do.</summary>
-        public const int BlockLooks = 4, FewestBlockStoreys = 5, MostBlockStoreys = 12;
-        public const double BlockShare = 0.45;
-
-        /// <summary>A block stands only where the beam is no higher over the street than this, and keeps this far off the buildings either side.</summary>
-        public const double BlockHighest = 24.0, BlockOffTheFronts = 1.5;
-
-        /// <summary>The trains' doorway in each end of a block: this far either side of the outer edge of a car, and over its roof.</summary>
-        public const double PortalBeside = 0.55, PortalOver = 0.45;
-
-        public bool HasBlock => Station.BlockStoreys > 0;
-
-        /// <summary>From the line's middle to the outside of a block's long walls.</summary>
-        public double BlockHalf => Outer + BlockWall;
-
-        /// <summary>The hall's ceiling (where an open station's canopy is), and the top of the block's roof.</summary>
-        public double HallCeiling => PlatformTop + CanopyHeight;
-        public double BlockTop => HallCeiling + BlockFloor + Station.BlockStoreys * BlockStorey;
-
-        /// <summary>Half the width of the trains' doorway in a block's ends.</summary>
-        public double PortalHalf => Station.BeamOut + MonorailNetwork.CarHalfWidth + PortalBeside;
-
-        /// <summary>Half the widest road at a place on the line: the road the station stands over.</summary>
-        public static double RoadHalfAt(PlanWorld world, Vec2 p)
-        {
-            PlanConfig config = world.Data.Config;
-            RoadNode node = RouteFinder.Nearest(world.Data, p);
-            double roadHalf = config.StreetHalfWidth;
-            if (node != null)
-            {
-                foreach (RoadEdge edge in node.Edges)
-                {
-                    if (edge.Alive && RoadNetwork.SegmentDistance(edge.A.P, edge.B.P, p, p) < 3.0)
-                    {
-                        roadHalf = Math.Max(roadHalf, CityPlan.HalfWidth(config, edge.Class));
-                    }
-                }
-            }
-            return roadHalf;
-        }
-
-        /// <summary>
-        /// Whether a block can stand over a station on the way (two beams): the beam near enough the street, the street wide enough for
-        /// the block between its buildings' fronts, and nothing built where its walls would be.
-        /// </summary>
-        public static bool CanCarryABlock(PlanWorld world, MonorailStation station)
-        {
-            if (station.End || station.BeamOut < MonorailNetwork.BeamOut - 1e-9 || station.Top - station.Ground > BlockHighest)
-            {
-                return false;
-            }
-            double half = station.BeamOut + PlatformEdge + PlatformWidth + BlockWall;
-            if (RoadHalfAt(world, station.P) + world.Data.Config.SidewalkWidth < half + BlockOffTheFronts)
-            {
-                return false;
-            }
-            for (double along = -HalfLength - 2.0; along <= HalfLength + 2.0; along += 4.0)
-            {
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Vec2 p = station.P + station.Along * along + station.Along.Perp * (side * (half + 0.8));
-                    if (world.BuildingAt(p.X, p.Y, 0.5) >= 0)
-                    {
-                        return false;
-                    }
-                }
-            }
-            return true;
         }
     }
 }

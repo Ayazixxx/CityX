@@ -392,28 +392,6 @@ stations; a way across between a station's two platforms other than the street; 
 street the line runs along passes under the beam with 5 m to spare, one of the fourth storey over a train with 6 m, but where the
 beam climbs over a deck it can meet a bridge: not checked.
 
-## Trains through buildings, first kind: a block over the station (2026-12-04)
-
-Owner, 2026-12-04, with three photos of Liziba: "did you make the monorail able to generate going through buildings like those
-chongqing images?" (no: the line kept clear of every building) and then "just make it look good and having variation is good".
-
-- **A block astride the street** over some of the stations on the way (`MonorailStation.BlockStoreys/BlockLook`, `StationShape`'s
-  block members, `CitySurfaceBuilder.BuildStationBlock`): the line stays straight; the station's canopies give way to a hall with
-  walls open over a sill (the trains are seen from the street), closed ends with a doorway for each beam's trains, and 5 to 12
-  storeys over it, in one of four looks (cream and orange, mint and white, grey concrete, brown brick and cream). It stands on the
-  station's own columns, twice as thick. In the game's city 5 of the 12 stations on the way have one; the tests' city 3.
-- **Where:** a station that is not an end, no more than 24 m over its street, on a road wide enough to leave 1.5 m between the
-  block and the fronts either side, with nothing built where its walls go (`StationShape.CanCarryABlock`); of those, 45 in 100,
-  chosen with its height and look from the place alone (`WorldHash`).
-- **No footbridge crosses a station** now (`Footbridges.ThroughAStation`): one would go through the platforms or the block.
-- The storeys over the hall are a sealed shell: walls and windows, nothing inside, no way in. A roof rider is knocked off at the
-  doorway (0.45 m over a car's roof).
-- Tests: `MonorailTests.SomeStationsCarryABlock...`, `MonorailPlayTests.ABlockOverAStation...`. Pictures: `MonorailCapture` 20 to 24.
-
-**Not done:** the second kind (the line swinging off the street through a real block of flats, as at Liziba: needs the plan to
-leave room and that building's floors rebuilt round the slot, and a new world seed); rooms in the block's storeys and a way up
-into them from the hall; signs on the block.
-
 ## The monorail's trains (2026-12-03/04)
 
 - **A pure function of the clock** (`World/Plan/MonorailTimetable.cs`): every train runs the line end to end and back, stopping at

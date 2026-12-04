@@ -100,7 +100,7 @@ public static class MonorailMap
                 bool covered = plan.Data.Expressways.Covers(station.P, 6.0);
                 string flags = (Math.Abs(a - b) > 0.25 ? " NOT LEVEL" : "") + (covered ? " UNDER A DECK" : "");
                 if (flags.Length > 0) problems++;
-                Console.WriteLine($"  station {station.Id}{(station.Centre >= 0 ? $" (centre {station.Centre})" : "")}{(station.End ? " END" : "")}{(station.BlockStoreys > 0 ? $" BLOCK of {station.BlockStoreys} storeys, look {station.BlockLook}" : "")}: {station.S:F0} m along, "
+                Console.WriteLine($"  station {station.Id}{(station.Centre >= 0 ? $" (centre {station.Centre})" : "")}{(station.End ? " END" : "")}: {station.S:F0} m along, "
                     + $"({station.P.X:F0}, {station.P.Y:F0}), {station.Top - station.Ground:F1} m over the street{flags}");
             }
             gaps.Sort();

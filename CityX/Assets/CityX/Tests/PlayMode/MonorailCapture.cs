@@ -55,7 +55,7 @@ namespace CityX.Tests
             MonorailStation station = null;
             foreach (MonorailStation candidate in monorail.Stations)
             {
-                if (!candidate.End && candidate.BlockStoreys == 0 && candidate.Top - candidate.Ground < MonorailPlanner.RailHeight + 2.0)
+                if (!candidate.End && candidate.Top - candidate.Ground < MonorailPlanner.RailHeight + 2.0)
                 {
                     station = candidate;
                     break;
@@ -164,45 +164,6 @@ namespace CityX.Tests
             BuildingShapeCapture.Shoot(camera, folder, "monorail-15-inside-a-car-by-night",
                 cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 2.0f, -MonorailCarKit.HalfLength + 0.5f), cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 1.3f, 3.0f));
             BuildingShapeCapture.Shoot(camera, folder, "monorail-16-station-from-the-street-by-night", V(shape.At(-52.0, -(shape.StairOut + 2.0)), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
-
-
-            // A station with a block over it: from down the street, from the pavement beside it, inside its hall, and from above.
-            MonorailStation blocked = monorail.Stations.Find(s => s.BlockStoreys > 0);
-            if (blocked != null)
-            {
-                StationShape block = monorail.ShapeOf(plan, blocked.Id);
-                Vector3 blockMiddle = V(blocked.P, blocked.Top);
-                cycle.TimeOfDay = SkyCycle.DaySeconds * 0.45f;
-                cycle.Apply(SkyCycle.At(cycle.TimeOfDay));
-                DynamicGI.UpdateEnvironment();
-                player.transform.position = V(block.At(0.0, block.StairOut + 2.5), blocked.Ground + 0.3);
-                streamer.StreamAround(blockMiddle, int.MaxValue);
-                streamer.Rebuild();
-                streamer.StreamAround(blockMiddle, int.MaxValue);
-                Physics.SyncTransforms();
-                for (int i = 0; i < 3; i++) yield return null;
-                CityHaze.Clear();
-                double blockGround = blocked.Ground, roadHalf = StationShape.RoadHalfAt(plan, blocked.P);
-                // A train standing in it, if one ever does at a time the capture can find.
-                MonorailTimetable times = MonorailTimetable.For(monorail, blocked.Line);
-                int blockStop = monorail.Lines[blocked.Line].Stations.IndexOf(blocked.Id);
-                for (double t = 0.0; t < times.Cycle; t += 0.25)
-                {
-                    TrainState at = times.At(0, t);
-                    if (at.Stop == blockStop && at.Doors > 0.999)
-                    {
-                        trains.Run(blockMiddle, t);
-                        break;
-                    }
-                }
-                for (int i = 0; i < 2; i++) yield return null;
-                BuildingShapeCapture.Shoot(camera, folder, "monorail-20-block-down-the-street", V(block.At(-95.0, -(roadHalf - 1.5)), blockGround + 2.2), V(block.At(0.0, 0.0), blocked.Top + 12.0));
-                BuildingShapeCapture.Shoot(camera, folder, "monorail-21-block-from-the-pavement", V(block.At(-50.0, roadHalf + 1.5), blockGround + 2.2), V(block.At(-10.0, 0.0), blocked.Top + 8.0));
-                BuildingShapeCapture.Shoot(camera, folder, "monorail-22-block-end-with-the-trains-doorway", V(block.At(-70.0, 3.0), blocked.Top + 6.0), V(block.At(-20.0, 0.0), blocked.Top + 3.0));
-                BuildingShapeCapture.Shoot(camera, folder, "monorail-23-block-hall-from-the-platform",
-                    V(block.At(-StationShape.HalfLength + 3.0, block.Edge + block.Width * 0.7), block.PlatformTop + 2.4), V(block.At(20.0, -1.0), block.PlatformTop + 1.2));
-                BuildingShapeCapture.Shoot(camera, folder, "monorail-24-block-from-above", V(block.At(-110.0, 70.0), block.BlockTop + 45.0), V(block.At(0.0, 0.0), blocked.Top + 10.0));
-            }
 
             Object.Destroy(camera.gameObject);
             CityScale.Active = before;
