@@ -421,6 +421,13 @@ section says: see "The monorail beside its streets" below. The route, the height
   that shows through walls), counting down by the shared clock; on the stations within 160 m of the viewer.
   Test: `MonorailPlayTests.AStationsSignsCountDown...`, `MonorailTimetableTests.TheWaitForTheNextTrain...`.
 - **Glass in the cars' windows** (`MonorailCarKit.BuildGlass`, the city's glass material).
+- **Doors opened from inside, on the move** (owner, 2026-12-04: "make it so i can press E to open the doors on the monorail cars
+  from the inside while its moving"): inside a car, looking at one of its sides within reach of a doorway, E opens that car's doors
+  on that side (`View/Interactables/MonorailDoorInteractor`); they slide open, stand open 6 s and shut by themselves, wherever the
+  train is (`World/Plan/MonorailDoors`, by the shared clock); E again keeps them open. Every player in the session sees the same doors
+  open (`Character/Network/MonorailDoorsNetwork`: client -> server -> every client, the server checking the train, car, side and time;
+  a joining player is told nothing, the doors being shut again within seconds). Whoever steps out falls. Tests: `MonorailDoorsTests`,
+  `MonorailTrainPlayTests`, `NetworkedMonorailDoorsPlayTests`; picture: `MonorailCapture` 31.
 - Tests: `MonorailTimetableTests` (stops at every station there and back, never jumps, doors only standing, no two trains ever on one
   stretch of beam), `MonorailTrainPlayTests` (stands at a station level with the platform, platform doors open and the others shut,
   carries a rider out of the station, hits a body on the beam). Pictures: `MonorailCapture` 8 to 15.

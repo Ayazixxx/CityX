@@ -56,5 +56,16 @@ namespace CityX.World
             double into = clock - System.Math.Floor(clock / length) * length;
             return Mathf.Clamp((float)into, 0.0f, Mathf.Max(0.0f, length - 0.05f));
         }
+
+        /// <summary>How far apart two places in a looping song of <paramref name="length"/> seconds are, the short way round the loop.</summary>
+        public static float Drift(float at, float wanted, float length)
+        {
+            if (length <= 0.0f)
+            {
+                return 0.0f;
+            }
+            float apart = Mathf.Abs(at - wanted) % length;
+            return Mathf.Min(apart, length - apart);
+        }
     }
 }

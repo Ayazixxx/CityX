@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using CityX.Character;
+using CityX.Core;
 using CityX.View;
 using CityX.World;
 using NUnit.Framework;
@@ -25,6 +26,7 @@ namespace CityX.Tests
             _worldBefore = CurrentWorld.Instance;
             PowerGrid.Reset();
             Lifts.Shared.Clear();
+            SignalClock.Shared = null;   // (a test may have given the song a clock of its own)
         }
 
         [UnityTearDown]
@@ -192,9 +194,26 @@ namespace CityX.Tests
             yield return null;
             yield return null;
             Assert.AreEqual(0.0f, music.Loudness, 1e-4f, "the music is heard through the shut doors");
+            // ... but it plays on behind them, in step with the shared clock (owner, 2026-12-04: "when you open the door, the music should
+            // already be playing as if its playing on loop in the elevator 24/7"): opening the doors finds it in the middle of a bar.
+            // (The shared clock as the song's own: in a test the game's clock runs faster than the sound does. A second and more for its
+            // quarter of a second dying away and its next look at the clock.)
+            double realStart = Time.realtimeSinceStartupAsDouble - LiftMusic.SongTime(SignalClock.Seconds, music.Clip.length);
+            SignalClock.Shared = () => Time.realtimeSinceStartupAsDouble - realStart;
+            yield return new WaitForSecondsRealtime(1.6f);
+            Assert.IsTrue(music.Running, "the song stopped behind the shut doors: opening them would start it");
+            Assert.Less(music.Volume, 0.05f, "the song is heard through the shut doors");
+            Assert.Less(LiftMusic.Drift(music.SongAt, LiftMusic.SongTime(SignalClock.Seconds, music.Clip.length), music.Clip.length), LiftMusicPlayer.MostDrift + 0.1f,
+                "the song is not where the shared clock says it is");
+            SignalClock.Shared = null;
             body.transform.position = inCabin + Vector3.up * (lift.FloorY(4) - lift.FloorY(1));
             yield return null;
             Assert.AreEqual(1.0f, music.Loudness, 1e-4f, "in the cabin with its doors shut the music is not heard");
+            // At full, a little under the player's music volume (owner, 2026-12-04: "make the music a tad quieter").
+            yield return new WaitForSecondsRealtime(0.5f);   // (its quarter of a second coming up)
+            float wanted = LiftMusicPlayer.Level * GameSettings.Load().MusicVolume;
+            Assert.AreEqual(wanted, music.Volume, 0.02f, "the song in the cabin is not at its level");
+            Assert.Less(LiftMusicPlayer.Level, 1.0f);
             PowerGrid.Reset();
             yield return null;
             Assert.AreEqual(0.0f, music.Loudness, 1e-4f, "a lift with no power plays music");

@@ -185,6 +185,20 @@ namespace CityX.Tests
                 trains.Run(beside, running);
                 for (int i = 0; i < 2; i++) yield return null;
                 BuildingShapeCapture.Shoot(camera, folder, "monorail-13-train-down-the-street", beside, V(toward, towardTop - 1.0));
+                // Its doors opened from inside on the move (MonorailDoors): from inside the car, looking out of the open doorway.
+                MonorailDoors.Shared.Do(station.Line, 0, 1, 1, running - 3.0, running - 3.0);
+                trains.Run(beside, running);
+                for (int i = 0; i < 2; i++) yield return null;
+                Transform[] moving = trains.CarsOf(station.Line, 0);
+                if (moving != null)
+                {
+                    float wide = camera.fieldOfView;
+                    camera.fieldOfView = 80.0f;
+                    BuildingShapeCapture.Shoot(camera, folder, "monorail-31-doors-opened-on-the-move",
+                        moving[1].TransformPoint(-1.3f, MonorailCarKit.Floor + 2.1f, MonorailCarKit.DoorAt - 2.6f), moving[1].TransformPoint(1.8f, MonorailCarKit.Floor + 1.2f, MonorailCarKit.DoorAt + 0.4f));
+                    camera.fieldOfView = wide;
+                }
+                MonorailDoors.Shared.Clear();
             }
             // And from high over it.
             Vector3 high = V(shape.At(-80.0, streetMiddle), station.Top + 95.0);

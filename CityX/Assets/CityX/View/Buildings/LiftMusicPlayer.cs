@@ -8,7 +8,9 @@ namespace CityX.View
     /// <summary>
     /// PLAYS THE LIFTS' MUSIC (World.LiftMusic) to this machine's own player: one song, looping, as loud as the loudest lift near them
     /// makes it (in a cabin, or before its open doors), silent everywhere else. Only a lift with power plays. One source for all the
-    /// cabins, begun at the shared clock's place in the song, so a lift's music is the same bar for everyone and is never heard starting.
+    /// cabins, kept running in step with the shared clock from the moment a lift is built near by, silent until one is heard: a lift's
+    /// music is the same bar for everyone, and opening its doors finds it already playing (owner, 2026-12-04: "when you open the door,
+    /// the music should already be playing as if its playing on loop in the elevator 24/7").
     /// On the city's streamer, which makes it as it wakes.
     /// </summary>
     [RequireComponent(typeof(CityStreamer))]
@@ -17,30 +19,41 @@ namespace CityX.View
         /// <summary>The song, among the game's resources.</summary>
         public const string ClipName = "Lift/ElevatorMusic";
 
-        /// <summary>How long it takes to come up to full or die away (a doorway crossed is not a click), and how long silent before the song is put away.</summary>
-        private const float FadeSeconds = 0.25f, SilentSeconds = 1.5f, SettingsSeconds = 2.0f;
+        /// <summary>How loud the song is at its loudest, in a cabin, of the player's music volume (owner, 2026-12-04: "make the music a tad quieter").</summary>
+        public const float Level = 0.7f;
 
-        private CityStreamer _city;
+        /// <summary>
+        /// How far the song may wander from the shared clock's place in it (a hitch, the game paused) before it is set back; it is set back
+        /// only while no one hears it, so it never jumps under the player's ears.
+        /// </summary>
+        public const float MostDrift = 0.35f, Quiet = 0.01f;
+
+        /// <summary>How long it takes to come up to full or die away (a doorway crossed is not a click); how often the settings and the song's place are looked at.</summary>
+        private const float FadeSeconds = 0.25f, SettingsSeconds = 2.0f, StepSeconds = 1.0f;
+
         private LiftView _lifts;
         private AudioSource _source;
         private AudioClip _clip;
         private bool _looked;
-        private float _silentFor, _settingsAt, _musicVolume = 1.0f;
+        private float _settingsAt, _stepAt, _musicVolume = 1.0f;
 
-        /// <summary>How loud the lifts' music is to this machine's player now, 0 to 1, before the player's own music volume.</summary>
+        /// <summary>How loud the lifts' music is to this machine's player now, 0 to 1, before the level and the player's own music volume.</summary>
         public float Loudness { get; private set; }
 
-        /// <summary>The song as loaded (null until first heard, or where it is missing).</summary>
+        /// <summary>The song as loaded (null until a lift is near, or where it is missing).</summary>
         public AudioClip Clip => _clip;
+
+        /// <summary>Whether the song is running (silent or not), and where in it (for tests).</summary>
+        public bool Running => _source != null && _source.isPlaying;
+
+        public float SongAt => _source != null ? _source.time : 0.0f;
+
+        /// <summary>How loud it is coming out now, 0 to 1 (for tests).</summary>
+        public float Volume => _source != null ? _source.volume : 0.0f;
 
         public static LiftMusicPlayer Of(CityStreamer city)
         {
             return city.TryGetComponent(out LiftMusicPlayer player) ? player : city.gameObject.AddComponent<LiftMusicPlayer>();
-        }
-
-        private void Awake()
-        {
-            _city = GetComponent<CityStreamer>();
         }
 
         private void Update()
@@ -49,9 +62,16 @@ namespace CityX.View
             {
                 return;
             }
-            Loudness = _lifts.CabinCount == 0 ? 0.0f : _lifts.MusicAt(Ear());
-            if (Loudness <= 0.0f && (_source == null || !_source.isPlaying))
+            bool near = _lifts.CabinCount > 0;
+            Loudness = near ? _lifts.MusicAt(Ear()) : 0.0f;
+            if (!near)
             {
+                // No lift built near by: nothing to keep in step with. (It starts again where the clock says when one is.)
+                if (_source != null && _source.isPlaying)
+                {
+                    _source.Stop();
+                    _source.volume = 0.0f;
+                }
                 return;
             }
             Play();
@@ -90,17 +110,22 @@ namespace CityX.View
                 _settingsAt = Time.unscaledTime + SettingsSeconds;
                 _musicVolume = GameSettings.Load().MusicVolume;   // read fresh: the volume slider writes only GameSettings
             }
-            if (Loudness > 0.0f && !_source.isPlaying)
+            float wanted = LiftMusic.SongTime(SignalClock.Seconds, _clip.length);
+            if (!_source.isPlaying)
             {
-                _source.time = LiftMusic.SongTime(SignalClock.Seconds, _clip.length);
                 _source.Play();
+                _source.time = wanted;
+                _stepAt = Time.unscaledTime + StepSeconds;
             }
-            _source.volume = Mathf.MoveTowards(_source.volume, Loudness * _musicVolume, Time.unscaledDeltaTime / FadeSeconds);
-            _silentFor = _source.volume > 0.0f || Loudness > 0.0f ? 0.0f : _silentFor + Time.unscaledDeltaTime;
-            if (_silentFor > SilentSeconds && _source.isPlaying)
+            else if (Time.unscaledTime >= _stepAt && _source.volume < Quiet)
             {
-                _source.Stop();
+                _stepAt = Time.unscaledTime + StepSeconds;
+                if (LiftMusic.Drift(_source.time, wanted, _clip.length) > MostDrift)
+                {
+                    _source.time = wanted;
+                }
             }
+            _source.volume = Mathf.MoveTowards(_source.volume, Loudness * Level * _musicVolume, Time.unscaledDeltaTime / FadeSeconds);
         }
     }
 }
