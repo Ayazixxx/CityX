@@ -23,6 +23,28 @@ namespace CityX.Tests
         [Timeout(900000)]
         public IEnumerator RenderAnOfficeTower()
         {
+            // A tower of a middling size with an open floor, a meeting room, a break room and a washroom on its typical floor.
+            yield return Render("offices", "OfficesCam",
+                (candidate, interior) => interior.Programme == FloorProgramme.OpenOffices && interior.FloorCount >= 5 && interior.FloorCount <= 30
+                    && candidate.Params.Width * candidate.Params.Depth < 2600.0f
+                    && interior.Typical.Rooms.Exists(room => room.Type == RoomType.OpenOffice && room.Area.width * room.Area.height > 120.0f)
+                    && interior.Typical.Rooms.Exists(room => room.Type == RoomType.MeetingRoom)
+                    && interior.Typical.Rooms.Exists(room => room.Type == RoomType.BreakRoom)
+                    && interior.Typical.Rooms.Exists(room => room.Type == RoomType.Washroom),
+                (Typical, RoomType.OpenOffice, "1-open-floor"), (Typical, RoomType.MeetingRoom, "2-meeting-room"), (Typical, RoomType.BreakRoom, "3-break-room"),
+                (Typical, RoomType.Washroom, "4-washroom"), (Top, RoomType.Office, "5-directors-office"), (Ground, RoomType.EntranceHall, "6-reception"));
+        }
+
+        /// <summary>Which storey a picture is taken on.</summary>
+        internal const int Ground = 0, Typical = 1, Top = -1;
+
+        /// <summary>
+        /// Pictures of the rooms of the first building near the spawn that is <paramref name="wanted"/>: given power, every switch
+        /// flipped, each room of <paramref name="shots"/> (storey, type, the picture's name after <paramref name="prefix"/>) from inside its door.
+        /// </summary>
+        internal static IEnumerator Render(string prefix, string cameraName, System.Func<BuildingSite, InteriorPlan, bool> wanted,
+            params (int Storey, RoomType Type, string Name)[] shots)
+        {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
             LogAssert.ignoreFailingMessages = true;
@@ -43,32 +65,26 @@ namespace CityX.Tests
             DynamicGI.UpdateEnvironment();
             GameObject player = LocalPlayerBody.Find();
             player.GetComponent<PlayerInputReader>().enabled = false;
-            var camera = new GameObject("OfficesCam").AddComponent<Camera>();
+            var camera = new GameObject(cameraName).AddComponent<Camera>();
             camera.fieldOfView = 75.0f;
             camera.nearClipPlane = 0.05f;
             camera.allowHDR = true;
             camera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().renderPostProcessing = true;
 
-            // A tower of a middling size with an open floor, a meeting room, a break room and a washroom on its typical floor.
             BuildingSite site = BuildingSite.None;
             InteriorPlan plan = null;
             foreach (BuildingSite candidate in TestSites.NearSpawn(world, 60))
             {
                 InteriorPlan interior = InteriorPlan.For(candidate);
-                if (interior != null && interior.Programme == FloorProgramme.OpenOffices && interior.FloorCount >= 5 && interior.FloorCount <= 30
-                    && candidate.Params.Width * candidate.Params.Depth < 2600.0f
-                    && interior.Typical.Rooms.Exists(room => room.Type == RoomType.OpenOffice && room.Area.width * room.Area.height > 120.0f)
-                    && interior.Typical.Rooms.Exists(room => room.Type == RoomType.MeetingRoom)
-                    && interior.Typical.Rooms.Exists(room => room.Type == RoomType.BreakRoom)
-                    && interior.Typical.Rooms.Exists(room => room.Type == RoomType.Washroom))
+                if (interior != null && wanted(candidate, interior))
                 {
                     site = candidate;
                     plan = interior;
                     break;
                 }
             }
-            Assert.IsNotNull(plan, "no office tower with an open floor near the spawn");
-            Debug.Log($"offices capture: building {site.Id}, {site.Params.Width:0.#} x {site.Params.Depth:0.#} m, {plan.FloorCount} storeys, at ({site.CentreX:0}, {site.CentreZ:0})");
+            Assert.IsNotNull(plan, $"{prefix}: no such building near the spawn");
+            Debug.Log($"{prefix} capture: building {site.Id}, {site.Params.Width:0.#} x {site.Params.Depth:0.#} m, {plan.FloorCount} storeys, at ({site.CentreX:0}, {site.CentreZ:0})");
 
             PowerGrid.Restore(site.Id);
             int top = plan.FloorCount - 1;
@@ -104,15 +120,17 @@ namespace CityX.Tests
             Vector3 first = at(Vector2.zero, 1.0f);
             streamer.StreamAround(first, int.MaxValue);
             streamer.Rebuild();
-            yield return GoTo(1);
-            ApartmentInteriorCapture.ShootRoom(Shoot, "offices-1-open-floor", site, plan, 1, RoomType.OpenOffice, at);
-            ApartmentInteriorCapture.ShootRoom(Shoot, "offices-2-meeting-room", site, plan, 1, RoomType.MeetingRoom, at);
-            ApartmentInteriorCapture.ShootRoom(Shoot, "offices-3-break-room", site, plan, 1, RoomType.BreakRoom, at);
-            ApartmentInteriorCapture.ShootRoom(Shoot, "offices-4-washroom", site, plan, 1, RoomType.Washroom, at);
-            yield return GoTo(top);
-            ApartmentInteriorCapture.ShootRoom(Shoot, "offices-5-directors-office", site, plan, top, RoomType.Office, at);
-            yield return GoTo(0);
-            ApartmentInteriorCapture.ShootRoom(Shoot, "offices-6-reception", site, plan, 0, RoomType.EntranceHall, at);
+            int standing = int.MinValue;
+            foreach ((int storey, RoomType type, string name) in shots)
+            {
+                int on = storey == Top ? top : Mathf.Min(storey, top);
+                if (on != standing)
+                {
+                    standing = on;
+                    yield return GoTo(on);
+                }
+                ApartmentInteriorCapture.ShootRoom(Shoot, $"{prefix}-{name}", site, plan, on, type, at);
+            }
 
             Object.Destroy(camera.gameObject);
             PowerGrid.Reset();

@@ -494,3 +494,24 @@ freely you have to like step over furniture to get around. make it so the smalle
   once flats under 5.8 m became store rooms).
 - **No new world seed yet**: the plan's roads, lots and buildings are as they were, but every flat's rooms are different, so a home
   claimed before this may now be another room. The seed is to be rerolled with the next change to the plan.
+
+## Step 5: hotels, housing blocks and old walk-ups (2026-12-04)
+
+Three more types laid out by the same strips-and-slots builder (`FloorProgramme.Hotel/SmallFlats/WalkUp`, `FloorProgrammes`):
+
+- **Hotel**: corridors of guest rooms 4.8 to 6.4 m wide (`ApartmentLayout.Flats.cs`, `LayHotelRoom`): a bedroom out at the windows
+  that comes down to the corridor as the room's own entry, its bathroom beside the entry. No mailboxes: the entrance hall is a
+  reception. A guest room is a "flat" of one bedroom, so it can be claimed as a home like any other.
+- **Housing block**: one-room flats 6 to 8.2 m wide (a living room with its bed, kitchen where there is room, bathroom).
+- **Old walk-up**: flats 7 to 10.5 m wide, a bedroom at most, no lift (`BuildingTypes.HasLift`).
+- In the game's city: 1,580 of 1,815 hotels, 5,073 of 5,676 housing blocks and 1,660 of 1,778 walk-ups have a plan (the rest are
+  too small or an odd shape); 24,408 buildings with a plan in all, 563,000 homes. `tools/floorplan survey` and `furnish`: nothing
+  wrong with any of them.
+- A tight room that cannot keep all its fixtures gives up the bath first, then the fridge, the basin or stove, and the toilet,
+  sink and bed last (`RoomFurnishing.Fitter.Worth`): 95 bathrooms in 100 have a toilet.
+- Enemies indoors: a ground-floor corridor that is not a corridor upstairs holds nobody (`MobHabitats.SharedCorridor`).
+- Tests: `HousingKindsLayoutTests`. Pictures: `HousingKindsInteriorCapture` (hotel-*, housing-*, walkup-*.png);
+  `OfficeInteriorCapture.Render` is the shared routine.
+
+**Not laid out yet:** warehouses and workshops (one hall: racks, a dock, an office), car parks, malls, round and many-sided
+buildings, sealed blocks. A walk-up's shared bathroom a floor (its flats have their own).

@@ -186,7 +186,7 @@ namespace CityX.World
 
                 _result.Typical = Lay(Storey.Typical);
                 // A floor with nothing on it to go to (no flat; on an office floor, no room to work in) is no plan.
-                bool used = _in.Programme == FloorProgramme.Flats
+                bool used = FloorProgrammes.IsHomes(_in.Programme)
                     ? _result.Typical.Flats.Count > 0
                     : _result.Typical.Rooms.Exists(room => room.Type == RoomType.Office || room.Type == RoomType.OpenOffice);
                 if (!used)
@@ -370,9 +370,9 @@ namespace CityX.World
 
             private void PickEntranceKind()
             {
-                if (_in.Programme != FloorProgramme.Flats)
+                if (!FloorProgrammes.HasMailboxes(_in.Programme))
                 {
-                    _result.Entrance = EntranceKind.Plain;   // an office's post goes to its reception
+                    _result.Entrance = EntranceKind.Plain;   // an office's post, and a hotel's, goes to its reception
                     return;
                 }
                 float roll = Roll(3);
@@ -1142,9 +1142,6 @@ namespace CityX.World
                 return slot == Slot.Free || !ground && (slot == Slot.Hall || slot == Slot.Mail || slot == Slot.Lobby);
             }
 
-            /// <summary>How wide a flat is wanted along its corridor, from and to: wide enough for a bedroom or two beside the living room.</summary>
-            private const float NarrowFlat = 9.0f, WideFlat = 15.5f;
-
             private void LayRun(FloorPlan plan, int b, int c0, int c1, Storey storey)
             {
                 Band band = _bands[b];
@@ -1153,12 +1150,13 @@ namespace CityX.World
                 {
                     return;   // too narrow for a door: closed off, a duct
                 }
-                if (_in.Programme != FloorProgramme.Flats)
+                if (!FloorProgrammes.IsHomes(_in.Programme))
                 {
                     LayOfficeRun(plan, b, c0, c1, storey);
                     return;
                 }
-                if (metres < MinFlat)
+                FloorProgrammes.HomeWidths(_in.Programme, out float least, out float narrow, out float wide);
+                if (metres < least)
                 {
                     AddRoom(plan, RoomType.Storage, -1, U(c0), U(c1), band.At(0.0f), band.At(band.Depth));
                     // Its door, in as much of its wall as the corridor runs along (as a flat's front door: FrontDoor).
@@ -1169,7 +1167,7 @@ namespace CityX.World
                     return;
                 }
                 // Fewer, bigger flats on the top floor.
-                float wanted = Mathf.Lerp(NarrowFlat, WideFlat, Roll(10, b * 64 + c0)) * (storey == Storey.Top ? 1.5f : 1.0f);
+                float wanted = Mathf.Lerp(narrow, wide, Roll(10, b * 64 + c0)) * (storey == Storey.Top ? 1.5f : 1.0f);
                 int count = Mathf.Max(1, Mathf.RoundToInt(metres / wanted));
                 int columns = c1 - c0;
                 count = Mathf.Min(count, columns);
@@ -1180,7 +1178,7 @@ namespace CityX.World
                     bool wideEnough = true;
                     for (int i = 0; i < count && wideEnough; i++)
                     {
-                        wideEnough = U(cuts[i + 1]) - U(cuts[i]) >= MinFlat;
+                        wideEnough = U(cuts[i + 1]) - U(cuts[i]) >= least;
                     }
                     if (wideEnough)
                     {

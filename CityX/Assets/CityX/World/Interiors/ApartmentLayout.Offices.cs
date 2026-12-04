@@ -13,6 +13,40 @@ namespace CityX.World
 
         /// <summary>Open floors of desks either side of an aisle, with a few rooms walled off them (an office tower).</summary>
         OpenOffices = 2,
+
+        /// <summary>One-room flats off long corridors (a housing block).</summary>
+        SmallFlats = 3,
+
+        /// <summary>Small flats of a bedroom at most, and no lift (an old walk-up).</summary>
+        WalkUp = 4,
+
+        /// <summary>Guest rooms off a corridor, each a bedroom with its own bathroom; a reception in the entrance hall (a hotel).</summary>
+        Hotel = 5,
+    }
+
+    /// <summary>What follows from a building's programme.</summary>
+    public static class FloorProgrammes
+    {
+        /// <summary>Its floors are homes off a corridor (flats of some kind, or a hotel's rooms), not places of work.</summary>
+        public static bool IsHomes(FloorProgramme programme) => programme != FloorProgramme.Offices && programme != FloorProgramme.OpenOffices;
+
+        /// <summary>Its post comes to mailboxes at the entrance (a hotel's and an office's goes to the reception).</summary>
+        public static bool HasMailboxes(FloorProgramme programme) => IsHomes(programme) && programme != FloorProgramme.Hotel;
+
+        /// <summary>How wide along the corridor a home of it is at least, and how wide one is wanted, from and to, metres.</summary>
+        public static void HomeWidths(FloorProgramme programme, out float least, out float narrow, out float wide)
+        {
+            switch (programme)
+            {
+                case FloorProgramme.SmallFlats: least = 5.4f; narrow = 6.0f; wide = 8.2f; break;
+                case FloorProgramme.WalkUp: least = ApartmentLayout.MinFlat; narrow = 7.0f; wide = 10.5f; break;
+                case FloorProgramme.Hotel: least = 4.4f; narrow = 4.8f; wide = 6.4f; break;
+                default: least = ApartmentLayout.MinFlat; narrow = 9.0f; wide = 15.5f; break;
+            }
+        }
+
+        /// <summary>The most bedrooms a home of it has beside its living room.</summary>
+        public static int MostBedrooms(FloorProgramme programme) => programme == FloorProgramme.SmallFlats ? 0 : programme == FloorProgramme.WalkUp ? 1 : 2;
     }
 
     public static partial class ApartmentLayout

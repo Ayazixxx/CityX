@@ -49,6 +49,11 @@ namespace CityX.World
             /// </summary>
             private void LayFlat(FloorPlan plan, int b, int c0, int c1, Storey storey)
             {
+                if (_in.Programme == FloorProgramme.Hotel)
+                {
+                    LayHotelRoom(plan, b, c0, c1);
+                    return;
+                }
                 Band band = _bands[b];
                 int flat = plan.Flats.Count;
                 int die = b * 64 + c0;
@@ -73,15 +78,16 @@ namespace CityX.World
                 int columns = c1 - c0;
                 int bedrooms = 0;
                 float more = storey == Storey.Top ? 0.15f : 0.0f;
+                int most = FloorProgrammes.MostBedrooms(_in.Programme);
                 if (bothEnds)
                 {
                     bedrooms = 0;   // the one flat of its band: one room, its bathroom in the middle of the strip
                 }
-                else if (columns >= livingColumns + 2 * bedColumns && width >= TwoBedroomsFrom && Roll(20, die) < 0.7f + more)
+                else if (most >= 2 && columns >= livingColumns + 2 * bedColumns && width >= TwoBedroomsFrom && Roll(20, die) < 0.7f + more)
                 {
                     bedrooms = 2;
                 }
-                else if (columns >= livingColumns + bedColumns && Roll(21, die) < 0.85f + more)
+                else if (most >= 1 && columns >= livingColumns + bedColumns && Roll(21, die) < 0.85f + more)
                 {
                     bedrooms = 1;
                 }
@@ -236,6 +242,38 @@ namespace CityX.World
 
                 plan.Flats.Add(new PlannedFlat(first, plan.Rooms.Count - first, bedrooms));
             }
+
+            /// <summary>
+            /// A hotel's guest room, columns <paramref name="c0"/> to <paramref name="c1"/> of a band: a bedroom out at the windows, which
+            /// comes down to the corridor as the room's own entry, and beside that entry its bathroom. At a band's end the entry is the
+            /// part against the end wall, so the wall over the bathroom stops short of it (it would meet the end wall in a window).
+            /// </summary>
+            private void LayHotelRoom(FloorPlan plan, int b, int c0, int c1)
+            {
+                Band band = _bands[b];
+                int flat = plan.Flats.Count;
+                float a0 = U(c0), a1 = U(c1), width = a1 - a0, depth = band.Depth;
+                float service = ServiceDepth;
+                if (depth - service < WindowRoomDepth)
+                {
+                    service = Mathf.Max(depth - WindowRoomDepth, depth * 0.5f);
+                }
+                bool mirror = c1 == _nu || c0 != 0 && Roll(22, b * 64 + c0) < 0.5f;
+                float A(float t) => mirror ? a1 - t : a0 + t;
+                float entry = Mathf.Max(GuestEntry, width - GuestBathroom);
+                float near = band.At(service), far = band.At(depth), line = band.At(0.0f);
+
+                int first = plan.Rooms.Count;
+                int bedroom = AddRoom(plan, RoomType.Bedroom, flat, a0, a1, near, far);
+                AddPart(plan, bedroom, Mathf.Min(A(0.0f), A(entry)), Mathf.Max(A(0.0f), A(entry)), line, near);
+                FrontDoor(band, A(0.0f), A(entry), line);
+                AddRoom(plan, RoomType.Bathroom, flat, Mathf.Min(A(entry), A(width)), Mathf.Max(A(entry), A(width)), line, near);
+                SideDoor(band, A(entry), service, SmallDoor);
+                plan.Flats.Add(new PlannedFlat(first, plan.Rooms.Count - first, 1));
+            }
+
+            /// <summary>A guest room's entry is at least this wide, and its bathroom this wide where the room is wide enough for both.</summary>
+            private const float GuestEntry = 2.0f, GuestBathroom = 3.0f;
 
             /// <summary>
             /// The one flat of a band too short for a strip of small rooms: a bathroom the band's whole depth at one end (its wall on a

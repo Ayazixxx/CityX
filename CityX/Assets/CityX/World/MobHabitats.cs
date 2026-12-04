@@ -157,8 +157,10 @@ namespace CityX.World
                     }
                     UnityEngine.Rect area = room.Area;
                     bool alongX = area.width >= area.height;
-                    area = SharedCorridor(area, alongX, interior.Typical);
-                    area = SharedCorridor(area, alongX, interior.Top);
+                    if (!SharedCorridor(ref area, alongX, interior.Typical) || !SharedCorridor(ref area, alongX, interior.Top))
+                    {
+                        return false;   // a corridor of the ground floor only: upstairs a spot in it is in somebody's rooms
+                    }
                     // Off its ends by the margin where it is long enough, in its middle where it is not.
                     double low = (alongX ? area.xMin : area.yMin) + IndoorWallMarginMetres, high = (alongX ? area.xMax : area.yMax) - IndoorWallMarginMetres;
                     double at = high > low ? low + (high - low) * along : (low + high) * 0.5;
@@ -171,8 +173,8 @@ namespace CityX.World
             return !plan.OnTutorialLot(x, z, TutorialSafeMetres);
         }
 
-        /// <summary>What of a corridor of one storey is corridor on another storey too: the same strip, as far as both run.</summary>
-        private static UnityEngine.Rect SharedCorridor(UnityEngine.Rect area, bool alongX, FloorPlan other)
+        /// <summary>Cuts a corridor of one storey down to what of it is corridor on another storey too (the same strip, as far as both run); false where none of it is.</summary>
+        private static bool SharedCorridor(ref UnityEngine.Rect area, bool alongX, FloorPlan other)
         {
             foreach (PlannedRoom room in other.Rooms)
             {
@@ -188,10 +190,11 @@ namespace CityX.World
                 float high = System.Math.Min(alongX ? area.xMax : area.yMax, alongX ? there.xMax : there.yMax);
                 if (high > low)
                 {
-                    return alongX ? UnityEngine.Rect.MinMaxRect(low, area.yMin, high, area.yMax) : UnityEngine.Rect.MinMaxRect(area.xMin, low, area.xMax, high);
+                    area = alongX ? UnityEngine.Rect.MinMaxRect(low, area.yMin, high, area.yMax) : UnityEngine.Rect.MinMaxRect(area.xMin, low, area.xMax, high);
+                    return true;
                 }
             }
-            return area;
+            return false;
         }
 
         /// <summary>Whether <paramref name="site"/> is a building enemies can stand in: an ordinary one with floors, big enough.</summary>

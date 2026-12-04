@@ -78,11 +78,22 @@ namespace CityX.World
             return made;
         }
 
-        /// <summary>Whether a type of building is laid out by a floor plan, and as what: blocks of flats, office blocks and office towers so far.</summary>
+        /// <summary>
+        /// Whether a type of building is laid out by a floor plan, and as what: blocks of flats, old walk-ups, housing blocks, hotels,
+        /// office blocks and office towers so far (not the sheds, the car parks or the malls).
+        /// </summary>
         public static bool HasProgramme(BuildingType type, out FloorProgramme programme)
         {
-            programme = type == BuildingType.OfficeTower ? FloorProgramme.OpenOffices : type == BuildingType.OfficeBlock ? FloorProgramme.Offices : FloorProgramme.Flats;
-            return type == BuildingType.Apartments || type == BuildingType.OfficeBlock || type == BuildingType.OfficeTower;
+            switch (type)
+            {
+                case BuildingType.Apartments: programme = FloorProgramme.Flats; return true;
+                case BuildingType.OldWalkUp: programme = FloorProgramme.WalkUp; return true;
+                case BuildingType.HousingBlock: programme = FloorProgramme.SmallFlats; return true;
+                case BuildingType.Hotel: programme = FloorProgramme.Hotel; return true;
+                case BuildingType.OfficeTower: programme = FloorProgramme.OpenOffices; return true;
+                case BuildingType.OfficeBlock: programme = FloorProgramme.Offices; return true;
+                default: programme = FloorProgramme.Flats; return false;
+            }
         }
 
         /// <summary>How many buildings' plans are kept before the store is emptied and starts again.</summary>

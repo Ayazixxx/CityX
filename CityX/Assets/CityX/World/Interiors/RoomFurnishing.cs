@@ -84,7 +84,7 @@ namespace CityX.World
                 case RoomType.Storage: Store(fitter); break;
                 case RoomType.MailRoom: MailRoom(fitter); break;
                 case RoomType.EntranceHall:
-                    if (interior.Programme == FloorProgramme.Flats) Entrance(fitter, interior.Entrance);
+                    if (FloorProgrammes.HasMailboxes(interior.Programme)) Entrance(fitter, interior.Entrance);
                     else Reception(fitter);
                     break;
                 case RoomType.Office: Office(fitter); break;
@@ -843,12 +843,33 @@ namespace CityX.World
                 }
                 while (Placed.Count > 0 && !WaysOpen(BodyRadius, 0.0f, 0.0f))
                 {
-                    int last = Placed.Count - 1;
-                    while (last > 0 && (Placed[last].What.Flat || Placed[last].What.Hung))
+                    // What the room can best do without goes first: a bath before the basin, the toilet last.
+                    int out_ = -1;
+                    for (int i = Placed.Count - 1; i >= 0; i--)
                     {
-                        last--;
+                        if (Placed[i].What.Flat || Placed[i].What.Hung)
+                        {
+                            continue;
+                        }
+                        if (out_ < 0 || Worth(Placed[i].What.Kind) < Worth(Placed[out_].What.Kind))
+                        {
+                            out_ = i;
+                        }
                     }
-                    Placed.RemoveAt(last);
+                    Placed.RemoveAt(out_ < 0 ? Placed.Count - 1 : out_);
+                }
+            }
+
+            /// <summary>How much a room needs a thing when it cannot keep everything: nothing but what it cannot do without counts, and of that the toilet, the sink and the bed most.</summary>
+            private static int Worth(Kind kind)
+            {
+                switch (kind)
+                {
+                    case Kind.Toilet: case Kind.Sink: case Kind.Bed: case Kind.DoubleBed: return 4;
+                    case Kind.Stove: case Kind.Basin: return 3;
+                    case Kind.Fridge: return 2;
+                    case Kind.Bathtub: return 1;
+                    default: return 0;
                 }
             }
 

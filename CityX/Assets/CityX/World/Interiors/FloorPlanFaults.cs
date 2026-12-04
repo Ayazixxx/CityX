@@ -92,7 +92,7 @@ namespace CityX.World
                 }
             }
             if (!FloorWalls.Reaches(floor)) yield return "a room is not reached from the corridor";
-            if (plan.Programme == FloorProgramme.Flats)
+            if (FloorProgrammes.IsHomes(plan.Programme))
             {
                 if (floor.Flats.Count == 0 && !ground) yield return "no flat";
             }
