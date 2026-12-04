@@ -71,6 +71,14 @@ namespace CityX.World
             {
                 home.Rooms.Add(RoomShell.Of(site, interior, floor, index + i));
             }
+            // (A room the flat was given later, behind the stairwell or the lift, is not among those: ApartmentLayout.LayRemainders.)
+            for (int i = 0; flat >= 0 && i < plan.Rooms.Count; i++)
+            {
+                if (plan.Rooms[i].Flat == flat && (i < index || i >= index + count))
+                {
+                    home.Rooms.Add(RoomShell.Of(site, interior, floor, i));
+                }
+            }
             RoomShell first = home.Rooms[0];
             home.FloorY = first.FloorY;
             home.CeilingY = first.CeilingY;

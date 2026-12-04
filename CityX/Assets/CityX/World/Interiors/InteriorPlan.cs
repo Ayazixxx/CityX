@@ -29,6 +29,9 @@ namespace CityX.World
 
         public EntranceKind Entrance;
 
+        /// <summary>What its floors are laid out as (flats, offices, open floors of desks): what its rooms are furnished as follows.</summary>
+        public FloorProgramme Programme;
+
         public FloorPlan Ground, Typical, Top;
 
         /// <summary>
@@ -57,7 +60,7 @@ namespace CityX.World
         /// <summary>The building's floor plan, or null where it has none (not a block of flats, sealed, round, or too small for a corridor).</summary>
         public static InteriorPlan For(BuildingSite site)
         {
-            if (!site.Exists || site.Shell || site.Sides >= 3 || site.Params.IsSpecial || BuildingTypes.For(site) != BuildingType.Apartments)
+            if (!site.Exists || site.Shell || site.Sides >= 3 || site.Params.IsSpecial || !HasProgramme(BuildingTypes.For(site), out _))
             {
                 return null;
             }
@@ -73,6 +76,13 @@ namespace CityX.World
             }
             Cache[key] = made ?? None;
             return made;
+        }
+
+        /// <summary>Whether a type of building is laid out by a floor plan, and as what: blocks of flats, office blocks and office towers so far.</summary>
+        public static bool HasProgramme(BuildingType type, out FloorProgramme programme)
+        {
+            programme = type == BuildingType.OfficeTower ? FloorProgramme.OpenOffices : type == BuildingType.OfficeBlock ? FloorProgramme.Offices : FloorProgramme.Flats;
+            return type == BuildingType.Apartments || type == BuildingType.OfficeBlock || type == BuildingType.OfficeTower;
         }
 
         /// <summary>How many buildings' plans are kept before the store is emptied and starts again.</summary>
@@ -132,6 +142,8 @@ namespace CityX.World
             BuildingStairs.CoreSize(Mathf.Max(topRise, storey), out float stairLength, out float stairWidth);
 
             WindowPlan windows = WindowPlan.For(site);
+            BuildingType type = BuildingTypes.For(site);
+            HasProgramme(type, out FloorProgramme programme);
             var input = new ApartmentLayout.Input
             {
                 Width = site.Params.Width,
@@ -142,8 +154,9 @@ namespace CityX.World
                 StairLength = stairLength,
                 StairWidth = stairWidth,
                 Stair = floors > 1 || basement || !roofCovered,
-                Lift = BuildingTypes.HasLift(BuildingType.Apartments, floors),
-                Balconies = ApartmentFront.For(site, windows).Balconies,
+                Lift = BuildingTypes.HasLift(type, floors),
+                Balconies = programme == FloorProgramme.Flats && ApartmentFront.For(site, windows).Balconies,
+                Programme = programme,
                 EntranceWidth = BuildingInterior.EntranceWidth(site),
             };
             Rect obstacle = site.HasRoofObstacle
@@ -173,6 +186,7 @@ namespace CityX.World
                 Lift = layout.Lift,
                 LiftDoorSide = layout.LiftDoorSide,
                 Entrance = layout.Entrance,
+                Programme = programme,
                 Ground = layout.Ground,
                 Typical = layout.Typical,
                 Top = layout.Top,

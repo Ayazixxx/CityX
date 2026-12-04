@@ -170,7 +170,7 @@ namespace CityX.Tests
         }
 
         /// <summary>The room of a type on a floor with the most in it, from the corner of it with the least in the way toward the opposite one.</summary>
-        private static void ShootRoom(System.Action<string, Vector3, Vector3> shoot, string name, BuildingSite site, InteriorPlan plan, int storey, RoomType type,
+        internal static void ShootRoom(System.Action<string, Vector3, Vector3> shoot, string name, BuildingSite site, InteriorPlan plan, int storey, RoomType type,
             System.Func<Vector2, float, Vector3> at)
         {
             FloorPlan floor = plan.Floor(storey);

@@ -50,6 +50,9 @@ namespace CityX.World
             /// out from under it where it can, so its top flight comes out on the open roof, which is the way into what stands there.
             /// </summary>
             public Rect RoofObstacle;
+
+            /// <summary>What the floors are laid out as: flats, offices off a corridor, open floors of desks.</summary>
+            public FloorProgramme Programme;
         }
 
         /// <summary>A building's floors, and what stands in the same place on all of them.</summary>

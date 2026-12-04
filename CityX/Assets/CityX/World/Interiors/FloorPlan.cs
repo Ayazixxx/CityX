@@ -33,6 +33,20 @@ namespace CityX.World
 
         /// <summary>A small room off a bedroom or a living room.</summary>
         Closet = 11,
+
+        /// <summary>An office: a room of desks with a door onto the corridor.</summary>
+        Office = 12,
+
+        /// <summary>An open floor of desks, with no wall between it and the aisle.</summary>
+        OpenOffice = 13,
+
+        MeetingRoom = 14,
+
+        /// <summary>Where an office floor eats: a kitchen run, tables.</summary>
+        BreakRoom = 15,
+
+        /// <summary>An office floor's toilets.</summary>
+        Washroom = 16,
     }
 
     /// <summary>How a building takes its post, which is how its entrance differs from the next one's (the mailboxes themselves are furniture).</summary>

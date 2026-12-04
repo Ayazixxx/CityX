@@ -34,6 +34,15 @@ namespace CityX.World
                         : shared < 0.85 ? LightPattern.PanelGrid : LightPattern.CentreFitting;
                 case RoomType.Storage:
                     return LightPattern.FluorescentRows;
+                case RoomType.Office:
+                case RoomType.OpenOffice:
+                case RoomType.MeetingRoom:
+                    // An office floor is lit alike all over: panels or tubes, by the building.
+                    return shared < 0.6 ? LightPattern.PanelGrid : LightPattern.FluorescentRows;
+                case RoomType.BreakRoom:
+                    return r < 0.5 ? LightPattern.Downlights : LightPattern.FluorescentRows;
+                case RoomType.Washroom:
+                    return LightPattern.Downlights;
                 case RoomType.Kitchen:
                     return r < 0.45 ? LightPattern.FluorescentRows : r < 0.8 ? LightPattern.Downlights : LightPattern.PanelGrid;
                 case RoomType.Bathroom:

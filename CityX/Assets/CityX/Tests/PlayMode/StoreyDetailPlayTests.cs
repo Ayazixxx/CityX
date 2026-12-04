@@ -78,6 +78,13 @@ namespace CityX.Tests
             Assert.IsTrue(storeys.IsBuilt(site.Id, 0) && storeys.IsBuilt(site.Id, 1) && storeys.IsBuilt(site.Id, 2), "the storeys level with the viewer have no walls");
             Assert.IsFalse(storeys.IsBuilt(site.Id, 4), "a storey three floors up has its walls built");
 
+            // Every storey wanted round the viewer is built by now, a frame at a time: the count has stopped growing.
+            for (int stable = 0, before = -1; stable < 30 && Time.realtimeSinceStartup < until + 20.0f; before = storeys.BuiltCount)
+            {
+                yield return null;
+                stable = storeys.BuiltCount == before ? stable + 1 : 0;
+            }
+
             // (The corridor's doorways are tried below: their doors stand open for it, however they were left.)
             foreach (RoomDoor leaf in RoomDoors.Of(site, 1))
             {

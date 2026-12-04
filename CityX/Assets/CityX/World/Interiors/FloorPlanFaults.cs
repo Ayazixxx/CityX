@@ -92,7 +92,15 @@ namespace CityX.World
                 }
             }
             if (!FloorWalls.Reaches(floor)) yield return "a room is not reached from the corridor";
-            if (floor.Flats.Count == 0 && !ground) yield return "no flat";
+            if (plan.Programme == FloorProgramme.Flats)
+            {
+                if (floor.Flats.Count == 0 && !ground) yield return "no flat";
+            }
+            else
+            {
+                if (floor.Flats.Count > 0) yield return "a flat on an office floor";
+                if (!ground && !floor.Rooms.Exists(room => room.Type == RoomType.Office || room.Type == RoomType.OpenOffice)) yield return "no office";
+            }
 
             // A doorway is wide enough for a body and joins two rooms.
             foreach (PlannedSpan door in floor.Doors)

@@ -83,6 +83,9 @@ namespace CityX.World
         /// <summary>Of a hundred: front doors left shut, bathroom doors, and the other doors inside a flat.</summary>
         public const int FrontShutPercent = 85, BathroomShutPercent = 50, InnerShutPercent = 25;
 
+        /// <summary>And on an office floor: an office's door, the washroom's.</summary>
+        public const int OfficeShutPercent = 55, WashroomShutPercent = 70;
+
         private const ulong Salt = 0x444F4F5253UL;   // "DOORS"
 
         private const int KeptLimit = 128;
@@ -148,7 +151,8 @@ namespace CityX.World
                 float roomLow = span.AlongX ? room.xMin : room.yMin, roomHigh = span.AlongX ? room.xMax : room.yMax;
                 bool hingeLow = span.From - roomLow <= roomHigh - span.To;
                 bool front = IsShared(plan.Rooms[from].Type) && plan.Rooms[into].Flat >= 0;
-                int shutPercent = front ? FrontShutPercent : intoType == RoomType.Bathroom ? BathroomShutPercent : InnerShutPercent;
+                int shutPercent = front ? FrontShutPercent : intoType == RoomType.Bathroom ? BathroomShutPercent : intoType == RoomType.Office ? OfficeShutPercent
+                    : intoType == RoomType.Washroom ? WashroomShutPercent : InnerShutPercent;
                 bool shut = WorldHash.Unit01(floor, i, Salt, seed) * 100.0 < shutPercent;
                 doors.Add(new RoomDoor(i, span, into, from, hingeLow, intoHigh ? 1 : -1, front, shut));
             }

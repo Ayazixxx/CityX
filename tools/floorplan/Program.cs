@@ -52,15 +52,20 @@ public static partial class Program
         float largest = 0.0f;
         int largestIn = -1;
         var kinds = new SortedDictionary<string, List<int>>();
+        var byBuilding = new SortedDictionary<BuildingType, int[]>();
         var watch = System.Diagnostics.Stopwatch.StartNew();
         foreach (BuildingSite site in world.Buildings)
         {
-            if (!site.Exists || BuildingTypes.For(site) != BuildingType.Apartments || site.Shell || site.Sides >= 3)
+            BuildingType type = BuildingTypes.For(site);
+            if (!site.Exists || !InteriorPlan.HasProgramme(type, out _) || site.Shell || site.Sides >= 3 || site.Params.IsSpecial)
             {
                 continue;
             }
             apartments++;
             InteriorPlan plan = InteriorPlan.For(site);
+            if (!byBuilding.TryGetValue(type, out int[] counted)) byBuilding[type] = counted = new int[2];
+            counted[0]++;
+            if (plan != null) counted[1]++;
             if (plan == null)
             {
                 unplannedArea.Add(site.Params.Width * site.Params.Depth);
@@ -108,7 +113,11 @@ public static partial class Program
                 seen.Add(site.Id);
             }
         }
-        Console.WriteLine($"{apartments} blocks of flats; {planned} with a plan ({(double)planned / apartments:P1}), {lifts} of them with a lift; made in {watch.ElapsedMilliseconds} ms");
+        foreach (KeyValuePair<BuildingType, int[]> kind in byBuilding)
+        {
+            Console.WriteLine($"{kind.Key}: {kind.Value[0]}, {kind.Value[1]} with a plan");
+        }
+        Console.WriteLine($"{apartments} buildings laid out by a floor plan (flats, offices); {planned} with a plan ({(double)planned / apartments:P1}), {lifts} of them with a lift; made in {watch.ElapsedMilliseconds} ms");
         Console.WriteLine($"  {storeys} storeys, {flats} flats, {rooms} rooms, {walls} stretches of wall, {doors} doorways");
         Console.WriteLine($"  {underRoofVolume} have another volume on their roof; in {noWayUp} of those the stairs cannot come out beside it");
         Console.WriteLine($"  a typical floor's rooms: {string.Join(", ", Pairs(byType))}");
@@ -155,6 +164,11 @@ public static partial class Program
         { RoomType.Bedroom, Color.FromArgb(176, 208, 240) },
         { RoomType.Bathroom, Color.FromArgb(160, 226, 214) },
         { RoomType.Closet, Color.FromArgb(206, 190, 226) },
+        { RoomType.Office, Color.FromArgb(196, 214, 236) },
+        { RoomType.OpenOffice, Color.FromArgb(222, 232, 244) },
+        { RoomType.MeetingRoom, Color.FromArgb(214, 204, 236) },
+        { RoomType.BreakRoom, Color.FromArgb(250, 206, 160) },
+        { RoomType.Washroom, Color.FromArgb(160, 226, 214) },
     };
 
     private static readonly Dictionary<RoomType, string> Labels = new Dictionary<RoomType, string>
@@ -162,6 +176,8 @@ public static partial class Program
         { RoomType.Corridor, "" }, { RoomType.EntranceHall, "hall" }, { RoomType.Stairwell, "stairs" }, { RoomType.LiftShaft, "lift" },
         { RoomType.Storage, "store" }, { RoomType.MailRoom, "mail" }, { RoomType.FlatHall, "" }, { RoomType.LivingRoom, "living" },
         { RoomType.Kitchen, "kitchen" }, { RoomType.Bedroom, "bed" }, { RoomType.Bathroom, "bath" }, { RoomType.Closet, "" },
+        { RoomType.Office, "office" }, { RoomType.OpenOffice, "desks" }, { RoomType.MeetingRoom, "meeting" }, { RoomType.BreakRoom, "break" },
+        { RoomType.Washroom, "wc" },
     };
 
     private static int Draw(BuildingSite site, string file)

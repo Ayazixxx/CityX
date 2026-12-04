@@ -140,7 +140,7 @@ namespace CityX.Tests
                         foreach (PlacedFurniture piece in found)
                         {
                             bool plumbing = piece.What.Kind == Kind.Toilet || piece.What.Kind == Kind.Bathtub || piece.What.Kind == Kind.Basin;
-                            Assert.AreEqual(room.Type == RoomType.Bathroom, plumbing,
+                            Assert.AreEqual(room.Type == RoomType.Bathroom || room.Type == RoomType.Washroom, plumbing,
                                 $"building {site.Id} floor {room.Floor} room {room.Index}: a {piece.What.Kind} in a {room.Type}");
                         }
                     }

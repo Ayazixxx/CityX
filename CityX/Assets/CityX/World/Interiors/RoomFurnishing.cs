@@ -76,7 +76,15 @@ namespace CityX.World
                 case RoomType.Closet: Closet(fitter); break;
                 case RoomType.Storage: Store(fitter); break;
                 case RoomType.MailRoom: MailRoom(fitter); break;
-                case RoomType.EntranceHall: Entrance(fitter, interior.Entrance); break;
+                case RoomType.EntranceHall:
+                    if (interior.Programme == FloorProgramme.Flats) Entrance(fitter, interior.Entrance);
+                    else Reception(fitter);
+                    break;
+                case RoomType.Office: Office(fitter); break;
+                case RoomType.OpenOffice: OpenOffice(fitter); break;
+                case RoomType.MeetingRoom: MeetingRoom(fitter); break;
+                case RoomType.BreakRoom: BreakRoom(fitter); break;
+                case RoomType.Washroom: Washroom(fitter); break;
                 case RoomType.Corridor: Corridor(fitter); break;
             }
             fitter.KeepTheWaysOpen();
@@ -259,6 +267,101 @@ namespace CityX.World
             if (f.Roll() < 0.35) f.Wall(Kind.Radiator);
             if (f.Roll() < 0.25) f.Wall(Kind.Plant, corner: true);
             if (f.Roll() < 0.1) f.Wall(Kind.Crate, corner: true);
+        }
+
+        // ---- an office floor's rooms ----
+
+        /// <summary>What an office has more of along its walls, and an open floor.</summary>
+        private static readonly Kind[] OfficeExtras = { Kind.FilingCabinet, Kind.Bookcase, Kind.Plant, Kind.FilingCabinet, Kind.Sideboard },
+            OpenOfficeExtras = { Kind.FilingCabinet, Kind.FilingCabinet, Kind.Bookcase, Kind.Plant, Kind.Locker, Kind.Sideboard };
+
+        /// <summary>The most desks one open floor is given (each is a thing with drawers that open: a floor of hundreds would be thousands of parts).</summary>
+        private const int MostOpenDesks = 24;
+
+        /// <summary>An office: a desk with its chair, more of them in a big one, filing cabinets, somewhere to hang a coat.</summary>
+        private static void Office(Fitter f)
+        {
+            float area = f.Shell.Inside.width * f.Shell.Inside.height;
+            int desks = area >= 40.0f ? 3 : area >= 24.0f ? 2 : 1;
+            // A big office has its desk out in the room, chairs before it for whoever is sent for; and somewhere to sit and talk.
+            if (area >= 30.0f && f.DeskInTheRoom())
+            {
+                desks = area >= 60.0f ? 1 : 0;
+                if (f.Roll() < 0.6) f.Floor(Kind.Rug);
+            }
+            if (area >= 22.0f && f.Roll() < 0.7 && f.Wall(Kind.Sofa, out int sofaSide, out float sofaAlong))
+            {
+                f.InFront(Kind.CoffeeTable, sofaSide, sofaAlong, f.Depth(Kind.Sofa), 0.55f, facing: true);
+            }
+            if (area >= 48.0f) f.Table(Kind.DiningTable, 4);
+            for (int i = 0; i < desks; i++)
+            {
+                if (f.Wall(Kind.Desk, out int side, out float along))
+                {
+                    f.InFront(Kind.Chair, side, along, f.Depth(Kind.Desk), 0.1f, facing: false);
+                }
+            }
+            f.Wall(Kind.FilingCabinet);
+            if (f.Roll() < 0.6) f.Wall(Kind.Bookcase, tall: true);
+            if (f.Roll() < 0.5) f.Wall(Kind.CoatRack, corner: true);
+            if (f.Roll() < 0.5) f.Wall(Kind.Plant, corner: true);
+            f.More(OfficeExtras, 3);
+        }
+
+        /// <summary>An open floor: rows of desks down the room, cabinets and plants round its walls.</summary>
+        private static void OpenOffice(Fitter f)
+        {
+            f.DeskRows(MostOpenDesks);
+            f.More(OpenOfficeExtras, 6);
+            if (f.Roll() < 0.7) f.Wall(Kind.Plant, corner: true);
+        }
+
+        /// <summary>A meeting room: a table with chairs round it (two tables in a long room), a screen on the wall.</summary>
+        private static void MeetingRoom(Fitter f)
+        {
+            f.Table(Kind.DiningTable, 4);
+            if (f.Shell.Inside.width * f.Shell.Inside.height >= 34.0f) f.Table(Kind.DiningTable, 4);
+            f.Wall(Kind.Television);
+            if (f.Roll() < 0.6) f.Wall(Kind.Sideboard);
+            if (f.Roll() < 0.6) f.Wall(Kind.Plant, corner: true);
+        }
+
+        /// <summary>A break room: a kitchen's run along one wall, tables to eat at, a sofa.</summary>
+        private static void BreakRoom(Fitter f)
+        {
+            f.Run(new[] { Kind.Fridge, Kind.Sink, Kind.Counter, Kind.Counter }, least: 2, over: Kind.UpperCabinet);
+            if (!f.Has(Kind.Sink)) f.Wall(Kind.Sink);
+            if (!f.Has(Kind.Fridge)) f.Wall(Kind.Fridge, tall: true);
+            f.Table(Kind.DiningTable, 4);
+            if (f.Roll() < 0.6 && f.Wall(Kind.SmallTable, out int side, out float along)) f.InFront(Kind.Chair, side, along, f.Depth(Kind.SmallTable), 0.1f, facing: false);
+            if (f.Roll() < 0.5) f.Wall(Kind.Sofa);
+            if (f.Roll() < 0.5) f.Wall(Kind.Plant, corner: true);
+        }
+
+        /// <summary>A washroom: toilets along its walls, basins.</summary>
+        private static void Washroom(Fitter f)
+        {
+            int toilets = 2 + f.Below(2);
+            for (int i = 0; i < toilets; i++)
+            {
+                f.Wall(Kind.Toilet, corner: i == 0);
+            }
+            f.Wall(Kind.Basin);
+            f.Wall(Kind.Basin);
+        }
+
+        /// <summary>An office building's entrance: the reception's desk, somewhere to wait.</summary>
+        private static void Reception(Fitter f)
+        {
+            if (f.Wall(Kind.Desk, out int side, out float along))
+            {
+                f.InFront(Kind.Chair, side, along, f.Depth(Kind.Desk), 0.1f, facing: false);
+            }
+            f.Wall(Kind.Sofa);
+            if (f.Roll() < 0.5) f.Wall(Kind.Sofa);
+            f.Wall(Kind.Plant, corner: true);
+            if (f.Roll() < 0.6) f.Wall(Kind.Plant, corner: true);
+            if (f.Roll() < 0.5) f.Wall(Kind.CoatRack);
         }
 
         // ---- fitting things in ----
@@ -593,6 +696,73 @@ namespace CityX.World
                     float reach = (i < 2 ? what.Foot.width : what.Foot.height) * 0.5f + beyond;
                     // A chair faces the table: its front is the way back to it.
                     Put(new PlacedFurniture(chair, table.At + out_ * reach, Mathf.Atan2(-out_.x, -out_.y) * Mathf.Rad2Deg), 0.0f);
+                }
+                return true;
+            }
+
+            /// <summary>
+            /// Rows of desks down the room, each with its chair, an aisle between one row's chairs and the next row's desks: as many as
+            /// stand clear, up to <paramref name="most"/>. How many went in.
+            /// </summary>
+            public int DeskRows(int most)
+            {
+                HomeFurniture desk = What(Kind.Desk), chair = What(Kind.Chair);
+                Rect inside = Shell.Inside;
+                bool alongX = inside.width >= inside.height;   // the rows run along the room's longer side
+                float length = alongX ? inside.width : inside.height, across = alongX ? inside.height : inside.width;
+                float low = alongX ? inside.xMin : inside.yMin, back = alongX ? inside.yMin : inside.xMin;
+                const float Beside = 0.45f, Aisle = 1.4f, OffWalls = 0.9f, ChairGap = 0.12f;
+                float seat = desk.Foot.width + Beside;
+                float row = desk.Foot.height + ChairGap + chair.Foot.height + Aisle;
+                int seats = Mathf.FloorToInt((length - 2.0f * OffWalls + Beside) / seat), rows = Mathf.FloorToInt((across - 2.0f * OffWalls + Aisle) / row);
+                if (seats < 1 || rows < 1)
+                {
+                    return 0;
+                }
+                // No more to a row than gives every row its share: a block of desks in the middle of the room, not one row its whole length.
+                seats = Mathf.Min(seats, Mathf.Max(2, Mathf.CeilToInt(most / (float)rows)));
+                float firstSeat = low + (length - (seats * seat - Beside)) * 0.5f + desk.Foot.width * 0.5f;
+                float firstRow = back + (across - (rows * row - Aisle)) * 0.5f;
+                float yaw = alongX ? 0.0f : 90.0f;
+                int put = 0;
+                for (int r = 0; r < rows && put < most; r++)
+                {
+                    for (int i = 0; i < seats && put < most; i++)
+                    {
+                        float a = firstSeat + i * seat, b = firstRow + r * row;
+                        var deskAt = alongX ? new Vector2(a, b) : new Vector2(b, a);
+                        if (!Put(new PlacedFurniture(desk, deskAt, yaw)))
+                        {
+                            continue;
+                        }
+                        put++;
+                        float behind = desk.Foot.height + ChairGap + chair.Foot.height * 0.5f;
+                        Put(new PlacedFurniture(chair, alongX ? new Vector2(a, b + behind) : new Vector2(b + behind, a), yaw + 180.0f));
+                    }
+                }
+                return put;
+            }
+
+            /// <summary>
+            /// A desk out in the middle of the room, whoever sits at it looking down the room's length; its chair behind it and two
+            /// more before it, facing it.
+            /// </summary>
+            public bool DeskInTheRoom()
+            {
+                HomeFurniture desk = What(Kind.Desk), chair = What(Kind.Chair);
+                Rect inside = Shell.Inside;
+                bool alongX = inside.width >= inside.height;
+                float yaw = alongX ? 90.0f : 0.0f;
+                Vector2 ahead = alongX ? new Vector2(1.0f, 0.0f) : new Vector2(0.0f, 1.0f), across = alongX ? new Vector2(0.0f, -1.0f) : new Vector2(1.0f, 0.0f);
+                Vector2 at = inside.center - ahead * (desk.Foot.height * 0.5f);
+                if (!Put(new PlacedFurniture(desk, at, yaw), Elbow))
+                {
+                    return false;
+                }
+                Put(new PlacedFurniture(chair, at + ahead * (desk.Foot.height + 0.12f + chair.Foot.height * 0.5f), yaw + 180.0f));
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Put(new PlacedFurniture(chair, at - ahead * (0.45f + chair.Foot.height * 0.5f) + across * (side * 0.6f), yaw));
                 }
                 return true;
             }

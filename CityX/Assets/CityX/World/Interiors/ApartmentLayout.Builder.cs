@@ -185,7 +185,11 @@ namespace CityX.World
                 PickEntranceKind();
 
                 _result.Typical = Lay(Storey.Typical);
-                if (_result.Typical.Flats.Count == 0)
+                // A floor with nothing on it to go to (no flat; on an office floor, no room to work in) is no plan.
+                bool used = _in.Programme == FloorProgramme.Flats
+                    ? _result.Typical.Flats.Count > 0
+                    : _result.Typical.Rooms.Exists(room => room.Type == RoomType.Office || room.Type == RoomType.OpenOffice);
+                if (!used)
                 {
                     return null;
                 }
@@ -366,6 +370,11 @@ namespace CityX.World
 
             private void PickEntranceKind()
             {
+                if (_in.Programme != FloorProgramme.Flats)
+                {
+                    _result.Entrance = EntranceKind.Plain;   // an office's post goes to its reception
+                    return;
+                }
                 float roll = Roll(3);
                 _result.Entrance = roll < 0.3f ? EntranceKind.Plain : roll < 0.5f ? EntranceKind.SingleMailbox : roll < 0.8f ? EntranceKind.MailboxesOnWall
                     : EntranceKind.MailRoom;
@@ -681,6 +690,7 @@ namespace CityX.World
                 _open.Clear();
                 _selfWalled.Clear();
                 _remainders.Clear();
+                _washroomLaid = _breakRoomLaid = false;
                 bool ground = storey == Storey.Ground;
                 float lobbyFrom = ground && _lobbyColumns > 0 ? U(_nu - _lobbyColumns) : _hu;
 
@@ -1140,6 +1150,11 @@ namespace CityX.World
                 {
                     return;   // too narrow for a door: closed off, a duct
                 }
+                if (_in.Programme != FloorProgramme.Flats)
+                {
+                    LayOfficeRun(plan, b, c0, c1, storey);
+                    return;
+                }
                 if (metres < MinFlat)
                 {
                     AddRoom(plan, RoomType.Storage, -1, U(c0), U(c1), band.At(0.0f), band.At(band.Depth));
@@ -1214,7 +1229,9 @@ namespace CityX.World
                             continue;
                         }
                         PlannedRoom beside = plan.Rooms[next];
-                        bool store = beside.Flat < 0 && beside.Type == RoomType.Storage;
+                        // (On an office floor a room next door has it as its store.)
+                        bool store = beside.Flat < 0 && (beside.Type == RoomType.Storage || beside.Type == RoomType.Office || beside.Type == RoomType.OpenOffice
+                            || beside.Type == RoomType.MeetingRoom || beside.Type == RoomType.BreakRoom);
                         bool lived = beside.Flat >= 0
                             && (beside.Type == RoomType.LivingRoom || beside.Type == RoomType.Bedroom || beside.Type == RoomType.Kitchen);
                         if (!store && !lived)

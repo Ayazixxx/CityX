@@ -432,3 +432,37 @@ bigger flats. Both come from one step (`ApartmentLayout.Builder.ShortenCorridors
 **Not done:** where the last two front doors of a corridor face each other neither flat gets the end (most symmetric floors keep
 their full corridor); the small blocks with no plan at all (too narrow for a corridor and a band of rooms: about 620 of the city's
 10,699) still have one open room a floor: a plan of one or two flats round the stair would suit them.
+
+## Step 4: office buildings (2026-12-03, night)
+
+Owner, 2026-12-03: "once apartments are furnished start on offices". Office blocks and office towers are laid out by the same
+strips-and-slots generator as the flats (`InteriorPlan.HasProgramme`, `ApartmentLayout.Input.Programme`, `FloorProgramme`), so they have
+everything the flats got: every storey fitted out, one stairwell, a lift, storey walls streamed near the viewer, lights and switches,
+doors, furniture that can be carried off. What differs is what stands in the bands (`ApartmentLayout.Offices.cs`, `LayOfficeRun`):
+
+- **An office block** (`FloorProgramme.Offices`): offices side by side off the corridor, each the band's whole depth with its door,
+  wider in a deep band; one of every few is a meeting room.
+- **An office tower** (`FloorProgramme.OpenOffices`): the band is left open to the aisle as one room of desks (`RoomType.OpenOffice`,
+  no wall on the corridor's side), with a meeting room walled off one end and a manager's office off the other where it is long
+  enough. A stretch under 9 m is offices with doors. **The top floor is the directors'**: big offices with doors.
+- **Once a storey**: a washroom and a break room (a smaller one where the floor is short), in the first stretch with room for them.
+- **The entrance** is plain (no mailboxes): its hall is the reception.
+- New room types: `Office`, `OpenOffice`, `MeetingRoom`, `BreakRoom`, `Washroom`. Lit by panels or tubes, alike through the building.
+  An office's door is left shut a little over half the time, a washroom's mostly.
+- **Furniture** (`RoomFurnishing`): an office has a desk with its chair (a big one has it out in the room on a rug, two chairs before
+  it, a sofa and a low table, a meeting table from 48 m2), filing cabinets, a bookcase, a coat rack; an open floor a block of desks
+  in rows, each with its chair, at most 24 (a desk has drawers that open: hundreds would be thousands of parts), cabinets and plants
+  round the walls; a meeting room a table with chairs (two in a long one) and a screen; a break room a kitchen's run, tables, a
+  sofa; a washroom toilets and basins; the reception a desk, sofas, plants.
+- **Nobody lives in one**: every room is a shared room (what is in it can be carried off; a bed cannot claim it).
+- Measured (`tools/floorplan -- survey` and `furnish`, the game's city): 3,559 of 3,798 office towers and 3,155 of 3,891 office blocks
+  have a plan (the rest too narrow, or with a volume on the roof their stairs cannot come out beside); a typical office floor: 55,292
+  offices, 15,639 open floors, 19,894 meeting rooms, 6,333 washrooms and 5,898 break rooms over 6,714 buildings; nothing wrong with any
+  plan, nothing off its floor or in another thing.
+- A flat's room behind the stairwell or the lift (`LayRemainders`) is now one of its home's rooms (`HomeRoom.Of`): it was furnished by
+  nobody and stood in by nobody before.
+- Tests: `OfficeLayoutTests`. Pictures: `OfficeInteriorCapture` (Logs/CityShots/offices-*.png).
+
+**Not done:** the other types (housing blocks, hotels, old walk-ups, warehouses, workshops, shops on ground floors) keep one open room
+a floor; a safe on the directors' floor and a security desk (docs above); glass walls to the meeting rooms; desks in an open floor are
+capped, so a very large one is mostly empty floor.
