@@ -82,7 +82,7 @@ namespace CityX.World
                 Rect a = parts[i].area;
                 RoomType type = floor.Rooms[parts[i].room].Type;
                 if (a.xMin < -hx - E || a.xMax > hx + E || a.yMin < -hz - E || a.yMax > hz + E) yield return $"{type} reaches outside the floor";
-                float least = type == RoomType.Closet || type == RoomType.Corridor || floor.Rooms[parts[i].room].Parts > 1 ? 1.15f : 1.9f;
+                float least = type == RoomType.Closet || type == RoomType.Corridor || floor.Rooms[parts[i].room].Parts > 1 ? ApartmentLayout.LeastNook : ApartmentLayout.LeastRoom;
                 if (a.width < least || a.height < least) yield return $"{type} only {a.width:0.00} x {a.height:0.00} m";
                 for (int j = i + 1; j < parts.Count; j++)
                 {

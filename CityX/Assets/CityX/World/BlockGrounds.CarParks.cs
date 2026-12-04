@@ -300,9 +300,29 @@ namespace CityX.World
                     double length = run.Length;
                     if (length < 1e-6) continue;
                     Vec2 along = (run.B - run.A) / length;
-                    if (Math.Abs(Vec2.Dot(along, dir)) < 0.95 || Math.Abs(Vec2.Cross(along, way.Middle - run.A)) > 1.0) continue;
-                    double ta = Vec2.Dot(way.A - run.A, along), tb = Vec2.Dot(way.B - run.A, along);
-                    double t0 = Math.Min(ta, tb) - 0.2, t1 = Math.Max(ta, tb) + 0.2;
+                    double t0, t1;
+                    if (Math.Abs(Vec2.Dot(along, dir)) >= 0.95 && Math.Abs(Vec2.Cross(along, way.Middle - run.A)) <= 1.0)
+                    {
+                        double ta = Vec2.Dot(way.A - run.A, along), tb = Vec2.Dot(way.B - run.A, along);
+                        t0 = Math.Min(ta, tb) - 0.2;
+                        t1 = Math.Max(ta, tb) + 0.2;
+                    }
+                    else
+                    {
+                        // A fence that does not run along the opening can still stand across it: the next edge's, where the car park
+                        // comes to a sharp corner beside the opening. Whatever of it is in the drive's mouth goes too.
+                        t0 = double.MaxValue;
+                        t1 = double.MinValue;
+                        for (double s = 0.0; s <= length; s += 0.1)
+                        {
+                            Vec2 p = run.A + along * s - way.Middle;
+                            if (Math.Abs(Vec2.Dot(p, dir)) < DriveWidth * 0.5 && Math.Abs(Vec2.Dot(p, way.Out)) < 0.6)
+                            {
+                                t0 = Math.Min(t0, s - 0.2);
+                                t1 = Math.Max(t1, s + 0.2);
+                            }
+                        }
+                    }
                     if (t1 <= 0.0 || t0 >= length) continue;
                     patch.Fences.RemoveAt(r);
                     if (t0 > 1.2)

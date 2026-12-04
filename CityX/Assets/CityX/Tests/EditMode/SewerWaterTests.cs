@@ -73,6 +73,23 @@ namespace CityX.Tests
             Assert.Greater(checkedEnds, 500);
         }
 
+        /// <summary>
+        /// Whether a point of a tunnel is in a room: the junction of other streets that stands on this street's line without joining it
+        /// (seed 33294469, junction 139 a metre off road 167). The water there is the room's, not the tunnel's.
+        /// </summary>
+        private static bool InARoom(Vec2 p)
+        {
+            foreach (int node in Plan.JunctionsIn(PlanWorld.ChunkOf(p.X), PlanWorld.ChunkOf(p.Y)))
+            {
+                SewerRoom room = Sewers.Room(node);
+                if (room != null && SewerPlan.TryRoomFloor(room, p, out _))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         [Test]
         public void TheWaterIsInTheTunnelsUnderTheStreetAndNotOnIt()
         {
@@ -83,6 +100,10 @@ namespace CityX.Tests
                 double along = (tube.Start + tube.End) * 0.5;
                 Vec2 middle = tube.At(along);
                 double floor = tube.FloorAt(along), water = SewerPlan.WaterAlong(tube, along);
+                if (InARoom(middle))
+                {
+                    continue;
+                }
 
                 // In the channel: the water over the channel's bed.
                 Assert.IsTrue(Sewers.TryWaterAt(middle.X, floor - 0.2, middle.Y, out double surface, out double bottom), "no water in the middle of a tunnel");
@@ -183,6 +204,10 @@ namespace CityX.Tests
             {
                 Vec2 middle = tube.At((tube.Start + tube.End) * 0.5);
                 double floor = tube.FloorAt((tube.Start + tube.End) * 0.5);
+                if (InARoom(middle))
+                {
+                    continue;
+                }
                 Assert.IsTrue(Sewers.TryWaterAt(middle.X, floor, middle.Y, out _, out _, out Vec2 flow));
                 Assert.AreEqual(SewerPlan.CurrentSpeed, flow.Length, 1e-6);
                 double fall = tube.Floors[0] - tube.Floors[tube.Floors.Length - 1];

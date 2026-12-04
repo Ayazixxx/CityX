@@ -121,7 +121,7 @@ namespace CityX.World
             {
                 var builder = new Builder(input, attempt);
                 Result result = builder.Build();
-                if (result != null)
+                if (result != null && Sound(input, result))
                 {
                     return result;
                 }
@@ -131,6 +131,56 @@ namespace CityX.World
                 }
             }
             return null;
+        }
+
+        /// <summary>The narrowest a room is (a closet, a corridor and a piece of a room of several pieces may be the second).</summary>
+        public const float LeastRoom = 1.9f, LeastNook = 1.15f;
+
+        /// <summary>
+        /// The rules of this class, checked on what was built: every wall that runs out to an outer wall stands on one of that wall's
+        /// column lines, and no room is narrower than a room is. A plan that breaks one (an odd floor none of the builder's cases
+        /// covers) is not used: the next attempt is tried, and after the last the building keeps one open room a floor.
+        /// </summary>
+        private static bool Sound(in Input input, Result result)
+        {
+            const float E = 0.003f;
+            float halfX = input.Width * 0.5f, halfZ = input.Depth * 0.5f;
+            float reachX = halfX - BuildingInterior.WallThickness, reachZ = halfZ - BuildingInterior.WallThickness;
+            float sizeX = input.Width / input.ColumnsX, sizeZ = input.Depth / input.ColumnsZ;
+            foreach (FloorPlan floor in new[] { result.Ground, result.Typical, result.Top })
+            {
+                if (floor == null)
+                {
+                    continue;
+                }
+                foreach (PlannedRoom room in floor.Rooms)
+                {
+                    float least = room.Type == RoomType.Closet || room.Type == RoomType.Corridor || room.Parts > 1 ? LeastNook : LeastRoom;
+                    for (int p = 0; p < room.Parts; p++)
+                    {
+                        Rect part = room.Part(p);
+                        if (part.width < least || part.height < least)
+                        {
+                            return false;
+                        }
+                    }
+                }
+                foreach (PlannedSpan span in floor.Walls)
+                {
+                    float reach = span.AlongX ? reachX : reachZ;
+                    if (span.From > -reach + E && span.To < reach - E)
+                    {
+                        continue;
+                    }
+                    // (A wall along x ends on a side wall, whose columns run along z.)
+                    float size = span.AlongX ? sizeZ : sizeX, columns = (span.At + (span.AlongX ? halfZ : halfX)) / size;
+                    if (System.Math.Abs(columns - System.Math.Round(columns)) * size > 0.03)
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
 
         /// <summary>How many throws of the dice a floor gets before it is given up as too small (a throw can put the stairwell where no flat is left).</summary>

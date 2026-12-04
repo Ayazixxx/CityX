@@ -93,24 +93,35 @@ namespace CityX.World
         {
             var p = new Vec2(x, z);
             int cx = PlanWorld.ChunkOf(x), cy = PlanWorld.ChunkOf(z);
+            // The room the point is in, if it is in one: a tunnel's end runs a little way over the plate of the room it comes into, and
+            // there the water is the tunnel's; but a tunnel of a street that only passes close by the junction has no part in the room.
+            SewerRoom within = null;
+            double roomFloor = 0.0;
+            foreach (int nodeId in _plan.JunctionsIn(cx, cy))
+            {
+                SewerRoom room = Room(nodeId);
+                if (room != null && TryRoomFloor(room, p, out roomFloor))
+                {
+                    within = room;
+                    break;
+                }
+            }
             foreach (int edgeId in _plan.EdgesIn(cx, cy))
             {
+                RoadEdge edge = _plan.Data.Edges[edgeId];
+                if (within != null && edge.A != within.Node && edge.B != within.Node) continue;
                 if (TryTubeWater(Tube(edgeId), p, out surface, out bottom, out flow)) return true;
                 foreach (SewerOutfall outfall in Outfalls(edgeId))
                 {
                     if (TryTubeWater(outfall.Tube, p, out surface, out bottom, out flow)) return true;
                 }
             }
-            foreach (int nodeId in _plan.JunctionsIn(cx, cy))
+            if (within != null)
             {
-                SewerRoom room = Room(nodeId);
-                if (room != null && TryRoomFloor(room, p, out double floor))
-                {
-                    bottom = floor;
-                    surface = floor + room.Water;
-                    flow = new Vec2(0.0, 0.0);
-                    return true;
-                }
+                bottom = roomFloor;
+                surface = roomFloor + within.Water;
+                flow = new Vec2(0.0, 0.0);
+                return true;
             }
             surface = bottom = 0.0;
             flow = new Vec2(0.0, 0.0);
