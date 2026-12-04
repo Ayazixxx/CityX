@@ -25,6 +25,7 @@ namespace CityX.Tests
                 if (made != null) Object.Destroy(made);
             }
             _made.Clear();
+            RoomDoorState.Shared.Clear();
             yield return null;
         }
 
@@ -76,6 +77,12 @@ namespace CityX.Tests
             }
             Assert.IsTrue(storeys.IsBuilt(site.Id, 0) && storeys.IsBuilt(site.Id, 1) && storeys.IsBuilt(site.Id, 2), "the storeys level with the viewer have no walls");
             Assert.IsFalse(storeys.IsBuilt(site.Id, 4), "a storey three floors up has its walls built");
+
+            // (The corridor's doorways are tried below: their doors stand open for it, however they were left.)
+            foreach (RoomDoor leaf in RoomDoors.Of(site, 1))
+            {
+                RoomDoorState.Shared.Set(site.Id, 1, leaf.Index, leaf.ShutAtFirst);
+            }
 
             // What they cost to make, all at once (the game makes one a frame).
             int count = storeys.BuiltCount;

@@ -116,6 +116,7 @@ namespace CityX.Tests
                     // and has a ladder up it: LiftTests.)
                     bool lift = LiftPlan.For(site) != null;
                     int triangles = rooms.Walls.Count * 10 + rooms.Doors.Count * 12;
+                    triangles += RoomDoors.Of(site, floor).Count * 36;   // a door: its leaf and a handle on each face
                     foreach (RoomLightPlan lights in RoomLighting.PlansFor(site, floor))
                     {
                         foreach (Fixture fitting in lights.Fixtures)

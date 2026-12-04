@@ -167,7 +167,7 @@ namespace CityX.View
             BuildingSite site = _world.Plan.Buildings[building];
             _buffer.Clear();
             _glows.Clear();
-            CityMeshBuilder.BuildStorey(site, floor, _buffer, _glows);
+            CityMeshBuilder.BuildStorey(site, floor, _buffer, _glows, RoomDoorSwings.Of(_city).SwingingOn(building, floor));
 
             if (_root == null)
             {
@@ -191,6 +191,34 @@ namespace CityX.View
             _city.LightRooms(storey, _glows);
             LiftView.Of(_city).StoreyBuilt(site, floor, storey.transform, _root);
             return storey;
+        }
+
+        /// <summary>A built storey's own object (its frame is the building's), or null.</summary>
+        internal Transform StoreyOf(int building, int floor)
+        {
+            return _built.TryGetValue(Key(building, floor), out GameObject storey) && storey != null ? storey.transform : null;
+        }
+
+        /// <summary>
+        /// Builds a storey's mesh again where it stands (a door of it was moved), keeping the object: its lights stay lit and its lift's
+        /// doors where they are.
+        /// </summary>
+        internal void Remesh(int building, int floor)
+        {
+            if (!_built.TryGetValue(Key(building, floor), out GameObject storey) || storey == null)
+            {
+                return;
+            }
+            _buffer.Clear();
+            CityMeshBuilder.BuildStorey(_world.Plan.Buildings[building], floor, _buffer, null, RoomDoorSwings.Of(_city).SwingingOn(building, floor));
+            Mesh mesh = MeshOf(_buffer, storey.name);
+            var filter = storey.GetComponent<MeshFilter>();
+            Destroy(filter.sharedMesh);
+            filter.sharedMesh = mesh;
+            if (storey.TryGetComponent(out MeshCollider solid))
+            {
+                solid.sharedMesh = mesh;
+            }
         }
 
         /// <summary>A mesh of what a buffer holds, in the buildings' own material's form (colours as looks, tangents for its normal maps).</summary>

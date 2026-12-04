@@ -15,8 +15,9 @@ namespace CityX.View
         /// from the street (the outer walls, the floors, the stairs), and a storey's rooms are built when somebody is near enough to see
         /// into them. With them, each room's light fitting and the switch beside its doorway (World.RoomLighting); in a building with power
         /// each room's glow and lamps are handed out in <paramref name="glows"/>, in the same frame, for ChunkRoomLights to switch on and off.
+        /// And the doors in its doorways as they stand (World.RoomDoors), but those in <paramref name="withoutDoors"/>, which are swinging.
         /// </summary>
-        public static void BuildStorey(BuildingSite site, int floor, MeshBuffer buffer, List<RoomGlow> glows = null)
+        public static void BuildStorey(BuildingSite site, int floor, MeshBuffer buffer, List<RoomGlow> glows = null, ICollection<int> withoutDoors = null)
         {
             InteriorPlan interior = InteriorPlan.For(site);
             if (interior == null || floor < 0 || floor >= interior.FloorCount)
@@ -55,6 +56,7 @@ namespace CityX.View
                 // (Through the floor over it to the next storey's; under the roof, to the ceiling.)
                 AddLiftLadder(buffer, lift, floorY, floor == interior.FloorCount - 1 ? ceilingY : floorY + interior.Storey);
             }
+            AddRoomDoors(buffer, site, floor, floorY, withoutDoors);
             AddStoreyLighting(site, floor, buffer, glows);
             buffer.Look = SurfaceLook.Default;
         }

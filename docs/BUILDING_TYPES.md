@@ -314,7 +314,7 @@ A building with a floor plan (`InteriorPlan.For(site)`, blocks of flats so far) 
   to make and cook (`StoreyDetailPlayTests` prints it), one a frame.
 - Pictures: `ApartmentInteriorCapture` (Logs/CityShots/flats-*.png). Tests: `StoreyDetailTests`, `StoreyDetailPlayTests`.
 
-**Not done (in order):** doors with leaves; an enemy on a storey whose walls are not built yet walks
+**Not done (in order):** an enemy on a storey whose walls are not built yet walks
 where they will stand; a footbridge's mouth opens into whatever room is there; the walkway on the street wall has no doors; the second
 kind of floor (flats round a landing) and the hallway inside the bigger flats; the other building types.
 
@@ -388,3 +388,23 @@ What the owner decided (above, "Elevators"), built:
 **Not done:** a sound for the ride and a bell; a light over the landing's doors saying where the cabin is; enemies do not use it;
 a climber on the ladder is not stopped by a live cabin (a live lift's doors cannot be forced, so only one forced before the power
 came back lets anybody in).
+
+## Step 3, fifth part: doors in the doorways (2026-12-03, night)
+
+- **A door in every doorway between two rooms** but the stairwell's and the lift's (`World/Interiors/RoomDoors.cs`): hinged at the jamb
+  nearer a corner of the room it opens into, swinging into the more private of the two (a flat from the corridor, a bedroom from the
+  living room, a bathroom from the hall). Front doors are left shut 85 in 100, bathroom doors half, the other doors inside a flat a
+  quarter: from the building's seed, so every machine finds them the same.
+- **E opens and shuts it** (named "Door" under the crosshair), and **walking into a shut one opens it**, as a balcony's door does
+  (`View/Interactables/RoomDoorInteractor`).
+- **Drawn in the storey's own mesh**, open or shut (`CityMeshBuilder.RoomDoors.cs`: a slab and a handle each side; a building's front
+  doors one colour, the doors inside its flats another). One that is moved is left out of the mesh for the quarter second it swings,
+  shown as a leaf of its own turning on its hinge, and built back in where it stops (`RoomDoorSwings`,
+  `StoreyDetailStreamer.Remesh`: the storey's object is kept, so its lights stay lit).
+- **Shared** (`RoomDoorState`: the doors that are not as they were left; `Character/Network/RoomDoorsNetwork`): a door moved goes to
+  every machine, and a joining player is told which have been.
+- The floor kept clear inside a doorway is as deep as its door is wide (`RoomShell`), so an open leaf stands in no furniture.
+- Tests: `RoomDoorTests`, `RoomDoorPlayTests`.
+
+**Not done:** locks (a home's owner cannot keep others out); enemies do not open doors (a shut front door keeps them in the
+corridor); the stairwell's doorway and the street door are as they were.

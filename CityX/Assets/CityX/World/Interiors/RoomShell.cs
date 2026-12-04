@@ -19,6 +19,9 @@ namespace CityX.World
         /// <summary>How far in from a doorway the floor is kept clear, from an open side, and from a door in an outer wall, metres.</summary>
         public const float DoorClear = 1.15f, OpenClear = 0.9f, OuterDoorClear = 1.3f;
 
+        /// <summary>What the floor kept clear inside a doorway has to spare past the door's open leaf.</summary>
+        public const float LeafClear = 0.05f;
+
         /// <summary>The floor in front of a stairwell's doorway kept clear in the corridor it opens onto (BuildingStairs.DoorLobby).</summary>
         public const float StairClear = BuildingStairs.DoorLobby;
 
@@ -158,7 +161,8 @@ namespace CityX.World
                     {
                         // The lift's doors want more room in front of them than a room's.
                         bool lift = plan.LiftDoor >= 0 && plan.Doors[plan.LiftDoor].At == door.At && plan.Doors[plan.LiftDoor].From == door.From;
-                        shell.KeepClear.Add(shell.Into(side, from - BesideDoor, to + BesideDoor, lift ? StairClear : DoorClear));
+                        // (As deep as the door's own leaf is wide: it swings in over this floor.)
+                        shell.KeepClear.Add(shell.Into(side, from - BesideDoor, to + BesideDoor, lift ? StairClear : Mathf.Max(DoorClear, door.Length + LeafClear)));
                         if (shell.DoorSide < 0 && !lift)
                         {
                             shell.DoorSide = side;
