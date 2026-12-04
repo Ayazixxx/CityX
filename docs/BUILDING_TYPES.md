@@ -515,3 +515,7 @@ Three more types laid out by the same strips-and-slots builder (`FloorProgramme.
 
 **Not laid out yet:** warehouses and workshops (one hall: racks, a dock, an office), car parks, malls, round and many-sided
 buildings, sealed blocks. A walk-up's shared bathroom a floor (its flats have their own).
+
+**Balconies** (found by the full EditMode run, 27015692): the housing blocks, walk-ups and hotels that `ApartmentFront` draws with
+balconies plan them as the flats do (`InteriorPlan`: `FloorProgrammes.IsHomes`); and no layout is taken whose balcony wall has only
+stairs and store rooms behind it (`ApartmentLayout.Builder`: tried again, and failing every try the block keeps its old fit-out).
