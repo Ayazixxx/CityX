@@ -578,6 +578,10 @@ namespace CityX.World
                         for (int end = 0; end < 2; end++)
                         {
                             bool high = end == 1;
+                            if (_spines[s].V1 - _spines[s].V0 < LiftShaft - 0.01f)
+                            {
+                                continue;   // the corridor is narrower than a lift
+                            }
                             // Not the end the street door or the lobby is at, nor across the stairwell's doorway, a hall or a link.
                             if (high && !_alongX || !EndIsFlats(s, high))
                             {
@@ -1068,12 +1072,17 @@ namespace CityX.World
             /// <summary>The shallowest the floor behind a stairwell is to be left open as a nook; shallower, it is closed off.</summary>
             private const float MinNook = 1.2f;
 
+            /// <summary>A lift's shaft reaches back to the column line behind it where that is this near.</summary>
+            private const float ShaftToLine = 0.5f;
+
             private void LayLift(FloorPlan plan, in Band band)
             {
                 float a0 = U(_liftC0), a1 = U(_liftC1);
                 float s0 = _liftFlushLow ? a0 : a1 - LiftShaft, s1 = s0 + LiftShaft;
                 float back = Mathf.Min(OnLine(LiftShaft), band.Depth);
-                float depth = LiftShaft;
+                // (Where the column line behind it is less than a wall's thickness and a little more beyond the shaft, the shaft reaches it:
+                // the room behind would else have its wall against the shaft's, the two in one.)
+                float depth = back - LiftShaft < ShaftToLine ? back : LiftShaft;
                 // At the end of a band with next to nothing between it and the end wall, the shaft takes its whole slot, back to a column line
                 // of that wall: its back wall would else meet the end wall between two columns.
                 if ((_liftC0 == 0 || _liftC1 == _nu) && a1 - a0 - LiftShaft < MinStoreWidth)
@@ -1081,6 +1090,12 @@ namespace CityX.World
                     s0 = a0;
                     s1 = a1;
                     depth = back;
+                }
+                else if (a1 - a0 - LiftShaft < ShaftToLine)
+                {
+                    // Likewise across: a slot a hair wider than the shaft is all shaft, or the wall beside it would be against the shaft's.
+                    s0 = a0;
+                    s1 = a1;
                 }
                 AddRoom(plan, RoomType.LiftShaft, -1, s0, s1, band.At(0.0f), band.At(depth));
                 float mid = (s0 + s1) * 0.5f;

@@ -394,7 +394,20 @@ ear from where the ear is (all of it in the cabin; out of the open doorway only,
 the doors; nothing through shut doors, behind the shaft or on another storey) and where in the song the shared clock is, so it never
 starts over and every player hears the same bar. `View/Buildings/LiftMusicPlayer.cs` plays it to this machine's own player, one
 source for all the cabins, at the player's music volume; only a lift with power plays. The song is
-`View/Resources/Lift/ElevatorMusic.mp3` (the owner's, 5 MB, streamed). Tests: `LiftTests.ALiftsMusicIsHeard...`, `LiftPlayTests`.
+`View/Resources/Lift/ElevatorMusic.mp3` (the owner's, 5 MB, compressed in memory). Tests: `LiftTests.ALiftsMusicIsHeard...`, `LiftPlayTests`.
+
+**Always playing, a tad quieter** (owner, 2026-12-04: "when its a powered elevator, when you open the door, the music should already be
+playing as if its playing on loop in the elevator 24/7"; "make the music a tad quieter"). The song runs, silent, from the moment a lift
+is built near the player, in step with the shared clock, and is set back to the clock's place only while nobody hears it (so it never
+jumps under the ear); opening the doors fades it up from wherever it is. It was begun only when first heard, from a streamed file: the
+seek into the song came late, and the first notes heard were its start. At its loudest it is 0.7 of the player's music volume
+(`LiftMusicPlayer.Level`).
+
+**Bigger cabins** (owner, 2026-12-04, from inside a cabin 1.8 m across: "make it so the smallest elevators can be is a bit bigger, this is
+pretty tight"). A shaft is 3.1 m both ways at the least (`ApartmentLayout.LiftShaft`, was 2.6); a lift across a corridor's end, as wide
+as the corridor, goes only where the corridor is that wide (the 2.3 m corridors gave the tight ones). A cabin's floor is 2.5 m across
+and more. Where the column line behind the shaft or beside it is less than half a metre off, the shaft reaches it, so the room behind
+never has its wall against the shaft's. Test: `LiftTests.EveryLiftHasACabinABodyTurnsRoundIn`.
 
 ## Step 3, fifth part: doors in the doorways (2026-12-03, night)
 
