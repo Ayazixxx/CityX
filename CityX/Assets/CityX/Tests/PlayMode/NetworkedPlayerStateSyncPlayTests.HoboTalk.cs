@@ -22,6 +22,9 @@ namespace CityX.Tests
         public IEnumerator AHoboWearsTheSameOutfitAndTellsTheSameStoryOnEveryScreenAndATradeWithHimReachesThemAll()
         {
 #if UNITY_EDITOR
+            // (The talk waits on the network, which is real time: on an idle machine seconds of the game's clock went by in that wait, and
+            // in two full runs of four B's talk had ended by itself before A's machine had heard of it.)
+            PaceFramesInRealTime();
             yield return StartTwoPlayers();
             yield return StartEnemyNetworks();
             NetworkObject onA = null, onB = null;
