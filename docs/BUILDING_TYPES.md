@@ -388,6 +388,14 @@ What the owner decided (above, "Elevators"), built:
 a climber on the ladder is not stopped by a live cabin (a live lift's doors cannot be forced, so only one forced before the power
 came back lets anybody in).
 
+**The lift's music** (owner, 2026-12-04, with a song: "make this song constantly playing in the elevator on repeat. make the sound
+confined to the elevator and just outside it while the door is opened"): `World/Interiors/LiftMusic.cs` says how loud it is to an
+ear from where the ear is (all of it in the cabin; out of the open doorway only, to 4 m, less the further off and the less open
+the doors; nothing through shut doors, behind the shaft or on another storey) and where in the song the shared clock is, so it never
+starts over and every player hears the same bar. `View/Buildings/LiftMusicPlayer.cs` plays it to this machine's own player, one
+source for all the cabins, at the player's music volume; only a lift with power plays. The song is
+`View/Resources/Lift/ElevatorMusic.mp3` (the owner's, 5 MB, streamed). Tests: `LiftTests.ALiftsMusicIsHeard...`, `LiftPlayTests`.
+
 ## Step 3, fifth part: doors in the doorways (2026-12-03, night)
 
 - **A door in every doorway between two rooms** but the stairwell's and the lift's (`World/Interiors/RoomDoors.cs`): hinged at the jamb

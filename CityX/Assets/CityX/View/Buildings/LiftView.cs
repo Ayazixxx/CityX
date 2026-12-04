@@ -40,7 +40,22 @@ namespace CityX.View
             lifts = city.gameObject.AddComponent<LiftView>();
             if (!city.TryGetComponent(out LiftInteractor _)) city.gameObject.AddComponent<LiftInteractor>();
             if (!city.TryGetComponent(out LiftsNetwork _)) city.gameObject.AddComponent<LiftsNetwork>();
+            LiftMusicPlayer.Of(city);
             return lifts;
+        }
+
+        /// <summary>How loud the lifts' music is at a place in the world (World.LiftMusic): the loudest of the cabins with power.</summary>
+        public float MusicAt(Vector3 ear)
+        {
+            float loudest = 0.0f;
+            foreach (LiftCabin cabin in _cabins.Values)
+            {
+                if (cabin != null && PowerGrid.IsOn(cabin.Lift.Site))
+                {
+                    loudest = Mathf.Max(loudest, LiftMusic.Loudness(cabin.Lift, cabin.transform.InverseTransformPoint(ear), cabin.DoorsOpen));
+                }
+            }
+            return loudest;
         }
 
         /// <summary>A building's cabin, where it is built; null where it is not.</summary>
@@ -125,7 +140,7 @@ namespace CityX.View
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             // Its own doors, between the shaft's wall and its front.
             float plane = -(FloorPlan.WallThickness * 0.5f + LiftPlan.CabinGap + LiftPlan.CabinFront * 0.5f);
-            LiftDoors.Make(go.transform, lift, -1, plane, LiftPlan.CabinSill, LeafOf(lift), _city.StructureMaterial);
+            LiftDoors doors = LiftDoors.Make(go.transform, lift, -1, plane, LiftPlan.CabinSill, LeafOf(lift), _city.StructureMaterial);
 
             var lamp = new GameObject("Lamp").AddComponent<Light>();
             lamp.transform.SetParent(go.transform, false);
@@ -137,7 +152,7 @@ namespace CityX.View
             lamp.shadows = LightShadows.None;
 
             var cabin = go.AddComponent<LiftCabin>();
-            cabin.Bind(lift, lamp);
+            cabin.Bind(lift, lamp, doors);
             return cabin;
         }
 
@@ -216,14 +231,19 @@ namespace CityX.View
     {
         private LiftPlan _lift;
         private Light _lamp;
+        private LiftDoors _doors;
         private int _floor = -1;
 
         public LiftPlan Lift => _lift;
 
-        internal void Bind(LiftPlan lift, Light lamp)
+        /// <summary>How far open the cabin's own doors stand, 0 to 1.</summary>
+        public float DoorsOpen => _doors != null ? Mathf.Clamp01(_doors.Open) : 0.0f;
+
+        internal void Bind(LiftPlan lift, Light lamp, LiftDoors doors)
         {
             _lift = lift;
             _lamp = lamp;
+            _doors = doors;
             Stand();
         }
 

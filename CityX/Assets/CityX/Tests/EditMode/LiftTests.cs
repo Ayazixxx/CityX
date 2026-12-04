@@ -36,6 +36,51 @@ namespace CityX.Tests
             Lifts.Shared.Clear();
         }
 
+        /// <summary>
+        /// The lift's music (owner, 2026-12-04): all of it in the cabin whether the doors are open or shut; out of the open doorway only,
+        /// less the further off; nothing through shut doors, behind the shaft's other walls, or on another storey.
+        /// </summary>
+        [Test]
+        public void ALiftsMusicIsHeardInTheCabinAndJustOutsideItsOpenDoors()
+        {
+            LiftPlan lift = null;
+            foreach (LiftPlan candidate in AllLifts())
+            {
+                lift = candidate;
+                break;
+            }
+            Assert.IsNotNull(lift, "setup: no lift in the city");
+            float middle = (lift.DoorFrom + lift.DoorTo) * 0.5f;
+            UnityEngine.Vector3 At(UnityEngine.Vector2 p, float y) => new UnityEngine.Vector3(p.x, y, p.y);
+            UnityEngine.Vector3 inCabin = At(lift.Inside.center, 0.05f);
+            Assert.AreEqual(1.0f, LiftMusic.Loudness(lift, inCabin, 0.0f), "in the cabin with its doors shut");
+            Assert.AreEqual(1.0f, LiftMusic.Loudness(lift, inCabin, 1.0f), "in the cabin with its doors open");
+            Assert.AreEqual(1.0f, LiftMusic.Loudness(lift, At(lift.Inside.center, 2.6f), 0.0f), "a head's height up the cabin");
+
+            float before = float.MaxValue;
+            for (float outside = 0.4f; outside < LiftMusic.OutsideReach + 2.0f; outside += 0.4f)
+            {
+                UnityEngine.Vector3 landing = At(lift.OnDoorWall(middle, outside), 0.05f);
+                Assert.AreEqual(0.0f, LiftMusic.Loudness(lift, landing, 0.0f), $"{outside} m outside shut doors");
+                float open = LiftMusic.Loudness(lift, landing, 1.0f);
+                Assert.LessOrEqual(open, LiftMusic.AtTheDoorway, $"{outside} m outside: as loud as in the cabin");
+                Assert.LessOrEqual(open, before, $"{outside} m outside: louder than nearer the doorway");
+                Assert.LessOrEqual(LiftMusic.Loudness(lift, landing, 0.5f), open, "louder through doors half open than open");
+                if (outside < LiftMusic.OutsideReach - 0.5f) Assert.Greater(open, 0.0f, $"{outside} m outside the open doors: nothing");
+                if (outside >= LiftMusic.OutsideReach) Assert.AreEqual(0.0f, open, $"{outside} m outside: still heard");
+                before = open;
+            }
+            // Behind the shaft, and on the storeys over and under: nothing, doors open or not.
+            Assert.AreEqual(0.0f, LiftMusic.Loudness(lift, At(lift.OnDoorWall(middle, -(lift.Shaft.width + lift.Shaft.height)), 0.05f), 1.0f), "behind the shaft");
+            Assert.AreEqual(0.0f, LiftMusic.Loudness(lift, At(lift.Inside.center, LiftPlan.CabinHeight + 1.0f), 1.0f), "over the cabin");
+            Assert.AreEqual(0.0f, LiftMusic.Loudness(lift, At(lift.OnDoorWall(middle, 1.0f), -lift.Interior.Storey), 1.0f), "on the landing below");
+
+            // The song is where the clock says, and comes round.
+            Assert.AreEqual(12.5f, LiftMusic.SongTime(12.5, 200.0f), 1e-4f);
+            Assert.AreEqual(12.5f, LiftMusic.SongTime(200.0 * 37 + 12.5, 200.0f), 1e-3f);
+            Assert.AreEqual(0.0f, LiftMusic.SongTime(55.0, 0.0f));
+        }
+
         private static IEnumerable<LiftPlan> AllLifts(int stride = 1)
         {
             int seen = 0;

@@ -178,6 +178,26 @@ namespace CityX.Tests
             Assert.IsTrue(Physics.Raycast(body.transform.position + Vector3.up * 0.5f, Vector3.down, out hit, 2.0f, ~0, QueryTriggerInteraction.Ignore), "nothing under the body");
             Assert.Less(hit.distance, 0.7f, "the body was carried to over a hole");
 
+            // Its music (owner, 2026-12-04): all of it to the body in the cabin; out on the landing only while the doors stand open.
+            var music = streamer.GetComponent<LiftMusicPlayer>();
+            Assert.IsNotNull(music, "the city's lifts have no music");
+            yield return null;
+            Assert.AreEqual(1.0f, music.Loudness, 1e-4f, "the body in the cabin does not hear the lift's music");
+            Assert.IsNotNull(music.Clip, "the lift's song is not among the game's resources");
+            yield return Until(() => Lifts.Shared.PhaseOf(lift) == LiftPhase.Open, 20.0f);
+            body.transform.position = BeforeTheDoors(lift, 4, 1.2f, 0.05f);
+            yield return null;
+            Assert.That(music.Loudness, Is.InRange(0.05f, LiftMusic.AtTheDoorway), "before the open doors the music is not heard, or as loud as inside");
+            yield return Until(() => Lifts.Shared.PhaseOf(lift) == LiftPhase.Shut, 20.0f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0.0f, music.Loudness, 1e-4f, "the music is heard through the shut doors");
+            body.transform.position = inCabin + Vector3.up * (lift.FloorY(4) - lift.FloorY(1));
+            yield return null;
+            Assert.AreEqual(1.0f, music.Loudness, 1e-4f, "in the cabin with its doors shut the music is not heard");
+            PowerGrid.Reset();
+            yield return null;
+            Assert.AreEqual(0.0f, music.Loudness, 1e-4f, "a lift with no power plays music");
         }
 
         [UnityTest]
