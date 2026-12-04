@@ -57,6 +57,7 @@ namespace CityX.View
             public readonly List<Light> Lamps = new List<Light>();
             public bool Lit;
             public TrainState State;
+            public int Line, Number;
         }
 
         private CityStreamer _city;
@@ -83,7 +84,15 @@ namespace CityX.View
 
         public static MonorailTrains Of(CityStreamer city)
         {
-            return city.TryGetComponent(out MonorailTrains trains) ? trains : city.gameObject.AddComponent<MonorailTrains>();
+            if (city.TryGetComponent(out MonorailTrains trains))
+            {
+                return trains;
+            }
+            trains = city.gameObject.AddComponent<MonorailTrains>();
+            // (Its doors opened from inside, and every player in the session told of it.)
+            MonorailDoorInteractor.Of(city);
+            if (!city.TryGetComponent(out MonorailDoorsNetwork _)) city.gameObject.AddComponent<MonorailDoorsNetwork>();
+            return trains;
         }
 
         /// <summary>The cars of a train that stands on the beam now, or null (for tests).</summary>
@@ -130,6 +139,7 @@ namespace CityX.View
             {
                 _gone.Add(key);
             }
+            MonorailDoors.Shared.ForgetShut(clock);
             for (int l = 0; l < monorail.Lines.Count; l++)
             {
                 MonorailLine line = monorail.Lines[l];
@@ -149,7 +159,7 @@ namespace CityX.View
                         _shown[(l, t)] = train = Make(l, t);
                     }
                     _gone.Remove((l, t));
-                    Place(line, train, state);
+                    Place(line, train, state, clock);
                     if (train.Lit != away < LampsWithin)
                     {
                         train.Lit = !train.Lit;
@@ -197,6 +207,42 @@ namespace CityX.View
                 }
             }
             Board(player);
+        }
+
+        /// <summary>
+        /// The car this machine's player rides inside (not on its roof), and which train and car of it that is; false where they ride
+        /// none, or ride on top.
+        /// </summary>
+        public bool TryInside(out Transform car, out int line, out int train, out int number)
+        {
+            car = null;
+            line = train = number = -1;
+            GameObject player = LocalPlayerBody.Find();
+            if (_ridden == null || _riddenTrain == null || player == null)
+            {
+                return false;
+            }
+            Vector3 local = _ridden.InverseTransformPoint(player.transform.position);
+            if (local.y > MonorailCarKit.RoofTop - RoofSlack)
+            {
+                return false;
+            }
+            car = _ridden;
+            line = _riddenTrain.Line;
+            train = _riddenTrain.Number;
+            number = System.Array.IndexOf(_riddenTrain.Cars, _ridden);
+            return number >= 0;
+        }
+
+        /// <summary>How far open (0 to 1) a car's doors on one side are now: at its platform, or released from inside (for tests).</summary>
+        public float DoorsOpen(int line, int train, int car, int side)
+        {
+            if (!_shown.TryGetValue((line, train), out Train shown))
+            {
+                return 0.0f;
+            }
+            Transform leaf = shown.Leaves[car][side < 0 ? 0 : 2];
+            return Mathf.Clamp01((Mathf.Abs(leaf.localPosition.z) - MonorailCarKit.DoorAt) / (2.0f * MonorailCarKit.DoorHalf - 0.06f));
         }
 
         /// <summary>Whether a point of a car's own frame is where a rider is: in the car, or on its roof.</summary>
@@ -291,6 +337,8 @@ namespace CityX.View
             var train = new Train
             {
                 Root = new GameObject($"Train {number} of line {line}"),
+                Line = line,
+                Number = number,
                 Cars = new Transform[MonorailTimetable.Cars],
                 Leaves = new Transform[MonorailTimetable.Cars][],
             };
@@ -390,9 +438,9 @@ namespace CityX.View
         /// <summary>
         /// Stands a train's cars on its beam (the right-hand one of the way it is going) where its state has it, its doors as far open as
         /// the state says: those onto its platform, which at an end station, on the one beam, is both sides' (a car faces the way the
-        /// line runs, whichever way it is going).
+        /// line runs, whichever way it is going); and any a rider has released from inside (World.Plan.MonorailDoors), wherever it is.
         /// </summary>
-        private static void Place(MonorailLine line, Train train, TrainState state)
+        private static void Place(MonorailLine line, Train train, TrainState state, double clock)
         {
             train.State = state;
             int beam = MonorailLine.SideOf(state.Direction);
@@ -405,12 +453,13 @@ namespace CityX.View
                 var back = new Vector3((float)p0.X, (float)top0, (float)p0.Y);
                 var front = new Vector3((float)p1.X, (float)top1, (float)p1.Y);
                 train.Cars[c].SetPositionAndRotation((back + front) * 0.5f, Quaternion.LookRotation(front - back, Vector3.up));
-                float slide = Mathf.SmoothStep(0.0f, 1.0f, (float)state.Doors) * (2.0f * MonorailCarKit.DoorHalf - 0.06f);
+                float travel = 2.0f * MonorailCarKit.DoorHalf - 0.06f;
                 int leaf = 0;
                 for (int side = -1; side <= 1; side += 2)
                 {
                     // (The car's right is the line's right: the side of the beam of the trains going on along it.)
-                    float open = oneBeam || side == -beam ? slide : 0.0f;
+                    double opened = System.Math.Max(oneBeam || side == -beam ? state.Doors : 0.0, MonorailDoors.Shared.Open(train.Line, train.Number, c, side, clock));
+                    float open = Mathf.SmoothStep(0.0f, 1.0f, (float)opened) * travel;
                     for (int end = -1; end <= 1; end += 2)
                     {
                         train.Leaves[c][leaf++].localPosition = new Vector3(side * (MonorailCarKit.HalfWidth + 0.035f), MonorailCarKit.Floor,

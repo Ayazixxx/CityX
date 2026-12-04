@@ -12,7 +12,8 @@ namespace CityX.Tests
 {
     /// <summary>
     /// The monorail's trains in the running game (MonorailTrains; docs/LAYERED_CITY_PLAN.md): a train stands at a station with its doors
-    /// open onto its platform, its cars astride its beam; a body in a car goes with it when it leaves; a body on the beam is hit.
+    /// open onto its platform, its cars astride its beam; a body in a car goes with it when it leaves, and opens its doors from inside
+    /// while it runs; a body on the beam is hit.
     /// </summary>
     public sealed class MonorailTrainPlayTests
     {
@@ -27,6 +28,8 @@ namespace CityX.Tests
             }
             _made.Clear();
             LocalPlayerBody.Claim(null);
+            SignalClock.Shared = null;
+            MonorailDoors.Shared.Clear();
             yield return null;
         }
 
@@ -147,6 +150,38 @@ namespace CityX.Tests
             Physics.SyncTransforms();
             doorway = second.TransformPoint(0.0f, MonorailCarKit.Floor + 1.2f, MonorailCarKit.DoorAt);
             Assert.IsTrue(Physics.Raycast(doorway, second.right, MonorailCarKit.HalfWidth + 0.9f, ~0, QueryTriggerInteraction.Ignore), "a door is open on a moving train");
+
+            // E at the doors from inside opens them while it runs (owner, 2026-12-04: "make it so i can press E to open the doors on the
+            // monorail cars from the inside while its moving"): the side looked at, for a few seconds, then shut again by themselves.
+            var hand = streamer.GetComponent<MonorailDoorInteractor>();
+            Assert.IsNotNull(hand, "nothing to open a car's doors with from inside");
+            SignalClock.Shared = () => clock;
+            Vector3 nearDoor = second.TransformPoint(0.6f, MonorailCarKit.Floor + 0.05f, MonorailCarKit.DoorAt - 0.8f);
+            Assert.IsTrue(MonorailDoorInteractor.TryFind(trains, nearDoor, second.right, out int doorLine, out int doorTrain, out int doorCar, out int doorSide, out Vector3 handAt),
+                "a rider looking at the car's side has nothing to open");
+            Assert.AreEqual((0, 1, 1), (doorTrain, doorCar, doorSide), "the doors found are not this car's, on the side looked at");
+            Assert.IsFalse(MonorailDoorInteractor.TryFind(trains, nearDoor, second.forward, out _, out _, out _, out _, out _), "doors found looking along the car");
+            hand.Press(doorLine, doorTrain, doorCar, doorSide, handAt);
+            Assert.IsTrue(hand.LastWorked, "the doors did not give");
+            for (int i = 0; i < 25; i++)
+            {
+                clock += 0.1;
+                trains.Run(rider.transform.position, clock);
+            }
+            Assert.Greater(timetable.At(0, clock).Speed, MonorailTrains.HitSpeed, "setup: the train stopped");
+            Assert.Greater(trains.DoorsOpen(doorLine, doorTrain, doorCar, doorSide), 0.98f, "the doors did not open on the moving train");
+            Assert.Less(trains.DoorsOpen(doorLine, doorTrain, doorCar, -doorSide), 0.02f, "the doors on the other side opened too");
+            Physics.SyncTransforms();
+            doorway = second.TransformPoint(0.0f, MonorailCarKit.Floor + 1.2f, MonorailCarKit.DoorAt);
+            Assert.IsFalse(Physics.Raycast(doorway, second.right, MonorailCarKit.HalfWidth + 0.9f, ~0, QueryTriggerInteraction.Ignore), "something still stands in the opened doorway");
+            Assert.AreSame(second, trains.Ridden, "the rider fell out of the car");
+            for (int i = 0; i < (int)((MonorailDoors.StayOpen + 2.0 * MonorailTimetable.DoorSeconds) / 0.1) + 5; i++)
+            {
+                clock += 0.1;
+                trains.Run(rider.transform.position, clock);
+            }
+            Assert.Less(trains.DoorsOpen(doorLine, doorTrain, doorCar, doorSide), 0.02f, "the released doors did not shut by themselves");
+            SignalClock.Shared = null;
 
             // A body standing on the beam ahead of it is hit, and does not ride.
             TrainState state = timetable.At(0, clock);
