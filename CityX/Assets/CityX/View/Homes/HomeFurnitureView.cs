@@ -10,6 +10,10 @@ namespace CityX.View
     /// SHOWS THE FURNITURE NEAR THE PLAYER (docs/HOMES.md): the homes within <see cref="HomesWithinMetres"/>, and what is left of the found furniture
     /// on the floors near them of the building they are in or beside. Built as they come near, gone as they leave; the same on every machine from the
     /// homes it knows and the plan.
+    ///
+    /// A building laid out in flats has hundreds of pieces a storey: there only the flats and shared rooms within <see cref="FlatsWithinMetres"/>
+    /// on the player's storey are furnished (and those right by them on the storeys above and below, for whoever is on the stairs), a
+    /// flat a frame, the nearest first.
     /// </summary>
     public sealed class HomeFurnitureView : MonoBehaviour
     {
@@ -20,6 +24,12 @@ namespace CityX.View
 
         private const float LookEverySeconds = 0.4f;
 
+        /// <summary>In a building laid out in flats: how near a flat on the player's storey is furnished, metres, and one on the storeys next to it.</summary>
+        public const float FlatsWithinMetres = 28.0f, FlatsNextStoreyMetres = 9.0f;
+
+        /// <summary>How many rooms' furniture is built in one frame as the game runs.</summary>
+        private const int BuiltAFrame = 1;
+
         public CityStreamer Streamer;
 
         private readonly Dictionary<RoomKey, GameObject> _shown = new Dictionary<RoomKey, GameObject>();
@@ -27,7 +37,10 @@ namespace CityX.View
         private readonly Dictionary<RoomKey, HomeRoom> _rooms = new Dictionary<RoomKey, HomeRoom>();
         private readonly List<RoomKey> _gone = new List<RoomKey>();
         private readonly List<HomeRoom> _building = new List<HomeRoom>();
-        private int _buildingId = -1;
+        private int _buildingId = -1, _storey = -1;
+        private readonly List<RoomKey> _toBuild = new List<RoomKey>();
+        private readonly HashSet<RoomKey> _stale = new HashSet<RoomKey>();
+        private Vector3 _lookedFrom;
         private CityWorld _world;
         private float _nextLook;
 
@@ -56,21 +69,51 @@ namespace CityX.View
             _shown.Clear();
             _rooms.Clear();
             _building.Clear();
+            _toBuild.Clear();
+            _stale.Clear();
             _buildingId = -1;
         }
 
         private void OnHomeChanged(RoomKey? key)
         {
             if (key == null) Clear();
-            else Forget(key.Value);
+            else _stale.Add(key.Value);
             _nextLook = 0.0f;
         }
 
-        private void OnTaken()
+        private void OnTaken(RoomKey? key)
         {
-            // (Rare: a piece picked up, a home begun. Whatever found furniture is shown is built again.)
-            foreach (HomeRoom room in _building) Forget(room.Key);
-            _nextLook = 0.0f;
+            if (key == null)
+            {
+                foreach (HomeRoom room in _building) Forget(room.Key);
+                _nextLook = 0.0f;
+            }
+            else
+            {
+                _stale.Add(key.Value);   // (rare: a piece picked up, a home begun)
+            }
+        }
+
+        /// <summary>
+        /// Builds again the rooms shown whose furniture has changed: the old is there until the new is, so the rest of a room is never out
+        /// of sight because one piece of it went.
+        /// </summary>
+        private void Refresh()
+        {
+            if (_stale.Count == 0)
+            {
+                return;
+            }
+            foreach (RoomKey key in _stale)
+            {
+                if (_shown.ContainsKey(key) && _world != null)
+                {
+                    Forget(key);
+                    HomeRoom room = RoomOf(_world, key);
+                    if (room != null) _shown[key] = Build(_world, room);
+                }
+            }
+            _stale.Clear();
         }
 
         private void Forget(RoomKey key)
@@ -84,8 +127,10 @@ namespace CityX.View
 
         private void Update()
         {
+            Refresh();
             if (Time.unscaledTime < _nextLook)
             {
+                BuildSome(_world, BuiltAFrame);
                 return;
             }
             _nextLook = Time.unscaledTime + LookEverySeconds;
@@ -100,11 +145,25 @@ namespace CityX.View
                 Clear();
                 _world = world;
             }
-            Look(world, player.transform.position);
+            Wanted(world, player.transform.position);
+            BuildSome(world, BuiltAFrame);
         }
 
-        /// <summary>One look round <paramref name="feet"/>. Public so a capture can ask for it at once.</summary>
+        /// <summary>One look round <paramref name="feet"/>, and everything it wants built at once. Public so a capture or a test can ask for it.</summary>
         public void Look(CityWorld world, Vector3 feet)
+        {
+            if (_world != world)
+            {
+                Clear();
+                _world = world;
+            }
+            Refresh();
+            Wanted(world, feet);
+            BuildSome(world, int.MaxValue);
+        }
+
+        /// <summary>Works out what should be there round <paramref name="feet"/>, drops what should not, and lists what is still to build, nearest first.</summary>
+        private void Wanted(CityWorld world, Vector3 feet)
         {
             _wanted.Clear();
             foreach (HomeSave home in HomeBook.Shared.In(world))
@@ -115,7 +174,7 @@ namespace CityX.View
             }
             foreach (HomeRoom room in RoomsOfBuildingAt(world, feet))
             {
-                if (Mathf.Abs(room.FloorY - feet.y) < UpDownMetres) _wanted.Add(room.Key);
+                if (room.Rooms != null ? FlatIsNear(room, feet) : Mathf.Abs(room.FloorY - feet.y) < UpDownMetres) _wanted.Add(room.Key);
             }
             _gone.Clear();
             foreach (RoomKey key in _shown.Keys)
@@ -123,10 +182,44 @@ namespace CityX.View
                 if (!_wanted.Contains(key)) _gone.Add(key);
             }
             foreach (RoomKey key in _gone) Forget(key);
+            _toBuild.Clear();
             foreach (RoomKey key in _wanted)
             {
-                if (!_shown.ContainsKey(key)) _shown[key] = Build(world, RoomOf(world, key));
+                if (!_shown.ContainsKey(key)) _toBuild.Add(key);
             }
+            // The furthest first in the list: the nearest is taken off its end.
+            _lookedFrom = feet;
+            _toBuild.Sort((a, b) => Away(world, b).CompareTo(Away(world, a)));
+        }
+
+        private float Away(CityWorld world, RoomKey key)
+        {
+            HomeRoom room = RoomOf(world, key);
+            return room != null ? OutsideOf(room, _lookedFrom) : float.MaxValue;
+        }
+
+        private void BuildSome(CityWorld world, int most)
+        {
+            for (int built = 0; built < most && _toBuild.Count > 0 && world != null; built++)
+            {
+                RoomKey key = _toBuild[_toBuild.Count - 1];
+                _toBuild.RemoveAt(_toBuild.Count - 1);
+                HomeRoom room = RoomOf(world, key);
+                if (room != null && !_shown.ContainsKey(key)) _shown[key] = Build(world, room);
+            }
+        }
+
+        /// <summary>How far outside a room's floor a point is, level with it, metres.</summary>
+        private static float OutsideOf(HomeRoom room, Vector3 feet)
+        {
+            Vector2 at = room.ToLocal(feet);
+            float dx = Mathf.Max(0.0f, Mathf.Max(room.Inside.xMin - at.x, at.x - room.Inside.xMax)), dz = Mathf.Max(0.0f, Mathf.Max(room.Inside.yMin - at.y, at.y - room.Inside.yMax));
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        private bool FlatIsNear(HomeRoom room, Vector3 feet)
+        {
+            return OutsideOf(room, feet) <= (room.Key.Floor == _storey ? FlatsWithinMetres : FlatsNextStoreyMetres);
         }
 
         private HomeRoom RoomOf(CityWorld world, RoomKey key)
@@ -141,10 +234,21 @@ namespace CityX.View
         private List<HomeRoom> RoomsOfBuildingAt(CityWorld world, Vector3 feet)
         {
             int id = world.TryBuildingAt(feet + Vector3.up * 1.5f, out BuildingSite site) || world.TryBuildingAt(feet.x, feet.z, out site, BesideMetres) ? site.Id : -1;
-            if (id != _buildingId)
+            InteriorPlan interior = id >= 0 ? InteriorPlan.For(site) : null;
+            int storey = interior != null ? RoomLighting.StoreyAt(site, interior, feet.y) : -1;
+            if (id != _buildingId || storey != _storey)
             {
                 _buildingId = id;
+                _storey = storey;
                 _building.Clear();
+                for (int floor = storey - 1; interior != null && floor <= storey + 1; floor++)
+                {
+                    HomeRoom.OnStorey(site, floor, _building);
+                }
+                if (interior != null)
+                {
+                    return _building;
+                }
                 int floors = id >= 0 ? BuildingInterior.FloorCountFor(site) : 0;
                 for (int floor = 0; floor < floors; floor++)
                 {
@@ -181,7 +285,7 @@ namespace CityX.View
         {
             var parts = new List<LootContainer>();
             GameObject model = FurnitureModel.Build(root, piece.What, Streamer != null ? Streamer.StructureMaterial : null, true, parts);
-            model.transform.SetPositionAndRotation(room.ToWorld(piece.At), Quaternion.Euler(0.0f, room.WorldYaw + piece.Yaw, 0.0f));
+            model.transform.SetPositionAndRotation(room.ToWorld(piece), Quaternion.Euler(0.0f, room.WorldYaw + piece.Yaw, 0.0f));
             var thing = model.AddComponent<HomeThing>();
             thing.Room = room.Key;
             thing.Piece = number;

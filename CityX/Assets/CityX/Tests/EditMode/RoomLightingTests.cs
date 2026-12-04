@@ -200,6 +200,8 @@ namespace CityX.Tests
             Assert.IsFalse(RoomLightsNetwork.Acceptable(new LightSwitchMessage { Building = -1, Floor = 0, Room = 0 }));
             Assert.IsTrue(RoomLightsNetwork.Acceptable(new LightSwitchMessage { Building = 0, Floor = 1, Room = RoomLighting.StairwellRoom, On = true }), "a stairwell's switch");
             Assert.IsFalse(RoomLightsNetwork.Acceptable(new LightSwitchMessage { Building = 0, Floor = 0, Room = 7 }));
+            Assert.IsTrue(RoomLightsNetwork.Acceptable(new LightSwitchMessage { Building = 0, Floor = 30, Room = InteriorPlan.RoomNumber(120), On = true }), "a flat's room");
+            Assert.IsFalse(RoomLightsNetwork.Acceptable(new LightSwitchMessage { Building = 0, Floor = 0, Room = InteriorPlan.RoomNumber(InteriorPlan.MostRoomsAStorey) }));
             Assert.IsFalse(RoomLightsNetwork.Acceptable(new LightSwitchMessage { Building = 0, Floor = 100000, Room = 0 }));
         }
 

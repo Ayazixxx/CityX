@@ -75,6 +75,7 @@ namespace CityX.World
                 }
             }
             plan.Doors.AddRange(doors);
+            plan.Open.AddRange(open);
 
             for (int i = 0; i < doors.Count; i++)
             {

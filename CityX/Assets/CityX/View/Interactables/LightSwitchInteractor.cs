@@ -79,7 +79,21 @@ namespace CityX.View
             {
                 return false;
             }
-            foreach (RoomLightPlan plan in RoomLighting.PlansFor(site))
+            Nearest(site, RoomLighting.PlansFor(site), feet, eye, look, ref bestDegrees, ref best);
+            // In a building with a floor plan, the rooms of the storey the player is on (its stairwells came with the building).
+            InteriorPlan interior = InteriorPlan.For(site);
+            if (interior != null)
+            {
+                Nearest(site, RoomLighting.PlansFor(site, RoomLighting.StoreyAt(site, interior, feet.y)), feet, eye, look, ref bestDegrees, ref best);
+            }
+            found = site;
+            return best != null;
+        }
+
+        private static void Nearest(BuildingSite site, List<RoomLightPlan> plans, Vector3 feet, Vector3 eye, Vector3 look, ref float bestDegrees,
+            ref RoomLightPlan best)
+        {
+            foreach (RoomLightPlan plan in plans)
             {
                 Vector3 at = SwitchPoint(site, plan);
                 if (Mathf.Abs(at.y - (feet.y + RoomLighting.SwitchHeight)) > ReachUpDown)
@@ -99,9 +113,7 @@ namespace CityX.View
                 }
                 bestDegrees = degrees;
                 best = plan;
-                found = site;
             }
-            return best != null;
         }
 
         private Transform LocalPlayer()

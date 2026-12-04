@@ -111,8 +111,17 @@ namespace CityX.Tests
                     FloorPlan rooms = plan.Floor(floor);
                     buffer.Clear();
                     CityMeshBuilder.BuildStorey(site, floor, buffer);
-                    // A box for every wall, one with an underside over every doorway, and the lift's shut doors.
+                    // A box for every wall, one with an underside over every doorway, and the lift's shut doors; then every room's light:
+                    // its fittings (a cord to those that hang) and its switch's plate and rocker.
                     int triangles = rooms.Walls.Count * 10 + rooms.Doors.Count * 12 + (rooms.LiftDoor >= 0 ? 10 : 0);
+                    foreach (RoomLightPlan lights in RoomLighting.PlansFor(site, floor))
+                    {
+                        foreach (Fixture fitting in lights.Fixtures)
+                        {
+                            triangles += fitting.HasCord ? 22 : 12;
+                        }
+                        triangles += 24;
+                    }
                     Assert.AreEqual(triangles * 3, buffer.Triangles.Count, $"building {site.Id}, storey {floor}");
                     float floorY = site.BaseHeight + floor * plan.Storey;
                     float ceilingY = site.BaseHeight + BuildingInterior.FloorTop(floor, plan.FloorCount, site.Params.Height, plan.Storey) - BuildingInterior.SlabThickness;

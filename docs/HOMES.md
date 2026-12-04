@@ -51,3 +51,14 @@ from the disk, but they cannot be reached. Something for the real launch: the se
 - Pictures of the furniture in the bag: its name stands there.
 - The server takes the player's word that a thing they put in was in their bag (dropping a thing has the same hole, docs/DROPPED_ITEMS.md).
 - Teleport crystals to the bed, and waking up there.
+
+## Flats (2026-12-03)
+
+In a building laid out by a floor plan (blocks of flats; docs/BUILDING_TYPES.md, step 3) there is no corner room: **a home is a whole
+flat**. `HomeRoom.Of(site, floor, number)` gives the flat that goes by the number of its first room (`InteriorPlan.RoomNumber`), with
+its rooms as `HomeRoom.Rooms` (`RoomShell`); `HomeRoom.At` finds it from any of its rooms. A bed anywhere in it claims all of it, with
+everything found in all its rooms; furniture goes down in any of its rooms, on one room's floor (not across a wall), off the floor
+kept clear inside its doorways. The found furniture is each room's own (`RoomFurnishing`): a piece's number is its place in the flat's
+list, room after room. A corridor, an entrance hall, a mail room or a store is a `HomeRoom` too, so what is found there can be carried
+off, but `Claimable` is false: "Nobody can live here." `HomeRequest.Room` and the furniture-taken message carry the room number (1,
+the corner room, when it is left out).

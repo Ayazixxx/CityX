@@ -36,6 +36,7 @@ namespace CityX.Character
     {
         public int[] Building;
         public int[] Floor;
+        public int[] Room;
         public int[] Piece;
     }
 
@@ -227,11 +228,15 @@ namespace CityX.Character
             {
                 return;
             }
-            var message = new FurnitureTakenMessage { Building = new int[taken.Count], Floor = new int[taken.Count], Piece = new int[taken.Count] };
+            var message = new FurnitureTakenMessage
+            {
+                Building = new int[taken.Count], Floor = new int[taken.Count], Room = new int[taken.Count], Piece = new int[taken.Count],
+            };
             for (int i = 0; i < taken.Count; i++)
             {
                 message.Building[i] = taken[i].Room.Building;
                 message.Floor[i] = taken[i].Room.Floor;
+                message.Room[i] = taken[i].Room.Room;
                 message.Piece[i] = taken[i].Piece;
             }
             if (who != null) Session.ServerManager.Broadcast(who, message);
@@ -271,10 +276,10 @@ namespace CityX.Character
 
         private void OnTakenAtClient(FurnitureTakenMessage message, Channel channel)
         {
-            int count = Mathf.Min(message.Building?.Length ?? 0, Mathf.Min(message.Floor?.Length ?? 0, message.Piece?.Length ?? 0));
+            int count = Mathf.Min(Mathf.Min(message.Building?.Length ?? 0, message.Floor?.Length ?? 0), Mathf.Min(message.Room?.Length ?? 0, message.Piece?.Length ?? 0));
             for (int i = 0; i < count; i++)
             {
-                TakenFurniture.Shared.Take(new RoomKey(message.Building[i], message.Floor[i], HomeRoom.RoomNumber), message.Piece[i]);
+                TakenFurniture.Shared.Take(new RoomKey(message.Building[i], message.Floor[i], message.Room[i]), message.Piece[i]);
             }
         }
 

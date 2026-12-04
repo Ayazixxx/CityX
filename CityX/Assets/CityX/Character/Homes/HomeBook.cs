@@ -34,6 +34,9 @@ namespace CityX.Character
         public HomeAsk Ask;
         public int Building, Floor;
 
+        /// <summary>Which of the floor's places: its corner room, or in a building laid out in flats the flat's or shared room's number.</summary>
+        public int Room = HomeRoom.RoomNumber;
+
         /// <summary>The piece meant: a home's by its id, a found one by its place in FoundFurniture.In.</summary>
         public int Piece;
 
@@ -46,7 +49,7 @@ namespace CityX.Character
         /// <summary>Which of the things kept there is taken.</summary>
         public int Index;
 
-        public RoomKey Key => new RoomKey(Building, Floor, HomeRoom.RoomNumber);
+        public RoomKey Key => new RoomKey(Building, Floor, Room);
     }
 
     [Serializable]
@@ -211,6 +214,10 @@ namespace CityX.Character
             {
                 return $"This room is {home.OwnerName}'s.";
             }
+            if (!room.Claimable)
+            {
+                return "Nobody can live here.";
+            }
             if (home == null && !piece.What.IsBed)
             {
                 return "Place a bed first to claim this room.";
@@ -276,7 +283,7 @@ namespace CityX.Character
         private HomeReply Claim(CityWorld world, HomeRoom room, HomeRequest ask, string who, string name)
         {
             List<PlacedFurniture> found = FoundFurniture.In(room);
-            if (At(world, room.Key) != null || ask.Piece < 0 || ask.Piece >= found.Count || _taken.Is(room.Key, ask.Piece) || !found[ask.Piece].What.IsBed)
+            if (At(world, room.Key) != null || !room.Claimable || ask.Piece < 0 || ask.Piece >= found.Count || _taken.Is(room.Key, ask.Piece) || !found[ask.Piece].What.IsBed)
             {
                 return HomeReply.No("It is gone.");
             }

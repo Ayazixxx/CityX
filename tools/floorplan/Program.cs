@@ -12,8 +12,9 @@ using Rect = UnityEngine.Rect;
 ///   survey [seed]            every building with a plan: how many, their flats and rooms, and anything wrong with one
 ///   draw [id] [seed]         one building's ground, typical and top floors, to floorplan-[id].png
 ///   sheet [seed] [count]     the typical floors of [count] buildings from small to large, to floorplan-sheet.png
+///   furnish [seed]           what stands in every room and how it is lit: counted, and anything wrong with it
 /// </summary>
-public static class Program
+public static partial class Program
 {
     private const int DefaultSeed = 88522927;
 
@@ -29,6 +30,10 @@ public static class Program
         if (command == "sheet")
         {
             return Sheet(PlanWorld.For(args.Length > 1 ? int.Parse(args[1]) : DefaultSeed), args.Length > 2 ? int.Parse(args[2]) : 12);
+        }
+        if (command == "furnish")
+        {
+            return Furnish(PlanWorld.For(args.Length > 1 ? int.Parse(args[1]) : DefaultSeed));
         }
         return Survey(PlanWorld.For(args.Length > 1 ? int.Parse(args[1]) : DefaultSeed));
     }
@@ -175,10 +180,10 @@ public static class Program
             g.Clear(Color.White);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             string[] names = { "ground floor", $"floors 1 to {Math.Max(1, plan.FloorCount - 2)}", "top floor" };
-            FloorPlan[] floors = { plan.Ground, plan.Typical, plan.Top };
+            int[] storeys = { 0, Math.Min(1, plan.FloorCount - 1), plan.FloorCount - 1 };
             for (int i = 0; i < 3; i++)
             {
-                Paint(g, site, plan, floors[i], i * w + Margin, Margin + 24, Scale, true, i > 0);
+                Paint(g, site, plan, storeys[i], i * w + Margin, Margin + 24, Scale, true, i > 0);
                 g.DrawString(names[i], new Font("Segoe UI", 12, FontStyle.Bold), Brushes.Black, i * w + Margin, 6);
             }
             bitmap.Save(file, ImageFormat.Png);
@@ -217,7 +222,7 @@ public static class Program
                 InteriorPlan plan = InteriorPlan.For(site);
                 float scale = Math.Min((Cell - 70) / site.Params.Width, (Cell - 90) / site.Params.Depth);
                 float x = i % across * Cell + 35, y = i / across * Cell + 50;
-                Paint(g, site, plan, plan.Typical, x, y, scale, scale > 9.0f, true);
+                Paint(g, site, plan, Math.Min(1, plan.FloorCount - 1), x, y, scale, scale > 9.0f, true);
                 g.DrawString($"#{site.Id}  {site.Params.Width:0} x {site.Params.Depth:0} m  {plan.FloorCount} storeys  {plan.Typical.Flats.Count} flats a floor",
                     new Font("Segoe UI", 11, FontStyle.Bold), Brushes.Black, x, y - 30);
             }
@@ -228,8 +233,9 @@ public static class Program
     }
 
     /// <summary>One floor, the street (the front wall, +z) at the bottom of the picture.</summary>
-    private static void Paint(Graphics g, BuildingSite site, InteriorPlan plan, FloorPlan floor, float left, float top, float scale, bool labels, bool balconies)
+    private static void Paint(Graphics g, BuildingSite site, InteriorPlan plan, int storey, float left, float top, float scale, bool labels, bool balconies)
     {
+        FloorPlan floor = plan.Floor(storey);
         float halfX = site.Params.Width * 0.5f, halfZ = site.Params.Depth * 0.5f;
         float X(float x) => left + (x + halfX) * scale;
         float Y(float z) => top + (z + halfZ) * scale;
@@ -287,6 +293,7 @@ public static class Program
                 g.DrawLine(pen, X(halfX) - 2, Y(a), X(halfX) - 2, Y(b));
             }
         }
+        PaintFurniture(g, site, plan, storey, X, Y, scale);
         // The street door, and the balconies with where their doors may go.
         float door = BuildingInterior.EntranceWidth(site) * 0.5f;
         g.FillRectangle(Brushes.Red, X(-door), Y(halfZ) - 4, 2 * door * scale, 8);

@@ -220,6 +220,7 @@ namespace CityX.World
             Bed, DoubleBed, Desk, Bookcase, GlassCase, Wardrobe, Nightstand, Dresser, ToyChest, Poster, Drawing,
             CeilingLamp,
             Locker, FilingCabinet, Footlocker,
+            Mailbox, MailboxBank,
         }
 
         public readonly struct Furniture

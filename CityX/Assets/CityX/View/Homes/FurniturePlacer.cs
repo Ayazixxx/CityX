@@ -89,7 +89,7 @@ namespace CityX.View
                 float facing = Mathf.Round((body.eulerAngles.y + 180.0f - room.WorldYaw) / 90.0f) * 90.0f;
                 PlacedFurniture piece = room.Settle(what, room.ToLocal(aim), facing + FurniturePlacing.Yaw, FurniturePlacing.Turned);
                 why = HomeBook.Shared.WhyNotPlace(world, room, piece, Homes.Me);
-                _ghost.transform.SetPositionAndRotation(room.ToWorld(piece.At), Quaternion.Euler(0.0f, room.WorldYaw + piece.Yaw, 0.0f));
+                _ghost.transform.SetPositionAndRotation(room.ToWorld(piece), Quaternion.Euler(0.0f, room.WorldYaw + piece.Yaw, 0.0f));
                 if (why == null && putDown)
                 {
                     Inventory bag = FurniturePlacing.Bag;

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using CityX.Character;
 using CityX.View;
 using CityX.World;
 using NUnit.Framework;
@@ -122,6 +123,129 @@ namespace CityX.Tests
             Assert.IsTrue(storeys.IsBuilt(site.Id, 5), "the storey the viewer climbed to has no walls");
             Assert.IsFalse(storeys.IsBuilt(site.Id, 0), "the ground floor's walls are kept five floors down");
             Assert.IsFalse(storeys.IsBuilt(site.Id, 2), "the second floor's walls are kept three floors down");
+        }
+
+        [UnityTest]
+        public IEnumerator ARoomOfAPoweredBlockLightsAtItsSwitchAndItsFurnitureStandsInIt()
+        {
+            var go = new GameObject("Streamer");
+            _made.Add(go);
+            go.SetActive(false);
+            var streamer = go.AddComponent<CityStreamer>();
+            streamer.WorldSeed = CitySeed.Default;
+            streamer.RadiusChunks = 2;
+            streamer.GeneratorThreads = 0;
+            streamer.SpawnPreStreamBudget = 0;
+            var viewer = new GameObject("Viewer");
+            _made.Add(viewer);
+            streamer.Viewer = viewer.transform;
+            go.SetActive(true);
+            CityWorld world = streamer.World;
+
+            // A block with a flat on its first floor that has a kitchen run with cupboards over it and a bed.
+            BuildingSite site = default;
+            InteriorPlan plan = null;
+            HomeRoom flat = null;
+            var homes = new List<HomeRoom>();
+            foreach (BuildingSite candidate in TestSites.NearSpawn(world, 60))
+            {
+                InteriorPlan interior = InteriorPlan.For(candidate);
+                if (interior == null || interior.FloorCount < 3)
+                {
+                    continue;
+                }
+                homes.Clear();
+                HomeRoom.OnStorey(candidate, 1, homes);
+                flat = homes.Find(home => home.Claimable && FoundFurniture.In(home).Exists(piece => piece.What.Hung)
+                    && FoundFurniture.In(home).Exists(piece => piece.What.IsBed));
+                if (flat != null)
+                {
+                    site = candidate;
+                    plan = interior;
+                    break;
+                }
+            }
+            Assert.IsNotNull(flat, "no flat with a bed and a wall cupboard near the spawn");
+            PowerGrid.Restore(site.Id);
+            RoomShell living = flat.Rooms.Find(room => room.Type == RoomType.LivingRoom);
+            Vector3 feet = flat.ToWorld(living.Inside.center) + Vector3.up * 0.05f;
+            viewer.transform.position = feet + Vector3.up * 1.5f;
+            streamer.StreamAround(viewer.transform.position, int.MaxValue);
+            StoreyDetailStreamer storeys = StoreyDetailStreamer.Of(streamer);
+            storeys.BuildAround(viewer.transform.position);
+            yield return null;
+
+            // Its lights: every room of the storey with a fitting is there to be lit; the living room lights at its switch.
+            var key = new RoomKey(site.Id, 1, InteriorPlan.RoomNumber(living.Index));
+            ChunkRoomLights lights = null;
+            RoomLightGroup room = null;
+            foreach (ChunkRoomLights candidate in Object.FindObjectsByType<ChunkRoomLights>(FindObjectsSortMode.None))
+            {
+                foreach (RoomLightGroup group in candidate.Rooms)
+                {
+                    if (group.Key.Equals(key))
+                    {
+                        lights = candidate;
+                        room = group;
+                    }
+                }
+            }
+            Assert.IsNotNull(room, "the living room of a powered block has no lights to switch on");
+            Assert.AreEqual(RoomLighting.PlansFor(site, 1).Count, lights.Rooms.Count, "the storey's lit rooms");
+            Assert.IsFalse(room.IsLit);
+
+            RoomLightPlan lightPlan = RoomLighting.PlansFor(site, 1).Find(p => p.Key.Equals(key));
+            Vector3 at = LightSwitchInteractor.SwitchPoint(site, lightPlan);
+            // Standing a step into the room from the switch, looking at it.
+            Vector3 stand = flat.ToWorld(new Vector2(lightPlan.Switch.x + lightPlan.SwitchFacing.x, lightPlan.Switch.z + lightPlan.SwitchFacing.z));
+            Vector3 eye = stand + Vector3.up * 2.2f;
+            Assert.IsTrue(LightSwitchInteractor.TryFind(world, stand, eye, (at - eye).normalized, out _, out RoomLightPlan found), "no switch found by the door");
+            Assert.AreEqual(key, found.Key, "another room's switch");
+            RoomLights.Flip(found.Key);
+            RoomLightDirector.Direct(eye);
+            Assert.IsTrue(room.IsLit);
+            Assert.IsTrue(room.LightsOn, "the switch is on and the room is still dark");
+            Assert.AreEqual(1, lights.RoomsDrawn);
+            foreach (Light lamp in room.Lamps)
+            {
+                Assert.IsTrue(living.Contains(flat.ToLocal(lamp.transform.position)), "a lamp of the living room hangs outside it");
+            }
+            RoomLights.Flip(found.Key);
+            RoomLightDirector.Direct(eye);
+            Assert.IsFalse(room.LightsOn);
+
+            // Its furniture: the flat's pieces stand where they were found, the wall cupboard as high as it hangs.
+            var view = go.AddComponent<HomeFurnitureView>();
+            view.Streamer = streamer;
+            view.Look(world, feet);
+            Assert.Contains(flat.Key, new List<RoomKey>(view.Shown), "the flat the viewer stands in is not furnished");
+            List<PlacedFurniture> pieces = FoundFurniture.In(flat);
+            var things = new List<HomeThing>();
+            foreach (HomeThing thing in go.GetComponentsInChildren<HomeThing>())
+            {
+                if (thing.Room.Equals(flat.Key)) things.Add(thing);
+            }
+            Assert.AreEqual(pieces.Count, things.Count, "the flat's pieces");
+            foreach (HomeThing thing in things)
+            {
+                PlacedFurniture piece = pieces[thing.Piece];
+                Assert.AreEqual(piece.What.ItemId, thing.ItemId);
+                Vector3 where = flat.ToWorld(piece);
+                Assert.Less(Vector3.Distance(where, thing.transform.position), 0.01f, $"a {piece.What.Kind} is not where it was found");
+                Assert.AreEqual(flat.FloorY + piece.What.MountHeight, thing.transform.position.y, 0.01f, $"a {piece.What.Kind}'s height");
+            }
+            // Only what is near is furnished: far fewer rooms than the storey has.
+            homes.Clear();
+            HomeRoom.OnStorey(site, 1, homes);
+            Assert.LessOrEqual(view.Shown.Count, homes.Count + 12, "more than this storey and its neighbours' nearest are furnished");
+            foreach (RoomKey shown in view.Shown)
+            {
+                Assert.AreEqual(site.Id, shown.Building);
+                Assert.LessOrEqual(Mathf.Abs(shown.Floor - 1), 1, "furniture two storeys off");
+            }
+
+            PowerGrid.Reset();
+            RoomLights.Clear();
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CityX.World;
 using UnityEngine;
 
@@ -17,9 +18,10 @@ namespace CityX.View
         ///
         /// NOT IN THE CHUNK'S MESH. A block of flats has forty rooms a storey and a tower of them thousands; the chunk keeps what is seen
         /// from the street (the outer walls, the floors, the stairs), and a storey's rooms are built when somebody is near enough to see
-        /// into them.
+        /// into them. With them, each room's light fitting and the switch beside its doorway (World.RoomLighting); in a building with power
+        /// each room's glow and lamps are handed out in <paramref name="glows"/>, in the same frame, for ChunkRoomLights to switch on and off.
         /// </summary>
-        public static void BuildStorey(BuildingSite site, int floor, MeshBuffer buffer)
+        public static void BuildStorey(BuildingSite site, int floor, MeshBuffer buffer, List<RoomGlow> glows = null)
         {
             InteriorPlan interior = InteriorPlan.For(site);
             if (interior == null || floor < 0 || floor >= interior.FloorCount)
@@ -47,7 +49,43 @@ namespace CityX.View
                 buffer.Look = SurfaceLook.Pack(LiftDoorSteel, (int)WallMaterial.Metal, 0.1f, indoors: true);
                 AddSpanBox(buffer, plan.Doors[plan.LiftDoor], LiftDoorThickness * 0.5f, floorY, lintelY, false);
             }
+            AddStoreyLighting(site, floor, buffer, glows);
             buffer.Look = SurfaceLook.Default;
+        }
+
+        /// <summary>The fittings and switches of a storey's rooms, and where the building has power what each room shows when it is lit.</summary>
+        private static void AddStoreyLighting(BuildingSite site, int floor, MeshBuffer buffer, List<RoomGlow> glows)
+        {
+            bool powered = glows != null && PowerGrid.IsOn(site);
+            foreach (RoomLightPlan plan in RoomLighting.PlansFor(site, floor))
+            {
+                buffer.Look = FittingLook;
+                foreach (Fixture f in plan.Fixtures)
+                {
+                    buffer.AddBox(f.HousingMin, f.HousingMax, true);
+                    if (f.HasCord)
+                    {
+                        buffer.AddBox(f.CordMin, f.CordMax);
+                    }
+                }
+                AddSwitchPlate(buffer, plan.Switch, plan.SwitchFacing);
+                if (!powered || plan.Fixtures.Count == 0)
+                {
+                    continue;
+                }
+                var glow = new RoomGlow
+                {
+                    Key = plan.Key, Range = plan.LightRange, Intensity = plan.LightIntensity, Colour = plan.Colour,
+                    BounceRange = plan.BounceRange, BounceIntensity = plan.BounceIntensity, Plan = plan,
+                    Lights = plan.LightPoints.ToArray(), Bounces = plan.BouncePoints.ToArray(),
+                    FrameOrigin = Vector3.zero, FrameX = Vector3.right, FrameZ = Vector3.forward,
+                };
+                foreach (Fixture f in plan.Fixtures)
+                {
+                    glow.Glow.AddBox(f.GlowMin, new Vector3(f.GlowMax.x, f.GlowMin.y + 0.004f, f.GlowMax.z), true);
+                }
+                glows.Add(glow);
+            }
         }
 
         /// <summary>A stretch of a floor plan's line as a box <paramref name="half"/> either side of it, from <paramref name="y0"/> to <paramref name="y1"/>.</summary>

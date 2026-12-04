@@ -79,7 +79,7 @@ namespace CityX.Character
             BagEntry entry = bag.TakeStack(slot);
             var request = new HomeRequest
             {
-                Ask = HomeAsk.Place, Building = room.Key.Building, Floor = room.Key.Floor, ItemId = entry.ItemId, X = piece.At.x, Z = piece.At.y, Yaw = piece.Yaw,
+                Ask = HomeAsk.Place, Building = room.Key.Building, Floor = room.Key.Floor, Room = room.Key.Room, ItemId = entry.ItemId, X = piece.At.x, Z = piece.At.y, Yaw = piece.Yaw,
             };
             Ask(request, reply =>
             {
@@ -97,7 +97,7 @@ namespace CityX.Character
                 Say("Your bag is full.");
                 return;
             }
-            Ask(new HomeRequest { Ask = how, Building = room.Building, Floor = room.Floor, Piece = piece }, reply =>
+            Ask(new HomeRequest { Ask = how, Building = room.Building, Floor = room.Floor, Room = room.Room, Piece = piece }, reply =>
             {
                 if (reply.Gives && !bag.PutStackMakingRoom(reply.Given)) Say("Your bag is full.");
                 Finish(reply);
@@ -105,7 +105,7 @@ namespace CityX.Character
         }
 
         public static void Claim(RoomKey room, int piece) =>
-            Ask(new HomeRequest { Ask = HomeAsk.Claim, Building = room.Building, Floor = room.Floor, Piece = piece }, Finish);
+            Ask(new HomeRequest { Ask = HomeAsk.Claim, Building = room.Building, Floor = room.Floor, Room = room.Room, Piece = piece }, Finish);
 
         /// <summary>The bag and the home changed together: the character is saved at once too, so a crash does not double or lose a thing.</summary>
         public static void SaveBag()
@@ -156,7 +156,7 @@ namespace CityX.Character
 
         public static void Open(Inventory bag, Transform thing, RoomKey room, int piece, string itemId)
         {
-            var where = new HomeRequest { Building = room.Building, Floor = room.Floor, Piece = piece };
+            var where = new HomeRequest { Building = room.Building, Floor = room.Floor, Room = room.Room, Piece = piece };
             where.Ask = HomeAsk.Open;
             Homes.Ask(where, reply =>
             {
@@ -235,7 +235,7 @@ namespace CityX.Character
             _asking = true;
             Homes.Ask(new HomeRequest
             {
-                Ask = ask, Building = _where.Building, Floor = _where.Floor, Piece = _where.Piece, Entry = entry, Index = index, ItemId = itemId,
+                Ask = ask, Building = _where.Building, Floor = _where.Floor, Room = _where.Room, Piece = _where.Piece, Entry = entry, Index = index, ItemId = itemId,
             }, reply =>
             {
                 _asking = false;

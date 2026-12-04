@@ -34,6 +34,7 @@ namespace CityX.View
         private readonly List<long> _stale = new List<long>();
         private readonly List<int> _near = new List<int>();
         private readonly MeshBuffer _buffer = new MeshBuffer();
+        private readonly List<CityMeshBuilder.RoomGlow> _glows = new List<CityMeshBuilder.RoomGlow>();
 
         /// <summary>How many storeys have their walls built now.</summary>
         public int BuiltCount => _built.Count;
@@ -165,7 +166,8 @@ namespace CityX.View
         {
             BuildingSite site = _world.Plan.Buildings[building];
             _buffer.Clear();
-            CityMeshBuilder.BuildStorey(site, floor, _buffer);
+            _glows.Clear();
+            CityMeshBuilder.BuildStorey(site, floor, _buffer, _glows);
 
             if (_root == null)
             {
@@ -195,6 +197,7 @@ namespace CityX.View
             {
                 storey.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
+            _city.LightRooms(storey, _glows);
             return storey;
         }
 

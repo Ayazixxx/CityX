@@ -314,7 +314,49 @@ A building with a floor plan (`InteriorPlan.For(site)`, blocks of flats so far) 
   to make and cook (`StoreyDetailPlayTests` prints it), one a frame.
 - Pictures: `ApartmentInteriorCapture` (Logs/CityShots/flats-*.png). Tests: `StoreyDetailTests`, `StoreyDetailPlayTests`.
 
-**Not done (in order):** lights and switches in the rooms; flats that can be claimed, and the furniture found in them; the lift itself
+**Not done (in order):** the lift itself
 (its doors are shut, its shaft has a floor on every storey); doors with leaves; an enemy on a storey whose walls are not built yet walks
 where they will stand; a footbridge's mouth opens into whatever room is there; the walkway on the street wall has no doors; the second
 kind of floor (flats round a landing) and the hallway inside the bigger flats; the other building types.
+
+## Step 3, third part: the rooms lit and furnished, a flat a home (2026-12-03)
+
+Owner, 2026-12-03: "keep working until you get rooms furnished with proper furniture for their room types."
+
+- **A room as what goes in it sees it** (`World/Interiors/RoomShell`): the floor between its walls (its legs too: `Floors`), which
+  stretches of each of its four sides are solid wall and which side is an outer wall with the windows, the floor kept clear inside
+  every doorway, open side, balcony door and the street door, and where its light switch is (beside its doorway; on the nearest
+  inner wall in a room with no doorway of its own).
+- **Lights** (`RoomLighting.PlansFor(site, floor)`, `RoomLighting.Storeys.cs`): every room of a storey has its own fitting and its own
+  switch, by what the room is: a warm centre fitting or pendants in a living room and a bedroom, tubes or downlights over a kitchen,
+  downlights in a bathroom, and the shared parts (corridor, entrance, mail room) alike through the building. A leg of an L-shaped
+  room big enough gets a fitting of its own. A room's key is its number on the floor (`InteriorPlan.RoomNumber`, 16 and up; 0, 1 and 2
+  stay the hall, the corner room and the stairwell of a building with no plan, and a planned building's stairwell is still room 2).
+  The fittings and the switch plates are drawn with the storey's walls (`CityMeshBuilder.BuildStorey`); in a building with power
+  the storey's object carries the rooms' glow and lamps (`ChunkRoomLights`, the same as a chunk's). `LightSwitchInteractor` looks
+  among the rooms of the storey the player is on. `RoomLightsNetwork` carries the new room numbers.
+  **Not done:** a lit flat's windows do not glow from the street once its storey's walls are dropped (60 m).
+- **Furniture by room type** (`World/Interiors/RoomFurnishing`): a bed (a double in a big room), nightstands, a wardrobe, a dresser in
+  a bedroom; a sofa with a television across from it over a coffee table, a dining table and chairs, bookcases in a living room (a
+  studio's bed there too, and a kitchen run along one wall where the flat has no kitchen of its own); fridge, sink, stove and
+  counters side by side with wall cupboards hung over them in a kitchen; a toilet, a bath and a basin in a bathroom; a coat rack in
+  the hall; shelves, crates and lockers in a store; mailboxes where the building takes its post (`EntranceKind`: a bank on the
+  entrance wall, one box, or a mail room of banks); a radiator or a plant in a corridor. Everything stands against a solid stretch
+  of wall or in the open floor, tall things off the window walls, nothing on floor kept clear, and whatever would shut a doorway
+  off from another is taken out again (a flood over a 10 cm grid, a body's width).
+- **How a flat was left** (`RoomFurnishing.StateOf`; owner, 2026-11-30: "generally not ransacked but somewhat of a mix"): 70 in 100
+  lived in, 20 half empty (what is plumbed in, and under half of the rest), 10 bare (what is plumbed in only).
+- **New pieces**: toilet, washbasin, bathtub, kitchen sink, stove, wall cupboard, shelves, radiator, workbench, mailbox, mailboxes
+  (`HomeFurniture.All`, `FurnitureItems`): all can be carried off and put down like the rest. One that hangs on a wall
+  (`HomeFurniture.Hung`, `MountHeight`) goes to a wall when it is put down and other things stand under it.
+- **A flat is one home** (`HomeRoom.Flats.cs`, docs/HOMES.md): all its rooms go by the number of its first, a bed anywhere in it
+  claims all of it with everything found in it, and its owner's furniture goes in any of its rooms. A corridor, an entrance hall, a
+  mail room and a store hold what is found in them (it can be carried off) and are nobody's to claim.
+- **Shown near the player only** (`HomeFurnitureView`): the flats and shared rooms within 28 m on the player's storey, and those right
+  by them on the storeys above and below, one a frame, nearest first; a room whose furniture changes is built again in place.
+- **Measured** (`tools/floorplan -- furnish`, the game's city, the three storeys of each block whose plans differ: 27,662 storeys,
+  291,459 flats): nothing off its floor, in a doorway or in another thing; 94% of the flats somebody lived in have a bed, 99% of
+  kitchens a sink, 98% of bathrooms a toilet; a living room 7.7 pieces, a bedroom 3.9, a kitchen 3.6, a bathroom 2.8; every room
+  lit, 1.7 fittings and 1.3 lamps a room; 2.3 ms to furnish and light a whole storey.
+- Tools: `tools/floorplan -- furnish [seed]`; `draw` and `sheet` now show the furniture, the fittings (gold) and the switches (pink).
+  Tests: `FlatFurnishingTests`, `StoreyDetailPlayTests`. Pictures: `ApartmentInteriorCapture`.

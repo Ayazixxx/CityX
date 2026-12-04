@@ -6,8 +6,9 @@ using Kind = CityX.World.OldGuysHouse.FurnitureKind;
 namespace CityX.World
 {
     /// <summary>
-    /// THE FURNITURE FOUND IN THE CITY'S CORNER ROOMS (docs/HOMES.md): which pieces stand where is worked out from the building's seed, so every
-    /// machine finds the same and none of it is sent. Along the room's inner walls only: the outer two have windows and balcony doors. What suits
+    /// THE FURNITURE FOUND IN THE CITY'S ROOMS (docs/HOMES.md): which pieces stand where is worked out from the building's seed, so every
+    /// machine finds the same and none of it is sent. In a building with a floor plan each room has what a room of its kind has
+    /// (RoomFurnishing); what follows is for the corner rooms of the rest. Along the room's inner walls only: the outer two have windows and balcony doors. What suits
     /// the building: beds and wardrobes in flats and hotels, desks and filing cabinets in offices, crates and lockers in sheds.
     /// </summary>
     public static class FoundFurniture
@@ -35,6 +36,10 @@ namespace CityX.World
         /// <summary>What stands in <paramref name="room"/> before anybody has taken any of it, in order (a piece's number is its place here).</summary>
         public static List<PlacedFurniture> In(HomeRoom room)
         {
+            if (room.Rooms != null)
+            {
+                return room.Found ??= InFlat(room);
+            }
             var found = new List<PlacedFurniture>();
             var dice = new DeterministicRandom(unchecked((ulong)(uint)room.Site.Seed * 0x9E3779B97F4A7C15UL + (ulong)(uint)room.Key.Floor * 0xC2B2AE3D27D4EB4FUL + Salt));
             if (dice.NextDouble() * 100.0 >= FurnishedPercent)
@@ -52,6 +57,17 @@ namespace CityX.World
             {
                 Kind kind = kinds[dice.Below(kinds.Length)];
                 Put(room, kind, dice, found);
+            }
+            return found;
+        }
+
+        /// <summary>A flat's, room after room, each furnished as what it is (RoomFurnishing); a shared room's the same.</summary>
+        private static List<PlacedFurniture> InFlat(HomeRoom home)
+        {
+            var found = new List<PlacedFurniture>();
+            foreach (RoomShell room in home.Rooms)
+            {
+                found.AddRange(RoomFurnishing.In(room, home.Interior));
             }
             return found;
         }
@@ -104,19 +120,20 @@ namespace CityX.World
 
         private readonly HashSet<(RoomKey, int)> _taken = new HashSet<(RoomKey, int)>();
 
-        public event Action Changed;
+        /// <summary>A piece of a room went (the room), or everything is back (null).</summary>
+        public event Action<RoomKey?> Changed;
 
         public bool Is(RoomKey room, int piece) => _taken.Contains((room, piece));
 
         public void Take(RoomKey room, int piece)
         {
-            if (_taken.Add((room, piece))) Changed?.Invoke();
+            if (_taken.Add((room, piece))) Changed?.Invoke(room);
         }
 
         public void Clear()
         {
             _taken.Clear();
-            Changed?.Invoke();
+            Changed?.Invoke(null);
         }
 
         public List<(RoomKey Room, int Piece)> All() => new List<(RoomKey, int)>(_taken);

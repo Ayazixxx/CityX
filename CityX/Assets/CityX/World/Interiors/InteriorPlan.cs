@@ -31,6 +31,17 @@ namespace CityX.World
 
         public FloorPlan Ground, Typical, Top;
 
+        /// <summary>
+        /// The number a storey's room <paramref name="index"/> goes by as a RoomKey's room (its light switch, its furniture, whose it is): past
+        /// the numbers a building with no plan uses (its hall 0, its corner room 1, its stairwell 2).
+        /// </summary>
+        public static int RoomNumber(int index) => FirstRoomNumber + index;
+
+        public const int FirstRoomNumber = 16;
+
+        /// <summary>More rooms than any storey has (the largest floors have some hundreds): what a room's number is checked against when it comes over the wire.</summary>
+        public const int MostRoomsAStorey = 4096;
+
         /// <summary>The plan of a storey: the ground floor's, the top floor's (in a building of three storeys or more), or the one all the others share.</summary>
         public FloorPlan Floor(int floor)
         {

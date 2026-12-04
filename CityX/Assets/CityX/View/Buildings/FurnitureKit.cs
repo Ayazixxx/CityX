@@ -154,6 +154,23 @@ namespace CityX.View
                     B(b, -0.6f, 0.7f, 0.02f, 0.6f, 1.55f, 0.55f, c);
                     B(b, -0.48f, 0.8f, 0.55f, 0.48f, 1.45f, 0.57f, new Color(0.20f, 0.24f, 0.26f));   // the screen
                     break;
+                case Kind.Mailbox:   // one box on the wall: its flap, its slot, its lock
+                    B(b, -0.25f, 0, 0, 0.25f, 0.4f, 0.16f, c, Metal);
+                    B(b, -0.2f, 0.27f, 0.16f, 0.2f, 0.31f, 0.17f, Dark, Metal);
+                    B(b, -0.04f, 0.09f, 0.16f, 0.04f, 0.15f, 0.18f, Chrome, Metal);
+                    break;
+                case Kind.MailboxBank:   // rows of small doors in one frame, a slot in each
+                    B(b, -0.8f, 0, 0, 0.8f, 1.2f, 0.2f, Shade(c, 0.3f), Metal);
+                    for (int row = 0; row < 4; row++)
+                    {
+                        for (int column = 0; column < 5; column++)
+                        {
+                            float x = -0.76f + column * 0.304f, y = 0.04f + row * 0.29f;
+                            B(b, x, y, 0.2f, x + 0.28f, y + 0.26f, 0.215f, c, Metal);
+                            B(b, x + 0.04f, y + 0.19f, 0.215f, x + 0.24f, y + 0.21f, 0.22f, Dark, Metal);
+                        }
+                    }
+                    break;
                 case Kind.Radiator:
                     for (int i = 0; i < 10; i++)
                     {

@@ -177,6 +177,9 @@ namespace CityX.World
         /// <summary>The doorways: open under a lintel, <see cref="DoorHeight"/> above the floor.</summary>
         public readonly List<PlannedSpan> Doors = new List<PlannedSpan>();
 
+        /// <summary>The stretches with no wall at all between two rooms (a kitchen open to its living room, a hall onto its corridor).</summary>
+        public readonly List<PlannedSpan> Open = new List<PlannedSpan>();
+
         /// <summary>How tall a doorway is, metres (a 2.6 m body, as a balcony's door: BalconyDoors.MaxHeight).</summary>
         public const float DoorHeight = 2.9f;
 

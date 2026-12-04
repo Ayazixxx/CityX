@@ -1,0 +1,724 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Kind = CityX.World.OldGuysHouse.FurnitureKind;
+
+namespace CityX.World
+{
+    /// <summary>How a flat was left (owner, 2026-11-30: "generally not ransacked but somewhat of a mix").</summary>
+    public enum FlatState
+    {
+        /// <summary>As somebody lived in it: everything its rooms have.</summary>
+        LivedIn = 0,
+
+        /// <summary>Half moved out: its kitchen and bathroom, and some of the rest.</summary>
+        HalfEmpty = 1,
+
+        /// <summary>Cleared: what is plumbed in, and nothing else.</summary>
+        Bare = 2,
+    }
+
+    /// <summary>
+    /// WHAT STANDS IN A ROOM OF A FLOOR PLAN, BY WHAT THE ROOM IS (docs/BUILDING_TYPES.md; owner, 2026-12-03: "rooms furnished with proper
+    /// furniture for their room types"): a bed, a wardrobe and a nightstand in a bedroom; a sofa facing a television over a coffee table in a
+    /// living room; a run of fridge, sink, stove and counters with cupboards over them in a kitchen; a toilet, a basin and a bath in a bathroom;
+    /// coats in the hall, shelves in a closet or a store, mailboxes where the building takes its post. Worked out from the building's seed, the
+    /// storey and the room, so every machine finds the same and none of it is sent.
+    ///
+    /// Everything stands against a solid stretch of wall (RoomShell.Walls) or in the open floor, clear of the floor kept free inside every
+    /// doorway; tall things keep off the outer walls, where the windows are; and whatever would cut one way in off from another is left out.
+    /// </summary>
+    public static class RoomFurnishing
+    {
+        /// <summary>Of a hundred flats, how many were left lived in and how many half empty; the rest are bare.</summary>
+        public const int LivedInPercent = 70, HalfEmptyPercent = 20;
+
+        /// <summary>In a half-empty flat, the share of what is not plumbed in that is still there.</summary>
+        private const double KeptWhenHalfEmpty = 0.45;
+
+        /// <summary>The gap left between two things side by side along a wall, and what a thing in the open floor keeps from the others.</summary>
+        private const float Gap = 0.04f, Elbow = 0.5f;
+
+        /// <summary>A body's half width (its capsule's, PlayerLocomotion) with a little to spare: what the way between two doorways has to let through.</summary>
+        private const float BodyRadius = 0.32f;
+
+        private const float GridCell = 0.1f;
+
+        private const uint Salt = 0x726F6F6DU;   // "room"
+
+        private const uint FlatSalt = 0x666C6174U;   // "flat"
+
+        /// <summary>How flat <paramref name="flat"/> of a storey was left.</summary>
+        public static FlatState StateOf(BuildingSite site, int floor, int flat)
+        {
+            var dice = new DeterministicRandom(Seed(site, floor, flat, FlatSalt));
+            double roll = dice.NextDouble() * 100.0;
+            return roll < LivedInPercent ? FlatState.LivedIn : roll < LivedInPercent + HalfEmptyPercent ? FlatState.HalfEmpty : FlatState.Bare;
+        }
+
+        private static ulong Seed(BuildingSite site, int floor, int index, uint salt)
+        {
+            return unchecked((ulong)(uint)site.Seed * 0x9E3779B97F4A7C15UL + (ulong)(uint)floor * 0xC2B2AE3D27D4EB4FUL + (ulong)(uint)index * 0x165667B19E3779F9UL + salt);
+        }
+
+        /// <summary>What stands in the room before anybody has taken any of it, in order (a piece's number is its place here).</summary>
+        public static List<PlacedFurniture> In(RoomShell shell, InteriorPlan interior)
+        {
+            var fitter = new Fitter(shell, new DeterministicRandom(Seed(shell.Site, shell.Floor, shell.Index, Salt)));
+            FlatState state = shell.Flat >= 0 ? StateOf(shell.Site, shell.Floor, shell.Flat) : FlatState.LivedIn;
+            fitter.Kept = state == FlatState.LivedIn ? 1.0 : state == FlatState.HalfEmpty ? KeptWhenHalfEmpty : 0.0;
+            switch (shell.Type)
+            {
+                case RoomType.Bedroom: Bedroom(fitter); break;
+                case RoomType.LivingRoom: LivingRoom(fitter, interior.Floor(shell.Floor)); break;
+                case RoomType.Kitchen: Kitchen(fitter); break;
+                case RoomType.Bathroom: Bathroom(fitter); break;
+                case RoomType.FlatHall: Hall(fitter); break;
+                case RoomType.Closet: Closet(fitter); break;
+                case RoomType.Storage: Store(fitter); break;
+                case RoomType.MailRoom: MailRoom(fitter); break;
+                case RoomType.EntranceHall: Entrance(fitter, interior.Entrance); break;
+                case RoomType.Corridor: Corridor(fitter); break;
+            }
+            fitter.KeepTheWaysOpen();
+            return fitter.Placed;
+        }
+
+        // ---- the rooms ----
+
+        /// <summary>What a big room has more of along its walls.</summary>
+        private static readonly Kind[] LivingRoomExtras = { Kind.Bookcase, Kind.Sideboard, Kind.Armchair, Kind.Plant, Kind.Desk, Kind.Dresser, Kind.Armchair },
+            BedroomExtras = { Kind.Bookcase, Kind.Footlocker, Kind.Armchair, Kind.Plant, Kind.Dresser };
+
+        /// <summary>A room has one more thing along its walls for every so many square metres past its first.</summary>
+        private const float MetresAnExtra = 14.0f;
+
+        private static void Bedroom(Fitter f)
+        {
+            bool big = Mathf.Min(f.Shell.Inside.width, f.Shell.Inside.height) >= 3.7f && f.Shell.Inside.width * f.Shell.Inside.height >= 15.0f;
+            Kind bed = big && f.Roll() < 0.6 ? Kind.DoubleBed : Kind.Bed;
+            if (f.Wants(0.97) && f.Bed(bed, out int side, out float along))
+            {
+                float reach = f.HalfWidth(bed) + f.HalfWidth(Kind.Nightstand) + Gap;
+                bool one = f.Beside(Kind.Nightstand, side, along + reach);
+                if ((!one || bed == Kind.DoubleBed) && f.Roll() < 0.8)
+                {
+                    f.Beside(Kind.Nightstand, side, along - reach);
+                }
+            }
+            if (f.Wants(0.85)) f.Wall(Kind.Wardrobe, tall: true);
+            if (f.Wants(0.55)) f.Wall(Kind.Dresser);
+            if (f.Wants(0.35) && f.Wall(Kind.Desk, out int deskSide, out float deskAlong)) f.InFront(Kind.Chair, deskSide, deskAlong, f.Depth(Kind.Desk), 0.1f, facing: false);
+            if (f.Wants(0.25)) f.Wall(Kind.Bookcase, tall: true);
+            if (f.Wants(0.2)) f.Wall(Kind.ToyChest);
+            if (f.Wants(0.2)) f.Wall(Kind.Footlocker);
+            if (f.Wants(0.3)) f.Wall(Kind.Plant, corner: true);
+            if (f.Wants(0.4)) f.Floor(Kind.Rug);
+            f.More(BedroomExtras, 2);
+        }
+
+        private static void LivingRoom(Fitter f, FloorPlan floor)
+        {
+            // A flat with no bedroom sleeps in its living room.
+            bool studio = f.Shell.Flat >= 0 && floor.Flats[f.Shell.Flat].Bedrooms == 0;
+            if (studio && f.Wants(0.95) && f.Bed(Kind.Bed, out int bedSide, out float bedAlong))
+            {
+                f.Beside(Kind.Nightstand, bedSide, bedAlong + f.HalfWidth(Kind.Bed) + f.HalfWidth(Kind.Nightstand) + Gap);
+            }
+            // A flat with no kitchen of its own cooks along a wall of its living room: plumbed in, so there however the flat was left.
+            if (f.Shell.Flat >= 0 && !HasRoom(floor, f.Shell.Flat, RoomType.Kitchen))
+            {
+                f.Run(new[] { Kind.Fridge, Kind.Sink, Kind.Stove, Kind.Counter }, least: 2, over: Kind.UpperCabinet);
+                if (!f.Has(Kind.Sink)) f.Wall(Kind.Sink);
+                if (!f.Has(Kind.Stove)) f.Wall(Kind.Stove);
+            }
+            if (f.Wants(0.95) && f.Wall(Kind.Sofa, out int side, out float along))
+            {
+                float sofa = f.Depth(Kind.Sofa);
+                if (f.Wants(0.8) && f.InFront(Kind.CoffeeTable, side, along, sofa, 0.55f, facing: true) && f.Wants(0.6))
+                {
+                    f.InFront(Kind.Rug, side, along, sofa, 0.3f, facing: true);
+                }
+                if (f.Wants(0.85) && !f.Across(Kind.Television, side, along)) f.Wall(Kind.Television);
+                if (f.Wants(0.6)) f.Beside(Kind.Armchair, side, along + (f.Roll() < 0.5 ? 1.0f : -1.0f) * (f.HalfWidth(Kind.Sofa) + f.HalfWidth(Kind.Armchair) + 0.3f));
+            }
+            if (studio && f.Wants(0.8)) f.Wall(Kind.Wardrobe, tall: true);
+            if (f.Wants(0.6)) f.Wall(Kind.Bookcase, tall: true);
+            if (f.Wants(0.5)) f.Wall(Kind.Sideboard);
+            if (f.Shell.Inside.width * f.Shell.Inside.height >= 22.0f && f.Wants(0.75)) f.Table(Kind.DiningTable, 2 + 2 * (f.Roll() < 0.6 ? 1 : 0));
+            if (f.Wants(0.3)) f.Wall(Kind.Desk);
+            if (f.Wants(0.6)) f.Wall(Kind.Plant, corner: true);
+            if (f.Wants(0.3)) f.Wall(Kind.Radiator);
+            f.More(LivingRoomExtras, 4);
+        }
+
+        private static bool HasRoom(FloorPlan floor, int flat, RoomType type)
+        {
+            PlannedFlat rooms = floor.Flats[flat];
+            for (int i = rooms.FirstRoom; i < rooms.FirstRoom + rooms.RoomCount; i++)
+            {
+                if (floor.Rooms[i].Type == type)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The kitchen is plumbed in: its run is there however the flat was left.</summary>
+        private static void Kitchen(Fitter f)
+        {
+            Kind[] run = { Kind.Fridge, Kind.Sink, Kind.Stove, Kind.Counter, Kind.Counter, Kind.Counter };
+            f.Run(run, least: 2, over: Kind.UpperCabinet);
+            // What the run's wall had no room for goes against another: the sink and the stove always, the fridge nearly, a counter if one fits.
+            if (!f.Has(Kind.Sink)) f.Wall(Kind.Sink);
+            if (!f.Has(Kind.Stove)) f.Wall(Kind.Stove);
+            if (!f.Has(Kind.Fridge) && f.Wants(0.9)) f.Wall(Kind.Fridge, tall: true);
+            if (!f.Has(Kind.Counter) && f.Wants(0.7)) f.Wall(Kind.Counter);
+            float area = f.Shell.Inside.width * f.Shell.Inside.height;
+            if (area >= 13.0f && f.Wants(0.6)) f.Table(Kind.DiningTable, 2);
+            else if (area >= 8.0f && f.Wants(0.5) && f.Wall(Kind.SmallTable, out int side, out float along)) f.InFront(Kind.Chair, side, along, f.Depth(Kind.SmallTable), 0.1f, facing: false);
+        }
+
+        /// <summary>So is the bathroom: a bath where one leaves room for the toilet, the toilet whatever else, and a basin.</summary>
+        private static void Bathroom(Fitter f)
+        {
+            int before = f.Mark();
+            bool tub = f.Wall(Kind.Bathtub, corner: true) || f.Wall(Kind.Bathtub);
+            bool toilet = f.Wall(Kind.Toilet, out int side, out float along);
+            if (tub && !toilet)
+            {
+                // The bath took the toilet's place: out with it.
+                f.BackTo(before);
+                toilet = f.Wall(Kind.Toilet, out side, out along, corner: true);
+            }
+            float reach = f.HalfWidth(Kind.Toilet) + f.HalfWidth(Kind.Basin) + 0.25f;
+            if (!toilet || !f.Beside(Kind.Basin, side, along + reach) && !f.Beside(Kind.Basin, side, along - reach))
+            {
+                f.Wall(Kind.Basin);
+            }
+        }
+
+        private static void Hall(Fitter f)
+        {
+            if (f.Wants(0.7)) f.Wall(Kind.CoatRack);
+            if (f.Wants(0.4)) f.Wall(f.Roll() < 0.5 ? Kind.SmallTable : Kind.Sideboard);
+        }
+
+        private static void Closet(Fitter f)
+        {
+            if (f.Wants(0.8)) f.Wall(f.Roll() < 0.5 ? Kind.Wardrobe : Kind.Shelves, tall: true);
+            if (f.Wants(0.5)) f.Wall(Kind.Footlocker);
+            if (f.Wants(0.3)) f.Wall(Kind.Crate);
+        }
+
+        private static void Store(Fitter f)
+        {
+            int shelves = 1 + f.Below(3);
+            for (int i = 0; i < shelves; i++)
+            {
+                f.Wall(Kind.Shelves, tall: true);
+            }
+            int crates = f.Below(4);
+            for (int i = 0; i < crates; i++)
+            {
+                f.Wall(Kind.Crate, corner: i == 0);
+            }
+            if (f.Roll() < 0.5) f.Wall(Kind.Locker, tall: true);
+            if (f.Roll() < 0.3) f.Wall(Kind.Workbench);
+        }
+
+        private static void MailRoom(Fitter f)
+        {
+            int banks = 2 + f.Below(3);
+            for (int i = 0; i < banks; i++)
+            {
+                f.Wall(Kind.MailboxBank);
+            }
+            if (f.Roll() < 0.5) f.Wall(Kind.SmallTable);
+        }
+
+        private static void Entrance(Fitter f, EntranceKind kind)
+        {
+            if (kind == EntranceKind.MailboxesOnWall)
+            {
+                f.Wall(Kind.MailboxBank);
+                if (f.Roll() < 0.5) f.Wall(Kind.MailboxBank);
+            }
+            else if (kind == EntranceKind.SingleMailbox)
+            {
+                f.Wall(Kind.Mailbox);
+            }
+            if (f.Roll() < 0.4) f.Wall(Kind.Plant, corner: true);
+            if (f.Shell.Inside.width * f.Shell.Inside.height >= 30.0f && f.Roll() < 0.35) f.Wall(Kind.Sofa);
+            if (f.Roll() < 0.3) f.Wall(Kind.Radiator);
+        }
+
+        /// <summary>A corridor is mostly bare: a radiator, a plant somebody put out, something left behind.</summary>
+        private static void Corridor(Fitter f)
+        {
+            if (f.Roll() < 0.35) f.Wall(Kind.Radiator);
+            if (f.Roll() < 0.25) f.Wall(Kind.Plant, corner: true);
+            if (f.Roll() < 0.1) f.Wall(Kind.Crate, corner: true);
+        }
+
+        // ---- fitting things in ----
+
+        /// <summary>One room being furnished: what is in it so far, and what is left of its walls.</summary>
+        private sealed class Fitter
+        {
+            public readonly RoomShell Shell;
+            public readonly List<PlacedFurniture> Placed = new List<PlacedFurniture>();
+
+            /// <summary>The chance that a thing which is not plumbed in is still there (the flat's state).</summary>
+            public double Kept = 1.0;
+
+            private readonly DeterministicRandom _dice;
+            private readonly List<Vector2>[] _free = new List<Vector2>[4];
+
+            public Fitter(RoomShell shell, DeterministicRandom dice)
+            {
+                Shell = shell;
+                _dice = dice;
+                for (int side = 0; side < 4; side++)
+                {
+                    _free[side] = new List<Vector2>(shell.Walls[side]);
+                }
+            }
+
+            public double Roll() => _dice.NextDouble();
+
+            /// <summary>Whether one of a kind is in the room already.</summary>
+            public bool Has(Kind kind) => Placed.Exists(piece => piece.What.Kind == kind);
+
+            /// <summary>How much is in the room now, to go back to (<see cref="BackTo"/>).</summary>
+            public int Mark() => Placed.Count;
+
+            /// <summary>Takes out what was put in since a <see cref="Mark"/>, and gives its wall back.</summary>
+            public void BackTo(int mark)
+            {
+                Placed.RemoveRange(mark, Placed.Count - mark);
+                for (int side = 0; side < 4; side++)
+                {
+                    _free[side] = new List<Vector2>(Shell.Walls[side]);
+                }
+                foreach (PlacedFurniture piece in Placed)
+                {
+                    if (!piece.What.BackToWall || piece.What.Flat)
+                    {
+                        continue;
+                    }
+                    // (A piece against a wall has its origin on it: the side it is on is the one its origin lies along.)
+                    for (int side = 0; side < 4; side++)
+                    {
+                        float off = (RoomShell.AlongX(side) ? piece.At.y : piece.At.x) - Shell.LineOf(side);
+                        if (Mathf.Abs(off) < 0.01f && Mathf.Abs(piece.Yaw - RoomShell.YawFrom(side)) < 1.0f)
+                        {
+                            float along = RoomShell.AlongX(side) ? piece.At.x : piece.At.y, half = piece.What.Foot.width * 0.5f + Gap;
+                            RoomShell.Cut(_free[side], along - half, along + half);
+                        }
+                    }
+                }
+            }
+
+            public int Below(int count) => _dice.Below(count);
+
+            /// <summary>Whether a thing a room has this often is in this one, as its flat was left.</summary>
+            public bool Wants(double chance) => _dice.NextDouble() < chance * Kept;
+
+            private static HomeFurniture What(Kind kind) => HomeFurniture.Find(HomeFurniture.IdOf(kind));
+
+            public float HalfWidth(Kind kind) => What(kind).Foot.width * 0.5f;
+
+            public float Depth(Kind kind) => What(kind).Foot.height;
+
+            // -- against a wall --
+
+            public bool Wall(Kind kind, bool tall = false, bool corner = false) => Wall(kind, out _, out _, tall, corner);
+
+            /// <summary>
+            /// Against a solid stretch of wall with room for it: an inner wall for a tall thing (the outer ones have the windows), any for a
+            /// low one, inner walls first; at an end of the stretch for a thing that belongs in a corner, else anywhere along it.
+            /// </summary>
+            public bool Wall(Kind kind, out int side, out float along, bool tall = false, bool corner = false)
+            {
+                HomeFurniture what = What(kind);
+                float half = what.Foot.width * 0.5f;
+                int first = _dice.Below(4);
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        side = (first + i) % 4;
+                        if (Shell.Outer[side] != (pass == 1) || tall && Shell.Outer[side] || Shell.DepthFrom(side) < what.Foot.height + 0.3f)
+                        {
+                            continue;
+                        }
+                        List<Vector2> free = _free[side];
+                        int start = free.Count > 0 ? _dice.Below(free.Count) : 0;
+                        for (int k = 0; k < free.Count; k++)
+                        {
+                            Vector2 stretch = free[(start + k) % free.Count];
+                            if (stretch.y - stretch.x < 2.0f * half + 2.0f * Gap)
+                            {
+                                continue;
+                            }
+                            float low = stretch.x + half + Gap, high = stretch.y - half - Gap;
+                            for (int attempt = 0; attempt < 4; attempt++)
+                            {
+                                double roll = _dice.NextDouble();
+                                along = corner || attempt == 1 ? low : attempt == 2 ? high : Mathf.Lerp(low, high, (float)roll);
+                                if (corner && roll < 0.5)
+                                {
+                                    along = high;
+                                }
+                                if (Put(what, side, along))
+                                {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+                side = -1;
+                along = 0.0f;
+                return false;
+            }
+
+            /// <summary>A big room's extras: up to <paramref name="most"/> more things of <paramref name="kinds"/> along its walls, by its size.</summary>
+            public void More(Kind[] kinds, int most)
+            {
+                int extras = Mathf.Clamp(Mathf.FloorToInt(Shell.Inside.width * Shell.Inside.height / MetresAnExtra) - 1, 0, most);
+                for (int i = 0; i < extras; i++)
+                {
+                    Kind kind = kinds[_dice.Below(kinds.Length)];
+                    if (Wants(0.75))
+                    {
+                        Wall(kind, tall: kind == Kind.Bookcase, corner: kind == Kind.Plant);
+                    }
+                }
+            }
+
+            /// <summary>Against <paramref name="side"/> at <paramref name="along"/> exactly, if that stretch of it is free wall.</summary>
+            public bool Beside(Kind kind, int side, float along)
+            {
+                HomeFurniture what = What(kind);
+                float half = what.Foot.width * 0.5f;
+                foreach (Vector2 stretch in _free[side])
+                {
+                    if (along - half >= stretch.x && along + half <= stretch.y)
+                    {
+                        return Put(what, side, along);
+                    }
+                }
+                return false;
+            }
+
+            /// <summary>On the wall facing <paramref name="side"/>, as near opposite <paramref name="along"/> as its free stretches allow.</summary>
+            public bool Across(Kind kind, int side, float along)
+            {
+                HomeFurniture what = What(kind);
+                float half = what.Foot.width * 0.5f;
+                int facing = RoomShell.Opposite(side);
+                float best = float.MaxValue, at = 0.0f;
+                foreach (Vector2 stretch in _free[facing])
+                {
+                    if (stretch.y - stretch.x < 2.0f * half + 2.0f * Gap)
+                    {
+                        continue;
+                    }
+                    float near = Mathf.Clamp(along, stretch.x + half + Gap, stretch.y - half - Gap);
+                    if (Mathf.Abs(near - along) < best)
+                    {
+                        best = Mathf.Abs(near - along);
+                        at = near;
+                    }
+                }
+                return best < 2.5f && Put(what, facing, at);
+            }
+
+            /// <summary>
+            /// A bed: its head to a wall the room is deep enough from, an inner one with no doorway in it first; in the corner where the
+            /// room is narrow, in the middle of the wall where it is not.
+            /// </summary>
+            public bool Bed(Kind kind, out int side, out float along)
+            {
+                HomeFurniture what = What(kind);
+                float half = what.Foot.width * 0.5f;
+                int first = _dice.Below(4);
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        side = (first + i) % 4;
+                        bool whole = _free[side].Count == 1 && Shell.Walls[side].Count == 1
+                            && Shell.Walls[side][0].y - Shell.Walls[side][0].x > Shell.RangeOf(side).y - Shell.RangeOf(side).x - 0.2f;
+                        bool wanted = pass == 0 ? !Shell.Outer[side] && whole : pass == 1 ? Shell.Outer[side] : true;
+                        // Room to walk past its foot; in the last pass, in a room only just as deep as the bed is long, none.
+                        if (!wanted || Shell.DepthFrom(side) < what.Foot.height + (pass < 2 ? 0.7f : 0.05f))
+                        {
+                            continue;
+                        }
+                        foreach (Vector2 stretch in _free[side])
+                        {
+                            if (stretch.y - stretch.x < 2.0f * half + 2.0f * Gap)
+                            {
+                                continue;
+                            }
+                            float low = stretch.x + half + Gap, high = stretch.y - half - Gap;
+                            bool narrow = stretch.y - stretch.x < 2.0f * half + 2.2f;
+                            along = narrow ? (_dice.NextDouble() < 0.5 ? low : high) : (low + high) * 0.5f;
+                            if (Put(what, side, along) || Put(what, side, along = narrow ? low + high - along : low))
+                            {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                side = -1;
+                along = 0.0f;
+                return false;
+            }
+
+            /// <summary>
+            /// A run of things side by side along one wall, as many of <paramref name="kinds"/> in order as fit (at least
+            /// <paramref name="least"/>), with <paramref name="over"/> hung on the wall over each one as wide as it. How many of them went in.
+            /// </summary>
+            public int Run(Kind[] kinds, int least, Kind over)
+            {
+                int bestSide = -1, bestCount = 0;
+                Vector2 best = default;
+                for (int pass = 0; pass < 2 && bestCount < kinds.Length; pass++)
+                {
+                    for (int side = 0; side < 4; side++)
+                    {
+                        if (Shell.Outer[side] != (pass == 1) || Shell.DepthFrom(side) < Depth(kinds[0]) + 0.6f)
+                        {
+                            continue;
+                        }
+                        foreach (Vector2 stretch in _free[side])
+                        {
+                            float room = stretch.y - stretch.x - Gap;
+                            int count = 0;
+                            while (count < kinds.Length && room >= What(kinds[count]).Foot.width + Gap)
+                            {
+                                room -= What(kinds[count]).Foot.width + Gap;
+                                count++;
+                            }
+                            if (count > bestCount)
+                            {
+                                bestCount = count;
+                                bestSide = side;
+                                best = stretch;
+                            }
+                        }
+                    }
+                }
+                if (bestCount < least)
+                {
+                    return 0;
+                }
+                bool fromLow = _dice.NextDouble() < 0.5;
+                float at = fromLow ? best.x + Gap : best.y - Gap;
+                HomeFurniture hung = What(over);
+                int put = 0;
+                for (int i = 0; i < bestCount; i++)
+                {
+                    HomeFurniture what = What(kinds[i]);
+                    float along = fromLow ? at + what.Foot.width * 0.5f : at - what.Foot.width * 0.5f;
+                    if (Put(what, bestSide, along))
+                    {
+                        put++;
+                        // Cupboards on the wall over what is as wide as they are, where there is no window behind them.
+                        if (!Shell.Outer[bestSide] && Mathf.Abs(what.Foot.width - hung.Foot.width) < 0.05f && what.Height < hung.MountHeight)
+                        {
+                            Placed.Add(new PlacedFurniture(hung, Shell.PointOn(bestSide, along), RoomShell.YawFrom(bestSide)));
+                        }
+                    }
+                    at += (fromLow ? 1.0f : -1.0f) * (what.Foot.width + Gap);
+                }
+                return put;
+            }
+
+            // -- in the open floor --
+
+            /// <summary>
+            /// In front of what stands against <paramref name="side"/> at <paramref name="along"/> and is <paramref name="depth"/> deep,
+            /// <paramref name="gap"/> metres off it: turned the same way (<paramref name="facing"/>: a table before a sofa), or turned
+            /// to face it (a chair at a desk).
+            /// </summary>
+            public bool InFront(Kind kind, int side, float along, float depth, float gap, bool facing)
+            {
+                HomeFurniture what = What(kind);
+                float into = depth + gap + what.Foot.height * 0.5f;
+                float yaw = RoomShell.YawFrom(side) + (facing ? 0.0f : 180.0f);
+                return Put(new PlacedFurniture(what, Shell.PointOn(side, along, into), yaw));
+            }
+
+            /// <summary>In the open floor, as near the middle of the room as it fits.</summary>
+            public bool Floor(Kind kind)
+            {
+                HomeFurniture what = What(kind);
+                Vector2 middle = Shell.Inside.center;
+                float yaw = Shell.Inside.width >= Shell.Inside.height ? 0.0f : 90.0f;
+                for (int ring = 0; ring < 3; ring++)
+                {
+                    for (int i = 0; i < (ring == 0 ? 1 : 8); i++)
+                    {
+                        float angle = i * Mathf.PI * 0.25f;
+                        var at = middle + new Vector2(Mathf.Cos(angle) * Shell.Inside.width, Mathf.Sin(angle) * Shell.Inside.height) * (0.14f * ring);
+                        if (Put(new PlacedFurniture(what, at, yaw), what.Flat ? 0.0f : Elbow))
+                        {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            /// <summary>A table in the open floor with <paramref name="chairs"/> chairs at it: one at each end, then one at each side.</summary>
+            public bool Table(Kind kind, int chairs)
+            {
+                if (!Floor(kind))
+                {
+                    return false;
+                }
+                PlacedFurniture table = Placed[Placed.Count - 1];
+                HomeFurniture what = table.What, chair = What(Kind.Chair);
+                float yaw = table.Yaw * Mathf.Deg2Rad;
+                Vector2 across = new Vector2(Mathf.Cos(yaw), -Mathf.Sin(yaw)), ahead = new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw));
+                float beyond = chair.Foot.height * 0.5f + 0.12f;
+                for (int i = 0; i < chairs; i++)
+                {
+                    Vector2 out_ = i == 0 ? across : i == 1 ? -across : i == 2 ? ahead : -ahead;
+                    float reach = (i < 2 ? what.Foot.width : what.Foot.height) * 0.5f + beyond;
+                    // A chair faces the table: its front is the way back to it.
+                    Put(new PlacedFurniture(chair, table.At + out_ * reach, Mathf.Atan2(-out_.x, -out_.y) * Mathf.Rad2Deg), 0.0f);
+                }
+                return true;
+            }
+
+            // -- whether a thing can stand where it is put --
+
+            private bool Put(HomeFurniture what, int side, float along)
+            {
+                if (!Put(new PlacedFurniture(what, Shell.PointOn(side, along, -what.Foot.yMin), RoomShell.YawFrom(side))))
+                {
+                    return false;
+                }
+                float half = what.Foot.width * 0.5f + Gap;
+                RoomShell.Cut(_free[side], along - half, along + half);
+                return true;
+            }
+
+            /// <summary>Adds the piece if it is inside the room, in nothing else (and <paramref name="elbow"/> off it), and off the floor kept clear.</summary>
+            private bool Put(PlacedFurniture piece, float elbow = 0.0f)
+            {
+                Vector2 middle = piece.Middle, reach = piece.Reach;
+                Rect inside = Shell.Inside;
+                const float Slack = 0.01f;
+                if (middle.x - reach.x < inside.xMin - Slack || middle.x + reach.x > inside.xMax + Slack
+                    || middle.y - reach.y < inside.yMin - Slack || middle.y + reach.y > inside.yMax + Slack)
+                {
+                    return false;
+                }
+                if (!piece.What.Flat && !piece.What.Hung)
+                {
+                    foreach (Rect clear in Shell.KeepClear)
+                    {
+                        if (middle.x + reach.x > clear.xMin + Slack && middle.x - reach.x < clear.xMax - Slack
+                            && middle.y + reach.y > clear.yMin + Slack && middle.y - reach.y < clear.yMax - Slack)
+                        {
+                            return false;
+                        }
+                    }
+                }
+                foreach (PlacedFurniture other in Placed)
+                {
+                    if (PlacedFurniture.InEachOther(piece, other, -elbow))
+                    {
+                        return false;
+                    }
+                }
+                Placed.Add(piece);
+                return true;
+            }
+
+            /// <summary>
+            /// Takes out, last first, whatever stands between one way into the room and another: a body walks from every doorway to every
+            /// other and to the middle of the floor.
+            /// </summary>
+            public void KeepTheWaysOpen()
+            {
+                while (Placed.Count > 0 && !WaysOpen())
+                {
+                    int last = Placed.Count - 1;
+                    while (last > 0 && (Placed[last].What.Flat || Placed[last].What.Hung))
+                    {
+                        last--;
+                    }
+                    Placed.RemoveAt(last);
+                }
+            }
+
+            private bool WaysOpen()
+            {
+                Rect inside = Shell.Inside;
+                int nx = Mathf.Max(1, Mathf.CeilToInt(inside.width / GridCell)), nz = Mathf.Max(1, Mathf.CeilToInt(inside.height / GridCell));
+                var blocked = new bool[nx * nz];
+                foreach (PlacedFurniture piece in Placed)
+                {
+                    if (piece.What.Flat || piece.What.Hung)
+                    {
+                        continue;
+                    }
+                    Vector2 middle = piece.Middle, reach = piece.Reach + new Vector2(BodyRadius, BodyRadius);
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt((middle.x - reach.x - inside.xMin) / GridCell)), x1 = Mathf.Min(nx - 1, Mathf.FloorToInt((middle.x + reach.x - inside.xMin) / GridCell));
+                    int z0 = Mathf.Max(0, Mathf.FloorToInt((middle.y - reach.y - inside.yMin) / GridCell)), z1 = Mathf.Min(nz - 1, Mathf.FloorToInt((middle.y + reach.y - inside.yMin) / GridCell));
+                    for (int z = z0; z <= z1; z++)
+                    {
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            blocked[z * nx + x] = true;
+                        }
+                    }
+                }
+                int Cell(Vector2 p) => Mathf.Clamp(Mathf.FloorToInt((p.y - inside.yMin) / GridCell), 0, nz - 1) * nx + Mathf.Clamp(Mathf.FloorToInt((p.x - inside.xMin) / GridCell), 0, nx - 1);
+                if (Shell.KeepClear.Count == 0)
+                {
+                    return true;
+                }
+                int start = Cell(Shell.KeepClear[0].center);
+                if (blocked[start])
+                {
+                    return false;
+                }
+                var reached = new bool[nx * nz];
+                var queue = new Queue<int>();
+                reached[start] = true;
+                queue.Enqueue(start);
+                while (queue.Count > 0)
+                {
+                    int cell = queue.Dequeue(), x = cell % nx, z = cell / nx;
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int tx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), tz = z + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                        if (tx < 0 || tz < 0 || tx >= nx || tz >= nz || blocked[tz * nx + tx] || reached[tz * nx + tx])
+                        {
+                            continue;
+                        }
+                        reached[tz * nx + tx] = true;
+                        queue.Enqueue(tz * nx + tx);
+                    }
+                }
+                foreach (Rect clear in Shell.KeepClear)
+                {
+                    if (!reached[Cell(clear.center)])
+                    {
+                        return false;
+                    }
+                }
+                return reached[Cell(inside.center)] || blocked[Cell(inside.center)];
+            }
+        }
+    }
+}

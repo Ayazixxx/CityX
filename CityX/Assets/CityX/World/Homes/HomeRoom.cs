@@ -4,11 +4,12 @@ using UnityEngine;
 namespace CityX.World
 {
     /// <summary>
-    /// A ROOM THAT CAN BE CLAIMED (docs/HOMES.md): a floor's corner room (RoomKey.Room 1), walled off with a doorway of its own. Nothing of it is
+    /// A PLACE THAT HOLDS FURNITURE AND CAN BE SOMEBODY'S (docs/HOMES.md): a floor's corner room (RoomKey.Room 1), walled off with a doorway of
+    /// its own; in a building with a floor plan a whole flat, or one of the rooms everybody shares (HomeRoom.Flats.cs). Nothing of it is
     /// stored: it is worked out from the plan, the same on every machine. Also whether a piece of furniture fits in it and where one goes when
     /// pointed at a spot. All in the building's frame.
     /// </summary>
-    public sealed class HomeRoom
+    public sealed partial class HomeRoom
     {
         public const int RoomNumber = 1;
 
@@ -38,11 +39,12 @@ namespace CityX.World
 
         public static HomeRoom Of(CityWorld world, RoomKey key)
         {
-            if (world == null || key.Room != RoomNumber || key.Building < 0 || key.Building >= world.BuildingCount)
+            if (world == null || key.Building < 0 || key.Building >= world.BuildingCount)
             {
                 return null;
             }
-            return Of(world.Plan.Buildings[key.Building], key.Floor);
+            BuildingSite site = world.Plan.Buildings[key.Building];
+            return key.Room == RoomNumber ? Of(site, key.Floor) : key.Room >= InteriorPlan.FirstRoomNumber ? Of(site, key.Floor, key.Room) : null;
         }
 
         public static HomeRoom Of(in BuildingSite site, int floor)
@@ -53,7 +55,7 @@ namespace CityX.World
             }
             if (InteriorPlan.For(site) != null)
             {
-                return null;   // laid out in flats, it has no corner room (docs/BUILDING_TYPES.md: its flats are not claimable yet)
+                return null;   // laid out in flats, it has no corner room: its flats are the homes (Of(site, floor, number))
             }
             float height = site.Params.Height, storey = BuildingInterior.StoreyHeight(height);
             float halfX = site.Params.Width * 0.5f, halfZ = site.Params.Depth * 0.5f;
@@ -89,6 +91,10 @@ namespace CityX.World
             {
                 return null;
             }
+            if (InteriorPlan.For(site) != null)
+            {
+                return InFlats(site, feet);
+            }
             HomeRoom room = Of(site, Mathf.FloorToInt((feet.y + 0.5f - site.BaseHeight) / BuildingInterior.StoreyHeight(site.Params.Height)));
             return room != null && room.Inside.Contains(room.ToLocal(feet)) ? room : null;
         }
@@ -98,6 +104,9 @@ namespace CityX.World
             Site.LocalToWorld(local.x, local.y, out double x, out double z);
             return new Vector3((float)x, FloorY, (float)z);
         }
+
+        /// <summary>Where a piece's origin is in the world: on the floor, or for one hung on the wall as high as it hangs.</summary>
+        public Vector3 ToWorld(in PlacedFurniture piece) => ToWorld(piece.At) + Vector3.up * piece.What.MountHeight;
 
         public Vector2 ToLocal(Vector3 world)
         {
@@ -112,6 +121,10 @@ namespace CityX.World
         public string WhyNot(in PlacedFurniture piece, IEnumerable<PlacedFurniture> others)
         {
             Vector2 middle = piece.Middle, reach = piece.Reach;
+            if (Rooms != null)
+            {
+                return WhyNotInFlat(piece, others);
+            }
             if (float.IsNaN(middle.x + middle.y) || middle.x - reach.x < Inside.xMin - Slack || middle.x + reach.x > Inside.xMax + Slack
                 || middle.y - reach.y < Inside.yMin - Slack || middle.y + reach.y > Inside.yMax + Slack)
             {
@@ -128,7 +141,7 @@ namespace CityX.World
             }
             foreach (PlacedFurniture other in others)
             {
-                if (!other.What.Flat && PlacedFurniture.Overlap(piece, other, Slack))
+                if (PlacedFurniture.InEachOther(piece, other, Slack))
                 {
                     return "Something is in the way.";
                 }
@@ -143,21 +156,22 @@ namespace CityX.World
         /// </summary>
         public PlacedFurniture Settle(HomeFurniture what, Vector2 aim, float yaw, bool turned)
         {
-            if (what.BackToWall && !turned)
+            Rect floor = FloorAt(aim);   // the floor the aim is on: the room's own, or in a flat that of the room pointed into
+            if (what.BackToWall && (!turned || what.Hung))   // what hangs on a wall goes to one however it is turned
             {
-                float left = aim.x - Inside.xMin, right = Inside.xMax - aim.x, back = aim.y - Inside.yMin, front = Inside.yMax - aim.y;
+                float left = aim.x - floor.xMin, right = floor.xMax - aim.x, back = aim.y - floor.yMin, front = floor.yMax - aim.y;
                 float nearest = Mathf.Min(Mathf.Min(left, right), Mathf.Min(back, front));
-                if (nearest <= ToWallMetres)
+                if (nearest <= ToWallMetres || what.Hung)
                 {
-                    if (nearest == left) { aim.x = Inside.xMin; yaw = 90.0f; }
-                    else if (nearest == right) { aim.x = Inside.xMax; yaw = -90.0f; }
-                    else if (nearest == back) { aim.y = Inside.yMin; yaw = 0.0f; }
-                    else { aim.y = Inside.yMax; yaw = 180.0f; }
+                    if (nearest == left) { aim.x = floor.xMin; yaw = 90.0f; }
+                    else if (nearest == right) { aim.x = floor.xMax; yaw = -90.0f; }
+                    else if (nearest == back) { aim.y = floor.yMin; yaw = 0.0f; }
+                    else { aim.y = floor.yMax; yaw = 180.0f; }
                 }
             }
             var piece = new PlacedFurniture(what, aim, yaw);
             Vector2 middle = piece.Middle, reach = piece.Reach;
-            var moved = new Vector2(Within(middle.x, reach.x, Inside.xMin, Inside.xMax), Within(middle.y, reach.y, Inside.yMin, Inside.yMax));
+            var moved = new Vector2(Within(middle.x, reach.x, floor.xMin, floor.xMax), Within(middle.y, reach.y, floor.yMin, floor.yMax));
             return new PlacedFurniture(what, aim + moved - middle, yaw);
         }
 

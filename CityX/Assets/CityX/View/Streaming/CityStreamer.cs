@@ -1601,6 +1601,12 @@ namespace CityX.View
             }
         }
 
+        /// <summary>The powered rooms of something built apart from the chunks (a storey's inside: StoreyDetailStreamer), lit the same way.</summary>
+        internal void LightRooms(GameObject on, IReadOnlyList<CityMeshBuilder.RoomGlow> glows)
+        {
+            ChunkRoomLights.Attach(on, glows, RoomGlowMaterial, WindowLightMaterialOrDefault());
+        }
+
         private Material WindowLightMaterialOrDefault()
         {
             if (WindowLightMaterial == null)

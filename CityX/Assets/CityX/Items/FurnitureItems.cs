@@ -51,6 +51,17 @@ namespace CityX.Items
             new Entry("furniture_plant", "Potted Plant"),
             new Entry("furniture_coatrack", "Coat Rack"),
             new Entry("furniture_rug", "Rug"),
+            new Entry("furniture_toilet", "Toilet"),
+            new Entry("furniture_basin", "Washbasin", 4),
+            new Entry("furniture_bathtub", "Bathtub"),
+            new Entry("furniture_sink", "Kitchen Sink", 8),
+            new Entry("furniture_stove", "Stove", 4),
+            new Entry("furniture_uppercabinet", "Wall Cupboard", 8),
+            new Entry("furniture_shelves", "Shelves"),
+            new Entry("furniture_radiator", "Radiator"),
+            new Entry("furniture_workbench", "Workbench", 6),
+            new Entry("furniture_mailbox", "Mailbox"),
+            new Entry("furniture_mailboxbank", "Mailboxes"),
         };
 
         private static readonly Dictionary<string, Entry> ById = Index();

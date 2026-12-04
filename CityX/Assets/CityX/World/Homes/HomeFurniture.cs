@@ -25,6 +25,11 @@ namespace CityX.World
         /// <summary>Flat on the floor: other things stand on it, and it may lie in a doorway.</summary>
         public bool Flat;
 
+        /// <summary>Hung on the wall, <see cref="MountHeight"/> above the floor: other things stand under it (a cupboard over a counter).</summary>
+        public bool Hung;
+
+        public float MountHeight;
+
         /// <summary>The thing that makes a room one's own.</summary>
         public bool IsBed => Kind == Kind.Bed || Kind == Kind.DoubleBed;
 
@@ -59,6 +64,17 @@ namespace CityX.World
             Free(Kind.Plant, Leaf, 0.45f, 0.45f, 1.7f),
             Free(Kind.CoatRack, DarkOak, 0.3f, 0.3f, 2.3f),
             new HomeFurniture { ItemId = IdOf(Kind.Rug), Kind = Kind.Rug, Tint = Red, Foot = Rect.MinMaxRect(-1.5f, -1.1f, 1.5f, 1.1f), Height = 0.03f, Flat = true },
+            Against(Kind.Toilet, White, 0.3f, 0.97f, 1.05f),
+            Against(Kind.Basin, White, 0.35f, 0.55f, 2.4f),
+            Against(Kind.Bathtub, White, 1.1f, 0.95f, 1.2f),
+            Against(Kind.Sink, White, 0.8f, 1.0f, OldGuysHouse.KitchenCounterHeight + 0.4f),
+            Against(Kind.Stove, White, 0.5f, 1.0f, OldGuysHouse.KitchenCounterHeight),
+            OnWall(Kind.UpperCabinet, White, 0.8f, 0.47f, 0.9f, 2.3f),
+            Against(Kind.Shelves, Steel, 1.1f, 0.6f, 2.71f),
+            Against(Kind.Radiator, White, 0.75f, 0.16f, 0.95f),
+            Against(Kind.Workbench, Oak, 1.2f, 0.9f, 2.4f),
+            OnWall(Kind.Mailbox, Steel, 0.25f, 0.18f, 0.4f, 1.3f),
+            OnWall(Kind.MailboxBank, Steel, 0.8f, 0.22f, 1.2f, 1.0f),
         };
 
         private static readonly Dictionary<string, HomeFurniture> ById = Index();
@@ -70,6 +86,12 @@ namespace CityX.World
         private static HomeFurniture Against(Kind kind, Color tint, float halfWidth, float depth, float height) => new HomeFurniture
         {
             ItemId = IdOf(kind), Kind = kind, Tint = tint, Foot = Rect.MinMaxRect(-halfWidth, 0.0f, halfWidth, depth), Height = height, BackToWall = true,
+        };
+
+        private static HomeFurniture OnWall(Kind kind, Color tint, float halfWidth, float depth, float height, float mountHeight) => new HomeFurniture
+        {
+            ItemId = IdOf(kind), Kind = kind, Tint = tint, Foot = Rect.MinMaxRect(-halfWidth, 0.0f, halfWidth, depth), Height = height, BackToWall = true,
+            Hung = true, MountHeight = mountHeight,
         };
 
         private static HomeFurniture Free(Kind kind, Color tint, float halfWidth, float halfDepth, float height) => new HomeFurniture
@@ -119,6 +141,27 @@ namespace CityX.World
         {
             Vector2 apart = b.Middle - a.Middle;
             return !Parts(a.Across, a, b, apart, slack) && !Parts(a.Ahead, a, b, apart, slack) && !Parts(b.Across, a, b, apart, slack) && !Parts(b.Ahead, a, b, apart, slack);
+        }
+
+        /// <summary>
+        /// Whether two pieces cannot both be where they are: neither lies flat on the floor, they stand in each other, and where one of them
+        /// hangs on the wall the other is too tall to stand under it.
+        /// </summary>
+        public static bool InEachOther(in PlacedFurniture a, in PlacedFurniture b, float slack)
+        {
+            if (a.What.Flat || b.What.Flat)
+            {
+                return false;
+            }
+            if (a.What.Hung != b.What.Hung)
+            {
+                HomeFurniture hung = a.What.Hung ? a.What : b.What, under = a.What.Hung ? b.What : a.What;
+                if (under.Height <= hung.MountHeight + 0.02f)
+                {
+                    return false;
+                }
+            }
+            return Overlap(a, b, slack);
         }
 
         private static bool Parts(Vector2 along, in PlacedFurniture a, in PlacedFurniture b, Vector2 apart, float slack) =>

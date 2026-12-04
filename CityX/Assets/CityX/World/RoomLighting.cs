@@ -120,7 +120,7 @@ namespace CityX.World
     /// POWER (<see cref="PoweredShare"/>); in the rest the switch clicks and nothing happens. <see cref="PowerGrid"/> is where power is decided, so
     /// a later "turn the electricity back on" only has to add to it.
     /// </summary>
-    public static class RoomLighting
+    public static partial class RoomLighting
     {
         /// <summary>The share of buildings that have electricity (owner, 2026-10-09: "10% of the buildings").</summary>
         public const double PoweredShare = 0.10;
@@ -243,14 +243,14 @@ namespace CityX.World
         /// <paramref name="ceilingY"/> are the heights of the floor and the underside of the ceiling. The switch is given by the caller (by the door).
         /// </summary>
         public static RoomLightPlan Plan(BuildingSite site, int floor, int room, Rect area, IList<Rect> avoid, float floorY, float ceilingY,
-            Vector3 switchAt, Vector3 switchFacing)
+            Vector3 switchAt, Vector3 switchFacing, LightPattern? pattern = null)
         {
             var plan = new RoomLightPlan
             {
                 Key = new RoomKey(site.Id, floor, room),
                 Area = area,
                 FillArea = area,
-                Pattern = PatternFor(site, floor, room),
+                Pattern = pattern ?? PatternFor(site, floor, room),
                 Switch = switchAt,
                 SwitchFacing = switchFacing,
                 FloorY = floorY,

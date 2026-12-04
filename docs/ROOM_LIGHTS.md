@@ -229,3 +229,10 @@ light loop), with no new shadow map and no new light:
 Tests: `RoomLampShadowsTests` (the hand-over of a map, never over the budget, the shader's copy of the full strength),
 `LightMarksPlayTests.ARoomLampWithAShadowReachesTheStreetThroughAWindowButNotThroughAWall` (rendered). Pictures: `RoomLightsCapture`, the
 `door-night` views.
+
+## Rooms of a floor plan (2026-12-03)
+
+A building laid out by a floor plan (docs/BUILDING_TYPES.md, step 3, third part) has a light and a switch in every room of every
+storey: `RoomLighting.PlansFor(site, floor)`, keyed by the room's number on its floor (16 and up). They are drawn, and in a powered
+building lit, with the storey's walls (`CityMeshBuilder.BuildStorey`, `StoreyDetailStreamer`), not with the chunk: only the storeys
+near the viewer have them. The building's own `PlansFor(site)` still gives its stairwells'.
