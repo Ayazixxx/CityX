@@ -6,30 +6,33 @@ namespace CityX.World
     {
         // --- a flat's rooms (metres) ---
 
+        // (Sized for the 2.6 m body: the smallest rooms were a third smaller until the owner, 2026-12-04, found them "too cramped and
+        // werent really even traversable in a way where you can walk around it freely you have to like step over furniture".)
+
         /// <summary>How deep the strip of small rooms along the corridor is (the hall, the bathroom, the kitchen), and the least it leaves for the rooms with windows.</summary>
-        private const float ServiceDepth = 3.0f;
+        private const float ServiceDepth = 3.8f;
 
-        private const float WindowRoomDepth = 2.6f;
+        private const float WindowRoomDepth = 3.4f;
 
-        private const float HallWidth = 2.2f;
-        private const float BathroomWidth = 3.0f;
-        private const float SmallBathroom = 2.6f;
-        private const float MinKitchen = 2.6f;
-        private const float MaxKitchen = 4.8f;
-        private const float MinCloset = 1.5f;
-        private const float ClosetWidth = 1.7f;
+        private const float HallWidth = 2.6f;
+        private const float BathroomWidth = 3.6f;
+        private const float SmallBathroom = 3.2f;
+        private const float MinKitchen = 3.6f;
+        private const float MaxKitchen = 5.4f;
+        private const float MinCloset = 1.9f;
+        private const float ClosetWidth = 2.1f;
 
         /// <summary>The narrowest leg a room reaches into the strip of small rooms with.</summary>
         private const float MinLeg = 1.2f;
 
         /// <summary>The least a living room and a bedroom are wide along the windows, and what a bedroom aims for.</summary>
-        private const float MinLiving = 4.0f;
+        private const float MinLiving = 4.8f;
 
-        private const float MinBedroom = 3.2f;
-        private const float BedroomWidth = 3.9f;
+        private const float MinBedroom = 3.9f;
+        private const float BedroomWidth = 4.5f;
 
         /// <summary>A flat this wide may have two bedrooms.</summary>
-        private const float TwoBedroomsFrom = 11.5f;
+        private const float TwoBedroomsFrom = 13.5f;
 
         private sealed partial class Builder
         {

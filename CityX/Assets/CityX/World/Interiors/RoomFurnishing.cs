@@ -38,8 +38,15 @@ namespace CityX.World
         /// <summary>The gap left between two things side by side along a wall, and what a thing in the open floor keeps from the others.</summary>
         private const float Gap = 0.04f, Elbow = 0.5f;
 
-        /// <summary>A body's half width (its capsule's, PlayerLocomotion) with a little to spare: what the way between two doorways has to let through.</summary>
+        /// <summary>A body's half width (its capsule's, PlayerLocomotion) with a little to spare: what a thing is kept off the walls it does not stand against by.</summary>
         private const float BodyRadius = 0.32f;
+
+        /// <summary>
+        /// Walking through a room: half the width of the way left between the things in it (a way to walk, not to squeeze through),
+        /// how near a wall a body's middle comes, and the share of the room's open floor that has to be walked to from its door
+        /// (owner, 2026-12-04: "you have to like step over furniture to get around").
+        /// </summary>
+        private const float WalkRadius = 0.45f, OffTheWall = 0.3f, FloorReached = 0.9f;
 
         private const float GridCell = 0.1f;
 
@@ -814,12 +821,27 @@ namespace CityX.World
             }
 
             /// <summary>
-            /// Takes out, last first, whatever stands between one way into the room and another: a body walks from every doorway to every
-            /// other and to the middle of the floor.
+            /// Takes out, last first, whatever stands in the way of walking the room: a body walks from every doorway to every other, to
+            /// the middle of the floor and to nearly all of the floor nothing stands on, by a way wide enough to walk and clear of the walls.
             /// </summary>
             public void KeepTheWaysOpen()
             {
-                while (Placed.Count > 0 && !WaysOpen())
+                // First what a room can do without, until the room is walked freely; then, of what it cannot do without (its plumbing, its
+                // bed), only what a body cannot get past at all: a small bathroom keeps its toilet, tight as it is.
+                while (!WaysOpen(WalkRadius, OffTheWall, FloorReached))
+                {
+                    int last = Placed.Count - 1;
+                    while (last >= 0 && (Placed[last].What.Flat || Placed[last].What.Hung || IsFixture(Placed[last].What.Kind)))
+                    {
+                        last--;
+                    }
+                    if (last < 0)
+                    {
+                        break;
+                    }
+                    Placed.RemoveAt(last);
+                }
+                while (Placed.Count > 0 && !WaysOpen(BodyRadius, 0.0f, 0.0f))
                 {
                     int last = Placed.Count - 1;
                     while (last > 0 && (Placed[last].What.Flat || Placed[last].What.Hung))
@@ -830,7 +852,18 @@ namespace CityX.World
                 }
             }
 
-            private bool WaysOpen()
+            /// <summary>What a room is not a bathroom, a kitchen or a bedroom without.</summary>
+            private static bool IsFixture(Kind kind)
+            {
+                return kind == Kind.Toilet || kind == Kind.Bathtub || kind == Kind.Basin || kind == Kind.Sink || kind == Kind.Stove || kind == Kind.Fridge
+                    || kind == Kind.Bed || kind == Kind.DoubleBed;
+            }
+
+            /// <summary>
+            /// Whether a body gets from every doorway to every other, to the middle of the floor and to <paramref name="share"/> of the
+            /// floor nothing stands on, keeping <paramref name="around"/> off the things in the room and <paramref name="offWalls"/> off its walls.
+            /// </summary>
+            private bool WaysOpen(float around, float offWalls, float share)
             {
                 Rect inside = Shell.Inside;
                 int nx = Mathf.Max(1, Mathf.CeilToInt(inside.width / GridCell)), nz = Mathf.Max(1, Mathf.CeilToInt(inside.height / GridCell));
@@ -841,7 +874,7 @@ namespace CityX.World
                     {
                         continue;
                     }
-                    Vector2 middle = piece.Middle, reach = piece.Reach + new Vector2(BodyRadius, BodyRadius);
+                    Vector2 middle = piece.Middle, reach = piece.Reach + new Vector2(around, around);
                     int x0 = Mathf.Max(0, Mathf.FloorToInt((middle.x - reach.x - inside.xMin) / GridCell)), x1 = Mathf.Min(nx - 1, Mathf.FloorToInt((middle.x + reach.x - inside.xMin) / GridCell));
                     int z0 = Mathf.Max(0, Mathf.FloorToInt((middle.y - reach.y - inside.yMin) / GridCell)), z1 = Mathf.Min(nz - 1, Mathf.FloorToInt((middle.y + reach.y - inside.yMin) / GridCell));
                     for (int z = z0; z <= z1; z++)
@@ -850,6 +883,34 @@ namespace CityX.World
                         {
                             blocked[z * nx + x] = true;
                         }
+                    }
+                }
+                // Along the walls a body's middle does not come: but where a doorway, an open side or a leg of the room is kept clear.
+                int open = 0;
+                for (int z = 0; z < nz; z++)
+                {
+                    for (int x = 0; x < nx; x++)
+                    {
+                        if (blocked[z * nx + x])
+                        {
+                            continue;
+                        }
+                        var p = new Vector2(inside.xMin + (x + 0.5f) * GridCell, inside.yMin + (z + 0.5f) * GridCell);
+                        bool byAWall = p.x - inside.xMin < offWalls || inside.xMax - p.x < offWalls || p.y - inside.yMin < offWalls || inside.yMax - p.y < offWalls;
+                        if (byAWall)
+                        {
+                            bool kept = false;
+                            foreach (Rect clear in Shell.KeepClear)
+                            {
+                                kept |= clear.Contains(p);
+                            }
+                            if (!kept)
+                            {
+                                blocked[z * nx + x] = true;
+                                continue;
+                            }
+                        }
+                        open++;
                     }
                 }
                 int Cell(Vector2 p) => Mathf.Clamp(Mathf.FloorToInt((p.y - inside.yMin) / GridCell), 0, nz - 1) * nx + Mathf.Clamp(Mathf.FloorToInt((p.x - inside.xMin) / GridCell), 0, nx - 1);
@@ -866,6 +927,7 @@ namespace CityX.World
                 var queue = new Queue<int>();
                 reached[start] = true;
                 queue.Enqueue(start);
+                int walked = 1;
                 while (queue.Count > 0)
                 {
                     int cell = queue.Dequeue(), x = cell % nx, z = cell / nx;
@@ -878,6 +940,7 @@ namespace CityX.World
                         }
                         reached[tz * nx + tx] = true;
                         queue.Enqueue(tz * nx + tx);
+                        walked++;
                     }
                 }
                 foreach (Rect clear in Shell.KeepClear)
@@ -886,6 +949,10 @@ namespace CityX.World
                     {
                         return false;
                     }
+                }
+                if (walked < open * share)
+                {
+                    return false;   // a corner shut in behind the furniture
                 }
                 return reached[Cell(inside.center)] || blocked[Cell(inside.center)];
             }

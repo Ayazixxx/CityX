@@ -87,7 +87,7 @@ namespace CityX.World
         public const float ManySpinesBand = 13.5f;
 
         /// <summary>The narrowest flat along its corridor; a shorter stretch is a store room.</summary>
-        public const float MinFlat = 4.6f;
+        public const float MinFlat = 5.8f;
 
         /// <summary>A lift shaft, wall middle to wall middle.</summary>
         public const float LiftShaft = 2.6f;

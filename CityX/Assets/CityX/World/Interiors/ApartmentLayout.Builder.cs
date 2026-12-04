@@ -1142,6 +1142,9 @@ namespace CityX.World
                 return slot == Slot.Free || !ground && (slot == Slot.Hall || slot == Slot.Mail || slot == Slot.Lobby);
             }
 
+            /// <summary>How wide a flat is wanted along its corridor, from and to: wide enough for a bedroom or two beside the living room.</summary>
+            private const float NarrowFlat = 9.0f, WideFlat = 15.5f;
+
             private void LayRun(FloorPlan plan, int b, int c0, int c1, Storey storey)
             {
                 Band band = _bands[b];
@@ -1158,12 +1161,15 @@ namespace CityX.World
                 if (metres < MinFlat)
                 {
                     AddRoom(plan, RoomType.Storage, -1, U(c0), U(c1), band.At(0.0f), band.At(band.Depth));
-                    float mid = (U(c0) + U(c1)) * 0.5f, half = Mathf.Min(RoomDoor, metres - 0.5f) * 0.5f;
+                    // Its door, in as much of its wall as the corridor runs along (as a flat's front door: FrontDoor).
+                    float lo = Mathf.Max(U(c0), _corridorFrom[band.Spine]) + 0.25f, hi = Mathf.Min(U(c1), _corridorTo[band.Spine]) - 0.25f;
+                    float half = Mathf.Min(RoomDoor, hi - lo) * 0.5f;
+                    float mid = Mathf.Clamp((U(c0) + U(c1)) * 0.5f, lo + half, hi - half);
                     Door(AlongSpine(band.At(0.0f), mid - half, mid + half));
                     return;
                 }
                 // Fewer, bigger flats on the top floor.
-                float wanted = Mathf.Lerp(7.5f, 12.5f, Roll(10, b * 64 + c0)) * (storey == Storey.Top ? 1.5f : 1.0f);
+                float wanted = Mathf.Lerp(NarrowFlat, WideFlat, Roll(10, b * 64 + c0)) * (storey == Storey.Top ? 1.5f : 1.0f);
                 int count = Mathf.Max(1, Mathf.RoundToInt(metres / wanted));
                 int columns = c1 - c0;
                 count = Mathf.Min(count, columns);

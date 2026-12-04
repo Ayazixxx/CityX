@@ -474,3 +474,23 @@ doors, furniture that can be carried off. What differs is what stands in the ban
 **Not done:** the other types (housing blocks, hotels, old walk-ups, warehouses, workshops, shops on ground floors) keep one open room
 a floor; a safe on the directors' floor and a security desk (docs above); glass walls to the meeting rooms; desks in an open floor are
 capped, so a very large one is mostly empty floor.
+
+## Bigger small rooms, and rooms that are walked freely (2026-12-04)
+
+Owner: "some of the apartment rooms i found felt too cramped and werent really even traversable in a way where you can walk around it
+freely you have to like step over furniture to get around. make it so the smallest rooms are a bit larger."
+
+- **Sizes** (`ApartmentLayout.Flats.cs`): the strip of small rooms 3.8 m deep (was 3.0), the rooms with windows at least 3.4 (2.6);
+  hall 2.6 wide (2.2), bathroom 3.6 and 3.2 (3.0 and 2.6), kitchen 3.6 to 5.4 (2.6 to 4.8), closet 1.9 (1.5), bedroom at least 3.9
+  and 4.5 wanted (3.2 and 3.9), living room at least 4.8 (4.0); a flat at least 5.8 wide (4.6) and 9 to 15.5 wanted (7.5 to 12.5), so
+  the share of studios, one and two bedrooms is as it was. In the game's city a flat's floor: one in ten under 72 m2 (was 61), half
+  under 118 (98). Fewer flats: 241,000 (291,000).
+- **Walking a room** (`RoomFurnishing.Fitter.KeepTheWaysOpen`): the old rule let a body through wherever its 0.64 m fitted between two
+  things, and counted a gap of any width between a thing and a wall as a way. Now a way is 0.9 m wide and 0.3 m off the walls, it
+  joins every doorway, and nine tenths of the floor nothing stands on has to be reached from the door; what is in the way is taken
+  out, last put in first. What a room cannot do without (toilet, bath, basin, sink, stove, fridge, bed) is only taken out if a
+  body cannot get past it at all.
+- A store room's door keeps to the stretch of its wall the corridor runs along (three buildings had it past the corridor's end
+  once flats under 5.8 m became store rooms).
+- **No new world seed yet**: the plan's roads, lots and buildings are as they were, but every flat's rooms are different, so a home
+  claimed before this may now be another room. The seed is to be rerolled with the next change to the plan.
