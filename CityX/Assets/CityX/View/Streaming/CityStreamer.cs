@@ -456,6 +456,7 @@ namespace CityX.View
             StoreyDetailStreamer.Of(this);   // the rooms of the storeys near the viewer, in buildings with a floor plan
             LiftView.Of(this);   // their lifts: the doors, the cabins, the buttons
             RoomDoorSwings.Of(this);   // and the doors between their rooms
+            MonorailTrains.Of(this);   // the monorail's trains, where the shared clock has them
 
             // See SpawnPreStreamBudget's own doc comment. Looked up by
             // PlayerInputReader specifically, not PlayerLocomotion -- the

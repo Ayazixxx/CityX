@@ -74,17 +74,24 @@ namespace CityX.Tests
             Physics.SyncTransforms();
             Vector3 At(Vec2 p) => new Vector3((float)p.X, 0.0f, (float)p.Y);
 
-            // The beam: its top is where the line says, along the station and beyond it.
+            // The beams, one for each way: their tops are where the line says, along the station and beyond it; between them, nothing.
             MonorailLine line = monorail.Lines[station.Line];
             foreach (double off in new[] { 0.0, 20.0, -20.0, 45.0, -45.0 })
             {
-                line.At(station.S + off, out Vec2 p, out _, out double top);
-                Vector3 on = At(p);
-                on.y = (float)top;
-                Assert.That(SolidUnder(on, 0.5f, 3.0f), Is.EqualTo((float)top).Within(0.06f), $"no beam to stand on {off} m along from the station's middle");
+                for (int beam = -1; beam <= 1; beam += 2)
+                {
+                    line.BeamAt(station.S + off, beam, out Vec2 p, out _, out double top);
+                    Vector3 on = At(p);
+                    on.y = (float)top;
+                    Assert.That(SolidUnder(on, 0.5f, 3.0f), Is.EqualTo((float)top).Within(0.06f), $"no beam {beam} to stand on {off} m along from the station's middle");
+                }
             }
+            line.At(station.S + StationShape.HalfLength + 12.0, out Vec2 between, out _, out double betweenTop);
+            Vector3 gap = At(between);
+            gap.y = (float)betweenTop;
+            Assert.That(SolidUnder(gap, 0.5f, 3.0f), Is.Not.EqualTo((float)betweenTop).Within(0.5f), "the two beams are one slab");
             // Under the beam between two piers there is air: it is a beam, not a wall.
-            line.At(station.S + StationShape.HalfLength + 12.0, out Vec2 clear, out _, out double clearTop);
+            line.BeamAt(station.S + StationShape.HalfLength + 12.0, 1, out Vec2 clear, out _, out double clearTop);
             Vector3 under = At(clear);
             under.y = (float)(clearTop - MonorailNetwork.BeamDepth - 0.4);
             float below = SolidUnder(under, 0.0f, 60.0f);
@@ -95,7 +102,7 @@ namespace CityX.Tests
             {
                 foreach (double along in new[] { -20.0, 0.0, 20.0 })
                 {
-                    Vector3 on = At(shape.At(along, side * (StationShape.PlatformEdge + StationShape.PlatformWidth * 0.5)));
+                    Vector3 on = At(shape.At(along, side * (shape.Edge + shape.Width * 0.5)));
                     on.y = (float)shape.PlatformTop;
                     Assert.That(SolidUnder(on, 1.0f, 2.0f), Is.EqualTo((float)shape.PlatformTop).Within(0.06f), $"no platform on side {side}, {along} m along");
                 }
@@ -117,7 +124,7 @@ namespace CityX.Tests
                 // The gangway from the platform to the stair's head.
                 float sign = side == 0 ? 1.0f : -1.0f;
                 double gangway = -sign * (StationShape.HalfLength - StationShape.GangwayLength * 0.5);
-                double outer = StationShape.PlatformEdge + StationShape.PlatformWidth;
+                double outer = shape.Outer;
                 Vector3 bridge = At(shape.At(gangway, sign * (outer + shape.StairOut - StationShape.StairWidth * 0.5) * 0.5));
                 bridge.y = (float)shape.PlatformTop;
                 Assert.That(SolidUnder(bridge, 1.0f, 2.0f), Is.EqualTo((float)shape.PlatformTop).Within(0.06f), $"side {side}: no gangway from the platform to its stair");

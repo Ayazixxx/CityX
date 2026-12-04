@@ -44,7 +44,7 @@ namespace CityX.View
             foreach (int i in monorail.PiersIn(chunkX, chunkY))
             {
                 MonorailPier pier = monorail.Piers[i];
-                BuildMonorailColumn(ctx, pier.P, pier.Along, pier.Ground, pier.Underside, MonorailCapAcross, structures);
+                BuildMonorailColumn(ctx, pier.P, pier.Along, pier.Ground, pier.Underside, (float)pier.Out + MonorailCapAcross, structures);
             }
             var near = new List<int>();
             monorail.StationsNear(chunkX, chunkY, StationReachChunks, near);
@@ -55,21 +55,29 @@ namespace CityX.View
             structures.Look = SurfaceLook.Default;
         }
 
-        /// <summary>The beam's left and right top edges at a point of a line: square to the way the line runs there.</summary>
-        private static void BeamEdges(Context ctx, MonorailLine line, int i, out Vector3 left, out Vector3 right)
+        /// <summary>The left and right top edges of one of a line's two beams at a point of it: square to the way the line runs there.</summary>
+        private static void BeamEdges(Context ctx, MonorailLine line, int i, int beam, out Vector3 left, out Vector3 right)
         {
             Vec2 along = (line.P[Mathf.Min(line.P.Length - 1, i + 1)] - line.P[Mathf.Max(0, i - 1)]).Normalized;
-            Vec2 side = along.Perp * (MonorailNetwork.BeamWidth * 0.5);
-            left = ctx.Local(line.P[i].X + side.X, line.Top[i], line.P[i].Y + side.Y);
-            right = ctx.Local(line.P[i].X - side.X, line.Top[i], line.P[i].Y - side.Y);
+            Vec2 middle = line.BeamPoint(i, beam), side = along.Perp * (MonorailNetwork.BeamWidth * 0.5);
+            left = ctx.Local(middle.X + side.X, line.Top[i], middle.Y + side.Y);
+            right = ctx.Local(middle.X - side.X, line.Top[i], middle.Y - side.Y);
         }
 
-        /// <summary>One stretch of beam, from point <paramref name="i"/> of its line to the next: its top is walked on.</summary>
+        /// <summary>
+        /// One stretch of the line's beams, from point <paramref name="i"/> of the line to the next: the two of them, or the one where they
+        /// have come together. Their tops are walked on.
+        /// </summary>
         private static void BuildBeam(Context ctx, MonorailLine line, int i, MeshBuffer structures)
         {
-            BeamEdges(ctx, line, i, out Vector3 l0, out Vector3 r0);
-            BeamEdges(ctx, line, i + 1, out Vector3 l1, out Vector3 r1);
-            CityMeshBuilder.AddSlopedSlab(structures, l0, r0, r1, l1, (float)MonorailNetwork.BeamDepth, MonorailConcrete, MonorailUnder);
+            const double AsOne = 0.005;
+            bool one = line.Out(line.S[i]) < AsOne && line.Out(line.S[i + 1]) < AsOne;
+            for (int beam = one ? 1 : -1; beam <= 1; beam += 2)
+            {
+                BeamEdges(ctx, line, i, beam, out Vector3 l0, out Vector3 r0);
+                BeamEdges(ctx, line, i + 1, beam, out Vector3 l1, out Vector3 r1);
+                CityMeshBuilder.AddSlopedSlab(structures, l0, r0, r1, l1, (float)MonorailNetwork.BeamDepth, MonorailConcrete, MonorailUnder);
+            }
         }
 
         /// <summary>A column on the street's centreline with a cap under what it carries, <paramref name="capAcross"/> either side of the line.</summary>
@@ -90,7 +98,7 @@ namespace CityX.View
             Vector3 V(Vec2 p, double y) => ctx.Local(p.X, y, p.Y);
             float half = (float)StationShape.HalfLength;
             double top = shape.PlatformTop, under = top - StationShape.PlatformThickness;
-            double edge = StationShape.PlatformEdge, outer = edge + StationShape.PlatformWidth;
+            double edge = shape.Edge, outer = shape.Outer;
             double beamUnder = shape.Station.Top - MonorailNetwork.BeamDepth;
 
             // The columns: under the beam, their caps out under both platforms, a strut up to each platform's edges.
@@ -101,7 +109,7 @@ namespace CityX.View
                 {
                     continue;
                 }
-                BuildMonorailColumn(ctx, at, shape.Station.Along, ctx.Plan.GroundHeight(at.X, at.Y), beamUnder, (float)StationShape.CapHalf, structures);
+                BuildMonorailColumn(ctx, at, shape.Station.Along, ctx.Plan.GroundHeight(at.X, at.Y), beamUnder, (float)shape.Outer, structures);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     foreach (double out_ in new[] { edge + 0.45, outer - 0.45 })

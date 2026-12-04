@@ -139,13 +139,18 @@ namespace CityX.World.Plan
 
             Heights(world, data, line, stationS);
 
+            // One beam through each end station, where a train turns back; two from just past its platforms.
+            const double PastThePlatforms = 4.0;
+            line.SingleUntil = stationS[0].S + StationLength * 0.5 + PastThePlatforms;
+            line.SingleFrom = stationS[stationS.Count - 1].S - StationLength * 0.5 - PastThePlatforms;
+
             for (int i = 0; i < stationS.Count; i++)
             {
                 line.At(stationS[i].S, out Vec2 p, out Vec2 along, out double top);
                 var station = new MonorailStation
                 {
                     Id = network.Stations.Count, Line = 0, S = stationS[i].S, P = p, Along = along, Top = top, Ground = world.GroundHeight(p.X, p.Y),
-                    Centre = stationS[i].Centre, End = i == 0 || i == stationS.Count - 1,
+                    Centre = stationS[i].Centre, End = i == 0 || i == stationS.Count - 1, BeamOut = line.Out(stationS[i].S),
                 };
                 line.Stations.Add(station.Id);
                 network.Stations.Add(station);
@@ -556,11 +561,11 @@ namespace CityX.World.Plan
                 }
                 return double.IsNaN(data.Expressways.DeckOver(p, 2.5, out _));
             }
-            void Stand(Vec2 p, Vec2 along, double top)
+            void Stand(double s, Vec2 p, Vec2 along, double top)
             {
                 network.Piers.Add(new MonorailPier
                 {
-                    Line = line.Id, P = p, Along = along, Underside = top - MonorailNetwork.BeamDepth, Ground = world.GroundHeight(p.X, p.Y),
+                    Line = line.Id, P = p, Along = along, Underside = top - MonorailNetwork.BeamDepth, Ground = world.GroundHeight(p.X, p.Y), Out = line.Out(s),
                 });
             }
 
@@ -573,7 +578,7 @@ namespace CityX.World.Plan
                 {
                     if (Clear(s, out Vec2 p, out Vec2 along, out double top))
                     {
-                        Stand(p, along, top);
+                        Stand(s, p, along, top);
                         placed = s;
                         break;
                     }
@@ -586,7 +591,7 @@ namespace CityX.World.Plan
                     {
                         if (Clear(s, out Vec2 p, out Vec2 along, out double top))
                         {
-                            Stand(p, along, top);
+                            Stand(s, p, along, top);
                             placed = s;
                             break;
                         }
@@ -604,7 +609,7 @@ namespace CityX.World.Plan
                     {
                         if (Clear(s, out Vec2 p, out Vec2 along, out double top))
                         {
-                            Stand(p, along, top);
+                            Stand(s, p, along, top);
                             placed = s;
                             break;
                         }

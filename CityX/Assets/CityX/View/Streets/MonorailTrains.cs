@@ -1,0 +1,404 @@
+using System.Collections.Generic;
+using CityX.Character;
+using CityX.World;
+using CityX.World.Plan;
+using UnityEngine;
+
+namespace CityX.View
+{
+    /// <summary>
+    /// THE MONORAIL'S TRAINS NEAR THE VIEWER (World/Plan/MonorailTimetable; docs/LAYERED_CITY_PLAN.md). Where every train is comes from
+    /// the shared clock alone (SignalClock), so nothing of them is sent: each machine stands the trains near its own viewer on the beam
+    /// where the timetable says they are, four cars each, their doors open while they stand at a station.
+    ///
+    /// WHOEVER IS IN A CAR, OR ON ITS ROOF, GOES WITH IT: this machine moves its own player by what the car moved, each frame (every body
+    /// is its owner's to move). Whoever is on the beam when a train comes is hit by it (owner, 2026-11-30: "it would be funny getting
+    /// hit with the train"): hurt, and knocked the way it was going. A car is boarded while the train stands, or from above.
+    ///
+    /// On the city's streamer, which makes it as it wakes. Before the bodies move in a frame, so a rider's own step is taken from where
+    /// the car has brought them.
+    /// </summary>
+    [DefaultExecutionOrder(-200)]
+    [RequireComponent(typeof(CityStreamer))]
+    public sealed class MonorailTrains : MonoBehaviour
+    {
+        /// <summary>A train is stood on the beam when it comes this near the viewer, metres, and taken away beyond the second.</summary>
+        public const float ShowWithin = 420.0f, DropBeyond = 520.0f;
+
+        /// <summary>A car's two bogies are this far either side of its middle: where it sits on the beam.</summary>
+        public const float BogieOut = 4.0f;
+
+        /// <summary>What being hit by a train costs, the least speed that hits, and how long before the same body is hit again.</summary>
+        public const float HitDamage = 45.0f, HitSpeed = 2.0f, HitAgainSeconds = 1.5f;
+
+        /// <summary>A car is boarded through its doors while its train goes no faster than this.</summary>
+        public const float BoardSpeed = 1.2f;
+
+        /// <summary>Feet no further than this under a car's roof top are on the roof.</summary>
+        private const float RoofSlack = 0.6f;
+
+        /// <summary>
+        /// A car's lamps (the trains just run: they are always lit): two under its light strip, each this far from the car's middle;
+        /// lit only on the trains this near the viewer, the strip's own glow on every one.
+        /// </summary>
+        private const float LampOut = 3.0f, LampIntensity = 1.5f, LampRange = 6.5f, LampsWithin = 110.0f, GlowBrightness = 2.2f;
+
+        private static readonly Color LampColour = new Color(0.96f, 0.98f, 1.0f);
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        private sealed class Train
+        {
+            public GameObject Root;
+            public Transform[] Cars;
+            public Transform[][] Leaves;
+            public readonly List<Light> Lamps = new List<Light>();
+            public bool Lit;
+            public TrainState State;
+        }
+
+        private CityStreamer _city;
+        private readonly Dictionary<(int Line, int Train), Train> _shown = new Dictionary<(int, int), Train>();
+        private readonly List<(int, int)> _gone = new List<(int, int)>();
+        private readonly List<(Vector3 Centre, Vector3 Size)> _solids = new List<(Vector3, Vector3)>();
+        private Mesh _carMesh, _leafMesh;
+        private Transform _root;
+
+        private Transform _ridden;
+        private Train _riddenTrain;
+        private GameObject _rider;
+        private float _hitAgainAt;
+
+        /// <summary>How many trains stand on the beam now (for tests).</summary>
+        public int ShownCount => _shown.Count;
+
+        /// <summary>The car this machine's player is riding (in it or on its roof), or null.</summary>
+        public Transform Ridden => _ridden;
+
+        /// <summary>How many times this machine's player has been hit by a train (for tests).</summary>
+        public int Hits { get; private set; }
+
+        public static MonorailTrains Of(CityStreamer city)
+        {
+            return city.TryGetComponent(out MonorailTrains trains) ? trains : city.gameObject.AddComponent<MonorailTrains>();
+        }
+
+        /// <summary>The cars of a train that stands on the beam now, or null (for tests).</summary>
+        public Transform[] CarsOf(int line, int train) => _shown.TryGetValue((line, train), out Train shown) ? shown.Cars : null;
+
+        private void Awake()
+        {
+            _city = GetComponent<CityStreamer>();
+        }
+
+        private void Update()
+        {
+            Transform viewer = _city.Viewer != null ? _city.Viewer : (Camera.main != null ? Camera.main.transform : null);
+            if (viewer != null && _city.World != null)
+            {
+                Run(viewer.position, SignalClock.Seconds);
+            }
+        }
+
+        /// <summary>
+        /// Stands every train near <paramref name="viewer"/> where it is at <paramref name="clock"/>, and takes this machine's player
+        /// with the car they ride. Public so a test can run the clock itself.
+        /// </summary>
+        public void Run(Vector3 viewer, double clock)
+        {
+            if (_city == null)
+            {
+                _city = GetComponent<CityStreamer>();
+            }
+            PlanWorld plan = _city.World.Plan;
+            MonorailNetwork monorail = MonorailPlan.For(plan);
+            GameObject player = LocalPlayerBody.Find();
+
+            // Where the rider is in their car, before the car moves.
+            Vector3 riderLocal = default;
+            bool riding = _ridden != null && player != null && player == _rider;
+            if (riding)
+            {
+                riderLocal = _ridden.InverseTransformPoint(player.transform.position);
+            }
+
+            _gone.Clear();
+            foreach ((int, int) key in _shown.Keys)
+            {
+                _gone.Add(key);
+            }
+            for (int l = 0; l < monorail.Lines.Count; l++)
+            {
+                MonorailLine line = monorail.Lines[l];
+                MonorailTimetable timetable = MonorailTimetable.For(monorail, l);
+                for (int t = 0; t < timetable.Trains; t++)
+                {
+                    TrainState state = timetable.At(t, clock);
+                    line.BeamAt(state.S, MonorailLine.SideOf(state.Direction), out Vec2 p, out _, out double top);
+                    float away = Vector3.Distance(viewer, new Vector3((float)p.X, (float)top, (float)p.Y));
+                    bool shown = _shown.TryGetValue((l, t), out Train train);
+                    if (away > (shown ? DropBeyond : ShowWithin))
+                    {
+                        continue;
+                    }
+                    if (!shown)
+                    {
+                        _shown[(l, t)] = train = Make(l, t);
+                    }
+                    _gone.Remove((l, t));
+                    Place(line, train, state);
+                    if (train.Lit != away < LampsWithin)
+                    {
+                        train.Lit = !train.Lit;
+                        foreach (Light lamp in train.Lamps)
+                        {
+                            lamp.enabled = train.Lit;
+                        }
+                    }
+                }
+            }
+            foreach ((int, int) key in _gone)
+            {
+                Train train = _shown[key];
+                _shown.Remove(key);
+                if (train == _riddenTrain)
+                {
+                    _ridden = null;
+                    _riddenTrain = null;
+                }
+                Destroy(train.Root);
+            }
+            if (_shown.Count == 0 || player == null)
+            {
+                _ridden = null;
+                _riddenTrain = null;
+                return;
+            }
+            Physics.SyncTransforms();
+
+            // The rider goes where their car went.
+            if (riding && _ridden != null)
+            {
+                Vector3 moved = _ridden.TransformPoint(riderLocal) - player.transform.position;
+                var controller = player.GetComponent<CharacterController>();
+                // On the roof a body is swept along, and off by whatever the train passes under. Inside, it is set down where the
+                // car has gone: a sweep would leave whoever stands at the back wall behind it.
+                if (riderLocal.y > MonorailCarKit.RoofTop - RoofSlack && controller != null && controller.enabled)
+                {
+                    controller.Move(moved);
+                }
+                else
+                {
+                    player.transform.position += moved;
+                    Physics.SyncTransforms();   // a raw position write is invisible to the controller's next Move without this
+                }
+            }
+            Board(player);
+        }
+
+        /// <summary>Whether a point of a car's own frame is where a rider is: in the car, or on its roof.</summary>
+        public static bool IsRidingPlace(Vector3 local)
+        {
+            return Mathf.Abs(local.x) < MonorailCarKit.HalfWidth + 0.1f && Mathf.Abs(local.z) < MonorailCarKit.HalfLength + 0.1f
+                && local.y > MonorailCarKit.Floor - 0.3f && local.y < MonorailCarKit.RoofTop + 2.6f;
+        }
+
+        /// <summary>Whether a point of a car's own frame is in the car's way: within its body from the skirts to the roof.</summary>
+        public static bool IsInTheWay(Vector3 local)
+        {
+            // (No wider than the car: whoever stands at a platform's edge is not in its way.)
+            return Mathf.Abs(local.x) < MonorailCarKit.HalfWidth + 0.1f && Mathf.Abs(local.z) < MonorailCarKit.HalfLength + 0.3f
+                && local.y > -2.9f && local.y < MonorailCarKit.RoofTop;
+        }
+
+        /// <summary>
+        /// Which car the player rides from now: the one they are in or on, if they were already riding or got there fairly (the train
+        /// standing, or from above); a body a moving train runs into is hit instead.
+        /// </summary>
+        private void Board(GameObject player)
+        {
+            Vector3 feet = player.transform.position;
+            Transform car = null;
+            Train of = null;
+            Vector3 local = default;
+            foreach (Train train in _shown.Values)
+            {
+                foreach (Transform candidate in train.Cars)
+                {
+                    Vector3 here = candidate.InverseTransformPoint(feet);
+                    if (IsRidingPlace(here) || IsInTheWay(here))
+                    {
+                        car = candidate;
+                        of = train;
+                        local = here;
+                    }
+                }
+            }
+            if (car == null)
+            {
+                _ridden = null;
+                _riddenTrain = null;
+                return;
+            }
+            bool wasRiding = _riddenTrain == of;
+            bool fairly = of.State.Speed <= BoardSpeed || local.y > MonorailCarKit.RoofTop - RoofSlack;
+            if (IsRidingPlace(local) && (wasRiding || fairly))
+            {
+                _ridden = car;
+                _riddenTrain = of;
+                _rider = player;
+                return;
+            }
+            _ridden = null;
+            _riddenTrain = null;
+            if (of.State.Speed >= HitSpeed && Time.time >= _hitAgainAt)
+            {
+                _hitAgainAt = Time.time + HitAgainSeconds;
+                Hits++;
+                Vector3 going = car.forward * of.State.Direction;
+                var vitals = player.GetComponent<PlayerVitals>();
+                if (vitals != null)
+                {
+                    vitals.TakeDamage(HitDamage);
+                    vitals.KnockDown(going * ((float)of.State.Speed * 0.9f) + Vector3.up * 5.0f + car.right * (local.x >= 0.0f ? 4.0f : -4.0f));
+                }
+            }
+        }
+
+        private Train Make(int line, int number)
+        {
+            if (_carMesh == null)
+            {
+                var buffer = new MeshBuffer();
+                _solids.Clear();
+                MonorailCarKit.Build(buffer, _solids);
+                _carMesh = StoreyDetailStreamer.MeshOf(buffer, "Monorail car");
+                buffer.Clear();
+                MonorailCarKit.BuildDoorLeaf(buffer);
+                _leafMesh = StoreyDetailStreamer.MeshOf(buffer, "Monorail door");
+            }
+            if (_root == null)
+            {
+                _root = new GameObject("Monorail trains").transform;
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_root.gameObject, gameObject.scene);
+            }
+            var train = new Train
+            {
+                Root = new GameObject($"Train {number} of line {line}"),
+                Cars = new Transform[MonorailTimetable.Cars],
+                Leaves = new Transform[MonorailTimetable.Cars][],
+            };
+            train.Root.transform.SetParent(_root, false);
+            for (int c = 0; c < MonorailTimetable.Cars; c++)
+            {
+                var car = new GameObject($"Car {c}");
+                car.layer = gameObject.layer;
+                car.transform.SetParent(train.Root.transform, false);
+                car.AddComponent<MeshFilter>().sharedMesh = _carMesh;
+                car.AddComponent<MeshRenderer>().sharedMaterial = _city.StructureMaterial;
+                var body = car.AddComponent<Rigidbody>();
+                body.isKinematic = true;
+                body.interpolation = RigidbodyInterpolation.None;
+                foreach ((Vector3 centre, Vector3 size) in _solids)
+                {
+                    var box = car.AddComponent<BoxCollider>();
+                    box.center = centre;
+                    box.size = size;
+                }
+                // Its doors: two a side, each one leaf that slides along the car's side toward the nearer end.
+                train.Leaves[c] = new Transform[4];
+                int leaf = 0;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    for (int end = -1; end <= 1; end += 2)
+                    {
+                        var door = new GameObject("Door");
+                        door.layer = gameObject.layer;
+                        door.transform.SetParent(car.transform, false);
+                        door.AddComponent<MeshFilter>().sharedMesh = _leafMesh;
+                        door.AddComponent<MeshRenderer>().sharedMaterial = _city.StructureMaterial;
+                        var solid = door.AddComponent<BoxCollider>();
+                        solid.center = _leafMesh.bounds.center;
+                        solid.size = _leafMesh.bounds.size;
+                        train.Leaves[c][leaf++] = door.transform;
+                    }
+                }
+                // Its light strip's glow, and the lamps under it.
+                if (_city.RoomGlowMaterial != null)
+                {
+                    GameObject strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Destroy(strip.GetComponent<Collider>());
+                    strip.name = "Light strip";
+                    strip.transform.SetParent(car.transform, false);
+                    strip.transform.localPosition = new Vector3(0.0f, MonorailCarKit.Floor + MonorailCarKit.InsideHeight - 0.05f, 0.0f);
+                    strip.transform.localScale = new Vector3(0.3f, 0.03f, 2.0f * MonorailCarKit.HalfLength - 1.0f);
+                    var glow = strip.GetComponent<Renderer>();
+                    glow.sharedMaterial = _city.RoomGlowMaterial;
+                    glow.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    var block = new MaterialPropertyBlock();
+                    block.SetColor(BaseColorId, LampColour * GlowBrightness);
+                    glow.SetPropertyBlock(block);
+                }
+                for (int end = -1; end <= 1; end += 2)
+                {
+                    var lamp = new GameObject("Lamp").AddComponent<Light>();
+                    lamp.transform.SetParent(car.transform, false);
+                    lamp.transform.localPosition = new Vector3(0.0f, MonorailCarKit.Floor + MonorailCarKit.InsideHeight - 0.4f, end * LampOut);
+                    lamp.type = LightType.Point;
+                    lamp.color = LampColour;
+                    lamp.intensity = LampIntensity;
+                    lamp.range = LampRange;
+                    lamp.shadows = LightShadows.None;
+                    lamp.enabled = false;
+                    train.Lamps.Add(lamp);
+                }
+                train.Cars[c] = car.transform;
+            }
+            return train;
+        }
+
+        /// <summary>
+        /// Stands a train's cars on its beam (the right-hand one of the way it is going) where its state has it, its doors as far open as
+        /// the state says: those onto its platform, which at an end station, on the one beam, is both sides' (a car faces the way the
+        /// line runs, whichever way it is going).
+        /// </summary>
+        private static void Place(MonorailLine line, Train train, TrainState state)
+        {
+            train.State = state;
+            int beam = MonorailLine.SideOf(state.Direction);
+            bool oneBeam = line.Out(state.S) < 0.01;
+            for (int c = 0; c < train.Cars.Length; c++)
+            {
+                double s = System.Math.Min(line.Length - BogieOut, System.Math.Max(BogieOut, MonorailTimetable.CarAt(state.S, c)));
+                line.BeamAt(s - BogieOut, beam, out Vec2 p0, out _, out double top0);
+                line.BeamAt(s + BogieOut, beam, out Vec2 p1, out _, out double top1);
+                var back = new Vector3((float)p0.X, (float)top0, (float)p0.Y);
+                var front = new Vector3((float)p1.X, (float)top1, (float)p1.Y);
+                train.Cars[c].SetPositionAndRotation((back + front) * 0.5f, Quaternion.LookRotation(front - back, Vector3.up));
+                float slide = Mathf.SmoothStep(0.0f, 1.0f, (float)state.Doors) * (2.0f * MonorailCarKit.DoorHalf - 0.06f);
+                int leaf = 0;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    // (The car's right is the line's right: the side of the beam of the trains going on along it.)
+                    float open = oneBeam || side == -beam ? slide : 0.0f;
+                    for (int end = -1; end <= 1; end += 2)
+                    {
+                        train.Leaves[c][leaf++].localPosition = new Vector3(side * (MonorailCarKit.HalfWidth + 0.035f), MonorailCarKit.Floor,
+                            end * (MonorailCarKit.DoorAt + open));
+                    }
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            foreach (Train train in _shown.Values)
+            {
+                if (train.Root != null) Destroy(train.Root);
+            }
+            _shown.Clear();
+            if (_root != null) Destroy(_root.gameObject);
+            if (_carMesh != null) Destroy(_carMesh);
+            if (_leafMesh != null) Destroy(_leafMesh);
+        }
+    }
+}

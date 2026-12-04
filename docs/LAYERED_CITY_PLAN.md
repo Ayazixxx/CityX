@@ -373,17 +373,49 @@ What the owner decided above (districts joined, the beam walked on, trains that 
 - **Stations** at every centre and about every 850 m between (14 in the game's city, 500 to 1,050 m apart), each slid up to 230 m
   along the line to where the line is straightest and nearest the street, off the junctions, clear of the decks; level for 76 m.
   Twelve of the fourteen are 15 to 24 m over their street; two are 29 and 38 m (a valley either side).
-- **A station as built** (`MonorailStations.cs`: `StationShape`; `CitySurfaceBuilder.Monorail.cs`): a platform either side of the beam,
-  level with a car's floor (1.15 m over the beam's top), 56 m long under a canopy; from the end of each a gangway out over the
+- **A station as built** (`MonorailStations.cs`: `StationShape`; `CitySurfaceBuilder.Monorail.cs`): a platform either side of the beams,
+  level with a car's floor (1.15 m over the beam's top), 56 m long under a canopy (3.6 m wide; down to 2.2 m where the street is
+  narrow, so the stair beside it still lands on the pavement: none in the game's city, four in the tests'); from the end of each a gangway out over the
   carriageway to a stair that comes down along the pavement, flights of sixteen steps and landings, to the street. Columns on the
   street's centreline carry it on wide caps. Each piece is the chunk's it starts in, so a station is whole whichever chunks are loaded.
-- **The beam is 1.1 m wide and walked on**; piers every 24 m on the centreline, none in a junction (at its edge where junctions come
-  one after another), none under a deck, none in a station.
+- **Two beams, one for each way** (since the trains: one beam had them pass through each other), each 1.1 m wide and walked on, their
+  middles 1.9 m either side of the line's (`MonorailLine.BeamAt/Out/Spread`; a train keeps to the right, `SideOf`). At the line's two
+  end stations they come together into one over 40 m, where a train stands and goes back out along the other beam.
+  Piers every 24 m on the centreline with a cap under both, none in a junction (at its edge where junctions come one after
+  another), none under a deck, none in a station.
 - Tools: `tools/cityplan -- monorail [seed] [out.png]` (measures and draws it; `CITYX_CITY_SCALE=classic` for the tests' city).
   Tests: `MonorailTests`, `MonorailPlayTests`. Pictures: `MonorailCapture` (Logs/CityShots/monorail-*.png).
 
-**Not done:** the trains (next: a timetable from the shared clock, four cars, doors, riding, being hit); a second line (the north of
+**Not done:** a second line (the north of
 the region has no district centre and so no monorail); stations inside towers and crossing stations; lifts at the two tall
 stations; a way across between a station's two platforms other than the street; a footbridge of the first storey that crosses a
 street the line runs along passes under the beam with 5 m to spare, one of the fourth storey over a train with 6 m, but where the
 beam climbs over a deck it can meet a bridge: not checked.
+
+## The monorail's trains (2026-12-03/04)
+
+- **A pure function of the clock** (`World/Plan/MonorailTimetable.cs`): every train runs the line end to end and back, stopping at
+  every station; the trains are spread evenly round that trip. Where a train is comes from `SignalClock.Seconds` alone, so every
+  machine of a session sees every train in the same place and nothing of them is sent. No power needed (owner: "the trains should
+  just run"). In the game's city: 12 trains, there and back in 33 minutes, one every 2 min 45 s each way at a station.
+  17 m/s between stations, 1.1 m/s² pulling away and braking, 14 s at a station (24 s at the ends), doors open 0.8 s after it stops
+  and shut 1.2 s before it leaves.
+- **A train** (`View/Streets/MonorailTrains.cs`, on the city's streamer; `MonorailCarKit.cs`): four cars of 12 m astride the beam, stood
+  on it within 420 m of the viewer. Inside as the owner's picture: pale grey walls and ceiling, one long light strip (always lit, with
+  lamps on the trains within 110 m), yellow poles at the doors, blue benches along the sides under the windows, a strip of
+  advertisement panels over them (plain colours until the owner's pictures), pale grey sliding doors, a mid-grey floor. Two doors a
+  side; only the platform's side opens (both at an end station, which has a platform either side of its one beam).
+- **Riding**: whoever is in a car, or on its roof, goes with it: each machine moves its own player by what the car moved. Inside,
+  set down where the car has gone; on the roof, swept (so a canopy or a bridge knocks a roof rider off). A moving car is boarded only
+  from above; through its doors only while it stands.
+- **Being hit** (owner: "it would be funny getting hit with the train"): a body in a moving car's way (on the beam, or stepping in
+  front of it) takes 45 and is knocked the way the train is going and off to the side; again no sooner than 1.5 s later.
+- Tests: `MonorailTimetableTests` (stops at every station there and back, never jumps, doors only standing, no two trains ever on one
+  stretch of beam), `MonorailTrainPlayTests` (stands at a station level with the platform, platform doors open and the others shut,
+  carries a rider out of the station, hits a body on the beam). Pictures: `MonorailCapture` 8 to 15.
+
+**Not done:** no sound (no hum, no door chime, no announcement); the stations have no lamps of their own (dark at night but for the
+train's); the windows have no glass drawn (they are solid to a body); other players' riders are placed by their owner's machine, so
+on a moving train they trail a little behind their place; nothing shows when the next train comes; NPCs do not ride; the
+advertisements are plain colours.
+

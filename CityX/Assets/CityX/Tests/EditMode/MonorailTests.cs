@@ -67,7 +67,12 @@ namespace CityX.Tests
                     double grade = Math.Abs(line.Top[i] - line.Top[i - 1]) / (line.S[i] - line.S[i - 1]);
                     Assert.LessOrEqual(grade, MonorailPlanner.MaxGrade + 0.002, $"point {i}: steeper than a train climbs");
                 }
-                Assert.Less(Plan.BuildingAtHeight(p.X, line.Top[i] + 1.0, p.Y, 2.0), 0, $"point {i} ({p.X:F0}, {p.Y:F0}): the beam goes through a building");
+                // (Each beam, with a car's half width and a little more round it.)
+                for (int beam = -1; beam <= 1; beam += 2)
+                {
+                    Vec2 b = line.BeamPoint(i, beam);
+                    Assert.Less(Plan.BuildingAtHeight(b.X, line.Top[i] + 1.0, b.Y, 2.0), 0, $"point {i} ({b.X:F0}, {b.Y:F0}): a beam goes through a building");
+                }
             }
         }
 
@@ -96,7 +101,7 @@ namespace CityX.Tests
 
                 StationShape shape = monorail.ShapeOf(Plan, id);
                 Assert.AreEqual(station.Top + StationShape.CarFloor, shape.PlatformTop, 1e-6);
-                Assert.Greater(shape.StairOut - StationShape.StairWidth * 0.5, StationShape.PlatformEdge + StationShape.PlatformWidth, where + ": its stairs are in its platforms");
+                Assert.Greater(shape.StairOut - StationShape.StairWidth * 0.5, shape.Outer, where + ": its stairs are in its platforms");
                 Assert.IsNotEmpty(shape.Columns, where + ": nothing carries it");
                 for (int side = 0; side < 2; side++)
                 {
@@ -126,6 +131,47 @@ namespace CityX.Tests
                     double ground = Plan.GroundHeight(last.To.X, last.To.Y);
                     Assert.That(last.ToY, Is.InRange(ground - 0.8, ground + 0.25), where + $": its stair ends {last.ToY - ground:F2} m over the street");
                 }
+            }
+        }
+
+        [Test]
+        public void TwoBeamsRunBetweenTheEndStationsAndComeTogetherIntoOneAtEach()
+        {
+            MonorailNetwork monorail = Monorail;
+            MonorailLine line = monorail.Lines[0];
+            double half = MonorailPlanner.StationLength * 0.5;
+            for (int k = 0; k < line.Stations.Count; k++)
+            {
+                MonorailStation station = monorail.Stations[line.Stations[k]];
+                string where = $"station {station.Id}";
+                double wanted = station.End ? 0.0 : MonorailNetwork.BeamOut;
+                Assert.AreEqual(wanted, station.BeamOut, 1e-9, where + (station.End ? ": an end station with two beams" : ": a station on the way with its beams not full apart"));
+                Assert.AreEqual(wanted, line.Out(station.S - half), 1e-9, where + ": its beams move along its platforms");
+                Assert.AreEqual(wanted, line.Out(station.S + half), 1e-9, where + ": its beams move along its platforms");
+                StationShape shape = monorail.ShapeOf(Plan, station.Id);
+                Assert.AreEqual(station.BeamOut + StationShape.PlatformEdge, shape.Edge, 1e-9, where + ": its platforms are not at its beams");
+                Assert.That(shape.Width, Is.InRange(StationShape.NarrowPlatform, StationShape.PlatformWidth), where);
+            }
+            // The two part and meet gently, each a beam's middle either side of the line's; a train's two ways never share a beam between.
+            double before = 0.0;
+            for (double s = 0.0; s <= line.Length; s += 1.0)
+            {
+                double out_ = line.Out(s);
+                Assert.That(out_, Is.InRange(0.0, MonorailNetwork.BeamOut));
+                Assert.LessOrEqual(Math.Abs(out_ - before), 0.08, $"{s:F0} m along: the beams part too sharply for a train");
+                before = out_;
+                line.At(s, out Vec2 middle, out _, out double top);
+                line.BeamAt(s, 1, out Vec2 left, out _, out double leftTop);
+                line.BeamAt(s, -1, out Vec2 right, out _, out _);
+                Assert.AreEqual(top, leftTop, 1e-9);
+                Assert.AreEqual(out_, (left - middle).Length, 0.12, $"{s:F0} m along: the left beam is not where the line says");
+                Assert.AreEqual(2.0 * out_, (left - right).Length, 0.24, $"{s:F0} m along: the beams are not either side of the line's middle");
+            }
+            Assert.AreEqual(-1, MonorailLine.SideOf(1), "a train going on along the line is not on its right");
+            Assert.AreEqual(1, MonorailLine.SideOf(-1));
+            foreach (MonorailPier pier in monorail.Piers)
+            {
+                Assert.That(pier.Out, Is.InRange(0.0, MonorailNetwork.BeamOut));
             }
         }
 

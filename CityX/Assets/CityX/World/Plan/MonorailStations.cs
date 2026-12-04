@@ -17,7 +17,7 @@ namespace CityX.World.Plan
     }
 
     /// <summary>
-    /// A MONORAIL STATION AS IT IS BUILT (docs/LAYERED_CITY_PLAN.md): a platform either side of the beam, level with a car's floor, under
+    /// A MONORAIL STATION AS IT IS BUILT (docs/LAYERED_CITY_PLAN.md): a platform either side of the beams, level with a car's floor, under
     /// a canopy; from the end of each a gangway out over the carriageway to a stair that comes down along the pavement, flight and
     /// landing, to the street. Columns under the beam carry it all on wide caps, so nothing of it stands in the carriageway but them.
     /// Pure: from the plan and the line.
@@ -27,8 +27,11 @@ namespace CityX.World.Plan
         /// <summary>A car's floor over the top of the beam (a straddle car sits over its beam), and so the platforms'.</summary>
         public const double CarFloor = 1.15;
 
-        /// <summary>From the line's middle to a platform's edge, a platform's width and thickness, and how high over it its canopy is.</summary>
-        public const double PlatformEdge = 1.75, PlatformWidth = 3.6, PlatformThickness = 0.35, CanopyHeight = 4.6;
+        /// <summary>
+        /// From a beam's middle to its platform's edge, a platform's width (and the least, where the street is narrow: the stair beside
+        /// it has to come down on the pavement) and thickness, and how high over it its canopy is.
+        /// </summary>
+        public const double PlatformEdge = 1.75, PlatformWidth = 3.6, NarrowPlatform = 2.2, PlatformThickness = 0.35, CanopyHeight = 4.6;
 
         /// <summary>The stair: its width, a step's rise at most and its tread, the most steps in a flight, a landing's length.</summary>
         public const double StairWidth = 2.2, MaxRiser = 0.2, Tread = 0.36, FlightRisers = 16, Landing = 1.8;
@@ -36,10 +39,14 @@ namespace CityX.World.Plan
         /// <summary>The gangway from a platform to its stair's head: how long along the platform.</summary>
         public const double GangwayLength = 2.6;
 
-        /// <summary>The columns under a station: this far apart, and how far each side of the beam their caps reach.</summary>
-        public const double ColumnSpacing = 14.0, CapHalf = PlatformEdge + PlatformWidth;
+        /// <summary>The columns under a station: this far apart (their caps reach out under both platforms).</summary>
+        public const double ColumnSpacing = 14.0;
 
         public MonorailStation Station;
+
+        /// <summary>From the line's middle to each platform's edge (beyond the beam on that side), how wide the platforms are, and to their outer edge.</summary>
+        public double Edge, Width;
+        public double Outer => Edge + Width;
 
         /// <summary>The top of its platforms.</summary>
         public double PlatformTop;
@@ -77,8 +84,11 @@ namespace CityX.World.Plan
                     }
                 }
             }
-            double platformOuter = PlatformEdge + PlatformWidth;
-            shape.StairOut = Math.Max(platformOuter + 0.3 + StairWidth * 0.5, roadHalf + config.SidewalkWidth * 0.5);
+            // As wide as a platform is, or as the street leaves between the beams and a stair that still comes down on the pavement.
+            const double StairGap = 0.3, OffTheFronts = 0.1;
+            shape.Edge = station.BeamOut + PlatformEdge;
+            shape.Width = Math.Min(PlatformWidth, Math.Max(NarrowPlatform, roadHalf + config.SidewalkWidth - OffTheFronts - StairWidth - StairGap - shape.Edge));
+            shape.StairOut = Math.Max(shape.Outer + StairGap + StairWidth * 0.5, roadHalf + config.SidewalkWidth * 0.5);
 
             for (double along = -HalfLength + 3.0; along <= HalfLength - 3.0 + 1e-6; along += ColumnSpacing)
             {
