@@ -406,20 +406,12 @@ chongqing images?" (no: the line kept clear of every building) and then "just ma
   block and the fronts either side, with nothing built where its walls go (`StationShape.CanCarryABlock`); of those, 45 in 100,
   chosen with its height and look from the place alone (`WorldHash`).
 - **No footbridge crosses a station** now (`Footbridges.ThroughAStation`): one would go through the platforms or the block.
-- **Gate blocks between stations** (`World/Plan/MonorailGates.cs`, `MonorailPlanner.Gates`, `CitySurfaceBuilder.BuildGate`): a
-  narrow block of 3 to 9 storeys, 20 to 36 m long, on two thick columns astride the street; the trains run through it without
-  stopping, seen through an arcade either side. Where the line is straight and level, the two beams full apart, the street no more
-  than 24 m under, clear of stations, junctions, decks and buildings; three places in ten of those, no nearer each other than
-  420 m. 11 in the game's city, 3 in the tests'. No footbridge crosses one. Tests: `MonorailTests.GateBlocksStand...`,
-  `MonorailPlayTests.AGateBlock...`. Pictures: `MonorailCapture` 30 to 32.
 - The storeys over the hall are a sealed shell: walls and windows, nothing inside, no way in. A roof rider is knocked off at the
   doorway (0.45 m over a car's roof).
 - Tests: `MonorailTests.SomeStationsCarryABlock...`, `MonorailPlayTests.ABlockOverAStation...`. Pictures: `MonorailCapture` 20 to 24.
 
-**Not done:** the line swinging off the street through a real block of flats, as at Liziba (thought through 2026-12-04 and put
-off: the line is 13 m and more from the fronts, so it has to leave the street over the lots either side of the tower, which have
-to be low or empty for 80 m each way, and that tower's floor plans, stairs and lift rebuilt round the slot: days of work and a new
-world seed; the blocks and gates over the street give the same sight from the street); rooms in the block's storeys and a way up
+**Not done:** the second kind (the line swinging off the street through a real block of flats, as at Liziba: needs the plan to
+leave room and that building's floors rebuilt round the slot, and a new world seed); rooms in the block's storeys and a way up
 into them from the hall; signs on the block.
 
 ## The monorail's trains (2026-12-03/04)

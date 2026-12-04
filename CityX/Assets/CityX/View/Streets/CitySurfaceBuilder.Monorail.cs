@@ -55,12 +55,6 @@ namespace CityX.View
             {
                 BuildStation(ctx, monorail.Lines[monorail.Stations[id].Line], monorail.ShapeOf(ctx.Plan, id), structures, far);
             }
-            near.Clear();
-            monorail.GatesNear(chunkX, chunkY, near);
-            foreach (int id in near)
-            {
-                BuildGate(ctx, monorail.Gates[id], structures, far);
-            }
             structures.Look = SurfaceLook.Default;
         }
 
@@ -279,6 +273,7 @@ namespace CityX.View
         /// </summary>
         private static void BuildStationBlock(Context ctx, StationShape shape, MeshBuffer structures, bool far)
         {
+            Vector3 V(Vec2 p, double y) => ctx.Local(p.X, y, p.Y);
             BlockPaint paint = PaintOf(shape.Station.BlockLook);
             double half = StationShape.HalfLength, wall = StationShape.BlockWall;
             double outer = shape.Outer, blockHalf = shape.BlockHalf, portal = shape.PortalHalf;
@@ -286,7 +281,41 @@ namespace CityX.View
             double storeys = ceiling + StationShape.BlockFloor, top = shape.BlockTop;
             int count = shape.Station.BlockStoreys;
 
-            var draw = new BlockDraw(ctx, shape.Station.P, shape.Station.Along, structures, paint, far);
+            // A box of the station's own frame: from a0 to a1 along the line, from l0 to l1 left of it, from y0 up to y1.
+            void Box(double a0, double a1, double l0, double l1, double y0, double y1, Color32 look)
+            {
+                if (a1 - a0 < 0.01 || System.Math.Abs(l1 - l0) < 0.01 || y1 - y0 < 0.01)
+                {
+                    return;
+                }
+                Vec2 p0 = shape.At(a0, l0), p1 = shape.At(a1, l0), p2 = shape.At(a1, l1), p3 = shape.At(a0, l1);
+                CityMeshBuilder.AddSlopedSlab(structures, V(p0, y1), V(p1, y1), V(p2, y1), V(p3, y1), (float)(y1 - y0), look, look);
+            }
+
+            // One storey's wall along a line of the frame (along the station when lengthways, else across it at a fixed place along).
+            void StoreyWall(bool lengthways, double fixedAt, double inward, double from, double to, double y)
+            {
+                void Piece(double f, double t, double set, double y0, double y1, Color32 look)
+                {
+                    double near = fixedAt - inward * set, farSide = fixedAt - inward * wall;
+                    if (lengthways) Box(f, t, System.Math.Min(near, farSide), System.Math.Max(near, farSide), y0, y1, look);
+                    else Box(System.Math.Min(near, farSide), System.Math.Max(near, farSide), f, t, y0, y1, look);
+                }
+                Piece(from, to, 0.0, y, y + BlockSpandrel, paint.Band);
+                Piece(from, to, 0.14, y + BlockSpandrel, y + BlockSpandrel + BlockWindows, paint.Glass);
+                Piece(from, to, 0.0, y + BlockSpandrel + BlockWindows, y + StationShape.BlockStorey, paint.Wall);
+                if (far)
+                {
+                    return;
+                }
+                int bays = Mathf.Max(1, Mathf.RoundToInt((float)((to - from) / BlockBay)));
+                for (int k = 0; k <= bays; k++)
+                {
+                    double at = from + (to - from) * k / bays;
+                    double f = System.Math.Max(from, at - BlockPier * 0.5), t = System.Math.Min(to, at + BlockPier * 0.5);
+                    Piece(f, t, 0.0, y + BlockSpandrel, y + BlockSpandrel + BlockWindows, paint.Wall);
+                }
+            }
 
             int panels = Mathf.CeilToInt((float)(2.0 * half / PlatformPanel));
             double each = 2.0 * half / panels;
@@ -300,11 +329,11 @@ namespace CityX.View
                 bool first = k == 0, last = k == panels - 1;
 
                 // The floor over the hall, and the roof with its parapet.
-                draw.Box(a0, a1, -blockHalf, blockHalf, ceiling, storeys, MonorailUnder);
-                draw.Box(a0, a1, -blockHalf, blockHalf, top - 0.3, top, paint.Roof);
+                Box(a0, a1, -blockHalf, blockHalf, ceiling, storeys, MonorailUnder);
+                Box(a0, a1, -blockHalf, blockHalf, top - 0.3, top, paint.Roof);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    draw.Box(a0, a1, System.Math.Min(side * blockHalf, side * (blockHalf - 0.3)), System.Math.Max(side * blockHalf, side * (blockHalf - 0.3)), top, top + BlockParapet, paint.Wall);
+                    Box(a0, a1, System.Math.Min(side * blockHalf, side * (blockHalf - 0.3)), System.Math.Max(side * blockHalf, side * (blockHalf - 0.3)), top, top + BlockParapet, paint.Wall);
                 }
 
                 for (int side = -1; side <= 1; side += 2)
@@ -316,11 +345,11 @@ namespace CityX.View
                     double g0 = gangway - StationShape.GangwayLength * 0.5, g1 = gangway + StationShape.GangwayLength * 0.5;
                     foreach ((double f, double t) in new[] { (a0, System.Math.Min(a1, g0)), (System.Math.Max(a0, g1), a1) })
                     {
-                        draw.Box(f, t, l0, l1, under, floor + StationParapet, paint.Band);
+                        Box(f, t, l0, l1, under, floor + StationParapet, paint.Band);
                     }
-                    draw.Box(System.Math.Max(a0, g0), System.Math.Min(a1, g1), l0, l1, floor + GangwayDoorHeight, ceiling, paint.Wall);
-                    draw.Box(a0, System.Math.Min(a1, g0), l0, l1, ceiling - HallLintel, ceiling, paint.Wall);
-                    draw.Box(System.Math.Max(a0, g1), a1, l0, l1, ceiling - HallLintel, ceiling, paint.Wall);
+                    Box(System.Math.Max(a0, g0), System.Math.Min(a1, g1), l0, l1, floor + GangwayDoorHeight, ceiling, paint.Wall);
+                    Box(a0, System.Math.Min(a1, g0), l0, l1, ceiling - HallLintel, ceiling, paint.Wall);
+                    Box(System.Math.Max(a0, g1), a1, l0, l1, ceiling - HallLintel, ceiling, paint.Wall);
                     int hallBays = Mathf.Max(1, Mathf.RoundToInt((float)(each / HallBay)));
                     for (int p = 0; p <= hallBays; p++)
                     {
@@ -330,12 +359,12 @@ namespace CityX.View
                         {
                             continue;   // the gangway's doorway
                         }
-                        draw.Box(f, t, l0, l1, floor + StationParapet, ceiling - HallLintel, paint.Wall);
+                        Box(f, t, l0, l1, floor + StationParapet, ceiling - HallLintel, paint.Wall);
                     }
                     // The storeys over it.
                     for (int s = 0; s < count; s++)
                     {
-                        draw.StoreyWall(true, side * blockHalf, side, a0, a1, storeys + s * StationShape.BlockStorey);
+                        StoreyWall(true, side * blockHalf, side, a0, a1, storeys + s * StationShape.BlockStorey);
                     }
                 }
 
@@ -348,151 +377,14 @@ namespace CityX.View
                     }
                     double e0 = System.Math.Min(at, at - inward * wall), e1 = System.Math.Max(at, at - inward * wall);
                     double doorTop = shape.Station.Top + MonorailCarKit.RoofTop + StationShape.PortalOver;
-                    draw.Box(e0, e1, -blockHalf, -portal, under, ceiling, paint.Wall);
-                    draw.Box(e0, e1, portal, blockHalf, under, ceiling, paint.Wall);
-                    draw.Box(e0, e1, -portal, portal, doorTop, ceiling, paint.Band);
+                    Box(e0, e1, -blockHalf, -portal, under, ceiling, paint.Wall);
+                    Box(e0, e1, portal, blockHalf, under, ceiling, paint.Wall);
+                    Box(e0, e1, -portal, portal, doorTop, ceiling, paint.Band);
                     for (int s = 0; s < count; s++)
                     {
-                        draw.StoreyWall(false, at, inward, -blockHalf, blockHalf, storeys + s * StationShape.BlockStorey);
+                        StoreyWall(false, at, inward, -blockHalf, blockHalf, storeys + s * StationShape.BlockStorey);
                     }
-                    draw.Box(e0, System.Math.Min(e1, e0 + 0.3), -blockHalf, blockHalf, top, top + BlockParapet, paint.Wall);
-                }
-            }
-        }
-
-        /// <summary>
-        /// A gate block (World.MonorailGate), bay by bay along it (each bay the chunk's its middle is in): a deck under the beams on two
-        /// thick columns, an arcade either side of the trains, ends closed but for their doorway, storeys over them, a roof.
-        /// </summary>
-        private static void BuildGate(Context ctx, MonorailGate gate, MeshBuffer structures, bool far)
-        {
-            BlockPaint paint = PaintOf(gate.Look);
-            var draw = new BlockDraw(ctx, gate.P, gate.Along, structures, paint, far);
-            double half = gate.HalfLength, wall = StationShape.BlockWall, blockHalf = MonorailGate.HalfWidth, portal = MonorailGate.PortalHalf;
-            double under = gate.Under, deck = gate.Top - MonorailNetwork.BeamDepth, ceiling = gate.Ceiling;
-            double storeys = ceiling + StationShape.BlockFloor, top = gate.BlockTop;
-            double sill = gate.Top + GateSill;
-
-            // Its two columns, a bay in from each end.
-            foreach (double along in new[] { -half + GateColumnIn, half - GateColumnIn })
-            {
-                Vec2 at = gate.At(along, 0.0);
-                if (ctx.Contains(at))
-                {
-                    BuildMonorailColumn(ctx, at, gate.Along, ctx.Plan.GroundHeight(at.X, at.Y), under, (float)blockHalf, BlockColumnTimes, structures);
-                }
-            }
-
-            int bays = Mathf.Max(1, Mathf.CeilToInt((float)(2.0 * half / GateBay)));
-            double each = 2.0 * half / bays;
-            for (int k = 0; k < bays; k++)
-            {
-                double a0 = -half + k * each, a1 = a0 + each;
-                if (!ctx.Contains(gate.At((a0 + a1) * 0.5, 0.0)))
-                {
-                    continue;
-                }
-                draw.Box(a0, a1, -blockHalf, blockHalf, under, deck, MonorailUnder);
-                draw.Box(a0, a1, -blockHalf, blockHalf, ceiling, storeys, MonorailUnder);
-                draw.Box(a0, a1, -blockHalf, blockHalf, top - 0.3, top, paint.Roof);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    double l0 = System.Math.Min(side * portal, side * blockHalf), l1 = System.Math.Max(side * portal, side * blockHalf);
-                    // The arcade beside the trains: a sill, a pier at each end of the bay, a band under the ceiling.
-                    draw.Box(a0, a1, l0, l1, deck, sill, paint.Band);
-                    draw.Box(a0, a1, l0, l1, ceiling - HallLintel, ceiling, paint.Wall);
-                    draw.Box(a0, a0 + HallPier * 0.5, l0, l1, sill, ceiling - HallLintel, paint.Wall);
-                    draw.Box(a1 - HallPier * 0.5, a1, l0, l1, sill, ceiling - HallLintel, paint.Wall);
-                    for (int s = 0; s < gate.Storeys; s++)
-                    {
-                        draw.StoreyWall(true, side * blockHalf, side, a0, a1, storeys + s * StationShape.BlockStorey);
-                    }
-                    draw.Box(a0, a1, System.Math.Min(side * blockHalf, side * (blockHalf - 0.3)), System.Math.Max(side * blockHalf, side * (blockHalf - 0.3)), top, top + BlockParapet, paint.Wall);
-                }
-                foreach ((bool here, double at, double inward) in new[] { (k == 0, -half, -1.0), (k == bays - 1, half, 1.0) })
-                {
-                    if (!here)
-                    {
-                        continue;
-                    }
-                    double e0 = System.Math.Min(at, at - inward * wall), e1 = System.Math.Max(at, at - inward * wall);
-                    draw.Box(e0, e1, -portal, portal, gate.DoorTop, ceiling, paint.Band);
-                    for (int s = 0; s < gate.Storeys; s++)
-                    {
-                        draw.StoreyWall(false, at, inward, -blockHalf, blockHalf, storeys + s * StationShape.BlockStorey);
-                    }
-                    draw.Box(e0, System.Math.Min(e1, e0 + 0.3), -blockHalf, blockHalf, top, top + BlockParapet, paint.Wall);
-                }
-            }
-        }
-
-        /// <summary>A gate block is built in bays this long, its arcade's sill this far over the beams' top, its two columns this far in from its ends.</summary>
-        private const float GateBay = 5.0f, GateSill = 1.3f, GateColumnIn = 3.0f;
-
-        /// <summary>
-        /// Draws the boxes of a block over the line in the block's own frame: so far along the line from its middle, so far to the left
-        /// of it, from one height up to another.
-        /// </summary>
-        private readonly struct BlockDraw
-        {
-            private readonly Context _ctx;
-            private readonly Vec2 _p, _along;
-            private readonly MeshBuffer _structures;
-            private readonly BlockPaint _paint;
-            private readonly bool _far;
-
-            public BlockDraw(Context ctx, Vec2 p, Vec2 along, MeshBuffer structures, BlockPaint paint, bool far)
-            {
-                _ctx = ctx;
-                _p = p;
-                _along = along;
-                _structures = structures;
-                _paint = paint;
-                _far = far;
-            }
-
-            private Vector3 V(double along, double left, double y)
-            {
-                Vec2 p = _p + _along * along + _along.Perp * left;
-                return _ctx.Local(p.X, y, p.Y);
-            }
-
-            public void Box(double a0, double a1, double l0, double l1, double y0, double y1, Color32 look)
-            {
-                if (a1 - a0 < 0.01 || System.Math.Abs(l1 - l0) < 0.01 || y1 - y0 < 0.01)
-                {
-                    return;
-                }
-                CityMeshBuilder.AddSlopedSlab(_structures, V(a0, l0, y1), V(a1, l0, y1), V(a1, l1, y1), V(a0, l1, y1), (float)(y1 - y0), look, look);
-            }
-
-            /// <summary>
-            /// One storey's wall along a line of the frame (along the line when <paramref name="lengthways"/>, else across it at a fixed
-            /// place along): a band of wall, a band of windows set in, the wall over them; a pier between windows unless far off.
-            /// </summary>
-            public void StoreyWall(bool lengthways, double fixedAt, double inward, double from, double to, double y)
-            {
-                double wall = StationShape.BlockWall;
-                BlockDraw self = this;
-                void Piece(double f, double t, double set, double y0, double y1, Color32 look)
-                {
-                    double near = fixedAt - inward * set, farSide = fixedAt - inward * wall;
-                    if (lengthways) self.Box(f, t, System.Math.Min(near, farSide), System.Math.Max(near, farSide), y0, y1, look);
-                    else self.Box(System.Math.Min(near, farSide), System.Math.Max(near, farSide), f, t, y0, y1, look);
-                }
-                Piece(from, to, 0.0, y, y + BlockSpandrel, _paint.Band);
-                Piece(from, to, 0.14, y + BlockSpandrel, y + BlockSpandrel + BlockWindows, _paint.Glass);
-                Piece(from, to, 0.0, y + BlockSpandrel + BlockWindows, y + StationShape.BlockStorey, _paint.Wall);
-                if (_far)
-                {
-                    return;
-                }
-                int bays = Mathf.Max(1, Mathf.RoundToInt((float)((to - from) / BlockBay)));
-                for (int k = 0; k <= bays; k++)
-                {
-                    double at = from + (to - from) * k / bays;
-                    double f = System.Math.Max(from, at - BlockPier * 0.5), t = System.Math.Min(to, at + BlockPier * 0.5);
-                    Piece(f, t, 0.0, y + BlockSpandrel, y + BlockSpandrel + BlockWindows, _paint.Wall);
+                    Box(e0, System.Math.Min(e1, e0 + 0.3), -blockHalf, blockHalf, top, top + BlockParapet, paint.Wall);
                 }
             }
         }

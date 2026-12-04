@@ -171,7 +171,6 @@ namespace CityX.World.Plan
             }
             network.Lines.Add(line);
             Piers(world, data, network, line, junctions, stationS);
-            Gates(world, data, network, line, junctions, stationS);
             network.Index();
             return network;
         }
@@ -554,84 +553,6 @@ namespace CityX.World.Plan
                 top[i] = Math.Max(top[i], top[i + 1] - MaxGrade * (line.S[i + 1] - line.S[i]));
             }
             return top;
-        }
-
-        // ---- gate blocks ----
-
-        private const ulong GateSalt = 0x47415445UL;   // "GATE"
-
-        /// <summary>
-        /// The blocks the trains run through between stations: where the line is straight and level, the two beams full apart, the street
-        /// near under it and wide enough, clear of the stations, the junctions, the decks and the buildings; of such places some, by the
-        /// place alone, no nearer each other than a walk.
-        /// </summary>
-        private static void Gates(PlanWorld world, CityPlanData data, MonorailNetwork network, MonorailLine line, List<(double S, double Half)> junctions,
-            List<(double S, int Centre)> stations)
-        {
-            const double Look = 40.0, OffStations = 40.0, OffJunctions = 6.0, Straight = 0.0004, Level = 0.4, OffTheFronts = 1.0;
-            double[] halves = { 10.0, 14.0, 18.0 };
-            ulong seed = unchecked((ulong)(uint)world.Seed);
-            double last = double.NegativeInfinity;
-            double from = line.SingleUntil + MonorailNetwork.Taper + Look, to = line.SingleFrom - MonorailNetwork.Taper - Look;
-            for (double s = from; s < to; s += Look)
-            {
-                if (s - last < MonorailGate.Apart)
-                {
-                    continue;
-                }
-                line.At(s, out Vec2 p, out Vec2 along, out double top);
-                int hx = (int)Math.Floor(p.X), hy = (int)Math.Floor(p.Y);
-                if (WorldHash.Unit01(hx, hy, GateSalt, seed) >= MonorailGate.Share)
-                {
-                    continue;
-                }
-                double half = halves[Math.Min(halves.Length - 1, (int)(WorldHash.Unit01(hx, hy, GateSalt + 1, seed) * halves.Length))];
-                bool clear = true;
-                foreach ((double at, int _) in stations)
-                {
-                    clear &= Math.Abs(at - s) >= StationLength * 0.5 + half + OffStations;
-                }
-                foreach ((double at, double junction) in junctions)
-                {
-                    clear &= Math.Abs(at - s) >= junction + half + OffJunctions;
-                }
-                if (!clear || Bend(line, s, half + Step) > Straight)
-                {
-                    continue;
-                }
-                line.At(s - half, out Vec2 p0, out _, out double top0);
-                line.At(s + half, out Vec2 p1, out _, out double top1);
-                double ground = world.GroundHeight(p.X, p.Y);
-                if (Math.Abs(top0 - top) > Level || Math.Abs(top1 - top) > Level || Math.Max(top0, Math.Max(top, top1)) - ground > StationShape.BlockHighest
-                    || StationShape.RoadHalfAt(world, p) + data.Config.SidewalkWidth < MonorailGate.HalfWidth + OffTheFronts)
-                {
-                    continue;
-                }
-                foreach (Vec2 q in new[] { p0, p, p1 })
-                {
-                    clear &= double.IsNaN(data.Expressways.DeckOver(q, MonorailGate.HalfWidth + 2.0, out _));
-                }
-                for (double d = -half - 1.0; d <= half + 1.0 && clear; d += 3.0)
-                {
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        Vec2 q = p + along * d + along.Perp * (side * (MonorailGate.HalfWidth + 0.6));
-                        clear &= world.BuildingAt(q.X, q.Y, 0.4) < 0;
-                    }
-                }
-                if (!clear)
-                {
-                    continue;
-                }
-                int span = MonorailGate.MostStoreys - MonorailGate.FewestStoreys + 1;
-                network.Gates.Add(new MonorailGate
-                {
-                    Id = network.Gates.Count, Line = line.Id, S = s, P = p, Along = along, Top = Math.Max(top0, Math.Max(top, top1)), Ground = ground, HalfLength = half,
-                    Storeys = MonorailGate.FewestStoreys + Math.Min(span - 1, (int)(WorldHash.Unit01(hx, hy, GateSalt + 2, seed) * span)),
-                    Look = Math.Min(StationShape.BlockLooks - 1, (int)(WorldHash.Unit01(hx, hy, GateSalt + 3, seed) * StationShape.BlockLooks)),
-                });
-                last = s;
-            }
         }
 
         // ---- piers ----

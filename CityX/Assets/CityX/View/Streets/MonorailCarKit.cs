@@ -30,7 +30,6 @@ namespace CityX.View
         /// <summary>The benches: how high the seat is, how deep, and how far in from the wall the poles and the hand rails are.</summary>
         private const float SeatHeight = 0.7f, SeatDepth = 0.6f, PoleIn = 0.62f, RailIn = 0.9f;
 
-        /// <summary>The top of its roof over the beam's top: what World.MonorailNetwork.CarHeight says a doorway for the trains has to clear.</summary>
         public static float RoofTop => Floor + InsideHeight + RoofThickness;
 
         private static readonly Color Body = new Color(0.86f, 0.87f, 0.88f), Dark = new Color(0.20f, 0.21f, 0.23f), Stripe = new Color(0.77f, 0.24f, 0.20f),
