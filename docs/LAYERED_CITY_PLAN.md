@@ -505,3 +505,32 @@ crosshead and two beams, a station inside a tower that stands on the ground).
   buildings beside it.
 - **A new world seed** (the lots along the line change, so the buildings do), the scenes rebuilt, the seed-bound tests looked
   through (`tools/cityplan -- tutorialseeds` chooses one that works in both cities).
+
+### Stage 2, first part built (2026-12-04): corners through the blocks
+
+- **The line is laid with the plan** (`MonorailPlanner.LayLine`, called by `CityPlan.Generate` after the roads are graded and before
+  the lots are cut; kept in `CityPlanData.Monorail`): its route and stations need only the roads, the expressways and the graded
+  ground. `MonorailPlan.For(world)` copies it and adds the piers and arches, which stand among the finished buildings.
+- **A real turn with room is taken through the block inside the corner** (`MonorailLine.Corners`, `ThroughReach` 110 m,
+  `ThroughApart` 400 m, `ThroughCosine` 45 degrees): the line leaves its street's kerb 110 m before the junction, crosses the
+  corner block on a curve of about 65 m radius and comes back to the next street's kerb 110 m after. It never crosses the junction,
+  so those corners need no arch. Only a corner 400 m from the corners before and after it (and that turns 45 degrees or more) is
+  taken so: between two such the line has room to cross its street and a station to stand on the straight; the others are rounded
+  close to the junction on its outside, as in stage 1. Four of the five corners in the game's city, one in the tests'.
+- **The lots keep off it** (`MonorailNetwork.CutBack`, called by `EmitLot` after the expressways' own): a lot the line's strip
+  (4.8 m either side of its middle) reaches into is cut along the line and keeps the side its middle is on; one left with no
+  street front is given up whole. What the lots give up is the block's `Strips`, and `BlockGrounds` makes each a dead garden
+  (earth, bare trees, a bench): the corner block becomes a small park with the line curving over it. No mall is put on a block
+  the line goes through (`CrossesOnItsStrip`).
+- **Columns on the strip**: where the line is over a block's own ground (`MonorailPlanner.OwnGround`: off every street and its
+  pavements) a pier is one column under the line's middle with a head either way under the two beams, the crosshead of
+  Chongqing's Line 2. What stands on the open ground keeps off them (`BlockGrounds.ClearOfTheExpressway` asks `Takes` too).
+- **The line eases from side to side** (`SideEase`): the side it is on is smoothed along its length, so corners that come close
+  together are passed near the street's middle instead of the line jumping across; a station is held wholly on one side.
+- **World seed 88522927 -> 33294469** (the lots changed). Chosen with `tools/cityplan -- tutorialseeds` (the landing in the sun, flat,
+  by the house, in both cities) and `-- monorail` on both cities (nothing wrong in either): four district centres, a line of
+  11.7 km with 15 stations.
+- Tests: `MonorailTests.TheLineTakesACornerWithRoomThroughTheBlockOnGroundTheLotsKeepClear`. Pictures: `MonorailCapture` 27 to 30.
+
+**Still to build of stage 2:** the strip beside straight streets (the line is still over the kerb there), stations on the strip
+and inside towers that stand across it, the join from a station to the buildings round it.

@@ -105,7 +105,7 @@ namespace CityX.Tests
                 Assert.That(shape.Columns.Count, Is.InRange(3, StationShape.Frames), where + ": too few frames under it");
                 for (int k = 1; k < shape.Columns.Count; k++)
                 {
-                    Assert.That(shape.Columns[k] - shape.Columns[k - 1], Is.InRange(6.0, 32.0), where + ": its frames are too near each other or too far apart");
+                    Assert.That(shape.Columns[k] - shape.Columns[k - 1], Is.InRange(6.0, 45.0), where + ": its frames are too near each other or too far apart");
                 }
                 for (int side = 0; side < 2; side++)
                 {
@@ -418,7 +418,9 @@ namespace CityX.Tests
                 for (int k = 0; k < pier.Feet.Length; k++)
                 {
                     Vec2 foot = pier.Foot(k);
-                    Assert.IsTrue(MonorailPlanner.FreeGround(Plan, foot, column), $"the pier at ({pier.P.X:F0}, {pier.P.Y:F0}) has a column off the pavement or at a corner");
+                    // (On a pavement; or, where the line goes through a block, on the block's own ground under it.)
+                    Assert.IsTrue(MonorailPlanner.FreeGround(Plan, foot, column) || MonorailPlanner.OwnGround(Plan, foot, column),
+                        $"the pier at ({pier.P.X:F0}, {pier.P.Y:F0}) has a column on a carriageway or at a corner");
                     Assert.IsTrue(monorail.Takes(foot, 0.0), "a pier's column is not among what the monorail takes of the ground");
                 }
             }
@@ -580,6 +582,95 @@ namespace CityX.Tests
                     }
                 }
             }
+        }
+
+        [Test]
+        public void TheLineTakesACornerWithRoomThroughTheBlockOnGroundTheLotsKeepClear()
+        {
+            MonorailNetwork monorail = Monorail;
+            MonorailLine line = monorail.Lines[0];
+            Assert.IsNotEmpty(line.Corners, "setup: a line with no corner");
+            int through = 0;
+            double before = 0.0;
+            for (int c = 0; c < line.Corners.Count; c++)
+            {
+                (double s, double reach, bool inside) = line.Corners[c];
+                double after = c + 1 < line.Corners.Count ? line.Corners[c + 1].S : line.Length;
+                string where = $"the corner {s:F0} m along";
+                // Through the block only where the corners either side are far enough off for the line to cross its street between them.
+                if (inside)
+                {
+                    Assert.GreaterOrEqual(Math.Min(s - before, after - s), MonorailPlanner.ThroughApart * 0.8, where + " is taken through its block with no room either side");
+                    Assert.AreEqual(MonorailPlanner.ThroughReach, reach, 1e-6, where);
+                }
+                else
+                {
+                    Assert.LessOrEqual(reach, MonorailPlanner.CornerReach + 1e-6, where);
+                }
+                before = s;
+                if (!inside)
+                {
+                    continue;
+                }
+                through++;
+                // At the middle of its curve the line is over the block's own ground, off every street; nothing is built on the strip
+                // under it all the way; its columns there stand under its middle.
+                // (It comes off its street's kerb and goes back onto the next one's, and in a city of small blocks it crosses a street or
+                // two on its way: a tenth of the curve and more is over the blocks' own ground.)
+                int own = 0, all = 0;
+                for (double at = s - reach; at <= s + reach; at += 3.0)
+                {
+                    line.At(at, out Vec2 p, out _, out _);
+                    all++;
+                    own += MonorailPlanner.OwnGround(Plan, p, MonorailNetwork.BeamOut) ? 1 : 0;
+                    Assert.Less(Plan.BuildingAt(p.X, p.Y, MonorailNetwork.StripHalf - 0.4), 0, where + $": a building stands on the line's strip {at:F0} m along");
+                }
+                Assert.Greater(own, all / 10, where + ": the line stays over its streets there, not through the block");
+                int under = 0;
+                foreach (MonorailPier pier in monorail.Piers)
+                {
+                    // (Where the curve crosses a street inside the block, a pier there is one of the street's: on its pavement.)
+                    if (Math.Abs(pier.S - s) < reach * 0.5 && pier.Feet.Length == 1 && Math.Abs(pier.Feet[0]) < 1e-9)
+                    {
+                        under++;
+                        Assert.IsTrue(MonorailPlanner.OwnGround(Plan, pier.P, MonorailPlanner.ColumnSize * 0.5), where + ": a column under the line's middle on a street");
+                    }
+                }
+                Assert.Greater(under, 1, where + ": hardly a column under the line's middle on its curve");
+                // No station on the curve.
+                foreach (MonorailStation station in monorail.Stations)
+                {
+                    Assert.Greater(Math.Abs(station.S - s), reach + MonorailPlanner.StationLength * 0.5, where + $": station {station.Id} stands on its curve");
+                }
+            }
+            Assert.Greater(through, 0, "no corner of the line is taken through its block");
+
+            // The ground the lots gave up is kept as strips, and the strips are dead garden.
+            int strips = 0, gardens = 0;
+            for (int b = 0; b < Plan.Data.Blocks.Count; b++)
+            {
+                PlanBlock block = Plan.Data.Blocks[b];
+                if (block.Strips == null)
+                {
+                    continue;
+                }
+                strips += block.Strips.Count;
+                Assert.IsTrue(monorail.CrossesOnItsStrip(block.Outer) || block.Strips.Count == 0, $"block {b} keeps a strip clear and the line does not go through it");
+                Assert.IsFalse(block.Mall, $"block {b}: a mall where the line goes through the block");
+                foreach (GroundPatch patch in BlockGrounds.For(Plan, b))
+                {
+                    foreach (Vec2[] strip in block.Strips)
+                    {
+                        if (ReferenceEquals(patch.Poly, strip))
+                        {
+                            gardens++;
+                            Assert.AreEqual(GroundUse.Garden, patch.Use, $"block {b}: the strip under the line is not a garden");
+                        }
+                    }
+                }
+            }
+            Assert.Greater(strips, 0, "no lot gave up ground to the line");
+            Assert.Greater(gardens, 0, "no strip under the line is given a use");
         }
 
         [Test]

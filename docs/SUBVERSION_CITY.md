@@ -241,3 +241,7 @@ both for what they were in the CLASSIC city of the same seed, which every test r
 there (no house to test, no safe ground round the spawn: 159 PlayMode tests fell to one enemy appearing beside the test's player), and
 88224972 had the house 0.39 m over its pavement there, more than a body steps up, so the tests' player could not leave its land.
 `tutorialseeds` now checks the classic city for both. Tests: `RoadGradingTests`.
+
+
+**Rerolled again to 33294469 (2026-12-04)** when the monorail began to go through blocks and the lots under it were cut back
+(`docs/LAYERED_CITY_PLAN.md`, "Stage 2, first part built"); chosen the same way, and with `tools/cityplan -- monorail` clean in both cities.

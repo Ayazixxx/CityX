@@ -121,6 +121,7 @@ namespace CityX.World.Plan
                 double s = fields.ScaleAt(c.X, c.Y);
                 if (pop < PlazaMinPopulation || block.Area < PlazaMinArea * s * s || block.Area > PlazaMaxArea * s * s) continue;
                 if (TouchesAnExpressway(data, block.Outer)) continue;
+                if (data.Monorail != null && data.Monorail.CrossesOnItsStrip(block.Outer)) continue;   // the line goes through this block
                 if (Hash01(seed, 0x706C617A, i) < PlazaShare) candidates.Add(i);
             }
             candidates.Sort((a, b) =>

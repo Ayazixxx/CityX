@@ -373,8 +373,9 @@ namespace CityX.World.Plan
         /// <summary>
         /// What an expressway takes of a piece is kept as the block's leftover ground (PlanBlock.Leftovers): the whole piece when no lot is
         /// left of it (<paramref name="kept"/> null), else the piece outside the lot that is, peeled off it side by side so each is convex.
+        /// What the monorail takes where it goes through the block (<paramref name="strip"/>) is kept apart (PlanBlock.Strips).
         /// </summary>
-        private static void KeepLeftover(List<Vec2> whole, List<Vec2> kept)
+        private static void KeepLeftover(List<Vec2> whole, List<Vec2> kept, bool strip = false)
         {
             if (_block == null || whole.Count < 3 || !Convex(whole)) return;
             var none = new List<bool>(whole.Count);
@@ -382,7 +383,7 @@ namespace CityX.World.Plan
             var left = new Piece { V = new List<Vec2>(whole), Front = none };
             if (kept == null)
             {
-                AddLeftover(left.V);
+                AddLeftover(left.V, strip);
                 return;
             }
             for (int i = 0; i < kept.Count && left != null; i++)
@@ -392,14 +393,19 @@ namespace CityX.World.Plan
                 Vec2 inward = side.Normalized.Perp;
                 Piece outside = Keep(left, a, -inward, 0.0, false);
                 left = Keep(left, a, inward, 0.0, false);
-                if (outside != null) AddLeftover(outside.V);
+                if (outside != null) AddLeftover(outside.V, strip);
             }
         }
 
-        private static void AddLeftover(List<Vec2> poly)
+        private static void AddLeftover(List<Vec2> poly, bool strip)
         {
             List<Vec2> clean = WithoutDoubledCorners(poly);
             if (clean.Count < 3 || PlanMath.SignedArea(clean) < LeastLeftover * _s * _s) return;
+            if (strip)
+            {
+                (_block.Strips ?? (_block.Strips = new List<Vec2[]>())).Add(clean.ToArray());
+                return;
+            }
             (_block.Leftovers ?? (_block.Leftovers = new List<Vec2[]>())).Add(clean.ToArray());
         }
 

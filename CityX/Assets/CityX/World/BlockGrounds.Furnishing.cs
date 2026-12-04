@@ -281,6 +281,8 @@ namespace CityX.World
         public static bool ClearOfTheExpressway(PlanWorld plan, Vec2 p, double reach)
         {
             if (UnderALowDeck(plan, p, reach)) return false;
+            // (Nor in a column of the monorail, which stands on a block's ground where the line goes through the block.)
+            if (MonorailPlan.For(plan).Takes(p, Math.Min(MonorailNetwork.FootingReach, reach + 0.4))) return false;
             ExpresswayNetwork roads = plan.Data.Expressways;
             int cx = PlanWorld.ChunkOf(p.X), cy = PlanWorld.ChunkOf(p.Y);
             for (int dx = -1; dx <= 1; dx++)

@@ -36,6 +36,19 @@ namespace CityX.World.Plan
         /// <summary>A corner's curve begins at most this far back from it.</summary>
         public const double CornerReach = 30.0;
 
+        /// <summary>
+        /// A corner the line takes through the block inside it: its curve begins this far back from the junction (the middle of that
+        /// curve has seven tenths of this for its radius). Only a corner this far from the corners before and after it (and from the
+        /// line's ends) is taken so: between two such there is room for the line to cross its street and for a station on the straight.
+        /// </summary>
+        public const double ThroughReach = 110.0, ThroughApart = 400.0;
+
+        /// <summary>A station is put where no expressway's deck or ramp is within this far of the street's middle.</summary>
+        public const double StationReach = 26.0;
+
+        /// <summary>Only a corner that turns more than this (the cosine of its turn: 45 degrees) is taken through its block.</summary>
+        public const double ThroughCosine = 0.7071;
+
         /// <summary>Piers this far apart, and the longest span where a junction or a deck is in the way.</summary>
         public const double PierSpan = 24.0, LongestSpan = 54.0;
 
@@ -123,7 +136,7 @@ namespace CityX.World.Plan
             }
 
             var line = new MonorailLine { Id = 0 };
-            double[] nodeS = Lay(route, line);
+            double[] nodeS = Lay(route, line, out double[] reach, out bool[] through);
             int n = line.P.Length;
 
             // Stations: the centres, then as many between each two as keep them about a station's spacing apart; each slid to a good place.
@@ -150,16 +163,29 @@ namespace CityX.World.Plan
             {
                 junctions.Add((nodeS[i], JunctionHalf(data.Config, route[i])));
             }
+            // (No station on a curve through a block: its platforms stand along a street.)
+            var curves = new List<(double S, double Half)>();
+            for (int i = 0; i < route.Count; i++)
+            {
+                if (through[i]) curves.Add((nodeS[i], reach[i] + StationLength * 0.5 + 20.0));
+            }
             for (int i = 0; i < stationS.Count; i++)
             {
                 bool end = i == 0 || i == stationS.Count - 1;
                 double lo = i == 0 ? endInset : stationS[i - 1].S + StationLength * 2.0, hi = i == stationS.Count - 1 ? line.Length - endInset : stationS[i + 1].S - StationLength * 2.0;
-                double s = Slide(data, line, junctions, stationS[i].S, lo, hi);
+                double s = Slide(data, line, junctions, curves, stationS[i].S, lo, hi);
                 stationS[i] = (s, stationS[i].Centre);
             }
 
             // Laid down the middle of its streets so far: now to their sides (MonorailPlanner.Beside.cs).
-            RunBesideTheStreets(data, route, line, nodeS, stationS);
+            RunBesideTheStreets(data, route, line, nodeS, stationS, reach, through);
+            for (int i = 1; i + 1 < route.Count; i++)
+            {
+                if (Vec2.Dot((route[i].P - route[i - 1].P).Normalized, (route[i + 1].P - route[i].P).Normalized) < TurnCosine)
+                {
+                    line.Corners.Add((nodeS[i], reach[i], through[i]));
+                }
+            }
 
             Heights(data, line, stationS);
 
@@ -376,35 +402,120 @@ namespace CityX.World.Plan
         /// The line through the junctions with its corners rounded, as points <see cref="Step"/> apart. Gives back how far along the line
         /// each junction is (the nearest the line comes to it, at a rounded corner).
         /// </summary>
-        private static double[] Lay(List<RoadNode> route, MonorailLine line)
+        private static double[] Lay(List<RoadNode> route, MonorailLine line, out double[] reach, out bool[] through)
         {
-            // The corners first, each a parabola from a point back along the road in to a point on along the road out; fine points.
-            var fine = new List<Vec2>();
-            var nodeAt = new int[route.Count];
-            fine.Add(route[0].P);
-            for (int i = 1; i + 1 < route.Count; i++)
+            int nodes = route.Count;
+            reach = new double[nodes];
+            through = new bool[nodes];
+            // How far along the roads each junction is, and which of them are corners (the rest are straight on, or a slight bend).
+            var along = new double[nodes];
+            for (int i = 1; i < nodes; i++) along[i] = along[i - 1] + (route[i].P - route[i - 1].P).Length;
+            var corner = new bool[nodes];
+            for (int i = 1; i + 1 < nodes; i++)
             {
+                Vec2 into = (route[i].P - route[i - 1].P).Normalized, out_ = (route[i + 1].P - route[i].P).Normalized;
+                corner[i] = Vec2.Dot(into, out_) < TurnCosine;
+            }
+            // A corner with room either side of it (to the corners before and after) is taken on a wide curve THROUGH THE BLOCK inside
+            // it: the line leaves the street well before the junction and comes back to the next street well after. The others, and
+            // the slight bends, are rounded close to the junction as a road is.
+            for (int i = 1; i + 1 < nodes; i++)
+            {
+                double lb = (route[i - 1].P - route[i].P).Length, lo = (route[i + 1].P - route[i].P).Length;
+                reach[i] = Math.Min(CornerReach, Math.Min(lb, lo) * 0.45);
+                if (!corner[i])
+                {
+                    continue;
+                }
+                int before = i - 1, after = i + 1;
+                while (before > 0 && !corner[before]) before--;
+                while (after < nodes - 1 && !corner[after]) after++;
+                // (A real turn: round a slight one the wide curve would hardly leave the street.)
+                Vec2 into = (route[i].P - route[i - 1].P).Normalized, out_ = (route[i + 1].P - route[i].P).Normalized;
+                if (Vec2.Dot(into, out_) < ThroughCosine && Math.Min(along[i] - along[before], along[after] - along[i]) >= ThroughApart)
+                {
+                    reach[i] = ThroughReach;
+                    through[i] = true;
+                }
+            }
+            // (A slight bend within a wide curve's reach is taken up by the curve.)
+            var within = new int[nodes];
+            for (int i = 0; i < nodes; i++) within[i] = -1;
+            for (int i = 1; i + 1 < nodes; i++)
+            {
+                if (!through[i])
+                {
+                    continue;
+                }
+                for (int k = 1; k + 1 < nodes; k++)
+                {
+                    if (k != i && Math.Abs(along[k] - along[i]) <= reach[i] + reach[k])
+                    {
+                        within[k] = i;
+                        reach[k] = 0.0;
+                    }
+                }
+            }
+
+            Vec2 RawAt(double s)
+            {
+                int k = 0;
+                while (k + 2 < nodes && along[k + 1] < s) k++;
+                double f = Math.Min(1.0, Math.Max(0.0, (s - along[k]) / Math.Max(1e-9, along[k + 1] - along[k])));
+                return route[k].P + (route[k + 1].P - route[k].P) * f;
+            }
+
+            // Each rounding is a parabola from a point back along the roads in to a point on along the roads out; fine points.
+            var fine = new List<Vec2>();
+            var nodeAt = new int[nodes];
+            fine.Add(route[0].P);
+            for (int i = 1; i + 1 < nodes; i++)
+            {
+                if (within[i] >= 0)
+                {
+                    continue;
+                }
                 Vec2 v = route[i].P, back = route[i - 1].P - v, on = route[i + 1].P - v;
                 double lb = back.Length, lo = on.Length;
                 double cos = Vec2.Dot(back / Math.Max(lb, 1e-9), on / Math.Max(lo, 1e-9));
-                if (cos < -0.9995 || lb < 1.0 || lo < 1.0)
+                if (cos < -0.9995 || lb < 1.0 || lo < 1.0 || reach[i] < 0.5)
                 {
                     nodeAt[i] = fine.Count;
                     fine.Add(v);   // straight on
                     continue;
                 }
-                double reach = Math.Min(CornerReach, Math.Min(lb, lo) * 0.45);
-                Vec2 a = v + back / lb * reach, b = v + on / lo * reach;
-                const int Pieces = 12;
-                for (int k = 0; k <= Pieces; k++)
+                Vec2 a = through[i] ? RawAt(along[i] - reach[i]) : v + back / lb * reach[i], b = through[i] ? RawAt(along[i] + reach[i]) : v + on / lo * reach[i];
+                int pieces = Math.Max(12, 2 * (int)Math.Ceiling(reach[i] / 6.0));
+                for (int k = 0; k <= pieces; k++)
                 {
-                    double t = k / (double)Pieces, u = 1.0 - t;
-                    if (k == Pieces / 2) nodeAt[i] = fine.Count;
+                    double t = k / (double)pieces, u = 1.0 - t;
+                    if (k == pieces / 2) nodeAt[i] = fine.Count;
                     fine.Add(a * (u * u) + v * (2.0 * u * t) + b * (t * t));
                 }
             }
-            nodeAt[route.Count - 1] = fine.Count;
-            fine.Add(route[route.Count - 1].P);
+            nodeAt[nodes - 1] = fine.Count;
+            fine.Add(route[nodes - 1].P);
+            // (A junction a wide curve took up is where the curve passes it nearest.)
+            for (int i = 1; i + 1 < nodes; i++)
+            {
+                if (within[i] < 0)
+                {
+                    continue;
+                }
+                int lo = nodeAt[within[i]], hi = lo;
+                while (lo > 0 && (fine[lo] - route[within[i]].P).Length < reach[within[i]] * 1.5) lo--;
+                while (hi < fine.Count - 1 && (fine[hi] - route[within[i]].P).Length < reach[within[i]] * 1.5) hi++;
+                double best = double.MaxValue;
+                for (int k = lo; k <= hi; k++)
+                {
+                    double d = (fine[k] - route[i].P).Length;
+                    if (d < best)
+                    {
+                        best = d;
+                        nodeAt[i] = k;
+                    }
+                }
+            }
 
             // Then points a step apart along that.
             var fineS = new double[fine.Count];
@@ -462,7 +573,8 @@ namespace CityX.World.Plan
         /// stairs are that long), off the junctions (the stairs come down onto the pavement) and clear of the expressways' decks; of
         /// places as good, the nearest.
         /// </summary>
-        private static double Slide(CityPlanData data, MonorailLine line, List<(double S, double Half)> junctions, double wanted, double lo, double hi)
+        private static double Slide(CityPlanData data, MonorailLine line, List<(double S, double Half)> junctions, List<(double S, double Half)> curves, double wanted,
+            double lo, double hi)
         {
             double best = wanted, bestScore = double.MaxValue;
             double half = StationLength * 0.5;
@@ -485,10 +597,15 @@ namespace CityX.World.Plan
                         double corners = Math.Abs(at - s) - (half + width + CornerClear + 4.0);
                         if (corners < 0.0) score += 1.5 + -corners * 0.1;
                     }
+                    foreach ((double at, double width) in curves)
+                    {
+                        if (Math.Abs(at - s) < width) score += 60.0;
+                    }
                     for (double along = -half - 20.0; along <= half + 20.0 + 1e-6; along += 8.0)
                     {
                         line.At(Math.Min(line.Length, Math.Max(0.0, s + along)), out Vec2 p, out _, out _);
-                        if (data.Expressways.Covers(p, 8.0)) score += 30.0;
+                        // (As far out as its platforms, its frames and its stairs on the pavements reach: a ramp comes down beside the street.)
+                        if (data.Expressways.Covers(p, StationReach)) score += 30.0;
                     }
                     if (score < bestScore - 1e-9)
                     {

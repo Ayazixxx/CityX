@@ -31,6 +31,9 @@ namespace CityX.World.Plan
         /// <summary>Nothing of the monorail stands nearer a junction's plate than this, along a street's pavement (StreetFurniture.CornerClear).</summary>
         public const double CornerClear = 8.0;
 
+        /// <summary>Nothing of the monorail stands nearer the edge of an expressway's deck or ramp than this.</summary>
+        public const double OffARamp = 1.5;
+
         /// <summary>A pier's head reaches this far past the beam it carries.</summary>
         public const double HeadPast = 0.9;
 
@@ -41,7 +44,7 @@ namespace CityX.World.Plan
         public const double OffThePlatforms = 4.0;
 
         /// <summary>Metres of line it takes to move half a street sideways; how far either side of a corner and of a station the line holds its side.</summary>
-        private const double SwitchPerSide = 50.0, TurnHold = CornerReach + 8.0, StationHold = StationLength * 0.5 + 10.0, StationEase = 45.0;
+        private const double SwitchPerSide = 50.0, SideEase = 50.0, StationSide = 70.0, StationHold = StationLength * 0.5 + 10.0, StationEase = 45.0;
 
         /// <summary>A corner sharper than this (the cosine of its turn) decides the line's side.</summary>
         private const double TurnCosine = 0.975;
@@ -57,7 +60,7 @@ namespace CityX.World.Plan
         /// are given back as distances along the moved line.
         /// </summary>
         private static void RunBesideTheStreets(CityPlanData data, List<RoadNode> route, MonorailLine line, double[] nodeS,
-            List<(double S, int Centre)> stations)
+            List<(double S, int Centre)> stations, double[] reach, bool[] through)
         {
             int n = line.P.Length;
             PlanConfig config = data.Config;
@@ -94,7 +97,9 @@ namespace CityX.World.Plan
                     continue;
                 }
                 double left = into.X * out_.Y - into.Y * out_.X;   // > 0: the line turns to its left
-                keys.Add(new SideKey { From = nodeS[i] - TurnHold, To = nodeS[i] + TurnHold, Side = left > 0.0 ? -1.0 : 1.0 });
+                // (Through the block inside the corner, the line is on the corner's inside; close round the junction, on its outside.)
+                double hold = reach[i] + 8.0, outside = left > 0.0 ? -1.0 : 1.0;
+                keys.Add(new SideKey { From = nodeS[i] - hold, To = nodeS[i] + hold, Side = through[i] ? -outside : outside });
             }
             foreach ((double s, int _) in stations)
             {
@@ -140,34 +145,50 @@ namespace CityX.World.Plan
                 }
             }
 
-            double SideAt(double s)
+            // Which side the line is on at each of its points: its key's side within a key's stretch, the nearer key's between two;
+            // then eased, so that it crosses its street over a train's length and more however close the keys are to each other
+            // (three corners in a hundred metres are passed near the street's middle).
+            var sideAt = new double[n];
+            int at = 0;
+            for (int i = 0; i < n; i++)
             {
+                double s = line.S[i];
                 if (keys.Count == 0)
                 {
-                    return -1.0;
+                    sideAt[i] = -1.0;
+                    continue;
                 }
-                if (s <= keys[0].To)
+                while (at + 1 < keys.Count && s > Math.Max(keys[at].To, (keys[at].To + keys[at + 1].From) * 0.5)) at++;
+                sideAt[i] = keys[at].Side;
+            }
+            int window = (int)Math.Ceiling(SideEase / Step);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var eased = new double[n];
+                double sum = 0.0;
+                for (int k = -window; k <= window; k++) sum += sideAt[Math.Min(n - 1, Math.Max(0, k))];
+                for (int i = 0; i < n; i++)
                 {
-                    return keys[0].Side;
+                    eased[i] = sum / (2 * window + 1);
+                    sum += sideAt[Math.Min(n - 1, i + window + 1)] - sideAt[Math.Max(0, i - window)];
                 }
-                for (int k = 0; k + 1 < keys.Count; k++)
+                sideAt = eased;
+            }
+            // A station is wholly on one side (its platform stands against that side's fronts): the side the line is nearer there,
+            // held along its platforms and eased back to the line's own over a train's length either way.
+            foreach ((double s, int _) in stations)
+            {
+                double whole = sideAt[line.IndexAt(s)] >= 0.0 ? 1.0 : -1.0;
+                for (int i = 0; i < n; i++)
                 {
-                    SideKey a = keys[k], b = keys[k + 1];
-                    if (s > b.To)
+                    double away = Math.Abs(line.S[i] - s) - (StationLength * 0.5 + 6.0);
+                    if (away >= StationSide)
                     {
                         continue;
                     }
-                    if (s >= b.From || a.Side == b.Side)
-                    {
-                        return s >= b.From ? b.Side : a.Side;
-                    }
-                    // Across, in the middle of what lies between them, no sharper than it need be.
-                    double gap = Math.Max(1.0, b.From - a.To), takes = Math.Min(gap, Math.Max(30.0, Math.Abs(a.Side - b.Side) * SwitchPerSide * 1.4));
-                    double t = (s - ((a.To + b.From) * 0.5 - takes * 0.5)) / takes;
-                    t = Math.Min(1.0, Math.Max(0.0, t));
-                    return a.Side + (b.Side - a.Side) * (t * t * (3.0 - 2.0 * t));
+                    double t = Math.Min(1.0, Math.Max(0.0, away / StationSide)), keep = t * t * (3.0 - 2.0 * t);
+                    sideAt[i] = whole + (sideAt[i] - whole) * keep;
                 }
-                return keys[keys.Count - 1].Side;
             }
 
             // How far from the street's middle: the outer beam over the kerb; at a station, the platform against the fronts.
@@ -196,7 +217,7 @@ namespace CityX.World.Plan
             for (int i = 0; i < n; i++)
             {
                 Vec2 along = (line.P[Math.Min(n - 1, i + 1)] - line.P[Math.Max(0, i - 1)]).Normalized;
-                off[i] = SideAt(line.S[i]) * OutAt(i);
+                off[i] = sideAt[i] * OutAt(i);
                 moved[i] = line.P[i] + along.Perp * off[i];
                 movedS[i] = i == 0 ? 0.0 : movedS[i - 1] + (moved[i] - moved[i - 1]).Length;
             }
@@ -268,6 +289,11 @@ namespace CityX.World.Plan
         /// </summary>
         public static bool FreeGround(PlanWorld world, Vec2 p, double radius)
         {
+            // (Nor under an expressway's deck, or where a ramp of it comes down to the street.)
+            if (world.Data.Expressways.Covers(p, radius + OffARamp))
+            {
+                return false;
+            }
             double pavement = world.Data.Config.SidewalkWidth;
             int cx = PlanWorld.ChunkOf(p.X), cy = PlanWorld.ChunkOf(p.Y);
             bool onAPavement = false;
@@ -301,6 +327,35 @@ namespace CityX.World.Plan
                 }
             }
             return onAPavement;
+        }
+
+        /// <summary>
+        /// Whether something so thick about its middle at <paramref name="p"/> stands on a block's own ground: off every street, its
+        /// carriageway and its pavements, and not under an expressway. Where the line goes through a block, its columns stand so.
+        /// </summary>
+        public static bool OwnGround(PlanWorld world, Vec2 p, double radius)
+        {
+            if (world.Data.Expressways.Covers(p, radius + OffARamp))
+            {
+                return false;
+            }
+            double pavement = world.Data.Config.SidewalkWidth;
+            int cx = PlanWorld.ChunkOf(p.X), cy = PlanWorld.ChunkOf(p.Y);
+            for (int x = cx - 1; x <= cx + 1; x++)
+            {
+                for (int y = cy - 1; y <= cy + 1; y++)
+                {
+                    foreach (int id in world.EdgesIn(x, y))
+                    {
+                        EdgeGeometry road = world.Geometry.Edges[id];
+                        if (road != null && PlanMath.DistanceToSegment(p, road.A, road.B, out _) < road.HalfWidth + pavement + radius)
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
         }
 
         /// <summary>
@@ -348,6 +403,17 @@ namespace CityX.World.Plan
                     }
                     ground = 0.0;
                     return double.NaN;
+                }
+
+                // Where the line has left its street (through a block, over the strip the lots keep clear of): one column under its
+                // middle, a head either way under the two beams.
+                if (OwnGround(world, p, ColumnSize * 0.5 + 0.15) && world.BuildingAt(p.X, p.Y, ColumnSize * 0.5 + 0.2) < 0)
+                {
+                    return new MonorailPier
+                    {
+                        Line = line.Id, S = s, Steel = steel, P = p, Along = along, Underside = top - MonorailNetwork.BeamDepth, Ground = world.GroundHeight(p.X, p.Y), Out = out_,
+                        Feet = new[] { 0.0 }, FeetGround = new[] { world.GroundHeight(p.X, p.Y) }, HeadFrom = -out_ - HeadPast, HeadTo = out_ + HeadPast,
+                    };
                 }
 
                 double left = roadHalf + ColumnIn - off, right = -(roadHalf + ColumnIn) - off, reach = MostReach - out_;

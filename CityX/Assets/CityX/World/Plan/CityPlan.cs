@@ -54,6 +54,9 @@ namespace CityX.World.Plan
 
         /// <summary>The pieces of this block no lot could be cut from, under an expressway's decks and beside them (convex, counter-clockwise); null for none. BlockGrounds gives them a use.</summary>
         public List<Vec2[]> Leftovers;
+
+        /// <summary>The pieces of this block the monorail keeps clear where it goes through the block (convex, counter-clockwise); null for none. A strip of open ground under the line.</summary>
+        public List<Vec2[]> Strips;
     }
 
     /// <summary>What runs along one edge of a lot.</summary>
@@ -936,6 +939,20 @@ namespace CityX.World.Plan
             }
             if (!ReferenceEquals(cutV, lot.V)) KeepLeftover(lot.V, cutV);
             lot = new Piece { V = cutV, Front = cutFront, Alley = ReferenceEquals(cutV, lot.V) ? lot.Alley : null };
+            // The monorail likewise, where it goes through the block: the lot is cut back from the strip under the line.
+            if (data.Monorail != null)
+            {
+                if (!data.Monorail.CutBack(lot.V, lot.Front, out List<Vec2> clearV, out List<bool> clearFront))
+                {
+                    KeepLeftover(lot.V, null, true);
+                    return;
+                }
+                if (!ReferenceEquals(clearV, lot.V))
+                {
+                    KeepLeftover(lot.V, clearV, true);
+                    lot = new Piece { V = clearV, Front = clearFront };
+                }
+            }
             int n = lot.V.Count;
             double area = PlanMath.SignedArea(lot.V);
             if (area < 110.0 * _s * _s)

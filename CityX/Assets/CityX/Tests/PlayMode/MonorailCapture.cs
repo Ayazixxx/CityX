@@ -215,6 +215,35 @@ namespace CityX.Tests
                 BuildingShapeCapture.Shoot(camera, folder, "monorail-24-the-crossing-from-above", V(frame.P - frame.Along * 60.0, frame.Underside + 70.0), V(frame.P + frame.Along * 10.0, frame.Underside));
             }
 
+            // A corner the line takes through the block inside it: where it leaves its street, along its strip between the
+            // buildings, and from above.
+            foreach ((double cornerS, double cornerReach, bool inside) in line.Corners)
+            {
+                if (!inside)
+                {
+                    continue;
+                }
+                line.At(cornerS, out Vec2 apex, out Vec2 apexAlong, out double apexTop);
+                line.At(cornerS - cornerReach * 0.75, out Vec2 approach, out Vec2 approachAlong, out double approachTop);
+                line.At(cornerS - cornerReach - 45.0, out Vec2 leaving, out Vec2 leavingAlong, out _);
+                line.StreetAt(cornerS - cornerReach - 45.0, out double leavingOff, out double leavingHalf);
+                Vector3 onStrip = V(approach + approachAlong.Perp * 1.5, plan.GroundHeight(approach.X, approach.Y) + 2.2);
+                player.transform.position = onStrip + Vector3.up * 400.0f;   // out of the picture
+                streamer.StreamAround(onStrip, int.MaxValue);
+                streamer.Rebuild();
+                streamer.StreamAround(onStrip, int.MaxValue);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 3; i++) yield return null;
+                CityHaze.Clear();
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-27-along-the-strip-through-a-block", onStrip, V(apex, apexTop - 6.0));
+                Vec2 kerb = leaving - leavingAlong.Perp * (leavingOff + (leavingOff >= 0.0 ? -1.0 : 1.0) * (leavingHalf - 2.0));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-28-leaving-the-street-for-the-block", V(kerb, plan.GroundHeight(kerb.X, kerb.Y) + 2.2), V(approach, approachTop - 4.0));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-29-the-curve-from-above", V(apex - apexAlong * 40.0, apexTop + 150.0), V(apex, apexTop));
+                Vector3 under = V(apex - apexAlong * 14.0 + apexAlong.Perp * 3.0, plan.GroundHeight(apex.X, apex.Y) + 2.2);
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-30-under-the-curve", under, V(apex + apexAlong * 30.0, apexTop - 3.0));
+                break;
+            }
+
             // A stretch built in steel: a girder head on its column, braced.
             MonorailPier steel = null;
             foreach (MonorailPier pier in monorail.Piers)

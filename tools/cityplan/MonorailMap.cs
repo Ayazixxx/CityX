@@ -27,7 +27,7 @@ public static class MonorailMap
         foreach (MonorailLine line in monorail.Lines)
         {
             int n = line.P.Length;
-            double steepest = 0.0, lowest = double.MaxValue, highest = 0.0, sharpest = 0.0, underDeck = double.MaxValue;
+            double steepest = 0.0, lowest = double.MaxValue, highest = 0.0, sharpest = 0.0, sharpestAt = 0.0, underDeck = double.MaxValue;
             int overDecks = 0, onStreets = 0;
             var classes = new double[3];
             for (int i = 0; i < n; i++)
@@ -48,7 +48,12 @@ public static class MonorailMap
                 if (i > 0 && i + 1 < n)
                 {
                     Vec2 a = (line.P[i] - line.P[i - 1]).Normalized, b = (line.P[i + 1] - line.P[i]).Normalized;
-                    sharpest = Math.Max(sharpest, Math.Sqrt(Math.Max(0.0, 2.0 - 2.0 * Vec2.Dot(a, b))) / MonorailPlanner.Step);
+                    double bend = Math.Sqrt(Math.Max(0.0, 2.0 - 2.0 * Vec2.Dot(a, b))) / MonorailPlanner.Step;
+                    if (bend > sharpest)
+                    {
+                        sharpest = bend;
+                        sharpestAt = line.S[i];
+                    }
                 }
                 // On which kind of street: the nearest road's class.
                 RoadEdge nearest = null;
@@ -70,7 +75,7 @@ public static class MonorailMap
                 }
             }
             Console.WriteLine($"line {line.Id}: {line.Length / 1000.0:F2} km, {line.Stations.Count} stations; beam {lowest:F1} to {highest:F1} m over the street, "
-                + $"steepest {steepest * 100.0:F1}%, tightest curve {(sharpest > 1e-6 ? 1.0 / sharpest : double.PositiveInfinity):F0} m radius");
+                + $"steepest {steepest * 100.0:F1}%, tightest curve {(sharpest > 1e-6 ? 1.0 / sharpest : double.PositiveInfinity):F0} m radius ({sharpestAt:F0} m along)");
             Console.WriteLine($"  along boulevards {classes[2] / 1000.0:F2} km, arterials {classes[1] / 1000.0:F2} km, streets {classes[0] / 1000.0:F2} km; "
                 + $"over expressway decks at {overDecks} points, the beam's underside least {(overDecks > 0 ? underDeck : double.NaN):F1} m over a deck");
             // (how the street itself rises and falls under the line)
@@ -119,15 +124,24 @@ public static class MonorailMap
             Console.WriteLine($"  trains: {timetable.Trains}, there and back in {timetable.Cycle / 60.0:F1} min, one every {timetable.Cycle / Math.Max(1, timetable.Trains):F0} s each way at a station; "
                 + $"two beams from {line.SingleUntil:F0} to {line.SingleFrom:F0} m along; {gangways} of {2 * line.Stations.Count} platforms reach their stair by a gangway");
             // Beside its streets: how much of it on each side, how much across or down the middle, and how sharply it moves sideways.
-            double leftOf = 0.0, rightOf = 0.0, middle = 0.0, sideways = 0.0;
+            double leftOf = 0.0, rightOf = 0.0, middle = 0.0, sideways = 0.0, sidewaysAt = 0.0;
             for (int i = 1; i < line.P.Length; i++)
             {
                 double ds = line.S[i] - line.S[i - 1], beside = line.RoadHalf[i] - MonorailNetwork.BeamOut - 3.2;
                 if (line.Off[i] >= beside) leftOf += ds; else if (line.Off[i] <= -beside) rightOf += ds; else middle += ds;
-                sideways = Math.Max(sideways, Math.Abs(line.Off[i] - line.Off[i - 1]) / ds);
+                if (Math.Abs(line.Off[i] - line.Off[i - 1]) / ds > sideways)
+                {
+                    sideways = Math.Abs(line.Off[i] - line.Off[i - 1]) / ds;
+                    sidewaysAt = line.S[i];
+                }
+            }
+            foreach ((double cornerS, double cornerReach, bool inside) in line.Corners)
+            {
+                line.At(cornerS, out Vec2 at, out _, out _);
+                Console.WriteLine($"  corner {cornerS:F0} m along at ({at.X:F0}, {at.Y:F0}): {(inside ? "through the block inside it" : "close round the junction")}, its curve from {cornerReach:F0} m back");
             }
             Console.WriteLine($"  beside its streets: {leftOf / 1000.0:F2} km on their left, {rightOf / 1000.0:F2} km on their right, {middle / 1000.0:F2} km across or down the middle; "
-                + $"moves sideways {sideways * 100.0:F0} in 100 at the most");
+                + $"moves sideways {sideways * 100.0:F0} in 100 at the most ({sidewaysAt:F0} m along)");
         }
         // The longest span that no station's own frames stand under, and every long one with what it is over (past what a beam alone
         // carries, it hangs from an arch).

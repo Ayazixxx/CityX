@@ -171,10 +171,18 @@ namespace CityX.View
                 {
                     continue;
                 }
-                // The haunch, on the side of the column its head goes: toward the other column, or toward the line.
-                float way = feet.Length > 1 ? (k == 0 ? 1.0f : -1.0f) : (z > 0.0f ? -1.0f : 1.0f);
-                float h0 = z + way * half, h1 = h0 + way * PierHaunchReach;
-                structures.AddBox(new Vector3(-half, bottom - PierHaunchDepth, Mathf.Min(h0, h1)), new Vector3(half, bottom, Mathf.Max(h0, h1)), includeBottom: true);
+                // The haunches, on the sides of the column its head goes: toward the other column, toward the line, or (a column
+                // under the line's middle) both ways.
+                for (float way = -1.0f; way <= 1.0f; way += 2.0f)
+                {
+                    bool reaches = feet.Length > 1 ? way == (k == 0 ? 1.0f : -1.0f) : way > 0.0f ? headTo > z + half + 0.5 : headFrom < z - half - 0.5;
+                    if (!reaches)
+                    {
+                        continue;
+                    }
+                    float h0 = z + way * half, h1 = h0 + way * PierHaunchReach;
+                    structures.AddBox(new Vector3(-half, bottom - PierHaunchDepth, Mathf.Min(h0, h1)), new Vector3(half, bottom, Mathf.Max(h0, h1)), includeBottom: true);
+                }
             }
             if (!steel)
             {
@@ -189,13 +197,21 @@ namespace CityX.View
                 structures.AddBox(new Vector3(x, bottom, (float)headFrom), new Vector3(x + PierGirder, top + 0.02f, (float)headTo), includeBottom: true);
             }
             structures.ClearFrame();
-            double foot = feet[0], reach = System.Math.Abs(headFrom - foot) > System.Math.Abs(headTo - foot) ? headFrom - foot : headTo - foot;
-            double toward = reach > 0.0 ? 1.0 : -1.0, from = foot + toward * half, to = foot + reach * 0.82;
             Vec2 perp = along.Perp;
             Vector3 At(double x, double y, double z) => ctx.Local(p.X + along.X * x + perp.X * z, y, p.Y + along.Y * x + perp.Y * z);
-            double low = underside - PierSteelDepth - System.Math.Min(4.5, System.Math.Abs(to - from) * 0.9), high = underside - PierSteelDepth + 0.02;
-            CityMeshBuilder.AddSlopedSlab(structures, At(-PierBrace, low + 0.5, from), At(PierBrace, low + 0.5, from), At(PierBrace, high, to), At(-PierBrace, high, to), 0.5f,
-                MonorailSteel, MonorailSteel);
+            double foot = feet[0];
+            foreach (double reach in new[] { headFrom - foot, headTo - foot })
+            {
+                // (A brace each way the head reaches well past the column.)
+                if (System.Math.Abs(reach) < half + 1.5)
+                {
+                    continue;
+                }
+                double toward = reach > 0.0 ? 1.0 : -1.0, from = foot + toward * half, to = foot + reach * 0.82;
+                double low = underside - PierSteelDepth - System.Math.Min(4.5, System.Math.Abs(to - from) * 0.9), high = underside - PierSteelDepth + 0.02;
+                CityMeshBuilder.AddSlopedSlab(structures, At(-PierBrace, low + 0.5, from), At(PierBrace, low + 0.5, from), At(PierBrace, high, to), At(-PierBrace, high, to), 0.5f,
+                    MonorailSteel, MonorailSteel);
+            }
             structures.Look = MonorailConcrete;
         }
 

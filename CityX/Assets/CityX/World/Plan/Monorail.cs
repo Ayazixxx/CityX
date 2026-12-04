@@ -28,6 +28,12 @@ namespace CityX.World.Plan
         /// </summary>
         public double[] Off, RoadHalf;
 
+        /// <summary>
+        /// The corners of its route: how far along the line each is, how far back from it the line's curve begins, and whether the
+        /// line takes it THROUGH the block inside the corner (leaving the street) or close round the junction.
+        /// </summary>
+        public readonly List<(double S, double Reach, bool Through)> Corners = new List<(double, double, bool)>();
+
         /// <summary>The line's stations, in order along it.</summary>
         public readonly List<int> Stations = new List<int>();
 
@@ -38,6 +44,7 @@ namespace CityX.World.Plan
         {
             var copy = new MonorailLine { Id = Id, P = P, S = S, Top = Top, Off = Off, RoadHalf = RoadHalf, SingleUntil = SingleUntil, SingleFrom = SingleFrom };
             copy.Stations.AddRange(Stations);
+            copy.Corners.AddRange(Corners);
             return copy;
         }
 
@@ -282,6 +289,131 @@ namespace CityX.World.Plan
                     into.AddRange(StationsIn(x, y));
                 }
             }
+        }
+
+        // ---- the ground the line keeps clear where it leaves the streets ----
+
+        /// <summary>
+        /// Half the width of the strip the line keeps clear of buildings where it goes through a block: the two beams, a car's
+        /// overhang and a little more. (Along a street the line is over the kerb and this strip is the pavement's: no lot is touched.)
+        /// </summary>
+        public const double StripHalf = 4.8;
+
+        /// <summary>The strip is cut out of the lots in stretches this many of the line's points long.</summary>
+        private const int StripStride = 4;
+
+        /// <summary>The stretches of a line that are through a block: from which of its points to which.</summary>
+        private List<(int Line, int From, int To)> _through;
+
+        private List<(int Line, int From, int To)> Through()
+        {
+            if (_through != null)
+            {
+                return _through;
+            }
+            var through = new List<(int, int, int)>();
+            foreach (MonorailLine line in Lines)
+            {
+                foreach ((double s, double reach, bool inside) in line.Corners)
+                {
+                    if (inside)
+                    {
+                        through.Add((line.Id, line.IndexAt(Math.Max(0.0, s - reach - 12.0)), Math.Min(line.P.Length - 1, line.IndexAt(Math.Min(line.Length, s + reach + 12.0)) + 1)));
+                    }
+                }
+            }
+            return _through = through;
+        }
+
+        /// <summary>The strip under one stretch of a line (from point <paramref name="i"/> on), as a rectangle; and the stretch's two ends.</summary>
+        private Vec2[] StripUnder(MonorailLine line, int i, int to, out Vec2 a, out Vec2 b)
+        {
+            a = line.P[i];
+            b = line.P[Math.Min(to, i + StripStride)];
+            Vec2 along = (b - a).Normalized, across = along.Perp * (StripHalf + 0.3);
+            return new[] { a - along * 0.5 + across, a - along * 0.5 - across, b + along * 0.5 - across, b + along * 0.5 + across };
+        }
+
+        /// <summary>Whether the line goes through a block over this ground (a convex outline).</summary>
+        public bool CrossesOnItsStrip(IList<Vec2> poly)
+        {
+            foreach ((int l, int from, int to) in Through())
+            {
+                for (int i = from; i < to; i += StripStride)
+                {
+                    if (PlanMath.PolygonsIntersect(poly, StripUnder(Lines[l], i, to, out _, out _)))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// A lot cut back from the line where the line goes through its block, as a lot is from an expressway's deck
+        /// (ExpresswayNetwork.CutBack): wherever the strip reaches into the lot, the lot is cut along that stretch of the line and
+        /// keeps the side its middle is on; the edges the cuts make face the strip, not a street. False when nothing is left, or what
+        /// is left no longer fronts a street. An untouched lot comes back as the very lists given.
+        /// </summary>
+        public bool CutBack(List<Vec2> poly, List<bool> front, out List<Vec2> cutPoly, out List<bool> cutFront)
+        {
+            cutPoly = poly;
+            cutFront = front;
+            double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            foreach (Vec2 p in poly)
+            {
+                x0 = Math.Min(x0, p.X);
+                y0 = Math.Min(y0, p.Y);
+                x1 = Math.Max(x1, p.X);
+                y1 = Math.Max(y1, p.Y);
+            }
+            double reach = StripHalf + StripStride * MonorailPlanner.Step + 2.0;
+            foreach ((int l, int from, int to) in Through())
+            {
+                MonorailLine line = Lines[l];
+                for (int i = from; i < to; i += StripStride)
+                {
+                    Vec2 at = line.P[i];
+                    if (at.X < x0 - reach || at.X > x1 + reach || at.Y < y0 - reach || at.Y > y1 + reach)
+                    {
+                        continue;
+                    }
+                    Vec2[] strip = StripUnder(line, i, to, out Vec2 a, out Vec2 b);
+                    if (!PlanMath.PolygonsIntersect(cutPoly, strip))
+                    {
+                        continue;
+                    }
+                    Vec2 normal = (b - a).Normalized.Perp;
+                    double side = Vec2.Dot(PlanMath.Centroid(cutPoly) - (a + b) * 0.5, normal) >= 0.0 ? 1.0 : -1.0;
+                    if (ReferenceEquals(cutPoly, poly))
+                    {
+                        cutPoly = new List<Vec2>(poly);
+                        cutFront = new List<bool>(front);
+                    }
+                    ExpresswayNetwork.KeepBeyond(cutPoly, cutFront, a, normal * side, StripHalf + 0.3);
+                    if (cutPoly.Count < 3)
+                    {
+                        return false;
+                    }
+                }
+            }
+            if (ReferenceEquals(cutPoly, poly))
+            {
+                return true;
+            }
+            if (Math.Abs(PlanMath.SignedArea(cutPoly)) < 1.0)
+            {
+                return false;
+            }
+            foreach (bool f in cutFront)
+            {
+                if (f)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>Something of the monorail that stands on the ground: a column, a stair tower. A rectangle, turned the way its line runs.</summary>

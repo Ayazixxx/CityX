@@ -219,6 +219,15 @@ namespace CityX.World
                     }
                 }
             }
+            // What the monorail keeps clear where it goes through the block: a strip of dead garden under the line.
+            if (block.Strips != null)
+            {
+                for (int i = 0; i < block.Strips.Count; i++)
+                {
+                    if (!Convex(block.Strips[i])) continue;
+                    patches.Add(new GroundPatch { Poly = block.Strips[i], Use = GroundUse.Garden, Seed = unchecked((int)PlanNoise.Mix(seed, (uint)(0xA00000 + blockIndex * 131 + i))) });
+                }
+            }
             foreach (PlanLot lot in plan.LotsOf(blockIndex))
             {
                 LotPatches(plan, blockIndex, lot, PlanNoise.Mix(seed, unchecked((uint)lot.Id)), patches);
