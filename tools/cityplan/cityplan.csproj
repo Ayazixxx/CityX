@@ -14,6 +14,8 @@
   <ItemGroup>
     <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
     <Compile Include="..\..\CityX\Assets\CityX\World\Plan\*.cs" />
+    <!-- The monorail planner, while it is being written (it moves into World/Plan). -->
+    <Compile Include="..\monorail\src\*.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\BuildingSite.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\BuildingParams.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\ZoneKind.cs" />

@@ -356,3 +356,34 @@ come closer in plan than their decks side by side, at heights where one's corrid
 decided by the higher-numbered building gives way (`RemoveCrossed`). It is judged on the bridges as their buildings decided them, before
 any gives way, so every chunk says the same of each. One building's own bridges are laid out together, floors apart, and are not judged.
 Test: `FootbridgeTests.NoBridgePassesThroughAnotherBuildingsBridge`.
+
+## The monorail, built: the line, the stations, the walk (2026-12-03, night)
+
+What the owner decided above (districts joined, the beam walked on, trains that just run), first stage: everything but the trains.
+
+- **A pure function of the plan** (`World/Plan/MonorailPlanner.cs`, `MonorailPlan.For(plan)`), like the sewers: nothing stored, nothing
+  sent, no new world seed (the streets, lots and buildings are as they were).
+- **One line through every district centre**, the shortest way round them (every order tried: there are a handful), along the streets:
+  a search over (junction, the road arrived by) that counts each turn, a metre of boulevard cheapest, then arterial, then street.
+  Corners are rounded with parabolas (no trigonometry in the plan). In the game's city: 10.6 km, 9.7 of it along boulevards.
+- **Height**: the top of the beam 15 m over the street (over the first storey's footbridges and the lamps, under the fourth's);
+  over an expressway's deck, 8.5 m over the deck. Never steeper than 10 in 100, which is twice what a real one takes: this city's
+  streets climb three in ten in places, and held to five the beam stood 75 m over the valleys' streets, stations and all. It still
+  bridges the valleys (up to 60 m over the street in the game's city).
+- **Stations** at every centre and about every 850 m between (14 in the game's city, 500 to 1,050 m apart), each slid up to 230 m
+  along the line to where the line is straightest and nearest the street, off the junctions, clear of the decks; level for 76 m.
+  Twelve of the fourteen are 15 to 24 m over their street; two are 29 and 38 m (a valley either side).
+- **A station as built** (`MonorailStations.cs`: `StationShape`; `CitySurfaceBuilder.Monorail.cs`): a platform either side of the beam,
+  level with a car's floor (1.15 m over the beam's top), 56 m long under a canopy; from the end of each a gangway out over the
+  carriageway to a stair that comes down along the pavement, flights of sixteen steps and landings, to the street. Columns on the
+  street's centreline carry it on wide caps. Each piece is the chunk's it starts in, so a station is whole whichever chunks are loaded.
+- **The beam is 1.1 m wide and walked on**; piers every 24 m on the centreline, none in a junction (at its edge where junctions come
+  one after another), none under a deck, none in a station.
+- Tools: `tools/cityplan -- monorail [seed] [out.png]` (measures and draws it; `CITYX_CITY_SCALE=classic` for the tests' city).
+  Tests: `MonorailTests`, `MonorailPlayTests`. Pictures: `MonorailCapture` (Logs/CityShots/monorail-*.png).
+
+**Not done:** the trains (next: a timetable from the shared clock, four cars, doors, riding, being hit); a second line (the north of
+the region has no district centre and so no monorail); stations inside towers and crossing stations; lifts at the two tall
+stations; a way across between a station's two platforms other than the street; a footbridge of the first storey that crosses a
+street the line runs along passes under the beam with 5 m to spare, one of the fourth storey over a train with 6 m, but where the
+beam climbs over a deck it can meet a bridge: not checked.

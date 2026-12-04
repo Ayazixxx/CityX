@@ -191,6 +191,9 @@ namespace CityX.View
             // The expressways over it all: decks, ramps and connectors, piers, signs (yellow paint is the "markings" buffer, white the dividers).
             BuildExpressways(ctx, chunkX, chunkY, ground, pavement, structures, markings, laneDividers, guardRail, far);
 
+            // And the monorail over the streets: its beam, its piers, its stations (CitySurfaceBuilder.Monorail.cs).
+            BuildMonorail(ctx, chunkX, chunkY, structures, far);
+
             // Every stripe laid on the asphalt it marks, bending where the road bends (CitySurfaceBuilder.PaintOnAsphalt.cs).
             LayPaintOnAsphalt(markings, markingsFrom, markingsVertexFrom, ground, origin);
             LayPaintOnAsphalt(laneDividers, dividersFrom, dividersVertexFrom, ground, origin);

@@ -511,7 +511,7 @@ namespace CityX.View
         /// A slab whose TOP is the quad <paramref name="a"/> <paramref name="b"/> <paramref name="c"/> <paramref name="d"/> (round its edge, either
         /// way round), <paramref name="thickness"/> deep straight down from it, its edges closed: a sloping deck or parapet.
         /// </summary>
-        private static void AddSlopedSlab(MeshBuffer s, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float thickness, Color32 top, Color32 under)
+        internal static void AddSlopedSlab(MeshBuffer s, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float thickness, Color32 top, Color32 under)
         {
             Vector3 drop = Vector3.down * thickness;
             Vector3 n = Vector3.Cross(b - a, d - a).normalized;
