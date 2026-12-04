@@ -12,7 +12,7 @@ namespace CityX.Weapons
     /// </summary>
     public sealed partial class PistolWeapon
     {
-        private static readonly Collider[] BackblastOverlaps = new Collider[32];
+        private static Collider[] BackblastOverlaps = new Collider[64];
         private static readonly HashSet<IDamageable> BackblastStruck = new HashSet<IDamageable>();
 
         /// <summary>The round flies from where it sits at the muzzle toward what the crosshair is on (or far along its ray). Returns that point.</summary>
@@ -50,7 +50,13 @@ namespace CityX.Weapons
             Vector3 rear = transform.TransformPoint(Profile.BackblastLocal);
             Vector3 forward = transform.forward;
             BackblastStruck.Clear();
-            int count = Physics.OverlapSphereNonAlloc(rear, RocketRules.BackblastMetres, BackblastOverlaps, ~0, QueryTriggerInteraction.Ignore);
+            // Everything in reach, however much lies about: a full list is asked for again with room for twice as much (with gore on the
+            // ground the first so many were all gore, and whoever stood behind was never looked at).
+            int count;
+            while ((count = Physics.OverlapSphereNonAlloc(rear, RocketRules.BackblastMetres, BackblastOverlaps, ~0, QueryTriggerInteraction.Ignore)) == BackblastOverlaps.Length)
+            {
+                BackblastOverlaps = new Collider[BackblastOverlaps.Length * 2];
+            }
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = BackblastOverlaps[i] != null ? BackblastOverlaps[i].GetComponentInParent<IDamageable>() : null;

@@ -192,6 +192,38 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// With gore lying about the launcher (the rope-swing tests' dead, in a full run) the back-blast looked at the first 32 things in
+        /// reach, all of them gore, and never at who stood behind.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheBackBlastFindsWhoStandsBehindAmongAHeapOfLooseThings()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            (GameObject body, PistolWeapon rpg) = Armed(new Vector3(0, 0.05f, 0));
+            var locomotion = body.GetComponent<PlayerLocomotion>();
+            for (int i = 0; i < 150; i++)
+            {
+                GameObject bit = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                bit.transform.localScale = Vector3.one * 0.1f;
+                bit.transform.position = new Vector3(-1.0f + 0.2f * (i % 10), 0.05f, -0.4f - 0.1f * (i / 10));
+                _spawned.Add(bit);
+            }
+            GameObject behind = Body(new Vector3(0.3f, 0.05f, -2.5f));
+            float before = behind.GetComponent<PlayerVitals>().Health;
+            yield return Frames(locomotion, 1.0f, new LocomotionInput
+            {
+                GunEquipped = true, Aiming = true, AimCameraPosition = body.transform.position + Vector3.up * 2.4f - Vector3.forward * 4.0f, AimCameraForward = Vector3.forward,
+            });
+            Assert.IsTrue(rpg.Fire(body.transform.position + Vector3.up * 2.4f, Vector3.forward, true, body));
+            yield return null;
+            Assert.Less(behind.GetComponent<PlayerVitals>().Health, before, "among loose things, the one close behind was not hurt by the back-blast");
+#else
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator AnotherPlayersCopyFiresTheSameRocketAndItHurtsNoOne()
         {
