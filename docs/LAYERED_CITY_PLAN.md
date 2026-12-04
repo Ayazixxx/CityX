@@ -410,12 +410,14 @@ beam climbs over a deck it can meet a bridge: not checked.
   from above; through its doors only while it stands.
 - **Being hit** (owner: "it would be funny getting hit with the train"): a body in a moving car's way (on the beam, or stepping in
   front of it) takes 45 and is knocked the way the train is going and off to the side; again no sooner than 1.5 s later.
+- **The stations' lamps** (`View/Lighting/MonorailStationLamps.cs`): under each canopy one long glowing strip and a lamp every 14 m
+  shining down, lit from dusk to dawn like a doorway's lamp, on the stations within 200 m of the viewer. No power needed.
+  Test: `MonorailPlayTests.AStationsPlatformsAreLitFromDuskToDawn`.
 - Tests: `MonorailTimetableTests` (stops at every station there and back, never jumps, doors only standing, no two trains ever on one
   stretch of beam), `MonorailTrainPlayTests` (stands at a station level with the platform, platform doors open and the others shut,
   carries a rider out of the station, hits a body on the beam). Pictures: `MonorailCapture` 8 to 15.
 
-**Not done:** no sound (no hum, no door chime, no announcement); the stations have no lamps of their own (dark at night but for the
-train's); the windows have no glass drawn (they are solid to a body); other players' riders are placed by their owner's machine, so
+**Not done:** no sound (no hum, no door chime, no announcement); the windows have no glass drawn (they are solid to a body); other players' riders are placed by their owner's machine, so
 on a moving train they trail a little behind their place; nothing shows when the next train comes; NPCs do not ride; the
 advertisements are plain colours.
 

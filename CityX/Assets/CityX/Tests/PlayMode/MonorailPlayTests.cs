@@ -11,7 +11,8 @@ namespace CityX.Tests
 {
     /// <summary>
     /// The monorail as it is built in the running game (CitySurfaceBuilder.Monorail; docs/LAYERED_CITY_PLAN.md): the beam is there to
-    /// stand on, a station's platforms are level with a car's floor, and its stairs are solid from the platform down to the pavement.
+    /// stand on, a station's platforms are level with a car's floor, its stairs are solid from the platform down to the pavement, and
+    /// its platforms are lit by night.
     /// </summary>
     public sealed class MonorailPlayTests
     {
@@ -36,39 +37,52 @@ namespace CityX.Tests
                 : float.NaN;
         }
 
-        [UnityTest]
-        public IEnumerator AStationsBeamPlatformsAndStairsAreSolid()
+        /// <summary>A city streaming round a viewer the test moves itself.</summary>
+        private CityStreamer Streamer(int radiusChunks, out Transform viewer)
         {
             var go = new GameObject("Streamer");
             _made.Add(go);
             go.SetActive(false);
             var streamer = go.AddComponent<CityStreamer>();
             streamer.WorldSeed = CitySeed.Default;
-            streamer.RadiusChunks = 4;
+            streamer.RadiusChunks = radiusChunks;
             streamer.GeneratorThreads = 0;
             streamer.SpawnPreStreamBudget = 0;
-            var viewer = new GameObject("Viewer");
-            _made.Add(viewer);
-            streamer.Viewer = viewer.transform;
+            var viewerObject = new GameObject("Viewer");
+            _made.Add(viewerObject);
+            viewer = viewerObject.transform;
+            streamer.Viewer = viewer;
             go.SetActive(true);
+            return streamer;
+        }
+
+        /// <summary>The first station on the way (not an end) no higher over its street than <paramref name="most"/>.</summary>
+        private static MonorailStation StationNearTheStreet(MonorailNetwork monorail, double most)
+        {
+            foreach (MonorailStation candidate in monorail.Stations)
+            {
+                if (!candidate.End && candidate.Top - candidate.Ground < most)
+                {
+                    return candidate;
+                }
+            }
+            Assert.Fail("no station near the street");
+            return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AStationsBeamPlatformsAndStairsAreSolid()
+        {
+            CityStreamer streamer = Streamer(4, out Transform viewer);
             PlanWorld plan = streamer.World.Plan;
             MonorailNetwork monorail = MonorailPlan.For(plan);
             Assert.IsNotEmpty(monorail.Stations, "the test city has no monorail");
 
             // A station of an ordinary height (its stairs within the chunks loaded round it).
-            MonorailStation station = null;
-            foreach (MonorailStation candidate in monorail.Stations)
-            {
-                if (!candidate.End && candidate.Top - candidate.Ground < MonorailPlanner.RailHeight + 3.0)
-                {
-                    station = candidate;
-                    break;
-                }
-            }
-            Assert.IsNotNull(station, "no station near the street");
+            MonorailStation station = StationNearTheStreet(monorail, MonorailPlanner.RailHeight + 3.0);
             StationShape shape = monorail.ShapeOf(plan, station.Id);
             var middle = new Vector3((float)station.P.X, (float)station.Top, (float)station.P.Y);
-            viewer.transform.position = middle;
+            viewer.position = middle;
             streamer.StreamAround(middle, int.MaxValue);
             yield return null;
             Physics.SyncTransforms();
@@ -129,6 +143,58 @@ namespace CityX.Tests
                 bridge.y = (float)shape.PlatformTop;
                 Assert.That(SolidUnder(bridge, 1.0f, 2.0f), Is.EqualTo((float)shape.PlatformTop).Within(0.06f), $"side {side}: no gangway from the platform to its stair");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator AStationsPlatformsAreLitFromDuskToDawn()
+        {
+            CityStreamer streamer = Streamer(1, out Transform viewer);
+            PlanWorld plan = streamer.World.Plan;
+            MonorailNetwork monorail = MonorailPlan.For(plan);
+            MonorailStation station = StationNearTheStreet(monorail, MonorailPlanner.RailHeight + 3.0);
+            StationShape shape = monorail.ShapeOf(plan, station.Id);
+            var lamps = streamer.GetComponent<MonorailStationLamps>();
+            Assert.IsNotNull(lamps, "the city's stations have no lamps");
+            lamps.enabled = false;   // the test says where the viewer is and what time it is
+            var middle = new Vector3((float)station.P.X, (float)station.Top, (float)station.P.Y);
+            viewer.position = middle;
+            streamer.StreamAround(middle, int.MaxValue);
+            yield return null;
+            Physics.SyncTransforms();
+
+            // By night: a row of lamps under each canopy, over its platform, shining down.
+            lamps.Look(middle, 0.0f);
+            Assert.IsTrue(lamps.IsLit);
+            IReadOnlyList<Light> lit = lamps.LampsOf(station.Id);
+            Assert.IsNotNull(lit, "a station beside the viewer has no lamps");
+            int each = Mathf.RoundToInt((float)MonorailPlanner.StationLength / MonorailStationLamps.LampSpacing);
+            Assert.AreEqual(2 * each, lit.Count);
+            int left = 0;
+            foreach (Light lamp in lit)
+            {
+                Assert.IsTrue(lamp.isActiveAndEnabled, "a lamp is not lit by night");
+                Vector3 p = lamp.transform.position;
+                var from = new Vec2(p.x - station.P.X, p.z - station.P.Y);
+                double along = from.X * station.Along.X + from.Y * station.Along.Y, across = from.X * station.Along.Perp.X + from.Y * station.Along.Perp.Y;
+                Assert.Less(System.Math.Abs(along), StationShape.HalfLength, "a lamp beyond the platform's end");
+                Assert.That(System.Math.Abs(across), Is.InRange(shape.Edge, shape.Outer), "a lamp not over a platform");
+                Assert.That(p.y, Is.InRange((float)(shape.PlatformTop + 3.0), (float)(shape.PlatformTop + StationShape.CanopyHeight)), "a lamp not under the canopy");
+                Assert.Greater(Vector3.Dot(lamp.transform.forward, Vector3.down), 0.99f, "a lamp not shining down");
+                Assert.IsTrue(Physics.Raycast(p, Vector3.down, out RaycastHit floor, 6.0f, ~0, QueryTriggerInteraction.Ignore), "nothing under a lamp");
+                Assert.AreEqual((float)shape.PlatformTop, floor.point.y, 0.06f, "a lamp is not over its platform's floor");
+                left += across > 0.0 ? 1 : 0;
+            }
+            Assert.AreEqual(each, left, "the lamps are not shared between the two platforms");
+
+            // By day they are out; and a station left behind loses them.
+            lamps.Look(middle, 1.0f);
+            Assert.IsFalse(lamps.IsLit);
+            foreach (Light lamp in lit)
+            {
+                Assert.IsFalse(lamp.isActiveAndEnabled, "a lamp is lit by day");
+            }
+            lamps.Look(middle + Vector3.up * (2.0f * MonorailStationLamps.DropBeyond), 0.0f);
+            Assert.IsNull(lamps.LampsOf(station.Id), "a station far behind keeps its lamps");
         }
     }
 }

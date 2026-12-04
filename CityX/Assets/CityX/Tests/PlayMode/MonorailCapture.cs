@@ -153,12 +153,14 @@ namespace CityX.Tests
             DynamicGI.UpdateEnvironment();
             streamer.StreamAround(middle, int.MaxValue);
             trains.Run(middle, standing);
+            MonorailStationLamps.Of(streamer).Look(middle, DayNightCycle.Daylight);
             for (int i = 0; i < 3; i++) yield return null;
             cars = trains.CarsOf(station.Line, 0);
             BuildingShapeCapture.Shoot(camera, folder, "monorail-14-train-at-the-platform-by-night",
                 V(shape.At(-StationShape.HalfLength + 3.0, shape.Edge + shape.Width * 0.7), shape.PlatformTop + 2.4), V(shape.At(20.0, -1.0), shape.PlatformTop + 0.9));
             BuildingShapeCapture.Shoot(camera, folder, "monorail-15-inside-a-car-by-night",
                 cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 2.0f, -MonorailCarKit.HalfLength + 0.5f), cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 1.3f, 3.0f));
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-16-station-from-the-street-by-night", V(shape.At(-52.0, -(shape.StairOut + 2.0)), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
 
             Object.Destroy(camera.gameObject);
             CityScale.Active = before;

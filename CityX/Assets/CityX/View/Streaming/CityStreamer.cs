@@ -457,6 +457,7 @@ namespace CityX.View
             LiftView.Of(this);   // their lifts: the doors, the cabins, the buttons
             RoomDoorSwings.Of(this);   // and the doors between their rooms
             MonorailTrains.Of(this);   // the monorail's trains, where the shared clock has them
+            MonorailStationLamps.Of(this);   // and the lamps of its stations
 
             // See SpawnPreStreamBudget's own doc comment. Looked up by
             // PlayerInputReader specifically, not PlayerLocomotion -- the
