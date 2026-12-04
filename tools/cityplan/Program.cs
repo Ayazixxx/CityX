@@ -884,6 +884,7 @@ public static class Program
         if (args.Length > 0 && args[0] == "openground") { OpenGroundSurvey.Run(args.Length > 1 ? int.Parse(args[1]) : 88522927, args.Length > 2 ? double.Parse(args[2]) : 2500.0); return 0; }
         if (args.Length > 0 && args[0] == "crossfall") { Crossfall.Run(args.Length > 1 ? int.Parse(args[1]) : 88522927); return 0; }
         if (args.Length > 0 && args[0] == "tutoriallot") { TutorialSeeds.Report(args.Length > 1 ? int.Parse(args[1]) : 88522927); return 0; }
+        if (args.Length > 0 && args[0] == "types") { TypeSurvey.Run(args.Length > 1 ? int.Parse(args[1]) : 88522927, args.Length > 2 ? (CityX.World.BuildingType)System.Enum.Parse(typeof(CityX.World.BuildingType), args[2]) : CityX.World.BuildingType.Apartments); return 0; }
         if (args.Length > 0 && args[0] == "sitedump") { SiteDump.Run(int.Parse(args[1]), int.Parse(args[2]), args.Length > 3 && args[3] == "classic"); return 0; }
         if (args.Length > 0 && args[0] == "shortseeds") { TutorialSeeds.RankShort(args.Length > 1 ? int.Parse(args[1]) : 20261111, args.Length > 2 ? int.Parse(args[2]) : 1500, args.Length > 3 ? int.Parse(args[3]) : 80); return 0; }
         if (args.Length > 0 && args[0] == "shortseed") { TutorialSeeds.ReportShort(int.Parse(args[1])); return 0; }

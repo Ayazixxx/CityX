@@ -32,6 +32,9 @@ namespace UnityEngine
         public static int Max(int a, int b) => a > b ? a : b;
         public static float Clamp01(float v) => v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
         public static float Clamp(float v, float lo, float hi) => v < lo ? lo : (v > hi ? hi : v);
+        public static int Clamp(int v, int lo, int hi) => v < lo ? lo : (v > hi ? hi : v);
+        public static float Tan(float v) => (float)Math.Tan(v);
+        public static float Atan(float v) => (float)Math.Atan(v);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static float InverseLerp(float a, float b, float v) => a != b ? Clamp01((v - a) / (b - a)) : 0.0f;
         public static float SmoothStep(float a, float b, float t) { t = Clamp01(t); t = -2.0f * t * t * t + 3.0f * t * t; return b * t + a * (1.0f - t); }
@@ -59,6 +62,45 @@ namespace UnityEngine
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
         public static Vector2 operator *(Vector2 a, float s) => new Vector2(a.x * s, a.y * s);
         public static Vector2 zero => new Vector2(0, 0);
+        public float sqrMagnitude => x * x + y * y;
+        public Vector2 normalized { get { float m = magnitude; return m > 1E-05f ? new Vector2(x / m, y / m) : zero; } }
+        public static float Distance(Vector2 a, Vector2 b) => (a - b).magnitude;
+        public static float Dot(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y;
+        public override string ToString() => $"({x:F2}, {y:F2})";
+    }
+
+    /// <summary>As Unity's: x, y the low corner, y up; here y is always a plan's z.</summary>
+    public struct Rect
+    {
+        public float x, y, width, height;
+        public Rect(float x, float y, float width, float height) { this.x = x; this.y = y; this.width = width; this.height = height; }
+        public static Rect MinMaxRect(float xmin, float ymin, float xmax, float ymax) => new Rect(xmin, ymin, xmax - xmin, ymax - ymin);
+        public static Rect zero => new Rect(0, 0, 0, 0);
+        public float xMin => x;
+        public float yMin => y;
+        public float xMax => x + width;
+        public float yMax => y + height;
+        public Vector2 center => new Vector2(x + width * 0.5f, y + height * 0.5f);
+        public Vector2 min => new Vector2(x, y);
+        public Vector2 max => new Vector2(xMax, yMax);
+        public Vector2 size => new Vector2(width, height);
+        public bool Contains(Vector2 p) => p.x >= xMin && p.x < xMax && p.y >= yMin && p.y < yMax;
+        public bool Overlaps(Rect o) => o.xMax > xMin && o.xMin < xMax && o.yMax > yMin && o.yMin < yMax;
+        public static bool operator ==(Rect a, Rect b) => a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+        public static bool operator !=(Rect a, Rect b) => !(a == b);
+        public override bool Equals(object o) => o is Rect r && this == r;
+        public override int GetHashCode() => x.GetHashCode() ^ (width.GetHashCode() << 2) ^ (y.GetHashCode() >> 2) ^ (height.GetHashCode() >> 1);
+    }
+
+    public struct Color
+    {
+        public float r, g, b, a;
+        public Color(float r, float g, float b, float a = 1.0f) { this.r = r; this.g = g; this.b = b; this.a = a; }
+        public static Color white => new Color(1, 1, 1, 1);
+        public static Color black => new Color(0, 0, 0, 1);
+        public static Color grey => new Color(0.5f, 0.5f, 0.5f, 1);
+        public static Color Lerp(Color p, Color q, float t) { t = Mathf.Clamp01(t); return new Color(p.r + (q.r - p.r) * t, p.g + (q.g - p.g) * t, p.b + (q.b - p.b) * t, p.a + (q.a - p.a) * t); }
+        public static Color operator *(Color c, float s) => new Color(c.r * s, c.g * s, c.b * s, c.a * s);
     }
 
     public struct Vector2Int : IEquatable<Vector2Int>

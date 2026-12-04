@@ -78,3 +78,4 @@ tools/*/obj/
 # Python caches (the Blender scripts under CityX/SourceArt and tools/)
 __pycache__/
 *.pyc
+tools/floorplan/out/

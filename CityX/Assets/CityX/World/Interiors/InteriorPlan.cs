@@ -1,0 +1,163 @@
+using System;
+using UnityEngine;
+
+namespace CityX.World
+{
+    /// <summary>
+    /// THE INSIDE OF A BUILDING THAT HAS A FLOOR PLAN (docs/BUILDING_TYPES.md): every storey fitted out, a stairwell (and where the building
+    /// is tall enough, a lift) in the same place on each, and each storey's rooms by type. Blocks of flats so far (ApartmentLayout); a building
+    /// with none keeps one open room a floor up to ten storeys (BuildingInterior, BuildingStairs).
+    ///
+    /// Pure: from the building alone, the same on every machine, worked out once and kept.
+    /// </summary>
+    public sealed class InteriorPlan
+    {
+        /// <summary>Every storey of the building: no cap, no sealed space under the roof.</summary>
+        public int FloorCount;
+
+        public float Storey;
+
+        /// <summary>The stairs, one core on every storey (all flights null in a building of one storey with nothing to climb to).</summary>
+        public BuildingStairs.Layout Stairs;
+
+        public bool HasLift;
+
+        /// <summary>The lift shaft, wall middle to wall middle, in the building's frame; its doors are in <see cref="LiftDoorSide"/> (0 -x, 1 +x, 2 -z, 3 +z).</summary>
+        public Rect Lift;
+
+        public int LiftDoorSide;
+
+        public EntranceKind Entrance;
+
+        public FloorPlan Ground, Typical, Top;
+
+        /// <summary>The plan of a storey: the ground floor's, the top floor's (in a building of three storeys or more), or the one all the others share.</summary>
+        public FloorPlan Floor(int floor)
+        {
+            return floor <= 0 ? Ground : floor == FloorCount - 1 && FloorCount >= 3 ? Top : Typical;
+        }
+
+        /// <summary>How many storeys fit in a building this tall, every one of them counted (BuildingInterior.FloorCountFor stops at ten).</summary>
+        public static int StoreysIn(float height)
+        {
+            return Mathf.Max(1, WindowGrid.RowsFor(height).Count / BuildingInterior.StoreyHeightRows);
+        }
+
+        /// <summary>The building's floor plan, or null where it has none (not a block of flats, sealed, round, or too small for a corridor).</summary>
+        public static InteriorPlan For(BuildingSite site)
+        {
+            if (!site.Exists || site.Shell || site.Sides >= 3 || site.Params.IsSpecial || BuildingTypes.For(site) != BuildingType.Apartments)
+            {
+                return null;
+            }
+            var key = new SiteKey(site);
+            if (Cache.TryGetValue(key, out InteriorPlan known))
+            {
+                return known == None ? null : known;
+            }
+            InteriorPlan made = Make(site);
+            if (Cache.Count >= CacheLimit)
+            {
+                Cache.Clear();
+            }
+            Cache[key] = made ?? None;
+            return made;
+        }
+
+        /// <summary>How many buildings' plans are kept before the store is emptied and starts again.</summary>
+        public const int CacheLimit = 4096;
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<SiteKey, InteriorPlan> Cache =
+            new System.Collections.Concurrent.ConcurrentDictionary<SiteKey, InteriorPlan>();
+
+        /// <summary>Kept for a building found to have no plan, so it is not worked out again.</summary>
+        private static readonly InteriorPlan None = new InteriorPlan();
+
+        /// <summary>A building, by everything that tells one from another (its id alone repeats from world to world).</summary>
+        private readonly struct SiteKey : IEquatable<SiteKey>
+        {
+            private readonly int _id, _seed;
+            private readonly float _width, _depth, _height;
+
+            public SiteKey(BuildingSite site)
+            {
+                _id = site.Id;
+                _seed = site.Seed;
+                _width = site.Params.Width;
+                _depth = site.Params.Depth;
+                _height = site.Params.Height;
+            }
+
+            public bool Equals(SiteKey o) => _id == o._id && _seed == o._seed && _width == o._width && _depth == o._depth && _height == o._height;
+
+            public override bool Equals(object obj) => obj is SiteKey k && Equals(k);
+
+            public override int GetHashCode() => unchecked(((_id * 397) ^ _seed) * 397 ^ _width.GetHashCode() ^ (_height.GetHashCode() << 1));
+        }
+
+        /// <summary>
+        /// How many equal stretches a wall <paramref name="span"/> long is cut into by the lines an inside wall may meet it on: its window
+        /// columns, and where the wall is glass from end to end (a curtain wall, ribbon windows: panes up to 7.7 m wide) as many lines
+        /// within each pane as keep them under <see cref="WidestGlassStep"/> apart.
+        /// </summary>
+        public static int WallLines(in WindowPlan windows, float span)
+        {
+            CellLayout columns = windows.ColumnsFor(span);
+            bool glass = windows.Style == FacadeStyle.Curtain || windows.Style == FacadeStyle.Ribbon;
+            return columns.Count * (glass ? Mathf.Max(1, Mathf.CeilToInt(columns.Size / WidestGlassStep - 0.01f)) : 1);
+        }
+
+        public const float WidestGlassStep = 2.4f;
+
+        private static InteriorPlan Make(BuildingSite site)
+        {
+            float height = site.Params.Height;
+            float storey = BuildingInterior.StoreyHeight(height);
+            int floors = StoreysIn(height);
+            bool basement = site.Params.HasBasement;
+            // Nobody stands on a pitched roof, nor under a sealed block: no flight up to either.
+            bool roofCovered = site.RoofSealed || RoofShape.For(site).Pitched;
+            float topRise = height - (floors - 1) * storey;
+            BuildingStairs.CoreSize(Mathf.Max(topRise, storey), out float stairLength, out float stairWidth);
+
+            WindowPlan windows = WindowPlan.For(site);
+            var input = new ApartmentLayout.Input
+            {
+                Width = site.Params.Width,
+                Depth = site.Params.Depth,
+                ColumnsX = WallLines(windows, site.Params.Width),
+                ColumnsZ = WallLines(windows, site.Params.Depth),
+                Seed = site.Seed,
+                StairLength = stairLength,
+                StairWidth = stairWidth,
+                Stair = floors > 1 || basement || !roofCovered,
+                Lift = BuildingTypes.HasLift(BuildingType.Apartments, floors),
+                Balconies = ApartmentFront.For(site, windows).Balconies,
+                EntranceWidth = BuildingInterior.EntranceWidth(site),
+            };
+            ApartmentLayout.Result layout = ApartmentLayout.Plan(input);
+            if (layout == null)
+            {
+                return null;
+            }
+            Rect obstacle = site.HasRoofObstacle
+                ? Rect.MinMaxRect(site.ObstacleX0 - 0.4f, site.ObstacleZ0 - 0.4f, site.ObstacleX1 + 0.4f, site.ObstacleZ1 + 0.4f)
+                : Rect.zero;
+            return new InteriorPlan
+            {
+                FloorCount = floors,
+                Storey = storey,
+                Stairs = layout.HasStair
+                    ? BuildingStairs.CoreAt(height, floors, basement, layout.Stair, layout.StairDoorSide, obstacle, roofCovered)
+                    : new BuildingStairs.Layout { FloorCount = floors, Storey = storey, Floors = new StairPlan[floors], RoofCovered = roofCovered },
+                HasLift = layout.HasLift,
+                Lift = layout.Lift,
+                LiftDoorSide = layout.LiftDoorSide,
+                Entrance = layout.Entrance,
+                Ground = layout.Ground,
+                Typical = layout.Typical,
+                Top = layout.Top,
+            };
+        }
+    }
+}

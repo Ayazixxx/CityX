@@ -95,7 +95,7 @@ namespace CityX.World
     ///
     /// A PURE FUNCTION OF THE SITE, so the near building, the distant shell and the tests all see the same stairs.
     /// </summary>
-    public static class BuildingStairs
+    public static partial class BuildingStairs
     {
         public const float Tread = 0.36f;
         public const float Width = 1.7f;

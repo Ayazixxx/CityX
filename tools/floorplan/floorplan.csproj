@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Draws the floor plans of the city's buildings (World/Interiors) to PNGs and checks every one of them, with no Unity involved: the
+    layout code is pure, so this links the very same files the game uses against a stub of the few UnityEngine types they touch, and
+    answers in seconds. See docs/BUILDING_TYPES.md.
+    Usage (see Program.cs): dotnet run -c Release [project tools/floorplan] survey [seed] | draw <id> [seed] | sheet [seed] [count]
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS8632;CS0169;CS0649;CS0660;CS0661</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
+    <Compile Include="..\bodyshape\UnityStub.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Plan\*.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Interiors\*.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingSite.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingParams.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\ZoneKind.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingType.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingInterior.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingStairs.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingStairs.Core.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\CellLayout.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\WindowGrid.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\WindowPlan.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\ApartmentFront.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\RoofShape.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\RoundFootprint.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\WorldHash.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\DeterministicRandom.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\GarageEntrances.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\StepStreets.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\PedestrianStreets.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\OpenSpace.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.Furnishing.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.CarParks.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\TrafficPlan.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\SignalTiming.cs" />
+  </ItemGroup>
+</Project>

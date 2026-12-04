@@ -241,3 +241,48 @@ Proposed line: a building over four storeys has the stairwell; a lower one keeps
 - **Open:** the green parka's front lets the knee through for 4 frames in the bo staff's first light swing (the test allows 3). The
   ground at the spawn is flat: it is the coat, not the map. The point is 63 % on the hips, so the panel cannot carry it far enough; to
   be mended in the parka's skinning or the solver. `SteadyFrameTime` still flags `LoadAndSelectBench.cs`, as before.
+
+## Step 3, first part: the floor plan of a block of flats (2026-12-03; the plan only, not yet built in the game)
+
+Owner, 2026-12-03, as the step began: the stairwell and the lift "dont need to be beside eachother i mean they can be but it shouldnt be
+a requirement we want variation in the building layouts"; no mail room in every entrance ("maybe different types of 'mailrooms' some not
+even being mailrooms just a mailbox"); "make sure apartments with balconies make sense"; and, with three plans of real blocks of flats,
+"every room shouldnt just be a square or rectangle".
+
+**What there is** (`World/Interiors`): `InteriorPlan.For(site)` gives a block of flats every storey (no ten-storey cap, no sealed space
+under the roof), one stair core in the same place on each (`BuildingStairs.CoreAt`), a lift where the lift rule asks for one, and three
+floor plans: the ground floor's (round its entrance), a typical floor's, and the top floor's (fewer, bigger flats). A `FloorPlan` is its
+rooms by type (`RoomType`), the walls and doorways between them, its flats, and the back wall's balconies flat by flat. Nothing in the
+game reads it yet: the mesh, the lights, the claimable rooms and the balcony doors still build the old one open room a floor.
+
+**How a floor is laid out** (`ApartmentLayout`): strips and slots.
+- The floor is cut along its long side into a corridor with a band of rooms either side; a floor too deep for that (a band over 16.5 m)
+  gets several such spines with links through the bands between them; one too shallow gets one band with its corridor along an outer wall.
+- Each band is cut across into slots: the stairwell (end on to the corridor in a band deep enough, else along it with a recess for its
+  doorway), the lift (across the end of a corridor, beside the stairs, facing them, or somewhere else along the floor), the links, the
+  ground floor's entrance hall, and flats in what is left. Too short a leftover for a flat is a store room; too narrow for a door, a duct.
+- Every line that runs out to an outer wall stands on one of that wall's window column lines, so no wall ends in a window. A wall that is
+  glass from end to end (a curtain wall, ribbon windows: panes up to 7.7 m) is met on lines within its panes too, 2.4 m apart at most
+  (`InteriorPlan.WallLines`): columns that wide left a floor with a 7 m corridor and 3,500 m2 flats. A flat at the
+  end of a band is turned so that what stands against the end wall is a bedroom the band's whole depth or the living room with its
+  kitchen open to it.
+- A flat: the living room and the bedrooms (none, one or two) out at the windows; along the corridor a strip with the hall inside the
+  front door, the bathroom and the kitchen. What the strip leaves over belongs to the room beyond it, so a living room is an L round its
+  kitchen and a bedroom an L round its closet or its own bathroom; one flat in five has no hall, and its front door opens into the living
+  room's leg. A room is one rectangle or several that touch (`PlannedRoom.More`).
+- The entrance: a hall through the front band, a corridor that ends at the street door, or a lobby along the front wall, by the floor's
+  shape; and by the dice no mailbox, one mailbox, mailboxes on the hall's wall, or a mail room beside the hall (`EntranceKind`; the
+  mailboxes themselves come with the furniture).
+- Balconies (`FloorPlan.Balconies`): one for each flat with a room against the back wall, its door in the stretch of the living room,
+  else a bedroom, else the kitchen: never a bathroom's or a closet's, never across two flats.
+
+**Measured on the game's city** (seed 88522927, `tools/floorplan -- survey`): 10,080 of 10,699 blocks of flats have a plan (the rest are
+floors under about 500 m2, half of them under 156), 85,508 storeys, 1.49 million flats of 24 to 331 m2 (half under 97); on typical
+floors 46,000 studios, 63,000 one-bedroom and 7,500 two-bedroom flats, and 70,000 living rooms and bedrooms that are not one rectangle. `FloorPlanFaults` finds nothing
+wrong with any of them (every room walked to, no doorway under a metre, no wall ending in a window, the street door into the hall).
+`tools/floorplan -- sheet` and `-- draw <id>` draw them.
+
+**Not done:** building any of it in the game (the mesh, lights, claimable rooms, enemies indoors, balcony doors following the plan); the
+lift itself; the second kind of floor the owner's pictures show (flats round a landing in the middle, for compact floors); a hallway
+inside the bigger flats; the walkways on the street wall (no doors onto them); footbridges' doors (they open into whatever room is
+there); doors with leaves between rooms; the other building types.
