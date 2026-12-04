@@ -666,7 +666,7 @@ namespace CityX.Character
         private float _bufferRemaining;
 
         private readonly HashSet<IDamageable> _hitThisSwing = new HashSet<IDamageable>();
-        private readonly Collider[] _overlap = new Collider[32];
+        private Collider[] _overlap = new Collider[32];
         private Vector3 _prevBase;
         private Vector3 _prevTip;
         private bool _havePrevBlade;
@@ -1430,8 +1430,8 @@ namespace CityX.Character
                 float f = i / (float)samples;
                 Vector3 b = Vector3.Lerp(_prevBase, bladeBase, f);
                 Vector3 t = Vector3.Lerp(_prevTip, bladeTip, f);
-                int count = Physics.OverlapCapsuleNonAlloc(
-                    b, t, BladeRadius, _overlap, TargetLayers, QueryTriggerInteraction.Ignore);
+                // (All of what the blade touches: in a crowd, or over gore, the first 32 things need not include who is cut.)
+                int count = CityX.Core.Overlaps.Capsule(b, t, BladeRadius, ref _overlap, TargetLayers);
                 LandOnOverlaps(count, t);
             }
 
@@ -1450,8 +1450,7 @@ namespace CityX.Character
                     + Vector3.up * (height * 0.5f)
                     + transform.forward * (reach * 0.5f + 0.15f);
                 var halfExtents = new Vector3(ReachHalfWidth, height * 0.5f, reach * 0.5f);
-                int count = Physics.OverlapBoxNonAlloc(
-                    center, halfExtents, _overlap, transform.rotation, TargetLayers, QueryTriggerInteraction.Ignore);
+                int count = CityX.Core.Overlaps.Box(center, halfExtents, transform.rotation, ref _overlap, TargetLayers);
                 LandOnOverlaps(count, transform.position + Vector3.up * (height * 0.6f));
             }
         }

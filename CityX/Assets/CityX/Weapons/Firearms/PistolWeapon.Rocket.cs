@@ -50,13 +50,8 @@ namespace CityX.Weapons
             Vector3 rear = transform.TransformPoint(Profile.BackblastLocal);
             Vector3 forward = transform.forward;
             BackblastStruck.Clear();
-            // Everything in reach, however much lies about: a full list is asked for again with room for twice as much (with gore on the
-            // ground the first so many were all gore, and whoever stood behind was never looked at).
-            int count;
-            while ((count = Physics.OverlapSphereNonAlloc(rear, RocketRules.BackblastMetres, BackblastOverlaps, ~0, QueryTriggerInteraction.Ignore)) == BackblastOverlaps.Length)
-            {
-                BackblastOverlaps = new Collider[BackblastOverlaps.Length * 2];
-            }
+            // (Everything in reach, however much lies about: with gore on the ground the first 32 things were all gore.)
+            int count = CityX.Core.Overlaps.Sphere(rear, RocketRules.BackblastMetres, ref BackblastOverlaps);
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = BackblastOverlaps[i] != null ? BackblastOverlaps[i].GetComponentInParent<IDamageable>() : null;

@@ -65,7 +65,7 @@ namespace CityX.Character
 
         public ClawTrail Trail => _trail;
 
-        private static readonly Collider[] Near = new Collider[32];
+        private static Collider[] Near = new Collider[32];
         private readonly HashSet<IDamageable> _cut = new HashSet<IDamageable>();
         private BakedMotion _motion;
         private BakedPose _pose;
@@ -225,7 +225,8 @@ namespace CityX.Character
         {
             float scale = Mathf.Max(0.2f, transform.lossyScale.y);
             Vector3 claw = _trail.ClawTip(1);
-            int count = Physics.OverlapSphereNonAlloc(claw, ReachMetres * scale, Near, ~0, QueryTriggerInteraction.Collide);
+            // (All of them: in a crowd, or over gore, the first 32 things in reach need not include who is cut.)
+            int count = CityX.Core.Overlaps.Sphere(claw, ReachMetres * scale, ref Near, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 Collider hit = Near[i];

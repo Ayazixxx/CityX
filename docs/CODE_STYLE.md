@@ -38,6 +38,8 @@ conventions down and apply them every time.
      into its steps, to be played one a landing.
    - `Character/Posing/BakedBones`: a `BakedPose` put on the bones of a body that has no PlayerLocomotion (the ragdoll getting up, the creator's body), whole or part of the way.
    - `Core/LitShader`: the shader every lit material is made with (CityX/Lit, cel shaded); never ask for URP's Lit by name.
+   - `Core/Overlaps`: everything a sphere, a capsule or a box touches, however short the list handed in (it grows). For whatever must not
+     miss a thing in a crowd or over gore (a blow, a blast); a fixed NonAlloc list silently drops what does not fit.
    - `Character/Combat/SeeThroughMaterial.Apply`: a particle material made truly see-through (alpha or additive), so the cel lines skip it.
    - `Items/InertModel`: an item's model with nothing of the item acting (another player's copy holds one; a dead body drops one).
    - `Character/Interaction/InteractionReach.LookSource`, `CanReach`, `LocalPlayerBody` and `IsLeaving`: where a player looks from, whether a
