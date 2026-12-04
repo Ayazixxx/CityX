@@ -110,27 +110,96 @@ public static class MonorailMap
             }
             // Its trains, and its platforms (narrower where the street is).
             MonorailTimetable timetable = MonorailTimetable.For(monorail, line.Id);
-            double narrowest = double.MaxValue;
-            int narrow = 0;
+            int gangways = 0;
             foreach (int id in line.Stations)
             {
                 StationShape shape = monorail.ShapeOf(plan, id);
-                narrowest = Math.Min(narrowest, shape.Width);
-                if (shape.Width < StationShape.PlatformWidth - 0.01) narrow++;
+                gangways += (shape.Gangway[0] ? 1 : 0) + (shape.Gangway[1] ? 1 : 0);
             }
             Console.WriteLine($"  trains: {timetable.Trains}, there and back in {timetable.Cycle / 60.0:F1} min, one every {timetable.Cycle / Math.Max(1, timetable.Trains):F0} s each way at a station; "
-                + $"two beams from {line.SingleUntil:F0} to {line.SingleFrom:F0} m along; platforms narrower than {StationShape.PlatformWidth} m at {narrow} stations (least {narrowest:F2} m)");
+                + $"two beams from {line.SingleUntil:F0} to {line.SingleFrom:F0} m along; {gangways} of {2 * line.Stations.Count} platforms reach their stair by a gangway");
+            // Beside its streets: how much of it on each side, how much across or down the middle, and how sharply it moves sideways.
+            double leftOf = 0.0, rightOf = 0.0, middle = 0.0, sideways = 0.0;
+            for (int i = 1; i < line.P.Length; i++)
+            {
+                double ds = line.S[i] - line.S[i - 1], beside = line.RoadHalf[i] - MonorailNetwork.BeamOut - 3.2;
+                if (line.Off[i] >= beside) leftOf += ds; else if (line.Off[i] <= -beside) rightOf += ds; else middle += ds;
+                sideways = Math.Max(sideways, Math.Abs(line.Off[i] - line.Off[i - 1]) / ds);
+            }
+            Console.WriteLine($"  beside its streets: {leftOf / 1000.0:F2} km on their left, {rightOf / 1000.0:F2} km on their right, {middle / 1000.0:F2} km across or down the middle; "
+                + $"moves sideways {sideways * 100.0:F0} in 100 at the most");
         }
+        // The longest span that no station's own frames stand under, and every long one with what it is over (past what a beam alone
+        // carries, it hangs from an arch).
         double longest = 0.0;
         for (int i = 1; i < monorail.Piers.Count; i++)
         {
-            if (monorail.Piers[i].Line == monorail.Piers[i - 1].Line) longest = Math.Max(longest, (monorail.Piers[i].P - monorail.Piers[i - 1].P).Length);
+            MonorailPier a = monorail.Piers[i - 1], b = monorail.Piers[i];
+            if (a.Line != b.Line) continue;
+            double span = (b.P - a.P).Length;
+            Vec2 mid = (a.P + b.P) * 0.5;
+            bool station = false;
+            foreach (MonorailStation s in monorail.Stations) station |= (s.P - mid).Length < span * 0.5;
+            if (station) continue;
+            longest = Math.Max(longest, span);
+            if (span > 45.0)
+            {
+                bool deck = false;
+                for (double t = 0.1; t < 0.95; t += 0.1) deck |= !double.IsNaN(plan.Data.Expressways.DeckOver(a.P + (b.P - a.P) * t, 2.5, out _));
+                bool arch = monorail.Lines[a.Line].ArchAt((a.S + b.S) * 0.5, out _, out _);
+                Console.WriteLine($"  a span of {span:F0} m at ({mid.X:F0}, {mid.Y:F0}), {(deck ? "over an expressway" : "over a junction")}{(arch ? ": hung from an arch" : "")}");
+                if (span > MonorailNetwork.ArchFrom && !arch) problems++;
+            }
         }
-        int inBuildings = 0;
+        int inBuildings = 0, frames = 0, inTheRoad = 0;
         foreach (MonorailPier pier in monorail.Piers)
         {
-            if (plan.BuildingAt(pier.P.X, pier.P.Y, 0.5) >= 0) inBuildings++;
+            frames += pier.IsFrame ? 1 : 0;
+            for (int k = 0; k < pier.Feet.Length; k++)
+            {
+                Vec2 foot = pier.Foot(k);
+                if (plan.BuildingAt(foot.X, foot.Y, 0.5) >= 0) inBuildings++;
+                if (MonorailPlanner.OnACarriageway(plan, foot, MonorailPlanner.ColumnSize * 0.5)) inTheRoad++;
+            }
         }
+        // The frames under the stations: a column on each pavement. And their stairs, which come down along the pavements.
+        int stationColumns = 0;
+        foreach (MonorailStation station in monorail.Stations)
+        {
+            StationShape shape = monorail.ShapeOf(plan, station.Id);
+            for (int side = 0; side < 2; side++)
+            {
+                double onRoad = 0.0, inBuilding = 0.0, length = 0.0;
+                foreach (StationStair part in shape.Stairs[side])
+                {
+                    double run = (part.To - part.From).Length;
+                    for (double d = 0.0; d <= run; d += 0.5)
+                    {
+                        Vec2 q = part.From + (part.To - part.From) * (d / Math.Max(1e-9, run));
+                        length += 0.5;
+                        if (!MonorailPlanner.FreeGround(plan, q, StationShape.StairWidth * 0.5 - 0.1)) onRoad += 0.5;
+                        if (plan.BuildingAt(q.X, q.Y, StationShape.StairWidth * 0.5) >= 0) inBuilding += 0.5;
+                    }
+                }
+                if (onRoad > 0.0 || inBuilding > 0.0)
+                {
+                    Console.WriteLine($"  station {station.Id}'s {(side == 0 ? "left" : "right")} stair ({length:F0} m): {onRoad:F0} m of it off the pavement or at a corner, {inBuilding:F0} m in a building; the station is {station.S:F0} m along, {shape.Columns.Count} frames, tower from {shape.TowerFrom[side]:F0} to {shape.TowerTo[side]:F0}");
+                    problems++;
+                }
+            }
+            foreach (double along in shape.Columns)
+            {
+                for (int side = 0; side < 2; side++)
+                {
+                    Vec2 foot = shape.At(along, (side == 0 ? 1.0 : -1.0) * shape.ColumnOut[side]);
+                    stationColumns++;
+                    if (plan.BuildingAt(foot.X, foot.Y, 0.5) >= 0) inBuildings++;
+                    if (MonorailPlanner.OnACarriageway(plan, foot, MonorailPlanner.ColumnSize * 0.5)) inTheRoad++;
+                }
+            }
+        }
+        Console.WriteLine($"{monorail.Piers.Count} piers: {monorail.Piers.Count - frames} one column on a pavement, {frames} frames astride the street; {stationColumns} columns under the stations; columns in a carriageway {inTheRoad}");
+        if (inTheRoad > 0) problems++;
         // The beam itself through a building: any point of the line inside a footprint lower than the roof.
         int through = 0;
         foreach (MonorailLine line in monorail.Lines)

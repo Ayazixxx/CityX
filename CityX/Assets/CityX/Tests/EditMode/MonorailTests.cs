@@ -7,9 +7,10 @@ using NUnit.Framework;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The monorail (World/Plan/MonorailPlanner, docs/LAYERED_CITY_PLAN.md): one line through every district centre along the streets, high
-    /// enough over them and over the expressways, never too steep, level through its stations; stations a walk apart with stairs that
-    /// reach the pavement; piers out of the junctions and the buildings; the same on every machine.
+    /// The monorail (World/Plan/MonorailPlanner, docs/LAYERED_CITY_PLAN.md): one line through every district centre along one side of
+    /// the streets, high enough over them and over the expressways, never too steep, level through its stations; stations a walk apart,
+    /// against the fronts of one side, with stair towers on the pavements; every column on a pavement, none in a carriageway or a
+    /// building; the same on every machine.
     /// </summary>
     public sealed class MonorailTests
     {
@@ -101,35 +102,84 @@ namespace CityX.Tests
 
                 StationShape shape = monorail.ShapeOf(Plan, id);
                 Assert.AreEqual(station.Top + StationShape.CarFloor, shape.PlatformTop, 1e-6);
-                Assert.Greater(shape.StairOut - StationShape.StairWidth * 0.5, shape.Outer, where + ": its stairs are in its platforms");
-                Assert.IsNotEmpty(shape.Columns, where + ": nothing carries it");
+                Assert.That(shape.Columns.Count, Is.InRange(3, StationShape.Frames), where + ": too few frames under it");
+                for (int k = 1; k < shape.Columns.Count; k++)
+                {
+                    Assert.That(shape.Columns[k] - shape.Columns[k - 1], Is.InRange(6.0, 32.0), where + ": its frames are too near each other or too far apart");
+                }
                 for (int side = 0; side < 2; side++)
                 {
+                    // The tower is on its pavement within the station's own length, between two frames: under its platform (and up through
+                    // an opening in its floor), or across the road at the end of a gangway.
+                    Assert.GreaterOrEqual(shape.TowerFrom[side], -StationShape.HalfLength, where + ": its stair stands beyond its platforms");
+                    Assert.LessOrEqual(shape.TowerTo[side], StationShape.HalfLength, where + ": its stair stands beyond its platforms");
+                    foreach (double frame in shape.Columns)
+                    {
+                        Assert.IsFalse(frame > shape.TowerFrom[side] - MonorailPlanner.ColumnSize * 0.5 && frame < shape.TowerTo[side] + MonorailPlanner.ColumnSize * 0.5,
+                            where + ": a frame's column stands in its stair");
+                    }
                     List<StationStair> stair = shape.Stairs[side];
-                    Assert.Greater(stair.Count, 1, where + ": a platform with no stair");
-                    Assert.IsTrue(stair[0].IsLanding, where + ": the stair's head is not a landing");
+                    Assert.Greater(stair.Count, 2, where + ": a platform with no stair");
                     Assert.AreEqual(shape.PlatformTop, stair[0].FromY, 1e-6, where + ": the stair's head is not level with the platform");
+                    if (shape.Gangway[side])
+                    {
+                        Assert.GreaterOrEqual(shape.StairOut[side] - StationShape.StairWidth, shape.Outer, where + ": its stair is in its platform");
+                        Assert.IsTrue(stair[0].IsLanding, where + ": a gangway that does not arrive on a landing");
+                        Assert.That(shape.GangwayAt(side), Is.InRange(shape.TowerFrom[side], shape.TowerTo[side]), where + ": its gangway misses its stair");
+                        Assert.IsTrue(double.IsNaN(shape.OpenFrom[side]), where + ": a hole in the floor of a platform whose stair is across the road");
+                    }
+                    else
+                    {
+                        // The opening is over the first flight, inside the platform, with room to walk past it; no nearer the cars than the platform's edge.
+                        Assert.IsFalse(stair[0].IsLanding, where + ": the stair under the platform does not begin at its floor");
+                        Assert.AreEqual(shape.Risers[side] * StationShape.Tread, shape.OpenTo[side] - shape.OpenFrom[side], 1e-6, where);
+                        Assert.GreaterOrEqual(shape.OpenFrom[side], shape.TowerFrom[side], where);
+                        Assert.LessOrEqual(shape.OpenTo[side], shape.TowerTo[side], where);
+                        Assert.GreaterOrEqual(shape.OpenIn(side), shape.Edge + StationShape.OffTheCars - 1e-6, where + ": its stair is in the cars' way");
+                        Assert.GreaterOrEqual(shape.Outer - shape.OpenOut(side), 1.1, where + ": no room on the platform to walk past the opening over its stair");
+                    }
                     for (int k = 0; k < stair.Count; k++)
                     {
                         StationStair part = stair[k];
                         if (k > 0)
                         {
-                            Assert.Less((part.From - stair[k - 1].To).Length, 0.01, where + $": a gap in the stair before part {k}");
+                            // (Where the stair turns, its landing is two stretches side by side.)
+                            double apart = (part.From - stair[k - 1].To).Length;
+                            Assert.AreEqual(part.IsLanding && stair[k - 1].IsLanding ? StationShape.StairWidth : 0.0, apart, 0.01, where + $": a gap in the stair before part {k}");
                             Assert.AreEqual(stair[k - 1].ToY, part.FromY, 0.001, where + $": a step in the stair before part {k}");
+                        }
+                        // Every stretch on the pavement: over no carriageway, in no building.
+                        for (double t = 0.0; t <= 1.0; t += 0.25)
+                        {
+                            Vec2 q = part.From + (part.To - part.From) * t;
+                            Assert.IsFalse(MonorailPlanner.OnACarriageway(Plan, q, StationShape.StairWidth * 0.5 - 0.1), where + $": part {k} of its stair is over a carriageway");
+                            Assert.Less(Plan.BuildingAt(q.X, q.Y, StationShape.StairWidth * 0.5 - 0.1), 0, where + $": part {k} of its stair is in a building");
                         }
                         if (part.IsLanding)
                         {
                             Assert.AreEqual(part.FromY, part.ToY, 1e-6, where + ": a landing that slopes");
                             continue;
                         }
-                        Assert.LessOrEqual(part.Risers, (int)StationShape.FlightRisers, where + ": a flight too long without a landing");
+                        Assert.AreEqual(shape.Risers[side], part.Risers, where + ": a flight of another length than the one it is under");
                         double rise = (part.FromY - part.ToY) / part.Risers;
-                        Assert.That(rise, Is.InRange(0.0, StationShape.MaxRiser + 0.001), where + $": a step {rise:F2} m high in part {k}");
+                        Assert.That(rise, Is.InRange(0.12, StationShape.MaxRiser + 0.004), where + $": a step {rise:F2} m high in part {k}");
+                        // Each flight comes down a body's height and more: whoever walks along the pavement passes under the landing it leaves.
+                        Assert.GreaterOrEqual(part.FromY - part.ToY, StationShape.Headroom - 0.05, where + $": the landing over part {k} is too low to walk under");
                         Assert.AreEqual(part.Risers * StationShape.Tread, (part.To - part.From).Length, 0.01, where + ": treads of another depth");
                     }
                     StationStair last = stair[stair.Count - 1];
-                    double ground = Plan.GroundHeight(last.To.X, last.To.Y);
-                    Assert.That(last.ToY, Is.InRange(ground - 0.8, ground + 0.25), where + $": its stair ends {last.ToY - ground:F2} m over the street");
+                    Assert.IsFalse(last.IsLanding, where + ": its stair ends on a landing in the air");
+                    Assert.AreEqual(Plan.GroundHeight(last.To.X, last.To.Y), last.ToY, 0.02, where + ": its stair does not end on the pavement");
+                }
+                // Its frames: a column on each pavement, none in a carriageway or a building.
+                foreach (double along in shape.Columns)
+                {
+                    foreach (double left in new[] { shape.ColumnOut[0], -shape.ColumnOut[1] })
+                    {
+                        Vec2 foot = shape.At(along, left);
+                        Assert.IsFalse(MonorailPlanner.OnACarriageway(Plan, foot, MonorailPlanner.ColumnSize * 0.5), where + ": a column of its frames stands in a carriageway");
+                        Assert.Less(Plan.BuildingAt(foot.X, foot.Y, MonorailPlanner.ColumnSize * 0.5), 0, where + ": a column of its frames stands in a building");
+                    }
                 }
             }
         }
@@ -150,7 +200,7 @@ namespace CityX.Tests
                 Assert.AreEqual(wanted, line.Out(station.S + half), 1e-9, where + ": its beams move along its platforms");
                 StationShape shape = monorail.ShapeOf(Plan, station.Id);
                 Assert.AreEqual(station.BeamOut + StationShape.PlatformEdge, shape.Edge, 1e-9, where + ": its platforms are not at its beams");
-                Assert.That(shape.Width, Is.InRange(StationShape.NarrowPlatform, StationShape.PlatformWidth), where);
+                Assert.AreEqual(StationShape.PlatformWidth, shape.Width, 1e-9, where);
             }
             // The two part and meet gently, each a beam's middle either side of the line's; a train's two ways never share a beam between.
             double before = 0.0;
@@ -185,9 +235,10 @@ namespace CityX.Tests
                 StationShape shape = monorail.ShapeOf(Plan, station.Id);
                 // The buildings either side of it, just behind their fronts, and every bridge they have.
                 var asked = new HashSet<int>();
+                double reach = Math.Max(shape.StairOut[0], shape.StairOut[1]) + StationShape.StairWidth;
                 for (double along = -StationShape.HalfLength; along <= StationShape.HalfLength; along += 6.0)
                 {
-                    for (double out_ = shape.StairOut + 3.0; out_ <= shape.StairOut + 12.0; out_ += 3.0)
+                    for (double out_ = reach + 3.0; out_ <= reach + 12.0; out_ += 3.0)
                     {
                         for (int side = -1; side <= 1; side += 2)
                         {
@@ -217,42 +268,318 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void PiersStandOnTheStreetClearOfBuildingsDecksAndStations()
+        public void TheLineRunsBesideItsStreetsAndItsStationsStandAgainstTheFronts()
+        {
+            MonorailNetwork monorail = Monorail;
+            MonorailLine line = monorail.Lines[0];
+            double beside = 0.0;
+            for (int i = 1; i < line.P.Length; i++)
+            {
+                double step = line.S[i] - line.S[i - 1];
+                // Beside: its outer beam over the kerb, or nearly (it comes in a little at a station).
+                if (Math.Abs(line.Off[i]) >= line.RoadHalf[i] - MonorailNetwork.BeamOut - 3.5)
+                {
+                    beside += step;
+                }
+                Assert.LessOrEqual(Math.Abs(line.Off[i] - line.Off[i - 1]) / step, 0.3, $"{line.S[i]:F0} m along: the line moves sideways too sharply for a train");
+            }
+            Assert.Greater(beside / line.Length, 0.85, "the line runs down the middle of its streets");
+            double pavement = Plan.Data.Config.SidewalkWidth;
+            foreach (MonorailStation station in monorail.Stations)
+            {
+                StationShape shape = monorail.ShapeOf(Plan, station.Id);
+                string where = $"station {station.Id} at ({station.P.X:F0}, {station.P.Y:F0})";
+                // The platform on the line's own side stands over that pavement, just off the fronts; the other's stair is across the road.
+                int near = station.Off >= 0.0 ? 0 : 1;
+                double fronts = station.RoadHalf + pavement - Math.Abs(station.Off);
+                Assert.AreEqual(fronts - MonorailPlanner.FrontGap, shape.Outer, 0.6, where + ": its platform does not stand against the fronts");
+                Assert.IsFalse(shape.Gangway[near], where + ": the platform over the pavement has a gangway");
+                for (int side = 0; side < 2; side++)
+                {
+                    Assert.LessOrEqual(shape.StairOut[side] + StationShape.StairWidth, station.RoadHalf + pavement - (side == 0 ? 1.0 : -1.0) * station.Off + 0.01, where + ": a stair wider than its pavement");
+                }
+            }
+        }
+
+        [Test]
+        public void PiersStandOnThePavementsClearOfBuildingsDecksAndStations()
         {
             MonorailNetwork monorail = Monorail;
             MonorailLine line = monorail.Lines[0];
             Assert.Greater(monorail.Piers.Count, line.Length / 60.0, "hardly a pier under the line");
             MonorailPier before = null;
-            double longest = 0.0;
+            int frames = 0, arches = 0;
             foreach (MonorailPier pier in monorail.Piers)
             {
                 string where = $"the pier at ({pier.P.X:F0}, {pier.P.Y:F0})";
-                Assert.Less(Plan.BuildingAt(pier.P.X, pier.P.Y, 0.5), 0, where + " stands in a building");
+                Assert.That(pier.Feet.Length, Is.InRange(1, 2), where);
+                frames += pier.IsFrame ? 1 : 0;
+                for (int k = 0; k < pier.Feet.Length; k++)
+                {
+                    Vec2 foot = pier.Foot(k);
+                    Assert.IsFalse(MonorailPlanner.OnACarriageway(Plan, foot, MonorailPlanner.ColumnSize * 0.5), where + " has a column in a carriageway");
+                    Assert.Less(Plan.BuildingAt(foot.X, foot.Y, MonorailPlanner.ColumnSize * 0.5), 0, where + " has a column in a building");
+                    Assert.IsTrue(double.IsNaN(Plan.Data.Expressways.DeckOver(foot, 1.0, out _)), where + " has a column under an expressway's deck");
+                    Assert.AreEqual(Plan.GroundHeight(foot.X, foot.Y), pier.FeetGround[k], 0.01, where);
+                }
+                // Its head is under both beams; from one column it reaches no further than a head does, and a frame's columns are either side of the beams.
+                Assert.LessOrEqual(pier.HeadFrom, -pier.Out - 0.5, where + ": its head stops short of a beam");
+                Assert.GreaterOrEqual(pier.HeadTo, pier.Out + 0.5, where + ": its head stops short of a beam");
+                Assert.LessOrEqual(pier.HeadFrom, pier.Feet[0], where);
+                Assert.GreaterOrEqual(pier.HeadTo, pier.Feet[pier.Feet.Length - 1], where);
+                if (pier.IsFrame)
+                {
+                    Assert.LessOrEqual(pier.Feet[0], -pier.Out, where + ": a frame with both columns on one side of the beams");
+                    Assert.GreaterOrEqual(pier.Feet[1], pier.Out, where + ": a frame with both columns on one side of the beams");
+                }
+                else
+                {
+                    Assert.LessOrEqual(Math.Abs(pier.Feet[0]) + pier.Out, MonorailPlanner.MostReach + 1e-6, where + ": one column with a head longer than a head is");
+                }
                 Assert.IsTrue(double.IsNaN(Plan.Data.Expressways.DeckOver(pier.P, 1.0, out _)), where + " stands under an expressway's deck");
-                Assert.AreEqual(Plan.GroundHeight(pier.P.X, pier.P.Y), pier.Ground, 0.01, where);
                 Assert.Greater(pier.Underside, pier.Ground + MonorailPlanner.RailHeight - MonorailNetwork.BeamDepth - 0.1, where + ": the beam on it is too low");
                 foreach (MonorailStation station in monorail.Stations)
                 {
-                    Assert.Greater((pier.P - station.P).Length, MonorailPlanner.StationLength * 0.5 - 2.0, where + $" stands in station {station.Id}");
+                    Assert.Greater((pier.P - station.P).Length, MonorailPlanner.StationLength * 0.5, where + $" stands in station {station.Id}");
+                    // Nor in a stair tower: on the tower's pavement, along the tower's length.
+                    StationShape shape = monorail.ShapeOf(Plan, station.Id);
+                    for (int k = 0; k < pier.Feet.Length; k++)
+                    {
+                        Vec2 from = pier.Foot(k) - station.P;
+                        double along = Vec2.Dot(from, station.Along), left = Vec2.Dot(from, station.Along.Perp);
+                        for (int side = 0; side < 2; side++)
+                        {
+                            bool beside = along > shape.TowerFrom[side] - 0.5 && along < shape.TowerTo[side] + 0.5;
+                            bool inLanes = Math.Abs((side == 0 ? left : -left) - shape.StairOut[side]) < StationShape.StairWidth + MonorailPlanner.ColumnSize * 0.5;
+                            Assert.IsFalse(beside && inLanes, where + $" has a column in station {station.Id}'s stair");
+                        }
+                    }
                 }
                 if (before != null)
                 {
-                    // (Not across a station: its own columns carry the beam there. Nor over an expressway's deck, where no pier can stand.)
-                    Vec2 middle = (pier.P + before.P) * 0.5;
-                    double span = (pier.P - before.P).Length;
-                    bool station = !double.IsNaN(Plan.Data.Expressways.DeckOver(middle, 2.5, out _));
+                    // A span longer than a beam carries hangs from an arch. (Not across a station: its own frames carry the beams there.)
+                    bool station = false;
                     foreach (MonorailStation s in monorail.Stations)
                     {
-                        station |= (s.P - middle).Length < span * 0.5;
+                        station |= s.S > before.S && s.S < pier.S;
                     }
+                    Assert.Greater(pier.S, before.S, where + ": the piers are not in order along the line");
                     if (!station)
                     {
-                        longest = Math.Max(longest, span);
+                        bool arch = line.ArchAt((before.S + pier.S) * 0.5, out double from, out double to);
+                        // (The arch stands between the two beams: where they are coming together into one, by an end station, there is none.)
+                        bool twoBeams = line.Out(before.S) > MonorailNetwork.BeamOut - 0.01 && line.Out(pier.S) > MonorailNetwork.BeamOut - 0.01;
+                        Assert.AreEqual(pier.S - before.S > MonorailNetwork.ArchFrom && twoBeams, arch, where + $": a span of {pier.S - before.S:F0} m with no arch over it, or an arch over a short one");
+                        Assert.IsTrue(arch || pier.S - before.S < 100.0, where + $": a span of {pier.S - before.S:F0} m that nothing carries");
+                        if (arch)
+                        {
+                            arches++;
+                            Assert.AreEqual(before.S, from, 1e-6, where + ": an arch that does not spring from its pier");
+                            Assert.AreEqual(pier.S, to, 1e-6, where + ": an arch that does not spring from its pier");
+                            Assert.That(MonorailLine.ArchRise(to - from), Is.InRange(MonorailNetwork.ArchLowest, MonorailNetwork.ArchHighest));
+                            Assert.AreEqual(MonorailLine.ArchRise(to - from), MonorailLine.ArchOver(from, to, (from + to) * 0.5), 1e-6);
+                            Assert.AreEqual(0.0, MonorailLine.ArchOver(from, to, from), 1e-6);
+                        }
                     }
                 }
                 before = pier;
             }
-            Assert.Less(longest, 100.0, "a span no beam carries");
+            // Some stretches' piers are steel and the rest concrete: from one station to the next they are all alike.
+            int steel = 0;
+            for (int i = 0; i < monorail.Piers.Count; i++)
+            {
+                steel += monorail.Piers[i].Steel ? 1 : 0;
+                if (i > 0)
+                {
+                    bool station = false;
+                    foreach (MonorailStation s in monorail.Stations)
+                    {
+                        station |= s.S > monorail.Piers[i - 1].S && s.S < monorail.Piers[i].S;
+                    }
+                    Assert.IsTrue(station || monorail.Piers[i].Steel == monorail.Piers[i - 1].Steel, "a steel pier and a concrete one in the same stretch");
+                }
+            }
+            Assert.That(steel, Is.InRange(monorail.Piers.Count / 8, monorail.Piers.Count * 2 / 3), "the piers are all of one kind");
+            Assert.AreEqual(arches, line.Arches.Count, "an arch between no two piers");
+            Assert.Less(arches, monorail.Piers.Count / 8, "arch after arch: the piers are too few");
+            Assert.Less(frames, monorail.Piers.Count / 5, "most of the piers are frames astride the street, not columns on a pavement");
+        }
+
+        [Test]
+        public void WhatStandsAlongThePavementsKeepsOffTheMonorail()
+        {
+            MonorailNetwork monorail = Monorail;
+            MonorailLine line = monorail.Lines[0];
+            Assert.AreEqual(StreetFurniture.CornerClear, MonorailPlanner.CornerClear, 1e-9, "the monorail keeps another distance off the corners than the street's furniture does");
+            // Every column and stair tower is on a pavement, off the corners (where the signals and the signs stand).
+            double column = MonorailPlanner.ColumnSize * 0.5;
+            foreach (MonorailPier pier in monorail.Piers)
+            {
+                for (int k = 0; k < pier.Feet.Length; k++)
+                {
+                    Vec2 foot = pier.Foot(k);
+                    Assert.IsTrue(MonorailPlanner.FreeGround(Plan, foot, column), $"the pier at ({pier.P.X:F0}, {pier.P.Y:F0}) has a column off the pavement or at a corner");
+                    Assert.IsTrue(monorail.Takes(foot, 0.0), "a pier's column is not among what the monorail takes of the ground");
+                }
+            }
+            foreach (MonorailStation station in monorail.Stations)
+            {
+                StationShape shape = monorail.ShapeOf(Plan, station.Id);
+                for (int side = 0; side < 2; side++)
+                {
+                    double sign = side == 0 ? 1.0 : -1.0, middle = (shape.TowerFrom[side] + shape.TowerTo[side]) * 0.5;
+                    foreach (double lane in new[] { -0.5, 0.5 })
+                    {
+                        Vec2 p = shape.At(middle, sign * (shape.StairOut[side] + lane * StationShape.StairWidth));
+                        Assert.IsTrue(MonorailPlanner.FreeGround(Plan, p, StationShape.StairWidth * 0.5 - 0.1), $"station {station.Id}: a stair tower off the pavement or at a corner");
+                        Assert.IsTrue(monorail.Takes(p, 0.0), "a stair tower is not among what the monorail takes of the ground");
+                    }
+                }
+            }
+
+            // The lamps and the furniture of the streets the line runs along: none in a column or a tower.
+            var roads = new HashSet<int>();
+            for (int i = 0; i < line.P.Length; i += 4)
+            {
+                foreach (int id in Plan.EdgesIn(PlanWorld.ChunkOf(line.P[i].X), PlanWorld.ChunkOf(line.P[i].Y)))
+                {
+                    roads.Add(id);
+                }
+            }
+            int lamps = 0, things = 0;
+            var lampsOf = new List<StreetLamp>();
+            var thingsOf = new List<StreetFurnishing>();
+            foreach (int id in roads)
+            {
+                EdgeGeometry road = Plan.Geometry.Edges[id];
+                lampsOf.Clear();
+                thingsOf.Clear();
+                StreetLights.Along(Plan, road, lampsOf);
+                StreetFurniture.Along(Plan, road, thingsOf);
+                foreach (StreetLamp lamp in lampsOf)
+                {
+                    lamps++;
+                    Assert.IsFalse(monorail.Takes(lamp.At, 0.5), $"a street lamp at ({lamp.At.X:F0}, {lamp.At.Y:F0}) stands in the monorail");
+                }
+                foreach (StreetFurnishing thing in thingsOf)
+                {
+                    things++;
+                    Assert.IsFalse(monorail.Takes(thing.At, 0.5), $"a {thing.Kind} at ({thing.At.X:F0}, {thing.At.Y:F0}) stands in the monorail");
+                }
+            }
+            Assert.Greater(lamps, 100, "setup: hardly a lamp along the line's streets");
+            Assert.Greater(things, 100, "setup: hardly anything standing along the line's streets");
+
+            // The footbridges of the buildings by the piers: none through a column.
+            int bridges = 0;
+            var asked = new HashSet<int>();
+            for (int i = 0; i < monorail.Piers.Count; i += 4)
+            {
+                MonorailPier pier = monorail.Piers[i];
+                int cx = PlanWorld.ChunkOf(pier.P.X), cy = PlanWorld.ChunkOf(pier.P.Y);
+                for (int x = cx - 1; x <= cx + 1; x++)
+                {
+                    for (int y = cy - 1; y <= cy + 1; y++)
+                    {
+                        foreach (int id in Plan.BuildingsOwnedBy(x, y))
+                        {
+                            if (!asked.Add(id))
+                            {
+                                continue;
+                            }
+                            foreach (Footbridge bridge in Footbridges.For(World, World.Building(id)))
+                            {
+                                bridges++;
+                                UnityEngine.Vector3[] points = bridge.Path.Points;
+                                for (int k = 0; k + 1 < points.Length; k++)
+                                {
+                                    for (int step = 0; step <= 4; step++)
+                                    {
+                                        UnityEngine.Vector3 q = UnityEngine.Vector3.Lerp(points[k], points[k + 1], step / 4.0f);
+                                        Assert.IsFalse(monorail.Takes(new Vec2(q.x, q.z), 1.0), $"a footbridge of building {id} goes through the monorail at ({q.x:F0}, {q.z:F0})");
+                                        if (monorail.BeamOver(new Vec2(q.x, q.z), 2.5, out double top))
+                                        {
+                                            Assert.IsFalse(q.y > top - 3.5 && q.y < top + 5.0, $"a footbridge of building {id} goes through the monorail's beams or its cars at ({q.x:F0}, {q.z:F0})");
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            TestContext.WriteLine($"{lamps} lamps, {things} things on the pavements and {bridges} footbridges looked at");
+        }
+
+        [Test]
+        public void TheFrontsBesideAStationKeepClearOfItsPlatform()
+        {
+            MonorailNetwork monorail = Monorail;
+            int walls = 0;
+            foreach (MonorailStation station in monorail.Stations)
+            {
+                StationShape shape = monorail.ShapeOf(Plan, station.Id);
+                // The buildings whose fronts the platform over the pavement stands against.
+                double sign = station.Off >= 0.0 ? 1.0 : -1.0;
+                var asked = new HashSet<int>();
+                for (double along = -StationShape.HalfLength + 2.0; along <= StationShape.HalfLength - 2.0; along += 4.0)
+                {
+                    // (The nearest wall within a balcony's reach of the canopy's edge: a building set further back has nothing to keep clear.)
+                    int id = -1;
+                    for (double beyond = 0.3; beyond <= MonorailFronts.Reach - 0.2 && id < 0; beyond += 0.25)
+                    {
+                        Vec2 behind = shape.At(along, sign * (shape.Outer + 0.3 + beyond));
+                        id = Plan.BuildingAt(behind.X, behind.Y, 0.0);
+                    }
+                    if (id < 0 || !asked.Add(id))
+                    {
+                        continue;
+                    }
+                    BuildingSite site = World.Building(id);
+                    if (site.BaseHeight + site.Params.Height < shape.PlatformTop)
+                    {
+                        continue;   // lower than the platform: nothing of it is beside it
+                    }
+                    (WindowGrid.Wall Wall, FacadeClearing Clearing)[] clear = MonorailFronts.For(Plan, site);
+                    Assert.IsNotEmpty(clear, $"station {station.Id}: building {id} has its platform against it and keeps none of its front clear");
+                    bool covers = false;
+                    foreach ((WindowGrid.Wall wall, FacadeClearing c) in clear)
+                    {
+                        covers |= c.Y0 + site.BaseHeight <= shape.PlatformTop - 0.3 && c.Y1 + site.BaseHeight >= shape.PlatformTop + StationShape.CanopyHeight && c.U1 - c.U0 > 2.0;
+                    }
+                    Assert.IsTrue(covers, $"station {station.Id}: building {id}'s clear stretch does not cover the platform and its canopy");
+                    // And the facade is given it with its bridges' clearings.
+                    MonorailFronts.Note(World, site);
+                    var given = new List<FacadeClearing>();
+                    foreach ((WindowGrid.Wall wall, FacadeClearing _) in clear)
+                    {
+                        given.Clear();
+                        Footbridges.ClearingsOn(site, wall, given, 0.25f);
+                        Assert.IsNotEmpty(given, $"building {id}: the facade is not told of the station against its wall");
+                        walls++;
+                    }
+                }
+            }
+            TestContext.WriteLine($"{walls} walls with a platform against them looked at");
+            // A building far from the line keeps nothing clear for it.
+            MonorailLine line = monorail.Lines[0];
+            int far = 0;
+            foreach (BuildingSite site in Plan.Buildings)
+            {
+                bool away = true;
+                for (int i = 0; i < line.P.Length && away; i += 8)
+                {
+                    away = (line.P[i] - new Vec2(site.CentreX, site.CentreZ)).Length > 150.0;
+                }
+                if (away)
+                {
+                    Assert.IsEmpty(MonorailFronts.For(Plan, site), $"building {site.Id}, far from the line, keeps a stretch of wall clear for it");
+                    if (++far >= 40)
+                    {
+                        break;
+                    }
+                }
+            }
         }
 
         [Test]

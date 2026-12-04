@@ -578,6 +578,7 @@ namespace CityX.World
         /// <summary>Every bridge touching a building (as either end), in a fixed order: those it decides first (by wall), then its neighbours'.</summary>
         public static Footbridge[] For(CityWorld world, BuildingSite site)
         {
+            MonorailFronts.Note(world, site);
             if (!On || !Eligible(site))
             {
                 return None;
@@ -735,6 +736,7 @@ namespace CityX.World
             Cache.Clear();
             Decided.Clear();
             RoofStairs.Reset();   // worked out from the same buildings
+            MonorailFronts.Reset();
         }
 
         /// <summary>An ordinary building of enough floors: not a sealed block, a roof-top block, a wing, a round tower or a set piece.</summary>
@@ -864,6 +866,7 @@ namespace CityX.World
             {
                 into.Add(StairClearing(site, roof.Stair, length, margin));
             }
+            MonorailFronts.ClearingsOn(site, wall, into, margin);
         }
 
         /// <summary>The stretch of its wall a stair against it stands before: from under the paving at its foot to over the rail at its top.</summary>
@@ -1093,7 +1096,7 @@ namespace CityX.World
                 var endB = new End { Site = b, Wall = wallB, Column = columnB, U = uB, Point = endWorld2, Out = outBWorld, Along = DirectionToWorld(b, alongB) };
 
                 List<Vector2> plan = PlanPath(shape, endA, endB, out int stairStretch);
-                if (plan == null || Obstructed(world, a, b, plan) || NearExpressway(world, plan) || ThroughAStation(world, plan)) continue;
+                if (plan == null || Obstructed(world, a, b, plan) || NearExpressway(world, plan) || ThroughTheMonorail(world, plan)) continue;
 
                 // The floors: each of A's from the lowest allowed with B's nearest that this path can join, weighted by the deck's height.
                 float length = 0.0f;
@@ -1101,6 +1104,10 @@ namespace CityX.World
                 float stairRoom = stairStretch >= 0 ? Vector2.Distance(plan[stairStretch], plan[stairStretch + 1]) - 2.0f * StairMargin : 0.0f;
                 float stairRise = StairCapacity(stairRoom);
                 if (!Floors(world, endA, endB, plan, length, stairRise, lowestFloor, dice(3), out int fa, out int fb, out float ya, out float yb))
+                {
+                    continue;
+                }
+                if (ThroughTheBeams(world, plan, Mathf.Min(ya, yb) - DeckThickness, Mathf.Max(ya, yb) + MaxHeadroom + CorridorRoofThickness))
                 {
                     continue;
                 }
@@ -1285,13 +1292,25 @@ namespace CityX.World
         }
 
         /// <summary>
-        /// Whether the path crosses a monorail station: its platforms and canopies stand over the street from the beam's height up, and
-        /// a bridge across there would go through them.
+        /// Whether the path goes through the monorail: across a station (its platforms and canopies stand over the street from the
+        /// beam's height up), or through a column or a stair tower standing on a pavement.
         /// </summary>
-        private static bool ThroughAStation(CityWorld world, List<Vector2> plan)
+        private static bool ThroughTheMonorail(CityWorld world, List<Vector2> plan)
         {
             Plan.MonorailNetwork monorail = Plan.MonorailPlan.For(world.Plan);
-            const double Beyond = 3.0;
+            const double Beyond = 3.0, DeckAndABit = 2.2;
+            for (int i = 0; i + 1 < plan.Count; i++)
+            {
+                int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(plan[i], plan[i + 1])));
+                for (int k = 0; k <= steps; k++)
+                {
+                    Vector2 p = Vector2.Lerp(plan[i], plan[i + 1], k / (float)steps);
+                    if (monorail.Takes(new Plan.Vec2(p.x, p.y), DeckAndABit))
+                    {
+                        return true;
+                    }
+                }
+            }
             foreach (Plan.MonorailStation station in monorail.Stations)
             {
                 double halfAlong = Plan.MonorailPlanner.StationLength * 0.5 + Beyond;
@@ -1308,6 +1327,29 @@ namespace CityX.World
                         {
                             return true;
                         }
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a deck between these heights would go through the monorail's beams where the path crosses them, the heads of the
+        /// piers under them or the cars that run on them.
+        /// </summary>
+        private static bool ThroughTheBeams(CityWorld world, List<Vector2> plan, float low, float high)
+        {
+            Plan.MonorailNetwork monorail = Plan.MonorailPlan.For(world.Plan);
+            const double CarAndTheDeck = 3.2, Under = 4.4, Over = 5.8;
+            for (int i = 0; i + 1 < plan.Count; i++)
+            {
+                int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(plan[i], plan[i + 1])));
+                for (int k = 0; k <= steps; k++)
+                {
+                    Vector2 p = Vector2.Lerp(plan[i], plan[i + 1], k / (float)steps);
+                    if (monorail.BeamOver(new Plan.Vec2(p.x, p.y), CarAndTheDeck, out double top) && high > top - Under && low < top + Over)
+                    {
+                        return true;
                     }
                 }
             }

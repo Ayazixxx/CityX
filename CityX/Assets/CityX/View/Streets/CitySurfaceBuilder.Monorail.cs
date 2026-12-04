@@ -9,14 +9,27 @@ namespace CityX.View
     {
         // ---------------------------------------------------------------- the monorail (World/Plan/MonorailPlanner, docs/LAYERED_CITY_PLAN.md)
 
-        /// <summary>A pier's column (half its side) and the cap the beam rests on (half its length along the beam, half across, its depth).</summary>
-        private const float MonorailColumn = 0.6f, MonorailCapAlong = 0.8f, MonorailCapAcross = 1.1f, MonorailCapDepth = 0.9f;
+        /// <summary>
+        /// A pier's head: half its length along the line, how deep it is (one-sided, from a column on the pavement; and a frame's beam
+        /// across the street), and the haunch where it meets a column (how far along the head, how deep under it).
+        /// </summary>
+        private const float PierHeadAlong = 0.8f, PierHeadDepth = 1.15f, PierFrameDepth = 1.4f, PierHaunchReach = 1.6f, PierHaunchDepth = 0.6f;
+
+        /// <summary>A steel pier's head: how deep its two girders are and how thick each, and half the width of the brace up to them.</summary>
+        private const float PierSteelDepth = 0.95f, PierGirder = 0.32f;
+
+        private const double PierBrace = 0.3;
 
         /// <summary>A station's platform is drawn in panels this long (each the chunk's it is in), a parapet's height and thickness, a post's half side.</summary>
         private const float PlatformPanel = 8.0f, StationParapet = 1.15f, StationParapetThickness = 0.12f, StationPost = 0.12f;
 
-        /// <summary>How many chunks from its middle a station's stairs can reach (a tall one's go on down the street).</summary>
-        private const int StationReachChunks = 6;
+        /// <summary>How many chunks from its middle a station reaches (its gangway, the stair towers beyond its ends).</summary>
+        private const int StationReachChunks = 3;
+
+        /// <summary>A long span's arch: half the width of its rib (it stands in the gap between two passing cars), the rib's depth, half a hanger's thickness.</summary>
+        private const double ArchRibHalf = 0.22, ArchRibDepth = 0.9;
+
+        private const float ArchHanger = 0.09f;
 
         private static Color32 MonorailConcrete => SurfaceLook.Pack(new Color32(204, 202, 196, 255), (int)WallMaterial.Concrete, 0.5f);
         private static Color32 MonorailUnder => SurfaceLook.Pack(new Color32(150, 150, 148, 255), (int)WallMaterial.Concrete, 0.6f);
@@ -44,7 +57,7 @@ namespace CityX.View
             foreach (int i in monorail.PiersIn(chunkX, chunkY))
             {
                 MonorailPier pier = monorail.Piers[i];
-                BuildMonorailColumn(ctx, pier.P, pier.Along, pier.Ground, pier.Underside, (float)pier.Out + MonorailCapAcross, structures);
+                BuildPier(ctx, pier.P, pier.Along, pier.Underside, pier.Feet, pier.FeetGround, pier.HeadFrom, pier.HeadTo, structures, pier.Steel);
             }
             var near = new List<int>();
             monorail.StationsNear(chunkX, chunkY, StationReachChunks, near);
@@ -78,17 +91,112 @@ namespace CityX.View
                 BeamEdges(ctx, line, i + 1, beam, out Vector3 l1, out Vector3 r1);
                 CityMeshBuilder.AddSlopedSlab(structures, l0, r0, r1, l1, (float)MonorailNetwork.BeamDepth, MonorailConcrete, MonorailUnder);
             }
+            foreach ((double from, double to) in line.Arches)
+            {
+                if (to >= line.S[i] && from < line.S[i + 1])
+                {
+                    BuildArch(ctx, line, i, from, to, structures);
+                }
+            }
         }
 
-        /// <summary>A column on the street's centreline with a cap under what it carries, <paramref name="capAcross"/> either side of the line.</summary>
-        private static void BuildMonorailColumn(Context ctx, Vec2 p, Vec2 along, double ground, double underside, float capAcross, MeshBuffer structures)
+        /// <summary>
+        /// One stretch of a long span's arch (MonorailLine.Arches): the steel rib between the two beams, the hangers that fall in this
+        /// stretch (a rod down from the rib to a crossbeam under both beams), and the block the rib springs from at a pier.
+        /// </summary>
+        private static void BuildArch(Context ctx, MonorailLine line, int i, double from, double to, MeshBuffer structures)
         {
-            structures.SetFrame(ctx.Local(p.X, 0.0, p.Y), along.X, along.Y);
-            float top = ctx.LocalY(underside), capBottom = top - MonorailCapDepth, foot = ctx.LocalY(ground) - 0.6f;
+            double s0 = System.Math.Max(line.S[i], from), s1 = System.Math.Min(line.S[i + 1], to);
+            if (s1 - s0 > 0.01)
+            {
+                line.At(s0, out Vec2 p0, out Vec2 along, out double top0);
+                line.At(s1, out Vec2 p1, out _, out double top1);
+                Vec2 side = along.Perp * ArchRibHalf;
+                double y0 = top0 + MonorailLine.ArchOver(from, to, s0) + ArchRibDepth, y1 = top1 + MonorailLine.ArchOver(from, to, s1) + ArchRibDepth;
+                CityMeshBuilder.AddSlopedSlab(structures, ctx.Local(p0.X + side.X, y0, p0.Y + side.Y), ctx.Local(p0.X - side.X, y0, p0.Y - side.Y),
+                    ctx.Local(p1.X - side.X, y1, p1.Y - side.Y), ctx.Local(p1.X + side.X, y1, p1.Y + side.Y), (float)ArchRibDepth, MonorailSteel, MonorailSteel);
+            }
+
+            structures.Look = MonorailSteel;
+            for (int k = 1; from + k * MonorailNetwork.HangerEvery < to - 1.0; k++)
+            {
+                double s = from + k * MonorailNetwork.HangerEvery;
+                if (s < line.S[i] || s >= line.S[i + 1])
+                {
+                    continue;
+                }
+                line.At(s, out Vec2 p, out Vec2 way, out double top);
+                double over = MonorailLine.ArchOver(from, to, s), out_ = line.Out(s) + MonorailNetwork.BeamWidth * 0.5 + 0.2;
+                structures.SetFrame(ctx.Local(p.X, 0.0, p.Y), way.X, way.Y);
+                float under = ctx.LocalY(top - MonorailNetwork.BeamDepth);
+                structures.AddBox(new Vector3(-0.25f, under - 0.45f, (float)-out_), new Vector3(0.25f, under, (float)out_), includeBottom: true);
+                structures.AddBox(new Vector3(-ArchHanger, under, -ArchHanger), new Vector3(ArchHanger, ctx.LocalY(top + over) + 0.05f, ArchHanger));
+                structures.ClearFrame();
+            }
+            foreach (double end in new[] { from, to })
+            {
+                if (end < line.S[i] || end >= line.S[i + 1])
+                {
+                    continue;
+                }
+                line.At(end, out Vec2 p, out Vec2 way, out double top);
+                structures.SetFrame(ctx.Local(p.X, 0.0, p.Y), way.X, way.Y);
+                structures.AddBox(new Vector3(-1.0f, ctx.LocalY(top - MonorailNetwork.BeamDepth), (float)-ArchRibHalf - 0.12f),
+                    new Vector3(1.0f, ctx.LocalY(top) + (float)ArchRibDepth, (float)ArchRibHalf + 0.12f), includeBottom: true);
+                structures.ClearFrame();
+            }
             structures.Look = MonorailConcrete;
-            structures.AddBox(new Vector3(-MonorailColumn, foot, -MonorailColumn), new Vector3(MonorailColumn, capBottom, MonorailColumn));
-            structures.AddBox(new Vector3(-MonorailCapAlong, capBottom, -capAcross), new Vector3(MonorailCapAlong, top + 0.02f, capAcross), includeBottom: true);
+        }
+
+        /// <summary>
+        /// A pier: its columns, each standing <paramref name="feet"/> to the left of the line's middle (on a pavement, never in the
+        /// carriageway), and its head from <paramref name="headFrom"/> to <paramref name="headTo"/> under what it carries: reaching out
+        /// one way from one column, or across the street between two. In concrete, a haunch under the head where it meets each column;
+        /// or (<paramref name="steel"/>, one column only) a pair of steel girders for a head, a steel brace up to them from the column.
+        /// </summary>
+        private static void BuildPier(Context ctx, Vec2 p, Vec2 along, double underside, double[] feet, double[] feetGround, double headFrom, double headTo,
+            MeshBuffer structures, bool steel = false)
+        {
+            // The frame: x along the line, z to its left.
+            structures.SetFrame(ctx.Local(p.X, 0.0, p.Y), along.X, along.Y);
+            float half = (float)MonorailPlanner.ColumnSize * 0.5f;
+            steel &= feet.Length == 1;
+            float top = ctx.LocalY(underside), bottom = top - (feet.Length > 1 ? PierFrameDepth : steel ? PierSteelDepth : PierHeadDepth);
+            structures.Look = MonorailConcrete;
+            for (int k = 0; k < feet.Length; k++)
+            {
+                float z = (float)feet[k];
+                structures.AddBox(new Vector3(-half, ctx.LocalY(feetGround[k]) - 0.6f, z - half), new Vector3(half, steel ? top : bottom, z + half));
+                if (steel)
+                {
+                    continue;
+                }
+                // The haunch, on the side of the column its head goes: toward the other column, or toward the line.
+                float way = feet.Length > 1 ? (k == 0 ? 1.0f : -1.0f) : (z > 0.0f ? -1.0f : 1.0f);
+                float h0 = z + way * half, h1 = h0 + way * PierHaunchReach;
+                structures.AddBox(new Vector3(-half, bottom - PierHaunchDepth, Mathf.Min(h0, h1)), new Vector3(half, bottom, Mathf.Max(h0, h1)), includeBottom: true);
+            }
+            if (!steel)
+            {
+                structures.AddBox(new Vector3(-PierHeadAlong, bottom, (float)headFrom), new Vector3(PierHeadAlong, top + 0.02f, (float)headTo), includeBottom: true);
+                structures.ClearFrame();
+                return;
+            }
+            // Steel: a girder either side of the column, and between them a brace from the column up to where the further beam sits.
+            structures.Look = MonorailSteel;
+            foreach (float x in new[] { -half - PierGirder, half })
+            {
+                structures.AddBox(new Vector3(x, bottom, (float)headFrom), new Vector3(x + PierGirder, top + 0.02f, (float)headTo), includeBottom: true);
+            }
             structures.ClearFrame();
+            double foot = feet[0], reach = System.Math.Abs(headFrom - foot) > System.Math.Abs(headTo - foot) ? headFrom - foot : headTo - foot;
+            double toward = reach > 0.0 ? 1.0 : -1.0, from = foot + toward * half, to = foot + reach * 0.82;
+            Vec2 perp = along.Perp;
+            Vector3 At(double x, double y, double z) => ctx.Local(p.X + along.X * x + perp.X * z, y, p.Y + along.Y * x + perp.Y * z);
+            double low = underside - PierSteelDepth - System.Math.Min(4.5, System.Math.Abs(to - from) * 0.9), high = underside - PierSteelDepth + 0.02;
+            CityMeshBuilder.AddSlopedSlab(structures, At(-PierBrace, low + 0.5, from), At(PierBrace, low + 0.5, from), At(PierBrace, high, to), At(-PierBrace, high, to), 0.5f,
+                MonorailSteel, MonorailSteel);
+            structures.Look = MonorailConcrete;
         }
 
         // ---------------------------------------------------------------- a station
@@ -101,7 +209,7 @@ namespace CityX.View
             double edge = shape.Edge, outer = shape.Outer;
             double beamUnder = shape.Station.Top - MonorailNetwork.BeamDepth;
 
-            // The columns: under the beam, their caps out under both platforms, a strut up to each platform's edges.
+            // The frames, and a strut up from each to each platform's edges.
             foreach (double along in shape.Columns)
             {
                 Vec2 at = shape.At(along, 0.0);
@@ -109,7 +217,11 @@ namespace CityX.View
                 {
                     continue;
                 }
-                BuildMonorailColumn(ctx, at, shape.Station.Along, ctx.Plan.GroundHeight(at.X, at.Y), beamUnder, (float)shape.Outer, structures);
+                // A frame: a column on each pavement, its beam across the street under the beams and both platforms.
+                double[] feet = { -shape.ColumnOut[1], shape.ColumnOut[0] };
+                Vec2 right = shape.At(along, feet[0]), left = shape.At(along, feet[1]);
+                BuildPier(ctx, at, shape.Station.Along, beamUnder, feet, new[] { ctx.Plan.GroundHeight(right.X, right.Y), ctx.Plan.GroundHeight(left.X, left.Y) },
+                    System.Math.Min(feet[0] - 0.6, -outer), System.Math.Max(feet[1] + 0.6, outer), structures);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     foreach (double out_ in new[] { edge + 0.45, outer - 0.45 })
@@ -121,11 +233,29 @@ namespace CityX.View
                 }
             }
 
-            // The platforms, panel by panel: the floor, a parapet along the outside (but where the gangway leaves), the canopy on posts.
+            // The platforms, panel by panel: the floor (but the opening over a stair that comes up through it), a parapet along the
+            // outside (but where the gangway leaves), the canopy on posts.
             for (int side = 0; side < 2; side++)
             {
                 double sign = side == 0 ? 1.0 : -1.0;
-                double gangway = -sign * (half - StationShape.GangwayLength * 0.5);   // where along this platform its gangway is (StationShape.Of)
+                double gangway = shape.GangwayAt(side);
+                double g0 = gangway - StationShape.GangwayLength * 0.5, g1 = gangway + StationShape.GangwayLength * 0.5;
+                if (!shape.Gangway[side])
+                {
+                    g0 = g1 = double.MaxValue;   // the stair is under the platform: its outside is closed all along
+                }
+                bool opening = !double.IsNaN(shape.OpenFrom[side]);
+                double o0 = opening ? shape.OpenFrom[side] : double.MaxValue, o1 = opening ? shape.OpenTo[side] : double.MaxValue;
+                double openIn = System.Math.Max(edge, shape.OpenIn(side)), openOut = System.Math.Min(outer, shape.OpenOut(side));
+                void Floor(double from, double to, double left0, double left1)
+                {
+                    if (to - from < 0.01 || left1 - left0 < 0.01)
+                    {
+                        return;
+                    }
+                    Vec2 p0 = shape.At(from, sign * left0), p1 = shape.At(to, sign * left0), q0 = shape.At(from, sign * left1), q1 = shape.At(to, sign * left1);
+                    CityMeshBuilder.AddSlopedSlab(structures, V(p0, top), V(p1, top), V(q1, top), V(q0, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
+                }
                 int panels = Mathf.CeilToInt(2.0f * half / PlatformPanel);
                 double each = 2.0 * half / panels;
                 for (int k = 0; k < panels; k++)
@@ -135,8 +265,10 @@ namespace CityX.View
                     {
                         continue;
                     }
-                    Vec2 p0 = shape.At(a0, sign * edge), p1 = shape.At(a1, sign * edge), q0 = shape.At(a0, sign * outer), q1 = shape.At(a1, sign * outer);
-                    CityMeshBuilder.AddSlopedSlab(structures, V(p0, top), V(p1, top), V(q1, top), V(q0, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
+                    Floor(a0, System.Math.Min(a1, o0), edge, outer);
+                    Floor(System.Math.Max(a0, o1), a1, edge, outer);
+                    Floor(System.Math.Max(a0, o0), System.Math.Min(a1, o1), edge, openIn);
+                    Floor(System.Math.Max(a0, o0), System.Math.Min(a1, o1), openOut, outer);
                     double roof = top + StationShape.CanopyHeight;
                     Vec2 r0 = shape.At(a0, sign * (edge - 0.6)), r1 = shape.At(a1, sign * (edge - 0.6)), s0 = shape.At(a0, sign * (outer + 0.3)), s1 = shape.At(a1, sign * (outer + 0.3));
                     CityMeshBuilder.AddSlopedSlab(structures, V(r0, roof), V(r1, roof), V(s1, roof), V(s0, roof), 0.18f, MonorailCanopy, MonorailSteel);
@@ -144,30 +276,51 @@ namespace CityX.View
                     {
                         continue;
                     }
-                    // The parapet, in the stretches of this panel the gangway does not open.
-                    double g0 = gangway - StationShape.GangwayLength * 0.5, g1 = gangway + StationShape.GangwayLength * 0.5;
+                    // The parapet, in the stretches of this panel the gangway does not open; and round the opening over the stair
+                    // (its two long sides, and across its far end: the first step is at the other).
                     if (a0 < g0) Parapet(shape, V, a0, System.Math.Min(a1, g0), sign * outer, -sign, top, structures);
                     if (a1 > g1) Parapet(shape, V, System.Math.Max(a0, g1), a1, sign * outer, -sign, top, structures);
+                    if (opening && a1 > o0 && a0 < o1)
+                    {
+                        double from = System.Math.Max(a0, o0), to = System.Math.Min(a1, o1);
+                        Parapet(shape, V, from, to, sign * openIn, -sign, top, structures);
+                        Parapet(shape, V, from, to, sign * openOut, sign, top, structures);
+                    }
+                    double openEnd = shape.Way[side] > 0.0 ? o1 : o0;
+                    if (opening && openEnd >= a0 && openEnd < a1)
+                    {
+                        AcrossParapet(shape, V, openEnd, sign * openIn, sign * openOut, top, structures);
+                    }
                     // A post at the panel's start (and the last panel's end), carrying the canopy.
                     Post(shape, V, a0, sign * (outer - 0.2), top, roof, structures);
                     if (k == panels - 1) Post(shape, V, a1, sign * (outer - 0.2), top, roof, structures);
                 }
-
-                // The gangway out to the stair's head, a parapet either side of it.
-                double stairInner = shape.StairOut - StationShape.StairWidth * 0.5, stairOuter = shape.StairOut + StationShape.StairWidth * 0.5;
-                if (ctx.Contains(shape.At(gangway, sign * (outer + stairInner) * 0.5)))
+                if (!far)
                 {
-                    double h0 = gangway - StationShape.GangwayLength * 0.5, h1 = gangway + StationShape.GangwayLength * 0.5;
-                    Vec2 a = shape.At(h0, sign * outer), b = shape.At(h1, sign * outer), c = shape.At(h1, sign * stairInner), d = shape.At(h0, sign * stairInner);
-                    CityMeshBuilder.AddSlopedSlab(structures, V(a, top), V(b, top), V(c, top), V(d, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
-                    if (!far)
+                    // The platform's ends are closed.
+                    for (int end = -1; end <= 1; end += 2)
                     {
-                        AcrossParapet(shape, V, h0, sign * outer, sign * stairInner, top, structures);
-                        AcrossParapet(shape, V, h1, sign * outer, sign * stairInner, top, structures);
+                        if (ctx.Contains(shape.At(end * half, sign * (edge + outer) * 0.5)))
+                        {
+                            AcrossParapet(shape, V, end * half, sign * edge, sign * outer, top, structures);
+                        }
                     }
                 }
 
-                // The stair: each flight and landing, a parapet along both its sides, a post under each landing down to the street.
+                // The gangway across the road to the stair's head, a parapet either side of it.
+                double stairInner = shape.StairOut[side] - StationShape.StairWidth;
+                if (shape.Gangway[side] && ctx.Contains(shape.At(gangway, sign * (outer + stairInner) * 0.5)))
+                {
+                    Vec2 a = shape.At(g0, sign * outer), b = shape.At(g1, sign * outer), c = shape.At(g1, sign * stairInner), d = shape.At(g0, sign * stairInner);
+                    CityMeshBuilder.AddSlopedSlab(structures, V(a, top), V(b, top), V(c, top), V(d, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
+                    if (!far)
+                    {
+                        AcrossParapet(shape, V, g0, sign * outer, sign * stairInner, top, structures);
+                        AcrossParapet(shape, V, g1, sign * outer, sign * stairInner, top, structures);
+                    }
+                }
+
+                // The stair tower: each flight and landing, railed where StationShape says.
                 List<StationStair> stair = shape.Stairs[side];
                 Vec2 across = shape.Station.Along.Perp * (StationShape.StairWidth * 0.5);
                 for (int k = 0; k < stair.Count; k++)
@@ -191,29 +344,36 @@ namespace CityX.View
                     {
                         continue;
                     }
-                    // (Not along the head's inner side: the gangway comes onto it there.)
                     Vector3 up = Vector3.up * StationParapet;
-                    foreach ((Vector3 p, Vector3 q, bool skip) in new[] { (a, d, k == 0 && sign < 0.0), (b, c, k == 0 && sign > 0.0) })
+                    foreach ((Vector3 p, Vector3 q, Vector3 inside, bool railed) in new[]
                     {
-                        if (skip)
+                        (a, d, b, part.RailLeft), (b, c, a, part.RailRight), (a, b, d, part.RailFrom), (d, c, a, part.RailTo),
+                    })
+                    {
+                        if (!railed)
                         {
                             continue;
                         }
-                        Vector3 inward = ((p == a ? b : a) - p).normalized * StationParapetThickness;
+                        Vector3 inward = inside - p;
+                        inward.y = 0.0f;
+                        inward = inward.normalized * StationParapetThickness;
                         CityMeshBuilder.AddSlopedSlab(structures, p + up, p + inward + up, q + inward + up, q + up, StationParapet + 0.3f, MonorailSteel, MonorailSteel);
                     }
-                    if (part.IsLanding)
+                }
+            }
+
+            // The towers' corner posts, from the street up to the landings they carry.
+            if (!far)
+            {
+                foreach ((Vec2 at, double height) in shape.Posts)
+                {
+                    if (!ctx.Contains(at))
                     {
-                        Vec2 middle = (part.From + part.To) * 0.5;
-                        float ground = ctx.LocalY(ctx.Plan.GroundHeight(middle.X, middle.Y));
-                        Vector3 at = V(middle, 0.0);
-                        float under_ = ctx.LocalY(part.FromY) - 0.3f;
-                        if (under_ > ground + 0.3f)
-                        {
-                            structures.Look = MonorailSteel;
-                            structures.AddBox(new Vector3(at.x - StationPost, ground - 0.3f, at.z - StationPost), new Vector3(at.x + StationPost, under_, at.z + StationPost));
-                        }
+                        continue;
                     }
+                    Vector3 foot = V(at, ctx.Plan.GroundHeight(at.X, at.Y) - 0.3);
+                    structures.Look = MonorailSteel;
+                    structures.AddBox(new Vector3(foot.x - StationPost, foot.y, foot.z - StationPost), new Vector3(foot.x + StationPost, ctx.LocalY(height) - 0.3f, foot.z + StationPost));
                 }
             }
         }

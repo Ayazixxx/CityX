@@ -69,8 +69,12 @@ namespace CityX.Tests
             Vector3 V(Vec2 p, double y) => new Vector3((float)p.X, (float)y, (float)p.Y);
             double ground = station.Ground;
 
+            // The line runs along one side of the street: that side's platform is over the pavement, the far pavement looks across at it.
+            int near = station.Off >= 0.0 ? 0 : 1, farSide = 1 - near;
+            double nearSign = near == 0 ? 1.0 : -1.0;
+            double farPavement = -nearSign * (station.RoadHalf + System.Math.Abs(station.Off) + 2.0), streetMiddle = -station.Off;
             Vector3 middle = V(station.P, station.Top);
-            player.transform.position = V(shape.At(0.0, shape.StairOut + 2.5), ground + 0.3);
+            player.transform.position = V(shape.At(0.0, farPavement), ground + 0.3);
             streamer.StreamAround(middle, int.MaxValue);
             streamer.Rebuild();
             streamer.StreamAround(middle, int.MaxValue);
@@ -78,18 +82,32 @@ namespace CityX.Tests
             for (int i = 0; i < 3; i++) yield return null;
             CityHaze.Clear();
 
-            // From the far pavement, a little down the street: the whole station on its columns.
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-1-station-from-the-street", V(shape.At(-52.0, -(shape.StairOut + 2.0)), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
+            // From the far pavement, a little down the street: the whole station on its frames.
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-1-station-from-the-street", V(shape.At(-58.0, farPavement), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
             // From under it, along the carriageway.
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-2-under-the-station", V(shape.At(-44.0, 4.0), ground + 2.2), V(shape.At(10.0, 0.0), station.Top - 4.0));
-            // On a platform, looking along it and across the beam.
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-2-under-the-station", V(shape.At(-50.0, streetMiddle), ground + 2.2), V(shape.At(10.0, 0.0), station.Top - 4.0));
+            // On the platform over the pavement, looking along it and across the beams.
             BuildingShapeCapture.Shoot(camera, folder, "monorail-3-on-the-platform",
-                V(shape.At(-StationShape.HalfLength + 3.0, shape.Edge + shape.Width * 0.7), shape.PlatformTop + 2.4), V(shape.At(20.0, -1.0), shape.PlatformTop + 0.6));
-            // At the foot of a stair, looking up it.
-            StationStair last = shape.Stairs[0][shape.Stairs[0].Count - 1];
-            Vec2 awayFromFoot = (last.To - last.From).Normalized;
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-4-stair-from-its-foot", V(last.To + awayFromFoot * 5.0, plan.GroundHeight(last.To.X, last.To.Y) + 2.2),
-                V(shape.Stairs[0][0].From, shape.PlatformTop - 2.0));
+                V(shape.At(-StationShape.HalfLength + 3.0, nearSign * (shape.Edge + shape.Width * 0.7)), shape.PlatformTop + 2.4), V(shape.At(20.0, -nearSign), shape.PlatformTop + 0.6));
+            // The stair tower under that platform, from along its pavement; and from the road.
+            double towerEnd = shape.Way[near] > 0.0 ? shape.TowerTo[near] : shape.TowerFrom[near], towerOut = nearSign * shape.StairOut[near];
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-4-stair-tower-under-the-platform",
+                V(shape.At(towerEnd + shape.Way[near] * 9.0, towerOut + nearSign * 0.9), ground + 2.2), V(shape.At(towerEnd - shape.Way[near] * 4.0, towerOut), ground + 6.5));
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-18-stair-tower-from-the-road",
+                V(shape.At(towerEnd + shape.Way[near] * 6.0, streetMiddle), ground + 2.2), V(shape.At(towerEnd - shape.Way[near] * 5.0, towerOut), ground + 7.5));
+            // On the platform: the opening its stair comes up through.
+            double openStart = shape.Way[near] > 0.0 ? shape.OpenFrom[near] : shape.OpenTo[near];
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-25-stair-opening-in-the-platform",
+                V(shape.At(openStart - shape.Way[near] * 5.0, nearSign * (shape.Outer - 0.8)), shape.PlatformTop + 2.4),
+                V(shape.At(openStart + shape.Way[near] * 3.0, nearSign * (shape.OpenIn(near) + 0.7)), shape.PlatformTop - 0.6));
+            // The other platform's gangway across the road to its tower on the far pavement.
+            double gangway = shape.GangwayAt(farSide);
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-19-gangway-and-far-tower",
+                V(shape.At(gangway + shape.Way[farSide] * 20.0, streetMiddle + nearSign * 3.0), ground + 2.2), V(shape.At(gangway, -nearSign * (shape.StairOut[farSide] - 5.0)), shape.PlatformTop - 4.0));
+            // On the far pavement beside that tower: is there room to walk past it?
+            double farEnd = shape.Way[farSide] > 0.0 ? shape.TowerTo[farSide] : shape.TowerFrom[farSide];
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-20-walking-past-the-far-tower",
+                V(shape.At(farEnd + shape.Way[farSide] * 7.0, -nearSign * (shape.StairOut[farSide] + 1.0)), ground + 2.2), V(shape.At(farEnd - shape.Way[farSide] * 6.0, -nearSign * (shape.StairOut[farSide] + 0.6)), ground + 2.6));
 
             // A train standing at the station, its doors open: from the platform, from the street, and inside a car.
             MonorailTrains trains = MonorailTrains.Of(streamer);
@@ -116,13 +134,13 @@ namespace CityX.Tests
             Assert.IsNotNull(cars, "the train is not at the station");
             for (int i = 0; i < 2; i++) yield return null;
             BuildingShapeCapture.Shoot(camera, folder, "monorail-8-train-at-the-platform",
-                V(shape.At(-StationShape.HalfLength + 3.0, shape.Edge + shape.Width * 0.7), shape.PlatformTop + 2.4), V(shape.At(20.0, -1.0), shape.PlatformTop + 0.9));
+                V(shape.At(-StationShape.HalfLength + 3.0, nearSign * (shape.Edge + shape.Width * 0.7)), shape.PlatformTop + 2.4), V(shape.At(20.0, -nearSign), shape.PlatformTop + 0.9));
             MonorailStationSigns.Of(streamer).Look(middle, standing + 95.0);
             BuildingShapeCapture.Shoot(camera, folder, "monorail-17-next-train-sign",
-                V(shape.At(-6.0, shape.Edge + shape.Width * 0.8), shape.PlatformTop + 2.3), V(shape.At(0.0, shape.Edge + 0.3), shape.PlatformTop + MonorailStationSigns.BoardHeight));
+                V(shape.At(-6.0, nearSign * (shape.Edge + shape.Width * 0.8)), shape.PlatformTop + 2.3), V(shape.At(0.0, nearSign * (shape.Edge + 0.3)), shape.PlatformTop + MonorailStationSigns.BoardHeight));
             BuildingShapeCapture.Shoot(camera, folder, "monorail-9-a-door-from-the-platform",
                 cars[1].TransformPoint(4.6f, MonorailCarKit.Floor + 2.1f, MonorailCarKit.DoorAt - 2.2f), cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 1.3f, MonorailCarKit.DoorAt));
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-10-train-from-the-street", V(shape.At(-52.0, -(shape.StairOut + 2.0)), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-10-train-from-the-street", V(shape.At(-58.0, farPavement), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
             float fieldOfView = camera.fieldOfView;
             camera.fieldOfView = 80.0f;
             BuildingShapeCapture.Shoot(camera, folder, "monorail-11-inside-a-car",
@@ -131,15 +149,36 @@ namespace CityX.Tests
                 cars[1].TransformPoint(-1.1f, MonorailCarKit.Floor + 2.0f, 0.6f), cars[1].TransformPoint(1.4f, MonorailCarKit.Floor + 1.2f, 2.6f));
             camera.fieldOfView = fieldOfView;
 
-            // The beam on its piers down the street, from the pavement beyond the station.
-            line.BeamAt(station.S + along, 1, out Vec2 far, out Vec2 farAlong, out double farTop);
-            Vector3 beside = V(far + farAlong.Perp * 9.0, plan.GroundHeight(far.X, far.Y) + 2.2);
+            // The beams on their piers down the street, from the pavement across the road from them.
+            line.At(station.S + along, out Vec2 far, out Vec2 farAlong, out double farTop);
+            line.StreetAt(station.S + along, out double farOff, out double farHalf);
+            double across = -farOff - (farOff >= 0.0 ? 1.0 : -1.0) * (farHalf + 1.6);
+            Vector3 beside = V(far + farAlong.Perp * across, plan.GroundHeight(far.X, far.Y) + 2.2);
             streamer.StreamAround(beside, int.MaxValue);
             for (int i = 0; i < 3; i++) yield return null;
             line.At(station.S + along * 0.35, out Vec2 toward, out _, out double towardTop);
             BuildingShapeCapture.Shoot(camera, folder, "monorail-5-beam-down-the-street", beside, V(toward, towardTop - 3.0));
-            // Standing on the beam.
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-6-on-the-beam", V(far, farTop + 2.3), V(toward, towardTop + 0.5));
+            // From the middle of the road: the columns are on the pavement, the carriageway is clear.
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-21-down-the-carriageway", V(far - farAlong.Perp * farOff, plan.GroundHeight(far.X, far.Y) + 2.2), V(toward - farAlong.Perp * farOff * 0.5, towardTop - 6.0));
+            // On the pavement under the line, beside a column.
+            MonorailPier beside1 = null;
+            foreach (MonorailPier pier in monorail.Piers)
+            {
+                if (!pier.IsFrame && (pier.P - far).Length < 40.0 && (beside1 == null || (pier.P - far).Length < (beside1.P - far).Length))
+                {
+                    beside1 = pier;
+                }
+            }
+            if (beside1 != null)
+            {
+                Vec2 foot = beside1.Foot(0);
+                // (From out in the road, a little along from it.)
+                Vec2 back = foot - beside1.Along * 8.0 - beside1.Along.Perp * (beside1.Feet[0] >= 0.0 ? 7.0 : -7.0);
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-22-a-column-on-the-pavement", V(back, plan.GroundHeight(back.X, back.Y) + 2.2), V((beside1.P + foot) * 0.5, beside1.Underside - 5.0));
+            }
+            // Standing on a beam.
+            line.BeamAt(station.S + along, 1, out Vec2 onBeam, out _, out double onBeamTop);
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-6-on-the-beam", V(onBeam, onBeamTop + 2.3), V(toward, towardTop + 0.5));
             // A train on its way down the street, from the same pavement; and by night at the station.
             if (running >= 0.0)
             {
@@ -148,8 +187,57 @@ namespace CityX.Tests
                 BuildingShapeCapture.Shoot(camera, folder, "monorail-13-train-down-the-street", beside, V(toward, towardTop - 1.0));
             }
             // And from high over it.
-            Vector3 high = V(station.P + station.Along.Perp * 140.0 - station.Along * 60.0, station.Top + 150.0);
+            Vector3 high = V(shape.At(-80.0, streetMiddle), station.Top + 95.0);
+            streamer.StreamAround(middle, int.MaxValue);
+            for (int i = 0; i < 3; i++) yield return null;
             BuildingShapeCapture.Shoot(camera, folder, "monorail-7-from-above", high, V(station.P, station.Top));
+
+            // Where the line crosses its street from one side to the other: a frame astride the road. And a corner, from above.
+            MonorailPier frame = null;
+            foreach (MonorailPier pier in monorail.Piers)
+            {
+                if (pier.IsFrame && (frame == null || (pier.P - station.P).Length < (frame.P - station.P).Length))
+                {
+                    frame = pier;
+                }
+            }
+            if (frame != null)
+            {
+                Vector3 at = V(frame.P - frame.Along * 34.0 + frame.Along.Perp * (frame.Feet[0] + 2.5), frame.Ground + 2.2);
+                player.transform.position = at + Vector3.up * 400.0f;   // out of the picture
+                streamer.StreamAround(at, int.MaxValue);
+                streamer.Rebuild();
+                streamer.StreamAround(at, int.MaxValue);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 3; i++) yield return null;
+                CityHaze.Clear();
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-23-a-frame-astride-the-street", at, V(frame.P, frame.Underside - 3.0));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-24-the-crossing-from-above", V(frame.P - frame.Along * 60.0, frame.Underside + 70.0), V(frame.P + frame.Along * 10.0, frame.Underside));
+            }
+
+            // A stretch built in steel: a girder head on its column, braced.
+            MonorailPier steel = null;
+            foreach (MonorailPier pier in monorail.Piers)
+            {
+                if (pier.Steel && !pier.IsFrame && (steel == null || (pier.P - station.P).Length < (steel.P - station.P).Length))
+                {
+                    steel = pier;
+                }
+            }
+            if (steel != null)
+            {
+                Vec2 foot = steel.Foot(0);
+                Vec2 from = foot - steel.Along * 10.0 - steel.Along.Perp * (steel.Feet[0] >= 0.0 ? 8.0 : -8.0);
+                Vector3 at = V(from, plan.GroundHeight(from.X, from.Y) + 2.2);
+                player.transform.position = at + Vector3.up * 400.0f;   // out of the picture
+                streamer.StreamAround(at, int.MaxValue);
+                streamer.Rebuild();
+                streamer.StreamAround(at, int.MaxValue);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 3; i++) yield return null;
+                CityHaze.Clear();
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-26-a-steel-pier", at, V((steel.P + foot) * 0.5, steel.Underside - 4.0));
+            }
 
             cycle.TimeOfDay = SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.4f;
             cycle.Apply(SkyCycle.At(cycle.TimeOfDay));
@@ -160,10 +248,10 @@ namespace CityX.Tests
             for (int i = 0; i < 3; i++) yield return null;
             cars = trains.CarsOf(station.Line, 0);
             BuildingShapeCapture.Shoot(camera, folder, "monorail-14-train-at-the-platform-by-night",
-                V(shape.At(-StationShape.HalfLength + 3.0, shape.Edge + shape.Width * 0.7), shape.PlatformTop + 2.4), V(shape.At(20.0, -1.0), shape.PlatformTop + 0.9));
+                V(shape.At(-StationShape.HalfLength + 3.0, nearSign * (shape.Edge + shape.Width * 0.7)), shape.PlatformTop + 2.4), V(shape.At(20.0, -nearSign), shape.PlatformTop + 0.9));
             BuildingShapeCapture.Shoot(camera, folder, "monorail-15-inside-a-car-by-night",
                 cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 2.0f, -MonorailCarKit.HalfLength + 0.5f), cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 1.3f, 3.0f));
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-16-station-from-the-street-by-night", V(shape.At(-52.0, -(shape.StairOut + 2.0)), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-16-station-from-the-street-by-night", V(shape.At(-58.0, farPavement), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
 
             Object.Destroy(camera.gameObject);
             CityScale.Active = before;

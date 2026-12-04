@@ -61,6 +61,11 @@ namespace CityX.World
         /// <summary>The share of streets whose lamps have power.</summary>
         public const double PoweredShare = 0.34;
 
+        /// <summary>A lamp keeps this far off a monorail column or stair tower, and tries these places along its kerb to do it, metres.</summary>
+        public const double OffTheMonorail = 0.9;
+
+        private static readonly double[] AsideSteps = { 0.0, 2.5, -2.5, 5.0, -5.0 };
+
         private const ulong PowerSalt = 0x4C414D5053UL;   // "LAMPS"
         private const ulong SideSalt = 0x53494445UL;      // "SIDE"
 
@@ -104,13 +109,26 @@ namespace CityX.World
             int count = span < spacing * 0.5 ? 1 : (int)Math.Ceiling(span / spacing) + 1;
             bool powered = Powered(plan, g.Edge);
             int firstSide = WorldHash.Unit01(g.Edge.Id, 0, SideSalt, unchecked((ulong)(long)plan.Seed)) < 0.5 ? 1 : -1;
+            MonorailNetwork monorail = MonorailPlan.For(plan);
             for (int k = 0; k < count; k++)
             {
                 double along = count == 1 ? (from + to) * 0.5 : from + (to - from) * k / (count - 1);
                 int side = k % 2 == 0 ? firstSide : -firstSide;
-                Vec2 aside = g.Dir.Perp * side;
-                Vec2 at = g.A + g.Dir * along + aside * (g.HalfWidth + FromKerb);
-                into.Add(new StreetLamp(at, aside * -1.0, main ? MainHeight : StreetHeight, main ? MainArm : StreetArm, powered));
+                // Where a monorail column or stair tower has that place on the pavement, the lamp stands a little along from it; where
+                // it has all of that stretch, across the street.
+                Vec2 at = default, aside = default;
+                bool stands = false;
+                for (int attempt = 0; attempt < 2 * AsideSteps.Length && !stands; attempt++)
+                {
+                    double tried = along + AsideSteps[attempt % AsideSteps.Length];
+                    aside = g.Dir.Perp * (attempt < AsideSteps.Length ? side : -side);
+                    at = g.A + g.Dir * tried + aside * (g.HalfWidth + FromKerb);
+                    stands = tried >= from - 1e-6 && tried <= to + 1e-6 && !monorail.Takes(at, OffTheMonorail);
+                }
+                if (stands)
+                {
+                    into.Add(new StreetLamp(at, aside * -1.0, main ? MainHeight : StreetHeight, main ? MainArm : StreetArm, powered));
+                }
             }
         }
     }

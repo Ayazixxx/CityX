@@ -6,7 +6,9 @@ namespace CityX.World.Plan
 {
     /// <summary>
     /// One monorail line: its middle as a row of points a few metres apart, how far along the line each is, and how high the top of its
-    /// beams is there. It follows the streets it was laid along, rounding their corners.
+    /// beams is there. It follows the streets it was laid along, rounding their corners: not down their middle but along one side,
+    /// over the outer lanes, and across to the other side between two corners that turn opposite ways (owner, 2026-12-04, with
+    /// photos of Chongqing's: "supports almost never go into the street").
     ///
     /// TWO BEAMS, ONE FOR EACH WAY, side by side either side of that middle (a train keeps to the right); at the line's two end stations
     /// they come together into one, where a train stands, and goes back out along the other.
@@ -19,6 +21,12 @@ namespace CityX.World.Plan
 
         /// <summary>The top of the beam: what a train's wheels and a walker's feet are on.</summary>
         public double[] Top;
+
+        /// <summary>
+        /// How far the line's middle is from the middle of the street it runs along at each point, to the left of the way the line
+        /// runs (negative: to the right), and half the width of that street's carriageway there.
+        /// </summary>
+        public double[] Off, RoadHalf;
 
         /// <summary>The line's stations, in order along it.</summary>
         public readonly List<int> Stations = new List<int>();
@@ -47,6 +55,38 @@ namespace CityX.World.Plan
         /// <summary>Which side of the line's middle a train going <paramref name="direction"/> (+1 on along the line, -1 back) runs: +1 its left, -1 its right.</summary>
         public static int SideOf(int direction) => direction >= 0 ? -1 : 1;
 
+        /// <summary>
+        /// The stretches too long for a beam to carry from one pier to the next (a wide junction, an expressway's interchange, where
+        /// no column has a pavement to stand on): each hangs from a steel arch that stands between the two beams, pier to pier.
+        /// </summary>
+        public readonly List<(double From, double To)> Arches = new List<(double, double)>();
+
+        /// <summary>The arch over a distance along the line, if there is one.</summary>
+        public bool ArchAt(double s, out double from, out double to)
+        {
+            foreach ((double a, double b) in Arches)
+            {
+                if (s >= a && s <= b)
+                {
+                    from = a;
+                    to = b;
+                    return true;
+                }
+            }
+            from = to = 0.0;
+            return false;
+        }
+
+        /// <summary>How high over the beams' tops an arch's rib stands at its crown.</summary>
+        public static double ArchRise(double span) => Math.Min(MonorailNetwork.ArchHighest, Math.Max(MonorailNetwork.ArchLowest, span / 7.0));
+
+        /// <summary>How high over the beams' tops the underside of an arch's rib is at a distance along the line.</summary>
+        public static double ArchOver(double from, double to, double s)
+        {
+            double u = Math.Min(1.0, Math.Max(0.0, (s - from) / (to - from)));
+            return 4.0 * ArchRise(to - from) * u * (1.0 - u);
+        }
+
         /// <summary>The last point at or before a distance along the line.</summary>
         public int IndexAt(double s)
         {
@@ -69,6 +109,15 @@ namespace CityX.World.Plan
             p = P[i] + (P[i + 1] - P[i]) * f;
             along = (P[i + 1] - P[i]).Normalized;
             top = Top[i] + (Top[i + 1] - Top[i]) * f;
+        }
+
+        /// <summary>How far left of its street's middle the line is at a distance along it, and half the width of the carriageway there.</summary>
+        public void StreetAt(double s, out double off, out double roadHalf)
+        {
+            int i = IndexAt(s);
+            double f = Math.Min(1.0, Math.Max(0.0, (s - S[i]) / Math.Max(1e-9, S[i + 1] - S[i])));
+            off = Off[i] + (Off[i + 1] - Off[i]) * f;
+            roadHalf = RoadHalf[i] + (RoadHalf[i + 1] - RoadHalf[i]) * f;
         }
 
         /// <summary>Where one of the two beams is at a distance along the line (<paramref name="side"/>: +1 the left of the way the line runs, -1 the right).</summary>
@@ -110,13 +159,45 @@ namespace CityX.World.Plan
 
         /// <summary>How far each beam's middle is from the line's through it: 0 at an end station, where there is one beam.</summary>
         public double BeamOut;
+
+        /// <summary>
+        /// Its street: how far left of the street's middle the line runs through it (negative: right), and half the width of the
+        /// carriageway. It stands against the buildings of the side the line is on.
+        /// </summary>
+        public double Off, RoadHalf;
+
+        /// <summary>The side of the line the buildings it stands against are on: +1 the left of the way the line runs, -1 the right.</summary>
+        public int Side => Off >= 0.0 ? 1 : -1;
     }
 
-    /// <summary>A pier under the beam: one column on the street's centreline, a cap under the beam.</summary>
+    /// <summary>
+    /// A pier under the beams: never in a carriageway. One column on the pavement beside the line with a head reaching out under both
+    /// beams; or, where the line is too far from either pavement (crossing the street), a frame: a column on each pavement and a beam
+    /// across the street between them.
+    /// </summary>
     public sealed class MonorailPier
     {
         public int Line;
+
+        /// <summary>The line's middle over it, and the way the line runs there.</summary>
         public Vec2 P, Along;
+
+        /// <summary>How far along its line it stands.</summary>
+        public double S;
+
+        /// <summary>Built in steel (a girder head on its column, braced) and not in concrete: every pier of some stretches between stations is.</summary>
+        public bool Steel;
+
+        /// <summary>Where its columns stand (one, or two for a frame): how far left of the line's middle each is, and the ground under each.</summary>
+        public double[] Feet, FeetGround;
+
+        /// <summary>Its head, from how far left of the line's middle to how far.</summary>
+        public double HeadFrom, HeadTo;
+
+        public bool IsFrame => Feet.Length > 1;
+
+        /// <summary>Where a column stands in the world.</summary>
+        public Vec2 Foot(int column) => P + Along.Perp * Feet[column];
 
         /// <summary>The underside of the beam on it, and the street it stands on.</summary>
         public double Underside, Ground;
@@ -139,6 +220,12 @@ namespace CityX.World.Plan
         /// together into one over this length.
         /// </summary>
         public const double BeamOut = 2.2, Taper = 48.0;
+
+        /// <summary>
+        /// A span longer than this from pier to pier hangs from an arch between the beams; the arch's crown is this high over the
+        /// beams at the least and at the most, and it has a hanger every so far.
+        /// </summary>
+        public const double ArchFrom = 56.0, ArchLowest = 6.0, ArchHighest = 16.0, HangerEvery = 6.0;
 
         public readonly List<MonorailLine> Lines = new List<MonorailLine>();
         public readonly List<MonorailStation> Stations = new List<MonorailStation>();
@@ -189,7 +276,68 @@ namespace CityX.World.Plan
             }
         }
 
-        internal void Index()
+        /// <summary>Something of the monorail that stands on the ground: a column, a stair tower. A rectangle, turned the way its line runs.</summary>
+        private struct Footing
+        {
+            public Vec2 P, Along;
+            public double HalfAlong, HalfAcross;
+        }
+
+        /// <summary>The footings by chunk: each in every chunk it is within <see cref="FootingReach"/> of.</summary>
+        private readonly Dictionary<long, List<Footing>> _footings = new Dictionary<long, List<Footing>>();
+
+        /// <summary>The furthest from a point <see cref="Takes"/> can be asked about.</summary>
+        public const double FootingReach = 2.5;
+
+        /// <summary>
+        /// Whether something of the monorail stands on the ground within <paramref name="radius"/> of a point (<see cref="FootingReach"/> at
+        /// the most): a pier's column, a station frame's, a stair tower. What else stands along a pavement asks this and keeps off.
+        /// </summary>
+        public bool Takes(Vec2 p, double radius)
+        {
+            if (!_footings.TryGetValue(Key(PlanWorld.ChunkOf(p.X), PlanWorld.ChunkOf(p.Y)), out List<Footing> near))
+            {
+                return false;
+            }
+            foreach (Footing footing in near)
+            {
+                double dx = p.X - footing.P.X, dy = p.Y - footing.P.Y;
+                if (Math.Abs(dx * footing.Along.X + dy * footing.Along.Y) < footing.HalfAlong + radius
+                    && Math.Abs(dy * footing.Along.X - dx * footing.Along.Y) < footing.HalfAcross + radius)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a beam's middle passes within <paramref name="reach"/> of a point (a few metres: it looks in the chunks round the
+        /// point's), and the top of the beams there.
+        /// </summary>
+        public bool BeamOver(Vec2 p, double reach, out double top)
+        {
+            int cx = PlanWorld.ChunkOf(p.X), cy = PlanWorld.ChunkOf(p.Y);
+            for (int x = cx - 1; x <= cx + 1; x++)
+            {
+                for (int y = cy - 1; y <= cy + 1; y++)
+                {
+                    foreach ((int l, int i) in BeamsIn(x, y))
+                    {
+                        MonorailLine line = Lines[l];
+                        if (PlanMath.DistanceToSegment(p, line.P[i], line.P[i + 1], out double t) < reach + line.Out(line.S[i]))
+                        {
+                            top = line.Top[i] + (line.Top[i + 1] - line.Top[i]) * t;
+                            return true;
+                        }
+                    }
+                }
+            }
+            top = 0.0;
+            return false;
+        }
+
+        internal void Index(PlanWorld world)
         {
             for (int l = 0; l < Lines.Count; l++)
             {
@@ -201,6 +349,46 @@ namespace CityX.World.Plan
             }
             for (int i = 0; i < Piers.Count; i++) Add(_piers, Piers[i].P, i);
             for (int i = 0; i < Stations.Count; i++) Add(_stations, Stations[i].P, i);
+
+            double column = MonorailPlanner.ColumnSize * 0.5;
+            foreach (MonorailPier pier in Piers)
+            {
+                for (int k = 0; k < pier.Feet.Length; k++)
+                {
+                    AddFooting(new Footing { P = pier.Foot(k), Along = pier.Along, HalfAlong = column, HalfAcross = column });
+                }
+            }
+            foreach (MonorailStation station in Stations)
+            {
+                StationShape shape = ShapeOf(world, station.Id);
+                foreach (double along in shape.Columns)
+                {
+                    AddFooting(new Footing { P = shape.At(along, shape.ColumnOut[0]), Along = station.Along, HalfAlong = column, HalfAcross = column });
+                    AddFooting(new Footing { P = shape.At(along, -shape.ColumnOut[1]), Along = station.Along, HalfAlong = column, HalfAcross = column });
+                }
+                for (int side = 0; side < 2; side++)
+                {
+                    AddFooting(new Footing
+                    {
+                        P = shape.At((shape.TowerFrom[side] + shape.TowerTo[side]) * 0.5, (side == 0 ? 1.0 : -1.0) * shape.StairOut[side]), Along = station.Along,
+                        HalfAlong = (shape.TowerTo[side] - shape.TowerFrom[side]) * 0.5, HalfAcross = StationShape.StairWidth,
+                    });
+                }
+            }
+        }
+
+        private void AddFooting(Footing footing)
+        {
+            double reach = Math.Sqrt(footing.HalfAlong * footing.HalfAlong + footing.HalfAcross * footing.HalfAcross) + FootingReach;
+            for (int x = PlanWorld.ChunkOf(footing.P.X - reach); x <= PlanWorld.ChunkOf(footing.P.X + reach); x++)
+            {
+                for (int y = PlanWorld.ChunkOf(footing.P.Y - reach); y <= PlanWorld.ChunkOf(footing.P.Y + reach); y++)
+                {
+                    long key = Key(x, y);
+                    if (!_footings.TryGetValue(key, out List<Footing> list)) _footings[key] = list = new List<Footing>();
+                    list.Add(footing);
+                }
+            }
         }
 
         private static void Add<T>(Dictionary<long, List<T>> index, Vec2 p, T item)

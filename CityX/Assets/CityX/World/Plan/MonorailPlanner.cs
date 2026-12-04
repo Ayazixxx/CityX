@@ -19,7 +19,7 @@ namespace CityX.World.Plan
     /// Pure and deterministic like the rest of the plan: no trigonometry (corners are rounded with parabolas), choices by cost alone, ties
     /// by the roads' own numbers.
     /// </summary>
-    public static class MonorailPlanner
+    public static partial class MonorailPlanner
     {
         /// <summary>The top of the beam over the street, and over an expressway's deck where it crosses one.</summary>
         public const double RailHeight = 15.0, OverDeck = 8.5;
@@ -55,7 +55,7 @@ namespace CityX.World.Plan
             List<Vec2> centres = data.Centres;
             if (centres == null || centres.Count < 2 || data.Nodes == null || data.Nodes.Count < 2)
             {
-                network.Index();
+                network.Index(world);
                 return network;
             }
 
@@ -67,7 +67,7 @@ namespace CityX.World.Plan
             RoadNode from = RouteFinder.Nearest(data, centres[order[0]]);
             if (from == null)
             {
-                network.Index();
+                network.Index(world);
                 return network;
             }
             route.Add(from);
@@ -97,7 +97,7 @@ namespace CityX.World.Plan
             }
             if (route.Count < 2)
             {
-                network.Index();
+                network.Index(world);
                 return network;
             }
 
@@ -137,6 +137,9 @@ namespace CityX.World.Plan
                 stationS[i] = (s, stationS[i].Centre);
             }
 
+            // Laid down the middle of its streets so far: now to their sides (MonorailPlanner.Beside.cs).
+            RunBesideTheStreets(data, route, line, nodeS, stationS);
+
             Heights(world, data, line, stationS);
 
             // One beam through each end station, where a train turns back; two from just past its platforms.
@@ -147,8 +150,10 @@ namespace CityX.World.Plan
             for (int i = 0; i < stationS.Count; i++)
             {
                 line.At(stationS[i].S, out Vec2 p, out Vec2 along, out double top);
+                line.StreetAt(stationS[i].S, out double off, out double roadHalf);
                 var station = new MonorailStation
                 {
+                    Off = off, RoadHalf = roadHalf,
                     Id = network.Stations.Count, Line = 0, S = stationS[i].S, P = p, Along = along, Top = top, Ground = world.GroundHeight(p.X, p.Y),
                     Centre = stationS[i].Centre, End = i == 0 || i == stationS.Count - 1, BeamOut = line.Out(stationS[i].S),
                 };
@@ -156,8 +161,8 @@ namespace CityX.World.Plan
                 network.Stations.Add(station);
             }
             network.Lines.Add(line);
-            Piers(world, data, network, line, junctions, stationS);
-            network.Index();
+            Piers(world, data, network, line);
+            network.Index(world);
             return network;
         }
 
@@ -457,6 +462,9 @@ namespace CityX.World.Plan
                     {
                         double clear = Math.Abs(at - s) - (half + width + 4.0);
                         if (clear < 0.0) score += 6.0 + -clear * 0.2;
+                        // (And better still with its frames off the junction's corners.)
+                        double corners = Math.Abs(at - s) - (half + width + CornerClear + 4.0);
+                        if (corners < 0.0) score += 1.5 + -corners * 0.1;
                     }
                     for (double along = -half - 20.0; along <= half + 20.0 + 1e-6; along += 8.0)
                     {
@@ -541,86 +549,5 @@ namespace CityX.World.Plan
             return top;
         }
 
-        // ---- piers ----
-
-        private static void Piers(PlanWorld world, CityPlanData data, MonorailNetwork network, MonorailLine line, List<(double S, double Half)> junctions,
-            List<(double S, int Centre)> stations)
-        {
-            // (A pier keeps this far off a junction's roads; where that leaves nowhere within the longest span, it stands at the junction's very edge.)
-            double offJunction = 3.0;
-            bool Clear(double s, out Vec2 p, out Vec2 along, out double top)
-            {
-                line.At(s, out p, out along, out top);
-                foreach ((double at, int _) in stations)
-                {
-                    if (Math.Abs(at - s) < StationLength * 0.5 + 1.0) return false;   // a station stands on columns of its own (StationShape)
-                }
-                foreach ((double at, double half) in junctions)
-                {
-                    if (Math.Abs(at - s) < half + offJunction) return false;
-                }
-                return double.IsNaN(data.Expressways.DeckOver(p, 2.5, out _));
-            }
-            void Stand(double s, Vec2 p, Vec2 along, double top)
-            {
-                network.Piers.Add(new MonorailPier
-                {
-                    Line = line.Id, P = p, Along = along, Underside = top - MonorailNetwork.BeamDepth, Ground = world.GroundHeight(p.X, p.Y), Out = line.Out(s),
-                });
-            }
-
-            double last = -PierSpan * 0.5;
-            while (true)
-            {
-                // The next pier a span on, or as soon after as the street is clear; past the longest span, the last clear place before it.
-                double wanted = last + PierSpan, placed = double.NaN;
-                for (double s = wanted; s <= Math.Min(line.Length, last + LongestSpan); s += Step)
-                {
-                    if (Clear(s, out Vec2 p, out Vec2 along, out double top))
-                    {
-                        Stand(s, p, along, top);
-                        placed = s;
-                        break;
-                    }
-                }
-                if (double.IsNaN(placed) && last + LongestSpan < line.Length)
-                {
-                    // Junction after junction: the last place within the span that is clear of their roads themselves.
-                    offJunction = -1.0;
-                    for (double s = last + LongestSpan; s >= last + PierSpan * 0.5; s -= Step)
-                    {
-                        if (Clear(s, out Vec2 p, out Vec2 along, out double top))
-                        {
-                            Stand(s, p, along, top);
-                            placed = s;
-                            break;
-                        }
-                    }
-                    offJunction = 3.0;
-                }
-                if (double.IsNaN(placed))
-                {
-                    if (last + LongestSpan >= line.Length)
-                    {
-                        break;
-                    }
-                    // Nowhere clear within the longest span (a wide junction, a deck): the first clear place beyond it carries a longer one.
-                    for (double s = last + LongestSpan + Step; s <= line.Length; s += Step)
-                    {
-                        if (Clear(s, out Vec2 p, out Vec2 along, out double top))
-                        {
-                            Stand(s, p, along, top);
-                            placed = s;
-                            break;
-                        }
-                    }
-                    if (double.IsNaN(placed))
-                    {
-                        break;
-                    }
-                }
-                last = placed;
-            }
-        }
     }
 }

@@ -84,6 +84,9 @@ namespace CityX.World
         /// <summary>How near two things' middles may be along the kerb, metres: a tree's pit, and anything else.</summary>
         public const double TreeClear = 2.4, Clear = 1.3;
 
+        /// <summary>Nothing stands nearer a monorail column or stair tower than this, metres.</summary>
+        public const double OffTheMonorail = 1.3;
+
         private const ulong Salt = 0x4655524E49UL;   // "FURNI"
 
         private static double Unit(PlanWorld plan, RoadEdge edge, int what) =>
@@ -188,13 +191,13 @@ namespace CityX.World
                 // One hydrant to a street, near one end, on one side.
                 if (TryHydrant(plan, g, side, out double hydrantAt))
                 {
-                    Stand(g, into, taken, aside, StreetFurnitureKind.Hydrant, hydrantAt, HydrantFromKerb, salt + 30, Clear);
+                    Stand(plan, g, into, taken, aside, StreetFurnitureKind.Hydrant, hydrantAt, HydrantFromKerb, salt + 30, Clear);
                 }
 
                 if (Unit(plan, g.Edge, salt + 40) < CabinetShare)
                 {
                     double at = (from + to) * 0.5 + (Unit(plan, g.Edge, salt + 41) - 0.5) * (to - from) * 0.4;
-                    Stand(g, into, taken, aside, StreetFurnitureKind.Cabinet, at, ZoneFromKerb, salt + 42, Clear + 0.6);
+                    Stand(plan, g, into, taken, aside, StreetFurnitureKind.Cabinet, at, ZoneFromKerb, salt + 42, Clear + 0.6);
                 }
 
                 if (TreeLined(plan, g.Edge))
@@ -206,7 +209,7 @@ namespace CityX.World
                         double at = first + k * TreeSpacing;
                         if (at <= to - 7.0)
                         {
-                            Stand(g, into, taken, aside, StreetFurnitureKind.Tree, at, ZoneFromKerb, salt + 50 + k, TreeClear);
+                            Stand(plan, g, into, taken, aside, StreetFurnitureKind.Tree, at, ZoneFromKerb, salt + 50 + k, TreeClear);
                         }
                     }
                 }
@@ -215,7 +218,7 @@ namespace CityX.World
                 StallLines(plan, g, side, stalls);
                 for (int k = 0; k < stalls.Count; k++)
                 {
-                    Stand(g, into, taken, aside, StreetFurnitureKind.Meter, stalls[k], MeterFromKerb, salt + 60 + k, Clear * 0.7);
+                    Stand(plan, g, into, taken, aside, StreetFurnitureKind.Meter, stalls[k], MeterFromKerb, salt + 60 + k, Clear * 0.7);
                 }
             }
         }
@@ -228,14 +231,14 @@ namespace CityX.World
                 return;
             }
             double at = end == 0 ? from + step + room * 0.5 : to - step - room * 0.5;
-            if (Stand(g, into, taken, aside, kind, at, ZoneFromKerb, salt, Clear))
+            if (Stand(plan, g, into, taken, aside, kind, at, ZoneFromKerb, salt, Clear))
             {
                 step += room;
             }
         }
 
         /// <summary>Stands a thing at a distance along the road, unless something already stands within <paramref name="clear"/> of it on this side.</summary>
-        private static bool Stand(EdgeGeometry g, List<StreetFurnishing> into, List<double> taken, Vec2 aside, StreetFurnitureKind kind, double along,
+        private static bool Stand(PlanWorld plan, EdgeGeometry g, List<StreetFurnishing> into, List<double> taken, Vec2 aside, StreetFurnitureKind kind, double along,
             double fromKerb, int salt, double clear)
         {
             foreach (double other in taken)
@@ -245,8 +248,12 @@ namespace CityX.World
                     return false;
                 }
             }
-            taken.Add(along);
             Vec2 at = g.A + g.Dir * along + aside * (g.HalfWidth + fromKerb);
+            if (MonorailPlan.For(plan).Takes(at, OffTheMonorail))
+            {
+                return false;
+            }
+            taken.Add(along);
             into.Add(new StreetFurnishing(kind, at, g.Dir, -aside, unchecked(g.Edge.Id * 7919 + salt)));
             return true;
         }

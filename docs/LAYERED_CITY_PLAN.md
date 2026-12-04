@@ -392,6 +392,9 @@ stations; a way across between a station's two platforms other than the street; 
 street the line runs along passes under the beam with 5 m to spare, one of the fourth storey over a train with 6 m, but where the
 beam climbs over a deck it can meet a bridge: not checked.
 
+(Since 2026-12-04 the line runs beside its streets, not down their middle, and its stations and piers are other than this
+section says: see "The monorail beside its streets" below. The route, the heights, the two beams and the trains are as here.)
+
 ## The monorail's trains (2026-12-03/04)
 
 - **A pure function of the clock** (`World/Plan/MonorailTimetable.cs`): every train runs the line end to end and back, stopping at
@@ -426,3 +429,79 @@ beam climbs over a deck it can meet a bridge: not checked.
 on a moving train they trail a little behind their place; NPCs do not ride; the
 advertisements are plain colours.
 
+## The monorail beside its streets (2026-12-04): stage 1 of the rebuild
+
+**Owner, 2026-12-04**, after the blocks and towers over the street were built and taken out again ("i didnt want a floating building in
+the middle of the street"): "I think the monorail cant just be in the center of a street below it with supports going down into the
+street like that"; "supports almost never go into the street they always have an efficient placement. like along side the road, into
+sidewalks not fully blocking walkways, connected to buildings in a way that makes sense"; "the monorail doesnt have to be parallel to
+the street below it it can curve and go in other directions"; "variation is good"; "use chongqing's actual monorail as a guide"
+(what that is: `docs/research/railway_2026_11_30/chongqing_alignment.md`). Agreed in two stages. **Stage 1 (this, no new world):**
+the same route, moved to one side of each street. **Stage 2 (not built, needs a new world seed):** the line leaves the roads and
+crosses blocks on a strip of its own, with real towers standing across it and stations inside them.
+
+What stage 1 built (`World/Plan/MonorailPlanner.Beside.cs`, `MonorailStations.cs`, `CitySurfaceBuilder.Monorail.cs`):
+
+- **The line runs along one side of its street**, its outer beam over the kerb. Through a corner it is on the corner's outside (on
+  the inside its curve would cut the building on the corner); between two corners that turn opposite ways it crosses the street,
+  easing over about 70 m. In the game's city: 6.9 km on the left of its streets, 3.7 km on the right, 80 m crossing.
+  `MonorailLine.Off` / `RoadHalf` say where the street's middle and kerbs are at every point.
+- **Piers stand on the pavement** (`MonorailPier.Feet`): one column 1.2 m in from the kerb with a one-sided head out under both
+  beams; where the line is crossing and neither pavement is near enough (a head reaches 8.6 m), a frame, a column on each pavement
+  and a beam across the street. 367 columns and 3 frames in the game's city. `MonorailPlanner.FreeGround` is the rule for every
+  foot: on a pavement, none of it on a carriageway, and not within 8 m of a junction's plate (`CornerClear`, the same as
+  `StreetFurniture.CornerClear`: the rounded kerb, the signals and the signs have that stretch).
+- **Two kinds of pier**, by stretch from one station to the next (`MonorailPier.Steel`, one stretch in three): concrete with a
+  haunched head, or a concrete column with a pair of steel girders for a head and a steel brace up to them.
+- **Arch spans** (`MonorailLine.Arches`): keeping off the corners leaves no place for a column across a wide junction or an
+  interchange, so a span longer than 56 m hangs from a steel arch that stands between the two beams (in the gap between two passing
+  cars), a hanger and a crossbeam every 6 m. Ten in the game's city, 52 to 119 m.
+- **A station stands against the fronts of one side**: the platform on the line's side is over that pavement, 0.3 m off the
+  building line; the other is out over the road. Five frames carry it (a column on each pavement, a beam across), so nothing of it
+  stands in the carriageway.
+- **Stair towers** (`StationShape.BuildTower`): each platform has one on its own side's pavement, by the kerb, between two frames
+  and inside the station's own length (a short block has no pavement to spare beyond it). Flights double back over each other, two
+  abreast (1.4 m each); every landing is 3 m over the one under it and the lowest 3 m over the street, so a body walks along the
+  pavement under them (`Headroom`; flights get a seventeenth or eighteenth step where that keeps a step under 0.2 m). The tower
+  under its own platform comes up through an opening in the platform's floor; the other platform's is across the road, at the end
+  of a gangway. This also ended the 100 to 200 m stairs of the two tall stations.
+- **What else stands on the pavements keeps off** (`MonorailNetwork.Takes`, the columns and towers by chunk): a street lamp moves
+  a few metres along its kerb or across the street (`StreetLights.Along`), street furniture is left out (`StreetFurniture.Stand`),
+  a footbridge whose path meets a column or a tower is not built, nor one whose deck would cross the beams, the piers' heads or
+  the cars (`Footbridges.ThroughTheMonorail`, `ThroughTheBeams`: the gap noted under "Not done" above, closed).
+- **Fronts beside it** (`World/MonorailFronts.cs`, given with a footbridge's clearings by `Footbridges.ClearingsOn`): balconies,
+  fixtures and ornament keep off the stretch of a wall a platform, a stair tower or a passing car is within 1.8 m of.
+- No new world seed: roads, lots and buildings are as they were. Lamps and furniture beside the line moved, and some footbridges
+  across its streets are gone.
+- Tool: `tools/cityplan -- monorail` now reports the sides, the kinds of pier, every long span and whether it has its arch, and
+  any column or stair off the pavement. Tests: `MonorailTests` (the line beside its streets, every foot on a pavement, the towers,
+  the arches, lamps / furniture / footbridges off the monorail), `MonorailPlayTests` (towers solid and walked under, frames'
+  columns there, the carriageway under a station clear). Pictures: `MonorailCapture` 1 to 26.
+
+**Known and left:** in the tests' (classic) city the pavements are 3 m, so a tower fills its pavement and is passed only under its
+flights; the game's are 4.2 m. A span that comes where the two beams are coming together by an end station has no arch (one in the
+tests' city, 63 m). The station's frames span the whole street, which is heavy on a 28 m boulevard: stage 2 puts stations in
+buildings instead.
+
+### Stage 2, how it is to be built (mine, 2026-12-04; nothing of it built yet)
+
+The owner's words for it: the line "can curve and go in other directions", through real buildings, stations joined to the buildings
+round them; Chongqing's Line 2 is the guide (its own planted strip beside the roads and across the hillsides, one column with a
+crosshead and two beams, a station inside a tower that stands on the ground).
+
+- **The line's place is decided before the lots are cut**, as the expressways' is (`CityPlan.Generate`): the route and the
+  stations from the roads and the graded ground alone, kept in the plan's data; `MonorailPlan.For` then only adds the heights, the
+  piers and the stations' shapes. So the lots can keep off it.
+- **A strip of its own**: along a street the line stands not over the kerb but on a strip behind that side's pavement, about
+  11 m wide, and every lot on that side is cut back to the strip's far edge (`Expressways.CutBack` is the pattern: one cut along
+  each stretch of the line, the lot keeps its own side). At a corner the line takes a curve of a real monorail's radius (100 m)
+  through the block inside the corner, lots cut either side of it. What the strip takes of a block is kept as its leftover ground
+  with a use of its own (planted: grass, shrubs, dead trees), not the yards an expressway's underside is let out in.
+- **Columns on the strip**, under the line's middle, a crosshead under both beams: no pavement is used at all, the corner rule and
+  most of the arch spans go (a side street is one span).
+- **Stations on the strip**, the strip wider there; their stairs come down onto the strip. **Through a tower**: at some stations a
+  tower stands across the strip, on the ground, the line through an opening in it at its own height and the platforms inside; a
+  door of the tower at the platforms' level joins the station to the floor it is on, and footbridges of that level to the
+  buildings beside it.
+- **A new world seed** (the lots along the line change, so the buildings do), the scenes rebuilt, the seed-bound tests looked
+  through (`tools/cityplan -- tutorialseeds` chooses one that works in both cities).
