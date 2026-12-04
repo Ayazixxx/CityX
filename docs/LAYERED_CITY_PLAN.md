@@ -534,3 +534,22 @@ crosshead and two beams, a station inside a tower that stands on the ground).
 
 **Still to build of stage 2:** the strip beside straight streets (the line is still over the kerb there), stations on the strip
 and inside towers that stand across it, the join from a station to the buildings round it.
+
+### Open on the branch `monorail-through-blocks` (2026-12-04): what keeps the new seed from `main`
+
+Cutting the lots under the line changes which building has which number, so the seed has to be rerolled (a home is kept by seed and
+building). Seven candidate seeds were tried on the tests that failed; every one fails the same older systems, which had only ever
+been green on 88522927. On 33294469, mended on the branch: a floor plan that broke its own rules (`ApartmentLayout.Sound`), a car
+park's fence across its way in at a sharp corner, a sewer room with a tunnel passing by its junction, a garage drive 1.2 cm proud
+of the road. **Still failing there:**
+
+- `GroundFlickerTests.NoTwoGroundsLieTogetherByTheExpressways`: 38 points (4 allowed) where a block's ground and a 0.3 m strip of
+  paving along its edge lie within 1.5 cm of each other, in the chunks by the expressways near the spawn (for one, the ground
+  triangle (-681.6, -72.0) (-686.1, -64.3) (-681.8, -61.9) and the paving strip (-682.8, -62.7) (-685.4, -64.2) (-682.9, -62.5)).
+- `RampFootTests`, the game's city: ramp 44 (a loop: built four times steeper than planned, holes, steps), ramps 53 and 54
+  (diamonds: a parapet open at its end), ramp 80 (holes beside its edge). Other seeds have other ramps: one to seven of sixty to a
+  hundred.
+- PlayMode has not been run on the new seed.
+
+To go on: `git switch monorail-through-blocks`; the subset that shows them is RampFootTests, GroundFlickerTests,
+GarageEntranceTests, BlockInteriorTests, SewerWaterTests, HousingKindsLayoutTests and MonorailTests (4.5 minutes).
