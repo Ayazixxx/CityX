@@ -56,12 +56,12 @@ namespace CityX.Tests
             return streamer;
         }
 
-        /// <summary>The first station on the way (not an end) no higher over its street than <paramref name="most"/>.</summary>
+        /// <summary>The first open station on the way (not an end, no block over it) no higher over its street than <paramref name="most"/>.</summary>
         private static MonorailStation StationNearTheStreet(MonorailNetwork monorail, double most)
         {
             foreach (MonorailStation candidate in monorail.Stations)
             {
-                if (!candidate.End && candidate.Top - candidate.Ground < most)
+                if (!candidate.End && candidate.BlockStoreys == 0 && candidate.Top - candidate.Ground < most)
                 {
                     return candidate;
                 }
@@ -195,6 +195,71 @@ namespace CityX.Tests
             }
             lamps.Look(middle + Vector3.up * (2.0f * MonorailStationLamps.DropBeyond), 0.0f);
             Assert.IsNull(lamps.LampsOf(station.Id), "a station far behind keeps its lamps");
+        }
+
+        [UnityTest]
+        public IEnumerator ABlockOverAStationIsSolidAndTheTrainsWayThroughItIsOpen()
+        {
+            CityStreamer streamer = Streamer(3, out Transform viewer);
+            streamer.GetComponent<MonorailTrains>().enabled = false;   // no train stands in the way of what is measured
+            PlanWorld plan = streamer.World.Plan;
+            MonorailNetwork monorail = MonorailPlan.For(plan);
+            MonorailStation station = monorail.Stations.Find(s => s.BlockStoreys > 0);
+            Assert.IsNotNull(station, "no station of the test city has a block over it");
+            StationShape shape = monorail.ShapeOf(plan, station.Id);
+            var middle = new Vector3((float)station.P.X, (float)station.Top, (float)station.P.Y);
+            viewer.position = middle;
+            streamer.StreamAround(middle, int.MaxValue);
+            yield return null;
+            Physics.SyncTransforms();
+            Vector3 At(double along, double left, double y)
+            {
+                Vec2 p = shape.At(along, left);
+                return new Vector3((float)p.X, (float)y, (float)p.Y);
+            }
+            float Reach(Vector3 from, Vector3 to)
+            {
+                return Physics.Linecast(from, to, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : float.PositiveInfinity;
+            }
+            double half = StationShape.HalfLength, blockHalf = shape.BlockHalf;
+            double platform = shape.Edge + shape.Width * 0.5, storeys = shape.HallCeiling + StationShape.BlockFloor;
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // From outside: the hall's sill and every storey's wall are there, at the block's side.
+                Assert.AreEqual(2.0f, Reach(At(3.0, side * (blockHalf + 2.0), shape.PlatformTop + 0.5), At(3.0, 0.0, shape.PlatformTop + 0.5)), 0.1f, $"side {side}: no sill to the hall");
+                for (int storey = 0; storey < station.BlockStoreys; storey++)
+                {
+                    foreach (double up in new[] { 0.5, 1.8, 2.9 })
+                    {
+                        double y = storeys + storey * StationShape.BlockStorey + up;
+                        Assert.That(Reach(At(3.0, side * (blockHalf + 2.0), y), At(3.0, 0.0, y)), Is.InRange(1.9f, 2.3f), $"side {side}: no wall on storey {storey}, {up} m up it");
+                    }
+                }
+                // From a platform: the ceiling over it, the wall under the sill beside it, and the gangway's doorway open.
+                Assert.AreEqual((float)(shape.HallCeiling - shape.PlatformTop - 1.0), Reach(At(3.0, side * platform, shape.PlatformTop + 1.0), At(3.0, side * platform, shape.BlockTop)), 0.1f,
+                    $"side {side}: no ceiling over the hall");
+                double gangway = -side * (half - StationShape.GangwayLength * 0.5);
+                Assert.IsTrue(float.IsInfinity(Reach(At(gangway, side * platform, shape.PlatformTop + 1.5), At(gangway, side * (shape.StairOut - 0.2), shape.PlatformTop + 1.5))),
+                    $"side {side}: the gangway's doorway is walled up");
+                // The ends: closed across the platforms, open where each beam's trains come and go.
+                foreach (int end in new[] { -1, 1 })
+                {
+                    Assert.Less(Reach(At(end * (half + 4.0), side * platform, shape.PlatformTop + 1.5), At(0.0, side * platform, shape.PlatformTop + 1.5)), 4.2f,
+                        $"side {side}, end {end}: the hall's end is open across the platform");
+                }
+                foreach (double up in new[] { 0.6, MonorailCarKit.RoofTop + 0.1 })
+                {
+                    foreach (double out_ in new[] { station.BeamOut, station.BeamOut + MonorailNetwork.CarHalfWidth - 0.1 })
+                    {
+                        Assert.IsTrue(float.IsInfinity(Reach(At(-half - 6.0, side * out_, station.Top + up), At(half + 6.0, side * out_, station.Top + up))),
+                            $"side {side}: something stands in the trains' way through the block, {up:F1} m over the beam and {out_:F1} m out");
+                    }
+                }
+            }
+            // The roof, and nothing of the open station left under it.
+            Assert.That(SolidUnder(At(0.0, 0.0, shape.BlockTop), 2.0f, 3.0f), Is.EqualTo((float)shape.BlockTop).Within(0.06f), "the block has no roof");
+            Assert.That(SolidUnder(At(half + 8.0, 0.0, shape.BlockTop), 2.0f, 3.0f), Is.Not.EqualTo((float)shape.BlockTop).Within(1.0f), "the block goes on past the station's end");
         }
     }
 }

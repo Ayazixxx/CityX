@@ -48,6 +48,8 @@ namespace CityX.World.Plan
         /// <summary>How much dearer a metre of a lesser road is than a metre of boulevard, and what a right-angle turn costs, in metres.</summary>
         private const double ArterialCost = 1.3, StreetCost = 2.4, TurnCost = 110.0, UsedCost = 4.0;
 
+        private const ulong BlockSalt = 0x424C4F434BUL;   // "BLOCK"
+
         public static MonorailNetwork Plan(PlanWorld world)
         {
             var network = new MonorailNetwork();
@@ -152,6 +154,18 @@ namespace CityX.World.Plan
                     Id = network.Stations.Count, Line = 0, S = stationS[i].S, P = p, Along = along, Top = top, Ground = world.GroundHeight(p.X, p.Y),
                     Centre = stationS[i].Centre, End = i == 0 || i == stationS.Count - 1, BeamOut = line.Out(stationS[i].S),
                 };
+                // A block over some of those that could carry one: which, how tall and how it looks, from the place alone.
+                if (StationShape.CanCarryABlock(world, station))
+                {
+                    int hx = (int)Math.Floor(p.X), hy = (int)Math.Floor(p.Y);
+                    ulong seed = unchecked((ulong)(uint)world.Seed);
+                    if (WorldHash.Unit01(hx, hy, BlockSalt, seed) < StationShape.BlockShare)
+                    {
+                        int span = StationShape.MostBlockStoreys - StationShape.FewestBlockStoreys + 1;
+                        station.BlockStoreys = StationShape.FewestBlockStoreys + Math.Min(span - 1, (int)(WorldHash.Unit01(hx, hy, BlockSalt + 1, seed) * span));
+                        station.BlockLook = Math.Min(StationShape.BlockLooks - 1, (int)(WorldHash.Unit01(hx, hy, BlockSalt + 2, seed) * StationShape.BlockLooks));
+                    }
+                }
                 line.Stations.Add(station.Id);
                 network.Stations.Add(station);
             }

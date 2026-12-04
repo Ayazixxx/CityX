@@ -13,7 +13,7 @@ namespace CityX.View
     /// </summary>
     public static class MonorailCarKit
     {
-        public const float HalfWidth = 1.8f, HalfLength = (float)MonorailTimetable.CarLength * 0.5f;
+        public const float HalfWidth = (float)MonorailNetwork.CarHalfWidth, HalfLength = (float)MonorailTimetable.CarLength * 0.5f;
 
         /// <summary>
         /// The floor over the beam's top (a platform's height), the room over the floor, and how thick the walls and the roof are. Sized

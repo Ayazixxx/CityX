@@ -176,6 +176,73 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void SomeStationsCarryABlockThatFitsItsStreetAndNoFootbridgeCrossesAStation()
+        {
+            MonorailNetwork monorail = Monorail;
+            int blocks = 0, bridgesSeen = 0;
+            foreach (MonorailStation station in monorail.Stations)
+            {
+                StationShape shape = monorail.ShapeOf(Plan, station.Id);
+                string where = $"station {station.Id} at ({station.P.X:F0}, {station.P.Y:F0})";
+                // No bridge between the buildings either side crosses it, block or no block.
+                double front = StationShape.RoadHalfAt(Plan, station.P) + Plan.Data.Config.SidewalkWidth + 4.0;
+                var asked = new HashSet<int>();
+                for (double along = -StationShape.HalfLength; along <= StationShape.HalfLength; along += 6.0)
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vec2 p = shape.At(along, side * front);
+                        int id = Plan.BuildingAt(p.X, p.Y, 0.0);
+                        if (id < 0 || !asked.Add(id))
+                        {
+                            continue;
+                        }
+                        foreach (Footbridge bridge in Footbridges.For(World, World.Building(id)))
+                        {
+                            bridgesSeen++;
+                            for (int k = 0; k <= 10; k++)
+                            {
+                                UnityEngine.Vector3 q = UnityEngine.Vector3.Lerp(bridge.StartWorld, bridge.EndWorld, k / 10.0f);
+                                double dx = q.x - station.P.X, dz = q.z - station.P.Y;
+                                double a = dx * station.Along.X + dz * station.Along.Y, across = dx * station.Along.Perp.X + dz * station.Along.Perp.Y;
+                                Assert.IsFalse(Math.Abs(a) < StationShape.HalfLength && Math.Abs(across) < shape.BlockHalf, where + ": a footbridge crosses it");
+                            }
+                        }
+                    }
+                }
+                if (!shape.HasBlock)
+                {
+                    Assert.AreEqual(0, station.BlockStoreys);
+                    continue;
+                }
+                blocks++;
+                Assert.IsFalse(station.End, where + ": a block over an end station");
+                Assert.IsTrue(StationShape.CanCarryABlock(Plan, station), where + ": a block where none can stand");
+                Assert.That(station.BlockStoreys, Is.InRange(StationShape.FewestBlockStoreys, StationShape.MostBlockStoreys), where);
+                Assert.That(station.BlockLook, Is.InRange(0, StationShape.BlockLooks - 1), where);
+                Assert.AreEqual(shape.HallCeiling + StationShape.BlockFloor + station.BlockStoreys * StationShape.BlockStorey, shape.BlockTop, 1e-9);
+                Assert.GreaterOrEqual(shape.StairOut - StationShape.StairWidth * 0.5, shape.BlockHalf, where + ": its stairs are in its walls");
+                Assert.GreaterOrEqual(shape.PortalHalf, station.BeamOut + MonorailNetwork.CarHalfWidth + 0.3, where + ": the trains' doorway is too narrow for them");
+                Assert.Less(shape.PortalHalf, shape.BlockHalf - 1.0, where + ": the trains' doorway is the whole end");
+                // Its walls stand clear of every building, from the hall to the roof.
+                for (double along = -StationShape.HalfLength; along <= StationShape.HalfLength; along += 4.0)
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vec2 p = shape.At(along, side * shape.BlockHalf);
+                        for (double y = shape.PlatformTop; y <= shape.BlockTop; y += 6.0)
+                        {
+                            Assert.Less(Plan.BuildingAtHeight(p.X, y, p.Y, 1.0), 0, where + $": its wall is in a building {y - station.Ground:F0} m up");
+                        }
+                    }
+                }
+            }
+            Assert.Greater(blocks, 0, "no station of the city has a block over it");
+            Assert.Less(blocks, monorail.Stations.Count - 2, "every station on the way has a block over it: no variety");
+            TestContext.WriteLine($"{blocks} blocks; {bridgesSeen} footbridges of the buildings beside the stations looked at");
+        }
+
+        [Test]
         public void PiersStandOnTheStreetClearOfBuildingsDecksAndStations()
         {
             MonorailNetwork monorail = Monorail;

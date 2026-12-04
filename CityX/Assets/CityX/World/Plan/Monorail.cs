@@ -110,6 +110,13 @@ namespace CityX.World.Plan
 
         /// <summary>How far each beam's middle is from the line's through it: 0 at an end station, where there is one beam.</summary>
         public double BeamOut;
+
+        /// <summary>
+        /// A BLOCK BUILT OVER IT, the trains running through (owner, 2026-11-30: "it would be cool if it could go through buildings like
+        /// chongqing"): this many storeys over the station's hall, and which of the blocks' looks it wears. 0 storeys: an open station
+        /// under canopies.
+        /// </summary>
+        public int BlockStoreys, BlockLook;
     }
 
     /// <summary>A pier under the beam: one column on the street's centreline, a cap under the beam.</summary>
@@ -139,6 +146,9 @@ namespace CityX.World.Plan
         /// together into one over this length.
         /// </summary>
         public const double BeamOut = 2.2, Taper = 48.0;
+
+        /// <summary>Half the width of a car: what the beams' distance, the platforms' edges and a block's doorway for the trains are measured from.</summary>
+        public const double CarHalfWidth = 1.8;
 
         public readonly List<MonorailLine> Lines = new List<MonorailLine>();
         public readonly List<MonorailStation> Stations = new List<MonorailStation>();
