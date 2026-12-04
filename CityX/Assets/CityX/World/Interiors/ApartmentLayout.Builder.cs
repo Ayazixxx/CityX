@@ -189,6 +189,9 @@ namespace CityX.World
                 bool used = FloorProgrammes.IsHomes(_in.Programme)
                     ? _result.Typical.Flats.Count > 0
                     : _result.Typical.Rooms.Exists(room => room.Type == RoomType.Office || room.Type == RoomType.OpenOffice);
+                // A block drawn with balconies has a home against that wall on its floors: one with only its stairs and store rooms there
+                // would have balconies nobody walks out onto.
+                used &= !_in.Balconies || _result.Typical.Balconies.Count > 0;
                 if (!used)
                 {
                     return null;

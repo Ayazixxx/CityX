@@ -181,7 +181,8 @@ namespace CityX.Tests
                 Assert.Greater(kinds.TryGetValue(kind, out int count) ? count : 0, 30, $"{kind} stairs should be a regular sight");
             }
             Assert.Greater(cores, buildings * 0.08, "stair cores");
-            Assert.Less(cores, buildings * 0.7, "but not everywhere");
+            // (Every building laid out by a floor plan has its stairs in a well: flats, offices, and since 2026-12-04 hotels, housing blocks and walk-ups.)
+            Assert.Less(cores, buildings * 0.8, "but not everywhere");
         }
 
         [Test]

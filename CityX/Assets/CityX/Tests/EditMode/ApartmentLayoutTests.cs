@@ -58,7 +58,8 @@ namespace CityX.Tests
             TestContext.WriteLine($"{blocks} blocks of flats, {planned} with a plan, {flats} flats on their typical floors");
             Assert.IsEmpty(faults, string.Join("\n", faults));
             Assert.Greater(blocks, 500, "the city has hardly a block of flats to try");
-            Assert.Greater(planned, blocks * 0.8f, "too many blocks of flats go without a plan");
+            // (Four in five until 2026-12-04: a layout that leaves a block's balconies with no home behind them is no longer taken.)
+            Assert.Greater(planned, blocks * 0.77f, "too many blocks of flats go without a plan");
         }
 
         [Test]

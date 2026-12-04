@@ -314,7 +314,9 @@ namespace CityX.Tests
                     }
                     // A balcony on every FLOOR (a storey is two window rows), and the eave over the top one; none on the row half way up a storey
                     // (owner, 2026-10-15: its door "stacked on top" of the floor's in one room).
-                    int floors = BuildingInterior.FloorCountFor(site.Params.Height);
+                    // (A block laid out by a floor plan is fitted out to its top; another, to ten storeys.)
+                    InteriorPlan planned = InteriorPlan.For(site);
+                    int floors = planned != null ? planned.FloorCount : BuildingInterior.FloorCountFor(site.Params.Height);
                     for (int r = 1; r <= rows.Count; r++)
                     {
                         bool floorRow = r % BuildingInterior.StoreyHeightRows == 0 && r / BuildingInterior.StoreyHeightRows < floors;

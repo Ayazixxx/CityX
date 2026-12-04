@@ -166,7 +166,7 @@ namespace CityX.World
                 StairWidth = stairWidth,
                 Stair = floors > 1 || basement || !roofCovered,
                 Lift = BuildingTypes.HasLift(type, floors),
-                Balconies = programme == FloorProgramme.Flats && ApartmentFront.For(site, windows).Balconies,
+                Balconies = FloorProgrammes.IsHomes(programme) && ApartmentFront.For(site, windows).Balconies,
                 Programme = programme,
                 EntranceWidth = BuildingInterior.EntranceWidth(site),
             };
