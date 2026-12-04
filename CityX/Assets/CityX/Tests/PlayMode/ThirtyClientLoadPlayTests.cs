@@ -160,6 +160,9 @@ namespace CityX.Tests
             _metrics.AttachServer(_server);
             _metrics.AttachClient(_clients[0].TransportManager.Transport);
 
+            // The server ticks in real time and the waits below are the steady test clock's (SteadyFrameTime): held to the same pace, the
+            // window measured is as many ticks long on an idle machine as on a busy one.
+            _clientGos.Add(new GameObject("RealTimeFramePacer", typeof(RealTimeFramePacer)));
             yield return new WaitForSeconds(SettleSeconds);
             _metrics.ResetWindow();
             yield return new WaitForSeconds(MeasureSeconds);

@@ -88,6 +88,8 @@ namespace CityX.Tests
         public IEnumerator OverABadLineTwoGrenadesInTheAirGoOffOnceEachAndInTheSamePlacesForBoth()
         {
 #if UNITY_EDITOR
+            // (The line's delays are real time and the fuses the game's clock: the two keep pace, or the copies go off long after the count.)
+            PaceFramesInRealTime();
             yield return StartTwoPlayers();
             SpoilTheLine();
             var thrower = _aOnA.GetComponent<GrenadeThrower>();
