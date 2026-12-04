@@ -261,5 +261,56 @@ namespace CityX.Tests
             Assert.That(SolidUnder(At(0.0, 0.0, shape.BlockTop), 2.0f, 3.0f), Is.EqualTo((float)shape.BlockTop).Within(0.06f), "the block has no roof");
             Assert.That(SolidUnder(At(half + 8.0, 0.0, shape.BlockTop), 2.0f, 3.0f), Is.Not.EqualTo((float)shape.BlockTop).Within(1.0f), "the block goes on past the station's end");
         }
+
+        [UnityTest]
+        public IEnumerator AGateBlockIsSolidAndTheTrainsWayThroughItIsOpen()
+        {
+            CityStreamer streamer = Streamer(2, out Transform viewer);
+            streamer.GetComponent<MonorailTrains>().enabled = false;   // no train stands in the way of what is measured
+            PlanWorld plan = streamer.World.Plan;
+            MonorailNetwork monorail = MonorailPlan.For(plan);
+            Assert.IsNotEmpty(monorail.Gates, "the test city has no gate block");
+            MonorailGate gate = monorail.Gates[0];
+            Assert.AreEqual(MonorailCarKit.RoofTop, (float)MonorailNetwork.CarHeight, 1e-4f, "the plan and the car disagree on how high a car is");
+            var middle = new Vector3((float)gate.P.X, (float)gate.Top, (float)gate.P.Y);
+            viewer.position = middle;
+            streamer.StreamAround(middle, int.MaxValue);
+            yield return null;
+            Physics.SyncTransforms();
+            Vector3 At(double along, double left, double y)
+            {
+                Vec2 p = gate.At(along, left);
+                return new Vector3((float)p.X, (float)y, (float)p.Y);
+            }
+            float Reach(Vector3 from, Vector3 to)
+            {
+                return Physics.Linecast(from, to, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : float.PositiveInfinity;
+            }
+            double half = gate.HalfLength, blockHalf = MonorailGate.HalfWidth, storeys = gate.Ceiling + StationShape.BlockFloor;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // Each storey's wall from outside, and the sill beside the trains; the arcade over the sill is open.
+                for (int storey = 0; storey < gate.Storeys; storey++)
+                {
+                    double y = storeys + storey * StationShape.BlockStorey + 1.8;
+                    Assert.That(Reach(At(1.5, side * (blockHalf + 2.0), y), At(1.5, 0.0, y)), Is.InRange(1.9f, 2.3f), $"side {side}: no wall on storey {storey}");
+                }
+                Assert.AreEqual(2.0f, Reach(At(1.5, side * (blockHalf + 2.0), gate.Top + 0.5), At(1.5, 0.0, gate.Top + 0.5)), 0.1f, $"side {side}: no sill beside the trains");
+                // The trains' way through, at the beams' top and at a car's roof, by each beam and out at a car's side.
+                foreach (double up in new[] { 0.6, MonorailNetwork.CarHeight + 0.1 })
+                {
+                    foreach (double out_ in new[] { MonorailNetwork.BeamOut, MonorailNetwork.BeamOut + MonorailNetwork.CarHalfWidth - 0.1 })
+                    {
+                        Assert.IsTrue(float.IsInfinity(Reach(At(-half - 6.0, side * out_, gate.Top + up), At(half + 6.0, side * out_, gate.Top + up))),
+                            $"side {side}: something stands in the trains' way through the gate, {up:F1} m over the beam and {out_:F1} m out");
+                    }
+                }
+            }
+            // A deck under the beams, a roof, and the street open under it.
+            Assert.That(SolidUnder(At(0.0, 0.0, gate.BlockTop), 2.0f, 3.0f), Is.EqualTo((float)gate.BlockTop).Within(0.06f), "the gate has no roof");
+            float deck = (float)(gate.Top - MonorailNetwork.BeamDepth);
+            Assert.That(SolidUnder(At(2.0, 0.0, gate.Top + 0.3), 0.0f, 4.0f), Is.EqualTo(deck).Within(0.06f), "no deck under the beams");
+            Assert.Less(SolidUnder(At(half * 0.5, MonorailGate.HalfWidth - 1.0, gate.Under - 0.3), 0.0f, 60.0f), (float)gate.Ground + 1.0f, "the gate is not open to the street under it");
+        }
     }
 }

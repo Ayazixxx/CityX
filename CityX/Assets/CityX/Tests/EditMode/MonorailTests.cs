@@ -243,6 +243,56 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void GateBlocksStandOverStraightLevelStretchesClearOfEverything()
+        {
+            MonorailNetwork monorail = Monorail;
+            MonorailLine line = monorail.Lines[0];
+            Assert.IsNotEmpty(monorail.Gates, "no block of the city has the trains running through it between stations");
+            MonorailGate before = null;
+            foreach (MonorailGate gate in monorail.Gates)
+            {
+                string where = $"gate {gate.Id} at ({gate.P.X:F0}, {gate.P.Y:F0})";
+                Assert.That(gate.HalfLength, Is.InRange(8.0, 20.0), where);
+                Assert.That(gate.Storeys, Is.InRange(MonorailGate.FewestStoreys, MonorailGate.MostStoreys), where);
+                Assert.That(gate.Look, Is.InRange(0, StationShape.BlockLooks - 1), where);
+                if (before != null)
+                {
+                    Assert.GreaterOrEqual(gate.S - before.S, MonorailGate.Apart - 1e-6, where + ": hard on the one before");
+                }
+                before = gate;
+                foreach (MonorailStation station in monorail.Stations)
+                {
+                    Assert.Greater(Math.Abs(station.S - gate.S), MonorailPlanner.StationLength * 0.5 + gate.HalfLength + 30.0, where + $": at station {station.Id}");
+                }
+                // Through it the two beams are full apart, straight along its frame and no higher than its doorway allows.
+                for (double d = -gate.HalfLength; d <= gate.HalfLength + 1e-6; d += 2.0)
+                {
+                    Assert.AreEqual(MonorailNetwork.BeamOut, line.Out(gate.S + d), 1e-9, where + ": the beams are not full apart through it");
+                    for (int beam = -1; beam <= 1; beam += 2)
+                    {
+                        line.BeamAt(gate.S + d, beam, out Vec2 p, out _, out double top);
+                        Vec2 expected = gate.At(d, beam * MonorailNetwork.BeamOut);
+                        Assert.Less((p - expected).Length, 0.25, where + $": the beam is not where its doorway is, {d:F0} m along it");
+                        // (No more than its deck and its doorway have room for: a car's skirts hang 0.85 m under the beam's top, the deck is 1.8 under the highest.)
+                        Assert.That(top, Is.InRange(gate.Top - 0.85, gate.Top + 1e-6), where + ": the beam climbs through it");
+                    }
+                    Assert.IsTrue(double.IsNaN(Plan.Data.Expressways.DeckOver(gate.At(d, 0.0), MonorailGate.HalfWidth, out _)), where + ": under an expressway");
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vec2 wall = gate.At(d, side * MonorailGate.HalfWidth);
+                        for (double y = gate.Under; y <= gate.BlockTop; y += 5.0)
+                        {
+                            Assert.Less(Plan.BuildingAtHeight(wall.X, y, wall.Y, 0.4), 0, where + ": its wall is in a building");
+                        }
+                    }
+                }
+                Assert.Greater(gate.Under, gate.Ground + 8.0, where + ": nothing drives under it");
+                Assert.Greater(gate.DoorTop, gate.Top + MonorailNetwork.CarHeight, where + ": its doorway is lower than a car");
+                Assert.Greater(gate.BlockTop, gate.Ceiling + MonorailGate.FewestStoreys * StationShape.BlockStorey - 1e-6, where);
+            }
+        }
+
+        [Test]
         public void PiersStandOnTheStreetClearOfBuildingsDecksAndStations()
         {
             MonorailNetwork monorail = Monorail;

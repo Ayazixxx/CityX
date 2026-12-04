@@ -1296,6 +1296,23 @@ namespace CityX.World
                 return false;
             }
             const double Beyond = 3.0;
+            // (And a gate block's, between stations.)
+            foreach (Plan.MonorailGate gate in monorail.Gates)
+            {
+                for (int i = 0; i + 1 < plan.Count; i++)
+                {
+                    for (int k = 0; k <= 4; k++)
+                    {
+                        Vector2 p = Vector2.Lerp(plan[i], plan[i + 1], k / 4.0f);
+                        double dx = p.x - gate.P.X, dz = p.y - gate.P.Y;
+                        double along = dx * gate.Along.X + dz * gate.Along.Y, across = dx * gate.Along.Perp.X + dz * gate.Along.Perp.Y;
+                        if (System.Math.Abs(along) < gate.HalfLength + Beyond && System.Math.Abs(across) < Plan.MonorailGate.HalfWidth + Beyond)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
             foreach (Plan.MonorailStation station in monorail.Stations)
             {
                 double halfAlong = Plan.MonorailPlanner.StationLength * 0.5 + Beyond;

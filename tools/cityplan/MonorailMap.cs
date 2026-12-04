@@ -108,6 +108,14 @@ public static class MonorailMap
             {
                 Console.WriteLine($"  between stations: least {gaps[0]:F0} m, median {gaps[gaps.Count / 2]:F0} m, most {gaps[gaps.Count - 1]:F0} m");
             }
+            foreach (MonorailGate gate in monorail.Gates)
+            {
+                if (gate.Line == line.Id)
+                {
+                    Console.WriteLine($"  gate {gate.Id}: {gate.S:F0} m along, ({gate.P.X:F0}, {gate.P.Y:F0}), {2.0 * gate.HalfLength:F0} m long, {gate.Storeys} storeys, look {gate.Look}, "
+                        + $"{gate.Top - gate.Ground:F1} m over the street");
+                }
+            }
             // Its trains, and its platforms (narrower where the street is).
             MonorailTimetable timetable = MonorailTimetable.For(monorail, line.Id);
             double narrowest = double.MaxValue;

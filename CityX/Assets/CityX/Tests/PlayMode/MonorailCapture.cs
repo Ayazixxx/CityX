@@ -201,6 +201,40 @@ namespace CityX.Tests
                 BuildingShapeCapture.Shoot(camera, folder, "monorail-24-block-from-above", V(block.At(-110.0, 70.0), block.BlockTop + 45.0), V(block.At(0.0, 0.0), blocked.Top + 10.0));
             }
 
+
+            // A gate block between two stations, a train running through it: from down the street and from beside it.
+            if (monorail.Gates.Count > 0)
+            {
+                MonorailGate gate = monorail.Gates[0];
+                foreach (MonorailGate candidate in monorail.Gates)
+                {
+                    if (candidate.Storeys > gate.Storeys) gate = candidate;
+                }
+                Vector3 gateMiddle = V(gate.P, gate.Top);
+                player.transform.position = V(gate.At(0.0, MonorailGate.HalfWidth + 6.0), gate.Ground + 0.3);
+                streamer.StreamAround(gateMiddle, int.MaxValue);
+                streamer.Rebuild();
+                streamer.StreamAround(gateMiddle, int.MaxValue);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 3; i++) yield return null;
+                CityHaze.Clear();
+                MonorailTimetable times = MonorailTimetable.For(monorail, gate.Line);
+                for (double t = 0.0; t < times.Cycle; t += 0.1)
+                {
+                    TrainState at = times.At(0, t);
+                    if (at.Direction > 0 && System.Math.Abs(at.S - (gate.S - gate.HalfLength - 8.0)) < 1.0)
+                    {
+                        trains.Run(gateMiddle, t);
+                        break;
+                    }
+                }
+                for (int i = 0; i < 2; i++) yield return null;
+                double gateRoad = StationShape.RoadHalfAt(plan, gate.P);
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-30-gate-down-the-street", V(gate.At(-70.0, gateRoad - 1.5), gate.Ground + 2.2), V(gate.At(0.0, 0.0), gate.Top + 8.0));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-31-gate-from-the-pavement", V(gate.At(-28.0, -(gateRoad + 1.5)), gate.Ground + 2.2), V(gate.At(-4.0, 0.0), gate.Top + 6.0));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-32-gate-from-the-beam", V(gate.At(-gate.HalfLength - 40.0, MonorailNetwork.BeamOut), gate.Top + 2.4), V(gate.At(0.0, 0.0), gate.Top + 5.0));
+            }
+
             Object.Destroy(camera.gameObject);
             CityScale.Active = before;
 #else

@@ -150,14 +150,21 @@ namespace CityX.World.Plan
         /// <summary>Half the width of a car: what the beams' distance, the platforms' edges and a block's doorway for the trains are measured from.</summary>
         public const double CarHalfWidth = 1.8;
 
+        /// <summary>A car's roof over the top of its beam (View.MonorailCarKit.RoofTop): what a doorway for the trains has to clear.</summary>
+        public const double CarHeight = 5.05;
+
         public readonly List<MonorailLine> Lines = new List<MonorailLine>();
         public readonly List<MonorailStation> Stations = new List<MonorailStation>();
         public readonly List<MonorailPier> Piers = new List<MonorailPier>();
+
+        /// <summary>The blocks the trains run through between stations.</summary>
+        public readonly List<MonorailGate> Gates = new List<MonorailGate>();
 
         // What of it is in each chunk of the world (PlanWorld.ChunkSize): the beam's stretches as (line, point), the piers, the stations.
         private readonly Dictionary<long, List<(int Line, int Index)>> _beams = new Dictionary<long, List<(int, int)>>();
         private readonly Dictionary<long, List<int>> _piers = new Dictionary<long, List<int>>();
         private readonly Dictionary<long, List<int>> _stations = new Dictionary<long, List<int>>();
+        private readonly Dictionary<long, List<int>> _gates = new Dictionary<long, List<int>>();
 
         private static readonly List<(int Line, int Index)> NoBeams = new List<(int, int)>();
         private static readonly List<int> None = new List<int>();
@@ -171,6 +178,21 @@ namespace CityX.World.Plan
 
         /// <summary>The stations whose middle is in a chunk.</summary>
         public List<int> StationsIn(int cx, int cy) => _stations.TryGetValue(Key(cx, cy), out List<int> found) ? found : None;
+
+        /// <summary>The gate blocks whose middle is in a chunk or one of the chunks round it: whatever of them reaches into it is among these.</summary>
+        public void GatesNear(int cx, int cy, List<int> into)
+        {
+            for (int x = cx - 1; x <= cx + 1; x++)
+            {
+                for (int y = cy - 1; y <= cy + 1; y++)
+                {
+                    if (_gates.TryGetValue(Key(x, y), out List<int> found))
+                    {
+                        into.AddRange(found);
+                    }
+                }
+            }
+        }
 
         private readonly Dictionary<int, StationShape> _shapes = new Dictionary<int, StationShape>();
 
@@ -211,6 +233,7 @@ namespace CityX.World.Plan
             }
             for (int i = 0; i < Piers.Count; i++) Add(_piers, Piers[i].P, i);
             for (int i = 0; i < Stations.Count; i++) Add(_stations, Stations[i].P, i);
+            for (int i = 0; i < Gates.Count; i++) Add(_gates, Gates[i].P, i);
         }
 
         private static void Add<T>(Dictionary<long, List<T>> index, Vec2 p, T item)
