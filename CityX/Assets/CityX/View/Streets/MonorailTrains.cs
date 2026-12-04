@@ -44,6 +44,9 @@ namespace CityX.View
         private const float LampOut = 3.0f, LampIntensity = 1.5f, LampRange = 6.5f, LampsWithin = 110.0f, GlowBrightness = 2.2f;
 
         private static readonly Color LampColour = new Color(0.96f, 0.98f, 1.0f);
+
+        /// <summary>One advertisement panel in so many of a car's carries a picture.</summary>
+        public const int PictureEvery = 3;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private sealed class Train
@@ -60,6 +63,7 @@ namespace CityX.View
         private readonly Dictionary<(int Line, int Train), Train> _shown = new Dictionary<(int, int), Train>();
         private readonly List<(int, int)> _gone = new List<(int, int)>();
         private readonly List<(Vector3 Centre, Vector3 Size)> _solids = new List<(Vector3, Vector3)>();
+        private readonly List<(Vector3 Middle, int Side, float Width, float Height)> _panels = new List<(Vector3, int, float, float)>();
         private Mesh _carMesh, _leafMesh, _glassMesh;
         private Transform _root;
 
@@ -306,6 +310,19 @@ namespace CityX.View
                     var box = car.AddComponent<BoxCollider>();
                     box.center = centre;
                     box.size = size;
+                }
+                // A picture on every third of its advertisement panels, a different third in each car (the rest are plain colours yet).
+                _panels.Clear();
+                MonorailCarKit.AdvertPanels(_panels);
+                for (int p = 0; p < _panels.Count; p++)
+                {
+                    if ((p + c + number) % PictureEvery != 0)
+                    {
+                        continue;
+                    }
+                    (Vector3 middle, int side, float width, float height) = _panels[p];
+                    float high = Mathf.Min(height, width / RoofBillboards.PosterAspect), wide = high * RoofBillboards.PosterAspect;
+                    AdvertArt.Hang("Advert", car.transform, middle - Vector3.right * (side * 0.004f), Vector3.left * side, wide, high, RoofBillboards.Phizz);
                 }
                 // The glass in its windows (nothing solid of its own: the walls' boxes are).
                 if (_city.DarkGlassMaterial != null)

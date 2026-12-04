@@ -24,8 +24,15 @@ namespace CityX.World
         /// <summary>How the ad's lettering runs, 0..1: the builder reads how long each line of it is off this.</summary>
         public readonly float Copy;
 
-        public RoofBillboard(float width, float height, float lift, float offset, int background, int accent, int layout, bool floodlit, float copy)
+        /// <summary>
+        /// A picture hung on it in place of the painted ad: 0 none, else which of the game's adverts (RoofBillboards.Phizz: the owner's
+        /// "TASTE THE PHIZZ"). The board under it is painted the picture's own ground colour, with no accent and no lettering.
+        /// </summary>
+        public readonly int Poster;
+
+        public RoofBillboard(float width, float height, float lift, float offset, int background, int accent, int layout, bool floodlit, float copy, int poster = 0)
         {
+            Poster = poster;
             Exists = true;
             Width = width;
             Height = height;
@@ -104,6 +111,26 @@ namespace CityX.World
             }
         }
 
+        /// <summary>The pictures a board can carry in place of a painted ad (RoofBillboard.Poster): the owner's "TASTE THE PHIZZ" (2026-12-04).</summary>
+        public const int Phizz = 1;
+
+        /// <summary>The share of the boards that carry a picture, the least a board is wide for its height to carry one, and a picture's own shape.</summary>
+        public const double PosterShare = 0.3;
+        public const float PosterNarrowest = 1.25f, PosterAspect = 16.0f / 9.0f, PosterMargin = 0.15f;
+
+        /// <summary>How big a board's picture is: the largest of the picture's shape that fits the board within a margin.</summary>
+        public static void PosterSize(in RoofBillboard board, out float width, out float height)
+        {
+            height = System.Math.Min(board.Height - 2.0f * PosterMargin, (board.Width - 2.0f * PosterMargin) / PosterAspect);
+            width = height * PosterAspect;
+        }
+
+        /// <summary>The middle of a board's face in its building's own frame (x across the street wall, z toward it, from the building's middle; y over the roof).</summary>
+        public static UnityEngine.Vector3 FaceMiddle(BuildingSite site, in RoofBillboard board)
+        {
+            return new UnityEngine.Vector3(board.Offset, board.Lift + board.Height * 0.5f, site.Params.Depth * 0.5f - SetBack);
+        }
+
         /// <summary>The billboard on the roof of the building on a site, or none (Exists false).</summary>
         public static RoofBillboard For(BuildingSite site)
         {
@@ -157,7 +184,8 @@ namespace CityX.World
 
             int background = (int)(D(4) * Colours) % Colours;
             int accent = (background + 1 + (int)(D(5) * (Colours - 1))) % Colours;
-            return new RoofBillboard(width, height, Lift, offset, background, accent, (int)(D(6) * Layouts) % Layouts, D(7) < FloodlitShare, (float)D(8));
+            int poster = width / height >= PosterNarrowest && D(9) < PosterShare ? Phizz : 0;
+            return new RoofBillboard(width, height, Lift, offset, background, accent, (int)(D(6) * Layouts) % Layouts, D(7) < FloodlitShare, (float)D(8), poster);
         }
 
         /// <summary>

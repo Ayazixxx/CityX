@@ -60,18 +60,21 @@ namespace CityX.View
             // The board: a grey steel panel, its face painted in the ad's background colour.
             buffer.Look = SurfaceLook.Pack(BillboardBack, (int)WallMaterial.Metal, 0.4f);
             buffer.AddBox(new Vector3(bx0, yb, back), new Vector3(bx1, yt, front - PaintThickness), true);
-            buffer.Look = SurfaceLook.Pack(AdColours[b.Background % AdColours.Length], (int)WallMaterial.Plaster, 0.12f);
+            Color ground = b.Poster != 0 ? AdvertArt.Ground(b.Poster) : AdColours[b.Background % AdColours.Length];
+            buffer.Look = SurfaceLook.Pack(ground, (int)WallMaterial.Plaster, 0.12f);
             buffer.AddBox(new Vector3(bx0, yb, front - PaintThickness), new Vector3(bx1, yt, front), true);
+            // (A board with a picture hung on it has no painted ad: the picture is put up near the viewer by BillboardPosters.)
+            bool painted = b.Poster == 0;
 
             // The ad's accent, a centimetre proud of the face.
             buffer.Look = SurfaceLook.Pack(AdColours[b.Accent % AdColours.Length], (int)WallMaterial.Plaster, 0.08f);
-            for (int i = 0; AccentPart(b.Layout, i, bx0, bx1, yb, yt, out Rect part); i++)
+            for (int i = 0; painted && AccentPart(b.Layout, i, bx0, bx1, yb, yt, out Rect part); i++)
             {
                 buffer.AddBox(new Vector3(part.xMin, part.yMin, front), new Vector3(part.xMax, part.yMax, front + AccentProud));
             }
 
             // Its lettering, prouder still: a headline and a line or two more, in white or black, whichever stands out from what it is on.
-            for (int i = 0; TextLine(b, i, bx0, bx1, yb, yt, out Rect line, out bool onAccent); i++)
+            for (int i = 0; painted && TextLine(b, i, bx0, bx1, yb, yt, out Rect line, out bool onAccent); i++)
             {
                 buffer.Look = SurfaceLook.Pack(LetteringOn(onAccent ? b.Accent : b.Background), (int)WallMaterial.Plaster, 0.08f);
                 buffer.AddBox(new Vector3(line.xMin, line.yMin, front), new Vector3(line.xMax, line.yMax, front + TextProud));
@@ -84,14 +87,14 @@ namespace CityX.View
             if (lit != null && b.Floodlit)
             {
                 Color32 savedLit = lit.Look;
-                lit.Look = SurfaceLook.PackFloodlit(AdColours[b.Background % AdColours.Length]);
+                lit.Look = SurfaceLook.PackFloodlit(ground);
                 AddFloodWash(lit, Rect.MinMaxRect(bx0, yb, bx1, yt), front + WashProud, bx0, bx1, yb, yt, lamps);
                 lit.Look = SurfaceLook.PackFloodlit(AdColours[b.Accent % AdColours.Length]);
-                for (int i = 0; AccentPart(b.Layout, i, bx0, bx1, yb, yt, out Rect part); i++)
+                for (int i = 0; painted && AccentPart(b.Layout, i, bx0, bx1, yb, yt, out Rect part); i++)
                 {
                     AddFloodWash(lit, part, front + AccentProud + WashProud, bx0, bx1, yb, yt, lamps);
                 }
-                for (int i = 0; TextLine(b, i, bx0, bx1, yb, yt, out Rect line, out bool onAccent); i++)
+                for (int i = 0; painted && TextLine(b, i, bx0, bx1, yb, yt, out Rect line, out bool onAccent); i++)
                 {
                     lit.Look = SurfaceLook.PackFloodlit(LetteringOn(onAccent ? b.Accent : b.Background));
                     AddFloodWash(lit, line, front + TextProud + WashProud, bx0, bx1, yb, yt, lamps);

@@ -459,6 +459,7 @@ namespace CityX.View
             MonorailTrains.Of(this);   // the monorail's trains, where the shared clock has them
             MonorailStationLamps.Of(this);   // and the lamps of its stations
             MonorailStationSigns.Of(this);   // and their "next train" signs
+            BillboardPosters.Of(this);   // the pictures on the roof billboards that carry one
 
             // See SpawnPreStreamBudget's own doc comment. Looked up by
             // PlayerInputReader specifically, not PlayerLocomotion -- the

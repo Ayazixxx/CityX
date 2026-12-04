@@ -52,6 +52,39 @@ namespace CityX.Tests
             Assert.That(Share(ZoneKind.Core), Is.GreaterThan(Share(ZoneKind.Residential)), "more downtown than among the homes");
         }
 
+        /// <summary>Some boards carry one of the game's pictures in place of a painted ad (owner, 2026-12-04: the PHIZZ advert): wide ones only, and the picture fits.</summary>
+        [Test]
+        public void SomeBoardsCarryAPictureThatFitsThem()
+        {
+            int boards = 0, pictures = 0;
+            foreach (BuildingSite site in TestSites.NearSpawn(World, 80))
+            {
+                RoofBillboard b = RoofBillboards.For(site);
+                if (!b.Exists)
+                {
+                    continue;
+                }
+                boards++;
+                if (b.Poster == 0)
+                {
+                    continue;
+                }
+                pictures++;
+                Assert.AreEqual(RoofBillboards.Phizz, b.Poster, $"building {site.Id}: a picture the game does not have");
+                Assert.GreaterOrEqual(b.Width / b.Height, RoofBillboards.PosterNarrowest, $"building {site.Id}: a picture on a board too narrow for it");
+                RoofBillboards.PosterSize(b, out float width, out float height);
+                Assert.AreEqual(RoofBillboards.PosterAspect, width / height, 1e-3f);
+                Assert.LessOrEqual(width, b.Width - 2.0f * RoofBillboards.PosterMargin + 1e-3f, $"building {site.Id}: the picture is wider than its board");
+                Assert.LessOrEqual(height, b.Height - 2.0f * RoofBillboards.PosterMargin + 1e-3f, $"building {site.Id}: the picture is taller than its board");
+                Assert.Greater(height, 2.0f, $"building {site.Id}: a picture too small to read from the street");
+                Vector3 face = RoofBillboards.FaceMiddle(site, b);
+                Assert.AreEqual(b.Offset, face.x, 1e-4f);
+                Assert.AreEqual(site.Params.Depth * 0.5f - RoofBillboards.SetBack, face.z, 1e-4f);
+            }
+            Assert.That(boards, Is.GreaterThan(30), "need billboards to check");
+            Assert.That(pictures, Is.InRange(boards * 0.1f, boards * 0.45f), "the share of the boards that carry a picture");
+        }
+
         private static float BodyHeightWithSkin => CityX.Character.BodyRig.StandingHeight + 2.0f * 0.03f;
 
         [Test]
@@ -125,7 +158,9 @@ namespace CityX.Tests
                     if (!on) dead++;
                     continue;
                 }
-                Assert.That(faces, Is.GreaterThanOrEqualTo(4), $"{what}: its face is not lit (the background, the accent, two lines of lettering)");
+                // (A board that carries a picture is one plain ground under it: BillboardPosters hangs the picture, glowing, in front.)
+                if (b.Poster != 0) Assert.AreEqual(1, faces, $"{what}: a board under a picture is lit as a painted ad");
+                else Assert.That(faces, Is.GreaterThanOrEqualTo(4), $"{what}: its face is not lit (the background, the accent, two lines of lettering)");
                 powered++;
 
                 // From afar too: a lit board is seen from across the city.

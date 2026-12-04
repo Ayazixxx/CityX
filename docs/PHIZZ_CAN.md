@@ -130,3 +130,24 @@ Owner: "make it so drinks can be equipped in the hotbar ant it appears and does 
   with none in the bag or the hand (`PlayerSkills.CanUseNow`).
 
 Tests: `DrinkHotbarTests`, `QuickDrinkPlayTests`.
+
+## The "TASTE THE PHIZZ" advert (2026-12-04)
+
+Owner, with a reference picture (two gold cans in a splash on yellow, a pale banana behind white brush lettering): "recreate this in
+our games style graphics, you can use the phizz can model, and make it one of the adverts on the monorail cars and billboards too."
+
+- **The picture**: `CityX/Assets/CityX/View/Resources/Adverts/PhizzTaste.png` (1280 x 720, kept at its own size: `nPOTScale: 0`).
+  Made in two steps, both kept: `PhizzAdvertCapture` renders the game's own two cans, cel shaded with their black lines, on a key
+  colour (Logs/CityShots/phizz-advert-cans.png); `CityX/SourceArt/Phizz/phizz_taste_advert.ps1` cuts them out and draws the rest
+  flat with black lines: the yellow ground, the splash and its drops, the banana, and the owner's words in Permanent Marker
+  (Apache licence; it has to be installed to run the script again).
+- **In the game** (`View/Buildings/AdvertArt.cs`): the picture, its two materials (CityX/Lit, matte; and glowing a little) and a
+  flat panel to hang it on.
+  - **Roof billboards**: three boards in ten that are wide enough carry it (`RoofBillboard.Poster`, `RoofBillboards.Phizz`): the
+    board is painted the picture's plain ground colour in the chunk's mesh, with no painted ad, and `BillboardPosters` hangs the
+    picture on the boards within 12 chunks of the viewer. By night it glows on a floodlit board of a building with power.
+  - **Monorail cars**: one advertisement panel in three, a different third in each car (`MonorailCarKit.AdvertPanels`,
+    `MonorailTrains.PictureEvery`); the rest are plain colours until there are more pictures.
+- Tests: `AdvertPicturePlayTests`, `RoofBillboardTests.SomeBoardsCarryAPicture...`, `MonorailTrainPlayTests`. Pictures:
+  `AdvertPictureCapture` (advert-*.png), `MonorailCapture` 11 and 12.
+- A second advert is a new picture, a new number beside `RoofBillboards.Phizz` and its own ground colour in `AdvertArt`.

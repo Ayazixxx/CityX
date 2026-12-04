@@ -107,6 +107,23 @@ namespace CityX.Tests
             Assert.IsTrue(Physics.Raycast(doorway, -second.right, MonorailCarKit.HalfWidth + 0.9f, ~0, QueryTriggerInteraction.Ignore), "the door onto the other beam is open");
             Assert.IsTrue(Physics.Raycast(second.TransformPoint(0.0f, MonorailCarKit.Floor + 0.6f, 0.0f), second.right, MonorailCarKit.HalfWidth + 0.3f, ~0, QueryTriggerInteraction.Ignore), "a car has no side");
 
+            // Some of its advertisement panels carry the game's picture (owner, 2026-12-04): hung inside, over the windows, on a wall.
+            int pictures = 0;
+            foreach (Transform child in second)
+            {
+                if (child.name != "Advert")
+                {
+                    continue;
+                }
+                pictures++;
+                Vector3 local = child.localPosition;
+                Assert.That(Mathf.Abs(local.x), Is.InRange(MonorailCarKit.HalfWidth - 0.2f, MonorailCarKit.HalfWidth), "a picture not on one of the car's sides");
+                Assert.That(local.y, Is.InRange(MonorailCarKit.Floor + 2.6f, MonorailCarKit.Floor + MonorailCarKit.InsideHeight), "a picture not over the windows");
+                Assert.Less(Vector3.Dot(-child.forward, second.right) * Mathf.Sign(local.x), -0.99f, "a picture not facing into the car");
+                Assert.AreSame(AdvertArt.Material(RoofBillboards.Phizz, false), child.GetComponent<MeshRenderer>().sharedMaterial);
+            }
+            Assert.Greater(pictures, 1, "no picture among the car's advertisements");
+
             // A body in the car goes with it: out of the station and up to speed.
             GameObject rider = Body(second.TransformPoint(0.2f, MonorailCarKit.Floor + 0.05f, 0.5f));
             LocalPlayerBody.Claim(rider);

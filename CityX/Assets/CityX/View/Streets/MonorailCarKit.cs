@@ -152,6 +152,30 @@ namespace CityX.View
         /// <summary>Which of the city's glass tints the cars' windows are.</summary>
         private const int GlassTint = 1;
 
+        /// <summary>
+        /// The advertisement panels over the windows, in order (as Build paints them): the middle of each one's face, which side of the
+        /// car it is on (+1 its right, -1 its left: it is seen from the other), how wide and how high.
+        /// </summary>
+        public static void AdvertPanels(List<(Vector3 Middle, int Side, float Width, float Height)> into)
+        {
+            float w = HalfWidth, l = HalfLength, top = Floor + InsideHeight;
+            float y0 = Floor + HeadHeight + 0.1f, y1 = top - 0.12f;
+            float[] from = { -l, -DoorAt + DoorHalf, DoorAt + DoorHalf }, to = { -DoorAt - DoorHalf, DoorAt - DoorHalf, l };
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float face = side * (w - Wall - 0.015f);
+                for (int s = 0; s < 3; s++)
+                {
+                    int panes = Mathf.Max(1, Mathf.RoundToInt((to[s] - from[s]) / 1.5f));
+                    for (int k = 0; k < panes; k++)
+                    {
+                        float z0 = Mathf.Lerp(from[s], to[s], k / (float)panes) + 0.08f, z1 = Mathf.Lerp(from[s], to[s], (k + 1) / (float)panes) - 0.08f;
+                        into.Add((new Vector3(face, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f), side, z1 - z0, y1 - y0));
+                    }
+                }
+            }
+        }
+
         /// <summary>A door's leaf about the middle of its foot: pale grey, a dark window in it.</summary>
         public static void BuildDoorLeaf(MeshBuffer b)
         {
