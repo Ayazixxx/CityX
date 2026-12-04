@@ -176,6 +176,47 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void NoFootbridgeCrossesAStation()
+        {
+            MonorailNetwork monorail = Monorail;
+            int bridges = 0;
+            foreach (MonorailStation station in monorail.Stations)
+            {
+                StationShape shape = monorail.ShapeOf(Plan, station.Id);
+                // The buildings either side of it, just behind their fronts, and every bridge they have.
+                var asked = new HashSet<int>();
+                for (double along = -StationShape.HalfLength; along <= StationShape.HalfLength; along += 6.0)
+                {
+                    for (double out_ = shape.StairOut + 3.0; out_ <= shape.StairOut + 12.0; out_ += 3.0)
+                    {
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            Vec2 p = shape.At(along, side * out_);
+                            int id = Plan.BuildingAt(p.X, p.Y, 0.0);
+                            if (id < 0 || !asked.Add(id))
+                            {
+                                continue;
+                            }
+                            foreach (Footbridge bridge in Footbridges.For(World, World.Building(id)))
+                            {
+                                bridges++;
+                                for (int k = 0; k <= 10; k++)
+                                {
+                                    UnityEngine.Vector3 q = UnityEngine.Vector3.Lerp(bridge.StartWorld, bridge.EndWorld, k / 10.0f);
+                                    double dx = q.x - station.P.X, dz = q.z - station.P.Y;
+                                    double a = dx * station.Along.X + dz * station.Along.Y, across = dx * station.Along.Perp.X + dz * station.Along.Perp.Y;
+                                    Assert.IsFalse(Math.Abs(a) < StationShape.HalfLength && Math.Abs(across) < shape.Outer,
+                                        $"station {station.Id} at ({station.P.X:F0}, {station.P.Y:F0}): a footbridge crosses it");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            TestContext.WriteLine($"{bridges} footbridges of the buildings beside the stations looked at");
+        }
+
+        [Test]
         public void PiersStandOnTheStreetClearOfBuildingsDecksAndStations()
         {
             MonorailNetwork monorail = Monorail;
