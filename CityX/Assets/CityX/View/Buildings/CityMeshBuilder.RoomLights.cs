@@ -64,7 +64,7 @@ namespace CityX.View
                 Plans = plans;
                 float height = site.Params.Height;
                 _storey = BuildingInterior.StoreyHeight(height);
-                _floors = BuildingInterior.FloorCountFor(height);
+                _floors = BuildingInterior.FloorCountFor(site);
                 _top = site.BaseHeight + BuildingInterior.FloorTop(_floors - 1, _floors, height, _storey);
                 foreach (RoomLightPlan plan in plans)
                 {

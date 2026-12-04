@@ -46,23 +46,44 @@ namespace CityX.World
                 bool alongX = (line.Key & 1L) != 0L;
                 float at = (line.Key >> 1) / 1000.0f;
                 List<Vector2> stretches = Merge(line.Value);
+                var whole = new List<Vector2>(stretches);
                 Cut(stretches, doors, alongX, at);
                 Cut(stretches, open, alongX, at);
                 Cut(stretches, within, alongX, at);
                 Cut(stretches, selfWalled, alongX, at);
                 foreach (Vector2 stretch in stretches)
                 {
-                    if (stretch.y - stretch.x >= Sliver)
+                    if (stretch.y - stretch.x < Sliver)
                     {
-                        plan.Walls.Add(new PlannedSpan(alongX, at, stretch.x, stretch.y));
+                        continue;
                     }
+                    // Where it ends because its line does (a corner, a wall across its end, an outer wall), it runs on half a wall's
+                    // thickness to close the corner; where it was cut (a doorway's jamb), it ends there.
+                    float from = stretch.x, to = stretch.y;
+                    foreach (Vector2 uncut in whole)
+                    {
+                        if (uncut.x == from)
+                        {
+                            from -= FloorPlan.WallThickness * 0.5f;
+                        }
+                        if (uncut.y == to)
+                        {
+                            to += FloorPlan.WallThickness * 0.5f;
+                        }
+                    }
+                    plan.Walls.Add(new PlannedSpan(alongX, at, from, to));
                 }
             }
             plan.Doors.AddRange(doors);
 
-            foreach (PlannedSpan door in doors)
+            for (int i = 0; i < doors.Count; i++)
             {
-                Link(plan, door);
+                Link(plan, doors[i]);
+                Sides(plan, doors[i], out int one, out int other);
+                if (one >= 0 && plan.Rooms[one].Type == RoomType.LiftShaft || other >= 0 && plan.Rooms[other].Type == RoomType.LiftShaft)
+                {
+                    plan.LiftDoor = i;
+                }
             }
             foreach (PlannedSpan gap in open)
             {

@@ -38,12 +38,15 @@ namespace CityX.Tests
                 InteriorPlan plan = InteriorPlan.For(site);
                 if (plan == null)
                 {
-                    // Only a floor too small for a corridor, a stairwell and a flat goes without.
-                    Assert.Less(site.Params.Width * site.Params.Depth, 520.0f, $"building {site.Id}, {site.Params.Width:0.#} x {site.Params.Depth:0.#} m, has no plan");
+                    // Only a floor too small for a corridor, a stairwell and a flat goes without; and one whose stairwell would come up
+                    // under the volume that stands on its roof.
+                    Assert.IsTrue(site.Params.Width * site.Params.Depth < 520.0f || site.HasRoofObstacle, $"building {site.Id}, {site.Params.Width:0.#} x {site.Params.Depth:0.#} m, has no plan");
                     continue;
                 }
                 planned++;
                 flats += plan.Typical.Flats.Count;
+                Assert.IsFalse(site.HasRoofObstacle && !site.RoofSealed && plan.Stairs.RoofCovered,
+                    $"building {site.Id}: its stairs do not come out on the roof another volume stands on");
                 foreach (string fault in FloorPlanFaults.Of(site, plan))
                 {
                     if (faults.Count < 12)
@@ -55,7 +58,7 @@ namespace CityX.Tests
             TestContext.WriteLine($"{blocks} blocks of flats, {planned} with a plan, {flats} flats on their typical floors");
             Assert.IsEmpty(faults, string.Join("\n", faults));
             Assert.Greater(blocks, 500, "the city has hardly a block of flats to try");
-            Assert.Greater(planned, blocks * 0.85f, "too many blocks of flats go without a plan");
+            Assert.Greater(planned, blocks * 0.8f, "too many blocks of flats go without a plan");
         }
 
         [Test]

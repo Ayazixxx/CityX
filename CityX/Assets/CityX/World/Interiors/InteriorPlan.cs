@@ -65,7 +65,7 @@ namespace CityX.World
         }
 
         /// <summary>How many buildings' plans are kept before the store is emptied and starts again.</summary>
-        public const int CacheLimit = 4096;
+        public const int CacheLimit = 8192;
 
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<SiteKey, InteriorPlan> Cache =
             new System.Collections.Concurrent.ConcurrentDictionary<SiteKey, InteriorPlan>();
@@ -135,21 +135,29 @@ namespace CityX.World
                 Balconies = ApartmentFront.For(site, windows).Balconies,
                 EntranceWidth = BuildingInterior.EntranceWidth(site),
             };
+            Rect obstacle = site.HasRoofObstacle
+                ? Rect.MinMaxRect(site.ObstacleX0 - 0.4f, site.ObstacleZ0 - 0.4f, site.ObstacleX1 + 0.4f, site.ObstacleZ1 + 0.4f)
+                : Rect.zero;
+            input.RoofObstacle = roofCovered ? Rect.zero : obstacle;
             ApartmentLayout.Result layout = ApartmentLayout.Plan(input);
             if (layout == null)
             {
                 return null;
             }
-            Rect obstacle = site.HasRoofObstacle
-                ? Rect.MinMaxRect(site.ObstacleX0 - 0.4f, site.ObstacleZ0 - 0.4f, site.ObstacleX1 + 0.4f, site.ObstacleZ1 + 0.4f)
-                : Rect.zero;
+            BuildingStairs.Layout stairs = layout.HasStair
+                ? BuildingStairs.CoreAt(height, floors, basement, layout.Stair, layout.StairDoorSide, obstacle, roofCovered)
+                : new BuildingStairs.Layout { FloorCount = floors, Storey = storey, Floors = new StairPlan[floors], RoofCovered = roofCovered };
+            if (stairs.RoofCovered && !roofCovered)
+            {
+                // Its one stairwell would come up under the volume that stands on its roof, and that roof is the way into the volume: it
+                // keeps stairs that change from floor to floor (BuildingStairs), whose last flight comes out beside it.
+                return null;
+            }
             return new InteriorPlan
             {
                 FloorCount = floors,
                 Storey = storey,
-                Stairs = layout.HasStair
-                    ? BuildingStairs.CoreAt(height, floors, basement, layout.Stair, layout.StairDoorSide, obstacle, roofCovered)
-                    : new BuildingStairs.Layout { FloorCount = floors, Storey = storey, Floors = new StairPlan[floors], RoofCovered = roofCovered },
+                Stairs = stairs,
                 HasLift = layout.HasLift,
                 Lift = layout.Lift,
                 LiftDoorSide = layout.LiftDoorSide,

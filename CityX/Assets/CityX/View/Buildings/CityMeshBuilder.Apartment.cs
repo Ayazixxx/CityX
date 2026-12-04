@@ -65,16 +65,18 @@ namespace CityX.View
                 case ApartmentFront.ParapetFinish.Concrete: parapet = looks.Trim; break;
                 default: parapet = looks.Wall; break;
             }
-            Span<float> edges = stackalloc float[ApartmentFront.MaxEdges(columns)];
+            int most = ApartmentFront.MaxRowEdges(site, columns);
+            Span<float> edges = stackalloc float[most];
+            Span<bool> balcony = stackalloc bool[most];
             if (front.Balconies)
             {
                 AddApartmentBand(buffer, site, front, new Wall(false, z0, x0, x1), Vector3.back, x0, columns, rows, lobbyY, looks, parapet,
-                    far, false, edges);
+                    far, false, edges, balcony);
             }
             if (front.Walkway)
             {
                 AddApartmentBand(buffer, site, front, new Wall(false, z1, x0, x1), Vector3.forward, x0, columns, rows, lobbyY, looks, parapet,
-                    far, true, edges);
+                    far, true, edges, balcony);
             }
             buffer.Look = saved;
         }
@@ -84,30 +86,15 @@ namespace CityX.View
         /// floor), cut at the flats' edges. A flat against another block of the building is left out; what is left is built in runs.
         /// </summary>
         private static void AddApartmentBand(MeshBuffer buffer, BuildingSite site, in ApartmentFront front, in Wall wall, Vector3 outward,
-            float u0, CellLayout columns, CellLayout rows, float lobbyY, SiteLooks looks, Color32 parapet, bool far, bool walkway, Span<float> edges)
+            float u0, CellLayout columns, CellLayout rows, float lobbyY, SiteLooks looks, Color32 parapet, bool far, bool walkway, Span<float> edges,
+            Span<bool> balcony)
         {
             float depth = walkway ? ApartmentFront.WalkwayDepth : front.Depth;
-            int n;
-            if (walkway)
-            {
-                // A walkway is one corridor the length of the wall: its only edges are the band's two ends.
-                edges[0] = u0 + ApartmentFront.EndInset;
-                edges[1] = u0 + columns.Count * columns.Size - ApartmentFront.EndInset;
-                n = 2;
-            }
-            else
-            {
-                n = front.UnitEdges(u0, columns, edges);
-            }
-            if (edges[n - 1] - edges[0] < 1.0f)
-            {
-                return;
-            }
 
             // A balcony on every FLOOR, not every window row: a storey inside is two rows (BuildingInterior.StoreyHeightRows), and a balcony on
             // the row between stood half way up the room's wall with a door that opened onto nothing (owner, 2026-10-15: "the doors are like
             // stacked on top of eachother in one room"). The eave over the top floor stays. A balcony reaches up to the slab above it, a storey.
-            int floors = BuildingInterior.FloorCountFor(site.Params.Height);
+            int floors = BuildingInterior.FloorCountFor(site);
             for (int r = 1; r <= rows.Count; r++)
             {
                 bool eave = r == rows.Count;
@@ -119,10 +106,28 @@ namespace CityX.View
                 float toSlabAbove = (Mathf.Min(r + BuildingInterior.StoreyHeightRows, rows.Count) - r) * rows.Size;
                 float floorY = lobbyY + r * rows.Size;
                 float fromY = r * rows.Size;
+                int n;
+                if (walkway)
+                {
+                    // A walkway is one corridor the length of the wall: its only edges are the band's two ends.
+                    edges[0] = u0 + ApartmentFront.EndInset;
+                    edges[1] = u0 + columns.Count * columns.Size - ApartmentFront.EndInset;
+                    balcony[0] = true;
+                    n = 2;
+                }
+                else
+                {
+                    // The flats' edges, storey by storey where the building has a floor plan.
+                    n = front.RowEdges(site, u0, columns, r, edges, balcony);
+                }
+                if (n < 2 || edges[n - 1] - edges[0] < 1.0f)
+                {
+                    continue;
+                }
                 int runStart = -1;
                 for (int k = 0; k < n; k++)
                 {
-                    bool open = k < n - 1
+                    bool open = k < n - 1 && balcony[k]
                         && !TouchesAnotherBlock(site, outward, (edges[k] + edges[k + 1]) * 0.5f, (edges[k + 1] - edges[k]) * 0.5f, fromY);
                     if (open && runStart < 0)
                     {

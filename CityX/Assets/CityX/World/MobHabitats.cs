@@ -138,6 +138,33 @@ namespace CityX.World
             }
             double u = (across * 2.0 - 1.0) * (site.Params.Width * 0.5 - IndoorWallMarginMetres);
             double v = (along * 2.0 - 1.0) * (site.Params.Depth * 0.5 - IndoorWallMarginMetres);
+            InteriorPlan interior = InteriorPlan.For(site);
+            if (interior != null)
+            {
+                // A building laid out in rooms: somewhere along one of its corridors, which are clear of walls on every storey (the ground
+                // floor's are the shortest: its lobby and its lift take their ends).
+                int corridors = 0;
+                foreach (PlannedRoom room in interior.Ground.Rooms)
+                {
+                    corridors += room.Type == RoomType.Corridor ? 1 : 0;
+                }
+                int pick = System.Math.Min(corridors - 1, (int)(across * corridors));
+                foreach (PlannedRoom room in interior.Ground.Rooms)
+                {
+                    if (room.Type != RoomType.Corridor || pick-- > 0)
+                    {
+                        continue;
+                    }
+                    UnityEngine.Rect area = room.Area;
+                    bool alongX = area.width >= area.height;
+                    // Off its ends by the margin where it is long enough, in its middle where it is not.
+                    double low = (alongX ? area.xMin : area.yMin) + IndoorWallMarginMetres, high = (alongX ? area.xMax : area.yMax) - IndoorWallMarginMetres;
+                    double at = high > low ? low + (high - low) * along : (low + high) * 0.5;
+                    u = alongX ? at : area.center.x;
+                    v = alongX ? area.center.y : at;
+                    break;
+                }
+            }
             site.LocalToWorld(u, v, out x, out z);
             return !plan.OnTutorialLot(x, z, TutorialSafeMetres);
         }
@@ -151,7 +178,7 @@ namespace CityX.World
         }
 
         /// <summary>How many floors <paramref name="site"/> has to stand on.</summary>
-        public static int Floors(in BuildingSite site) => BuildingInterior.FloorCountFor(site.Params.Height);
+        public static int Floors(in BuildingSite site) => BuildingInterior.FloorCountFor(site);
 
         /// <summary>The height of the top of floor <paramref name="floor"/> of <paramref name="site"/> (0 the ground floor), where feet stand.</summary>
         public static float FloorY(in BuildingSite site, int floor)

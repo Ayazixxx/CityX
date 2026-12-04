@@ -156,7 +156,7 @@ namespace CityX.View
             SiteLooks? looks, float standOn)
         {
             float inset = WindowGrid.PaneInset;
-            plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site.Params.Height), out float insetBottom, out float insetTop);
+            plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site), out float insetBottom, out float insetTop);
             float paneY0 = y0 + rows.Size * insetBottom;
             float paneY1 = y1 - rows.Size * insetTop;
             Color32 rowLook = wallBuffer.Look;

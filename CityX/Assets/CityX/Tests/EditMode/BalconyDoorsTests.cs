@@ -68,7 +68,7 @@ namespace CityX.Tests
             {
                 WindowPlan plan = WindowPlan.For(World, site);
                 ApartmentFront front = ApartmentFront.For(site, plan);
-                if (!front.Balconies)
+                if (!front.Balconies || InteriorPlan.For(site) != null)   // (a block laid out in flats: StoreyDetailTests)
                 {
                     continue;
                 }
@@ -171,6 +171,10 @@ namespace CityX.Tests
             var stuck = new List<string>();
             foreach ((BuildingSite site, List<BalconyDoor> doors) in WithDoors(30))
             {
+                if (InteriorPlan.For(site) != null)
+                {
+                    continue;   // a block laid out in flats: every door opens off a room of its flat (StoreyDetailTests)
+                }
                 BuildingStairs.Layout stairs = BuildingStairs.PlanFor(site);
                 float halfW = site.Params.Width * 0.5f, halfD = site.Params.Depth * 0.5f;
                 float hx = halfW - BuildingInterior.WallThickness - 0.05f, hz = halfD - BuildingInterior.WallThickness - 0.05f;

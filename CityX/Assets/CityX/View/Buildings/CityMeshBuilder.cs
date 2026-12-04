@@ -386,7 +386,7 @@ namespace CityX.View
 
             float height = site.Params.Height;
             float storey = BuildingInterior.StoreyHeight(height);
-            int floors = BuildingInterior.FloorCountFor(height);
+            int floors = BuildingInterior.FloorCountFor(site);
             float halfX = site.Params.Width * 0.5f;
             float halfZ = site.Params.Depth * 0.5f;
             float centreX = (x0 + x1) * 0.5f;
@@ -535,6 +535,7 @@ namespace CityX.View
                     doorTop - lobbyY, inside);
             }
 
+            bool planned = InteriorPlan.For(site) != null;
             for (int floor = 0; floor < floors; floor++)
             {
                 float bottom = floor * storey;
@@ -554,10 +555,15 @@ namespace CityX.View
                 }
                 AddSlab(concrete, x0, x1, z0, z1, hole, lobbyY + top, isRoof ? structures : null, inside);
 
-                StairPlan arriving = floor > 0 ? stairs.Floors[floor - 1] : stairs.Basement;
-                concrete.Look = inside.Wall;
-                AddRoomPartition(concrete, BuildingStairs.RoomFor(floor, halfX, halfZ, flight, arriving),
-                    centreX, centreZ, lobbyY + bottom, lobbyY + top, doorTop - lobbyY);
+                // A building with a floor plan has its rooms' walls built storey by storey as somebody comes near (StoreyDetail); any other,
+                // its one corner room here.
+                if (!planned)
+                {
+                    StairPlan arriving = floor > 0 ? stairs.Floors[floor - 1] : stairs.Basement;
+                    concrete.Look = inside.Wall;
+                    AddRoomPartition(concrete, BuildingStairs.RoomFor(floor, halfX, halfZ, flight, arriving),
+                        centreX, centreZ, lobbyY + bottom, lobbyY + top, doorTop - lobbyY);
+                }
 
                 if (isRoof)
                 {
@@ -724,7 +730,7 @@ namespace CityX.View
                 {
                     float shellCentreX = (x0 + x1) * 0.5f;
                     float shellCentreZ = (z0 + z1) * 0.5f;
-                    int shellFloors = BuildingInterior.FloorCountFor(height);
+                    int shellFloors = BuildingInterior.FloorCountFor(site);
                     StairPlan topStair = BuildingStairs.PlanFor(site).Floors[shellFloors - 1];
                     hatch = topStair != null ? Shift(topStair.Hole, shellCentreX, shellCentreZ) : Rect.zero;
                 }
@@ -785,7 +791,7 @@ namespace CityX.View
             {
                 float y0 = floorY + row * rows.Size;
                 float y1 = y0 + rows.Size;
-                plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site.Params.Height), out float insetBottom, out float insetTop);
+                plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site), out float insetBottom, out float insetTop);
                 if (doorWall && row == 0)
                 {
                     insetBottom = WindowGrid.PaneInsetVerticalClear;
@@ -1685,7 +1691,7 @@ namespace CityX.View
                 // below. Only the top edge needs checking. See
                 // WindowGrid.TopEdgeHasSlab's own comment for why that is a
                 // real per-building check and not a row-parity guess.
-                plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site.Params.Height),
+                plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site),
                     out float insetBottom, out float insetTop);
                 float paneY0 = y0 + rows.Size * insetBottom;
                 float paneY1 = y1 - rows.Size * insetTop;

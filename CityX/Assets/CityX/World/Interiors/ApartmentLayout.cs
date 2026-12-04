@@ -44,6 +44,12 @@ namespace CityX.World
 
             /// <summary>How wide the street door is, in the middle of the front wall (+z).</summary>
             public float EntranceWidth;
+
+            /// <summary>
+            /// Where another volume of the building stands on this one's roof (in the building's frame; zero for none): the stairwell keeps
+            /// out from under it where it can, so its top flight comes out on the open roof, which is the way into what stands there.
+            /// </summary>
+            public Rect RoofObstacle;
         }
 
         /// <summary>A building's floors, and what stands in the same place on all of them.</summary>

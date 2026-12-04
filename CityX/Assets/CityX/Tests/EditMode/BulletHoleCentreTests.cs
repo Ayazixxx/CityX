@@ -43,7 +43,7 @@ namespace CityX.Tests
                 CellLayout columns = plan.ColumnsFor(sideLength);
                 for (int row = 1; row < Mathf.Min(rows.Count, 4); row++)
                 {
-                    plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site.Params.Height), out float insetBottom, out float insetTop);
+                    plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site), out float insetBottom, out float insetTop);
                     float paneY0 = (row + insetBottom) * rows.Size;
                     float paneY1 = (row + 1 - insetTop) * rows.Size;
                     for (int column = 1; column < columns.Count - 1; column++)

@@ -90,7 +90,7 @@ namespace CityX.Tests
             float u0 = (float)(alongX ? site.MinX : site.MinZ);
             float u1 = (float)(alongX ? site.MaxX : site.MaxZ);
             CellLayout columns = plan.ColumnsFor(u1 - u0);
-            plan.Insets(WindowGrid.TopEdgeHasSlab(0, rows.Size, site.Params.Height), out float insetBottom, out float insetTop);
+            plan.Insets(WindowGrid.TopEdgeHasSlab(0, rows.Size, site), out float insetBottom, out float insetTop);
             if (wall == WindowGrid.Wall.North)
             {
                 insetBottom = WindowGrid.PaneInsetVerticalClear;   // the door wall's ground row is cut clear (CityMeshBuilder.AddShellGlass)

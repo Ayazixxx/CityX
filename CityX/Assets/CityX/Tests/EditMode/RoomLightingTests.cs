@@ -31,7 +31,8 @@ namespace CityX.Tests
             int n = 0;
             foreach (BuildingSite s in TestSites.NearSpawn(World, 12))
             {
-                if (s.Shell || s.Sides >= 3 || s.Params.IsSpecial)   // a garage, car park or mall has no rooms
+                // A garage, car park or mall has no rooms; a building laid out in flats has no lights in its rooms yet (StoreyDetailTests).
+                if (s.Shell || s.Sides >= 3 || s.Params.IsSpecial || InteriorPlan.For(s) != null)
                 {
                     continue;
                 }
@@ -251,7 +252,12 @@ namespace CityX.Tests
         public void TheSwitchByTheDoorIsTheOneYouFlip()
         {
             BuildingSite site = default;
-            foreach (BuildingSite s in Interiors(10)) { site = s; break; }
+            foreach (BuildingSite s in Interiors(40))
+            {
+                // A building of its own on the ground: what stands at the feet in front of its switch is itself.
+                if (!s.OnRoof && !s.Wing && (s.Contacts == null || s.Contacts.Length == 0)) { site = s; break; }
+            }
+            Assert.IsTrue(site.Exists, "no free-standing building near the spawn");
             RoomLightPlan hall = RoomLighting.PlansFor(site)[0];
             site.LocalToWorld(hall.Switch.x, hall.Switch.z + 1.2f * hall.SwitchFacing.z, out double fx, out double fz);
             var feet = new Vector3((float)fx, site.BaseHeight, (float)fz);

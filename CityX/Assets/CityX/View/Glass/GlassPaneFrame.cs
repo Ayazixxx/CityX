@@ -84,7 +84,7 @@ namespace CityX.View
             else
             {
                 inset = WindowGrid.PaneInset;
-                plan.Insets(WindowGrid.TopEdgeHasSlab(key.Row, rowHeight, site.Params.Height), out float insetBottom, out float insetTop);
+                plan.Insets(WindowGrid.TopEdgeHasSlab(key.Row, rowHeight, site), out float insetBottom, out float insetTop);
                 paneY0 = y0 + rowHeight * insetBottom;
                 paneY1 = y1 - rowHeight * insetTop;
             }

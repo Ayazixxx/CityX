@@ -37,7 +37,7 @@ public static class Program
 
     private static int Survey(PlanWorld world)
     {
-        int apartments = 0, planned = 0, lifts = 0, problems = 0;
+        int apartments = 0, planned = 0, lifts = 0, problems = 0, underRoofVolume = 0, noWayUp = 0;
         long storeys = 0, flats = 0, rooms = 0, walls = 0, doors = 0, shaped = 0;
         var byType = new SortedDictionary<RoomType, int>();
         var byBedrooms = new int[4];
@@ -64,6 +64,8 @@ public static class Program
             planned++;
             storeys += plan.FloorCount;
             if (plan.HasLift) lifts++;
+            if (site.HasRoofObstacle) underRoofVolume++;
+            if (site.HasRoofObstacle && !site.RoofSealed && plan.Stairs.RoofCovered) noWayUp++;
             byEntrance[(int)plan.Entrance]++;
             for (int f = 0; f < plan.FloorCount; f++)
             {
@@ -103,6 +105,7 @@ public static class Program
         }
         Console.WriteLine($"{apartments} blocks of flats; {planned} with a plan ({(double)planned / apartments:P1}), {lifts} of them with a lift; made in {watch.ElapsedMilliseconds} ms");
         Console.WriteLine($"  {storeys} storeys, {flats} flats, {rooms} rooms, {walls} stretches of wall, {doors} doorways");
+        Console.WriteLine($"  {underRoofVolume} have another volume on their roof; in {noWayUp} of those the stairs cannot come out beside it");
         Console.WriteLine($"  a typical floor's rooms: {string.Join(", ", Pairs(byType))}");
         Console.WriteLine($"  rooms of a typical floor that are not one rectangle: {shaped}");
         Console.WriteLine($"  a typical floor's flats: studio {byBedrooms[0]}, one bedroom {byBedrooms[1]}, two {byBedrooms[2]}");

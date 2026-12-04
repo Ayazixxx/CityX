@@ -423,12 +423,31 @@ namespace CityX.World
             }
             float height = site.Params.Height;
             float storey = BuildingInterior.StoreyHeight(height);
-            int floors = BuildingInterior.FloorCountFor(height);
+            int floors = BuildingInterior.FloorCountFor(site);
             float halfX = site.Params.Width * 0.5f;
             float halfZ = site.Params.Depth * 0.5f;
             float wall = BuildingInterior.WallThickness;
             BuildingStairs.Layout stairs = BuildingStairs.PlanFor(site);
             var avoid = new List<Rect>(3);
+
+            // A building with a floor plan: its rooms' lights are built with each storey's walls (StoreyDetail). Here, its stairwell's.
+            if (InteriorPlan.For(site) != null)
+            {
+                for (int floor = 0; floor < floors; floor++)
+                {
+                    StairPlan flight = stairs.Floors[floor];
+                    RoomLightPlan stairwell = flight != null && flight.Enclosed
+                        ? StairwellPlan(site, floor, flight, site.BaseHeight + floor * storey,
+                            site.BaseHeight + BuildingInterior.FloorTop(floor, floors, height, storey) - BuildingInterior.SlabThickness)
+                        : null;
+                    if (stairwell != null)
+                    {
+                        stairwell.FillLight = FillFor(stairwell);
+                        plans.Add(stairwell);
+                    }
+                }
+                return plans;
+            }
 
             for (int floor = 0; floor < floors; floor++)
             {

@@ -230,6 +230,61 @@ namespace CityX.World
             return n;
         }
 
+        /// <summary>
+        /// The balcony band's edges on one window row of a building, and which stretches between them are a flat's balcony
+        /// (<paramref name="balcony"/>[k]: from edge k to k + 1). A building with a floor plan: one balcony for each of that storey's flats with
+        /// a room against the back wall (FloorPlan.Balconies), and none where the stairwell, a corridor's end or a store meets it. Any other:
+        /// <see cref="UnitEdges"/>, every stretch a balcony. The row above the top floor (the eave) follows the top floor's.
+        /// </summary>
+        public int RowEdges(BuildingSite site, float u0, CellLayout columns, int row, System.Span<float> edges, System.Span<bool> balcony)
+        {
+            InteriorPlan interior = InteriorPlan.For(site);
+            if (interior == null)
+            {
+                int n = UnitEdges(u0, columns, edges);
+                for (int k = 0; k < n; k++)
+                {
+                    balcony[k] = true;
+                }
+                return n;
+            }
+            FloorPlan floor = interior.Floor(Mathf.Min(row / BuildingInterior.StoreyHeightRows, interior.FloorCount - 1));
+            float low = u0 + EndInset, high = u0 + columns.Count * columns.Size - EndInset;
+            int count = 0;
+            foreach (BalconyUnit unit in floor.Balconies)
+            {
+                float from = Mathf.Max(unit.From, low), to = Mathf.Min(unit.To, high);
+                if (to - from < 1.0f)
+                {
+                    continue;
+                }
+                if (count == 0)
+                {
+                    edges[count++] = from;
+                }
+                else if (from > edges[count - 1] + 0.01f)
+                {
+                    balcony[count - 1] = false;
+                    edges[count++] = from;
+                }
+                balcony[count - 1] = true;
+                edges[count++] = to;
+            }
+            return count;
+        }
+
+        /// <summary>The most edges <see cref="RowEdges"/> can write for a building whose back wall has <paramref name="columns"/> columns.</summary>
+        public static int MaxRowEdges(BuildingSite site, CellLayout columns)
+        {
+            InteriorPlan interior = InteriorPlan.For(site);
+            if (interior == null)
+            {
+                return MaxEdges(columns);
+            }
+            int most = Mathf.Max(interior.Typical.Balconies.Count, Mathf.Max(interior.Ground.Balconies.Count, interior.Top.Balconies.Count));
+            return 2 * most + 2;
+        }
+
         /// <summary>The most edges <see cref="UnitEdges"/> can write for a wall of <paramref name="columns"/> columns.</summary>
         public static int MaxEdges(CellLayout columns)
         {

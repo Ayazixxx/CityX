@@ -236,6 +236,12 @@ namespace CityX.World
         public static void For(BuildingSite site, in WindowPlan plan, List<BalconyDoor> into)
         {
             into.Clear();
+            into.AddRange(Laid(site, plan));
+        }
+
+        /// <summary>The building's doors as they are kept: read only.</summary>
+        private static BalconyDoor[] Laid(BuildingSite site, in WindowPlan plan)
+        {
             var key = new SiteKey(site);
             if (!Cache.TryGetValue(key, out BalconyDoor[] doors))
             {
@@ -248,7 +254,7 @@ namespace CityX.World
                 }
                 Cache[key] = doors;
             }
-            into.AddRange(doors);
+            return doors;
         }
 
         /// <summary>How many buildings' doors are kept before the store is emptied and starts again (a city's worth streamed in, a few MB).</summary>
@@ -290,6 +296,12 @@ namespace CityX.World
             float u0 = -halfW;   // the back wall's column 0 starts at the building's -X side
             CellLayout columns = plan.ColumnsFor(site.Params.Width);
             CellLayout rows = WindowGrid.RowsFor(site.Params.Height);
+            InteriorPlan interior = InteriorPlan.For(site);
+            if (interior != null)
+            {
+                LayByFloorPlan(site, interior, u0, columns, rows, into);
+                return;
+            }
             Span<float> edges = stackalloc float[ApartmentFront.MaxEdges(columns)];
             int n = front.UnitEdges(u0, columns, edges);
             BuildingStairs.Layout stairs = BuildingStairs.PlanFor(site);
@@ -363,6 +375,41 @@ namespace CityX.World
         }
 
         /// <summary>
+        /// The doors of a building with a floor plan: on every storey above the street, one for each flat's balcony (FloorPlan.Balconies),
+        /// in the stretch of wall the flat's living room (else a bedroom, else its kitchen) stands behind. Every one opens: the room behind
+        /// it is the plan's.
+        /// </summary>
+        private static void LayByFloorPlan(BuildingSite site, InteriorPlan interior, float u0, CellLayout columns, CellLayout rows, List<BalconyDoor> into)
+        {
+            BalconyDoorKind kind = KindFor(site);
+            float height = Mathf.Min(MaxHeight, rows.Size - ApartmentFront.SlabThickness);
+            float low = u0 + ApartmentFront.EndInset, high = u0 + columns.Count * columns.Size - ApartmentFront.EndInset;
+            for (int r = BuildingInterior.StoreyHeightRows; r < rows.Count; r += BuildingInterior.StoreyHeightRows)
+            {
+                int floor = r / BuildingInterior.StoreyHeightRows;
+                if (floor >= interior.FloorCount)
+                {
+                    break;
+                }
+                float y0 = r * rows.Size;
+                List<BalconyUnit> units = interior.Floor(floor).Balconies;
+                for (int k = 0; k < units.Count; k++)
+                {
+                    BalconyUnit unit = units[k];
+                    float from = Mathf.Max(unit.From, low), to = Mathf.Min(unit.To, high);
+                    if (!unit.HasDoor || to - from < 1.0f
+                        || site.ContactTopCentred(WindowGrid.Wall.South, (from + to) * 0.5f - (to - from) * 0.5f, (from + to) * 0.5f + (to - from) * 0.5f) > y0 - 0.5f
+                        || !FlatDoor(kind, u0, columns, Mathf.Max(unit.DoorFrom, low), Mathf.Min(unit.DoorTo, high), out int column, out int count,
+                            out float doorU0, out float doorU1, out BalconyDoorKind fitted))
+                    {
+                        continue;
+                    }
+                    into.Add(new BalconyDoor(k, r, column, count, doorU0, doorU1, y0, y0 + height, fitted, true));
+                }
+            }
+        }
+
+        /// <summary>
         /// A flat's doorway (the same on every row), between the flat's edges <paramref name="edgeA"/> and <paramref name="edgeB"/> along a wall whose
         /// column 0 starts at <paramref name="u0"/>: the first window column it takes and how many, where it runs along the wall, and its kind.
         /// False when the flat has no room for a door a body goes through.
@@ -397,7 +444,7 @@ namespace CityX.World
         /// </summary>
         public static bool IsDoorCell(BuildingSite site, in WindowPlan plan, int column, int row)
         {
-            if (row < 1 || row % BuildingInterior.StoreyHeightRows != 0 || row / BuildingInterior.StoreyHeightRows >= BuildingInterior.FloorCountFor(site.Params.Height))
+            if (row < 1 || row % BuildingInterior.StoreyHeightRows != 0 || row / BuildingInterior.StoreyHeightRows >= BuildingInterior.FloorCountFor(site))
             {
                 return false;   // only a floor's row has a balcony, and a door
             }
@@ -409,6 +456,18 @@ namespace CityX.World
             }
             float u0 = -site.Params.Width * 0.5f;
             CellLayout columns = plan.ColumnsFor(site.Params.Width);
+            if (InteriorPlan.For(site) != null)
+            {
+                // Its doors differ from storey to storey: the laid-out list is the one place they are worked out (kept, so this is a lookup).
+                foreach (BalconyDoor door in Laid(site, plan))
+                {
+                    if (door.Row == row && column >= door.Column && column < door.Column + door.Columns)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
             Span<float> edges = stackalloc float[ApartmentFront.MaxEdges(columns)];
             int n = front.UnitEdges(u0, columns, edges);
             BalconyDoorKind kind = KindFor(site);

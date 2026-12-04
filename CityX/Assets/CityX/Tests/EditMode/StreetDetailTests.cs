@@ -144,7 +144,7 @@ namespace CityX.Tests
                     for (int column = 0; column < columns.Count; column++)
                     {
                         if (!plan.IsGlazed(wall, column, row)) continue;
-                        plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site.Params.Height), out _, out float insetTop);
+                        plan.Insets(WindowGrid.TopEdgeHasSlab(row, rows.Size, site), out _, out float insetTop);
                         float head = (row + 1) * rows.Size - rows.Size * insetTop;
                         float u = (column + 0.5f) * columns.Size;
                         Vector3 at = OnWall(site, wall, u, head, out Vector3 outward);

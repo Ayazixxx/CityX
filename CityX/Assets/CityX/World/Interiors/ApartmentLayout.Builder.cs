@@ -487,8 +487,18 @@ namespace CityX.World
                             }
                             // End on at the very end of a band, its far wall would meet the end wall between two columns: seldom.
                             bool atEnd = c0 == 0 || c1 == _nu;
+                            // At the end of a band the stair keeps off the end wall (end on), or has its recess there (along the corridor);
+                            // elsewhere it stands at whichever side of its slot is clear of what stands on the roof, else by the dice. Under
+                            // that, its top flight could not come out: only where nowhere else will do.
+                            bool flushLow = c0 == 0 ? false : c1 == _nu || Roll(7, b * 64 + c0) < 0.5f;
+                            bool covered = UnderTheRoofVolume(b, c0, c1, endOn, flushLow);
+                            if (covered && !atEnd && !UnderTheRoofVolume(b, c0, c1, endOn, !flushLow))
+                            {
+                                flushLow = !flushLow;
+                                covered = false;
+                            }
                             float weight = (endOn ? 4.0f : 1.0f) * (OnBalconies(b, c0) ? 0.1f : 1.0f) * (LeavesTooLittle(b, c0, c1) ? 0.15f : 1.0f)
-                                * (endOn && atEnd ? 0.02f : 1.0f);
+                                * (endOn && atEnd ? 0.02f : 1.0f) * (covered ? 0.001f : 1.0f);
                             cursor += weight;
                             if (pass == 0)
                             {
@@ -500,8 +510,7 @@ namespace CityX.World
                                 _stairC0 = c0;
                                 _stairC1 = c1;
                                 _stairDeep = endOn;
-                                // At the end of a band the stair keeps off the end wall (end on), or has its recess there (along the corridor).
-                                _stairFlushLow = c0 == 0 ? false : c1 == _nu || Roll(7) < 0.5f;
+                                _stairFlushLow = flushLow;
                                 for (int c = c0; c < c1; c++)
                                 {
                                     _slots[b][c] = Slot.Stair;
@@ -516,6 +525,26 @@ namespace CityX.World
                     }
                 }
                 return false;
+            }
+
+            /// <summary>The stairwell's own length of its slot: from its low side, or up to its high one.</summary>
+            private void StairAlong(int c0, int c1, bool endOn, bool flushLow, out float s0, out float s1)
+            {
+                float along = (endOn ? _in.StairWidth : _in.StairLength) + 2.0f * BuildingStairs.CoreWall;
+                s0 = flushLow ? U(c0) : U(c1) - along;
+                s1 = s0 + along;
+            }
+
+            /// <summary>Whether a stairwell so placed would stand under the volume on the building's roof.</summary>
+            private bool UnderTheRoofVolume(int band, int c0, int c1, bool endOn, bool flushLow)
+            {
+                if (_in.RoofObstacle.width <= 0.0f)
+                {
+                    return false;
+                }
+                StairAlong(c0, c1, endOn, flushLow, out float s0, out float s1);
+                float into = (endOn ? _in.StairLength : _in.StairWidth) + 2.0f * BuildingStairs.CoreWall;
+                return Box(s0, s1, _bands[band].At(0.0f), _bands[band].At(into)).Overlaps(_in.RoofObstacle);
             }
 
             /// <summary>
@@ -782,9 +811,9 @@ namespace CityX.World
                 float length = _in.StairLength + 2.0f * BuildingStairs.CoreWall, width = _in.StairWidth + 2.0f * BuildingStairs.CoreWall;
                 float t = BuildingStairs.CoreWall;
                 int room;
+                StairAlong(_stairC0, _stairC1, _stairDeep, _stairFlushLow, out float s0, out float s1);
                 if (_stairDeep)
                 {
-                    float s0 = _stairFlushLow ? a0 : a1 - width, s1 = s0 + width;
                     room = AddRoom(plan, RoomType.Stairwell, -1, s0, s1, band.At(0.0f), band.At(length));
                     _result.Stair = Box(s0 + t, s1 - t, band.At(t), band.At(length - t));
                     _result.StairDoorSide = Side(true, !band.CorridorLow);
@@ -795,7 +824,6 @@ namespace CityX.World
                 else
                 {
                     // Along the corridor, its doorway in the end that faces the recess.
-                    float s0 = _stairFlushLow ? a0 : a1 - length, s1 = s0 + length;
                     float r0 = _stairFlushLow ? s1 : a0, r1 = _stairFlushLow ? a1 : s0;
                     room = AddRoom(plan, RoomType.Stairwell, -1, s0, s1, band.At(0.0f), band.At(width));
                     _result.Stair = Box(s0 + t, s1 - t, band.At(t), band.At(width - t));
@@ -844,13 +872,23 @@ namespace CityX.World
             {
                 float a0 = U(_liftC0), a1 = U(_liftC1);
                 float s0 = _liftFlushLow ? a0 : a1 - LiftShaft, s1 = s0 + LiftShaft;
-                AddRoom(plan, RoomType.LiftShaft, -1, s0, s1, band.At(0.0f), band.At(LiftShaft));
+                float back = Mathf.Min(OnLine(LiftShaft), band.Depth);
+                float depth = LiftShaft;
+                // At the end of a band with next to nothing between it and the end wall, the shaft takes its whole slot, back to a column line
+                // of that wall: its back wall would else meet the end wall between two columns.
+                if ((_liftC0 == 0 || _liftC1 == _nu) && a1 - a0 - LiftShaft < MinStoreWidth)
+                {
+                    s0 = a0;
+                    s1 = a1;
+                    depth = back;
+                }
+                AddRoom(plan, RoomType.LiftShaft, -1, s0, s1, band.At(0.0f), band.At(depth));
                 float mid = (s0 + s1) * 0.5f;
                 Door(AlongSpine(band.At(0.0f), mid - LiftDoor * 0.5f, mid + LiftDoor * 0.5f));
                 _result.HasLift = true;
-                _result.Lift = Box(s0, s1, band.At(0.0f), band.At(LiftShaft));
+                _result.Lift = Box(s0, s1, band.At(0.0f), band.At(depth));
                 _result.LiftDoorSide = Side(true, !band.CorridorLow);
-                _remainders.Add(new Remainder { Band = _liftBand, A0 = a0, A1 = a1, Back = Mathf.Min(OnLine(LiftShaft), band.Depth) });
+                _remainders.Add(new Remainder { Band = _liftBand, A0 = a0, A1 = a1, Back = back });
             }
 
             /// <summary>The entrance hall through the front band, and the mail room beside it where the building has one.</summary>

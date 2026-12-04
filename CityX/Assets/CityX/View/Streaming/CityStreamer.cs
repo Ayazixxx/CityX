@@ -453,6 +453,7 @@ namespace CityX.View
         private void Awake()
         {
             Rebuild();
+            StoreyDetailStreamer.Of(this);   // the rooms of the storeys near the viewer, in buildings with a floor plan
 
             // See SpawnPreStreamBudget's own doc comment. Looked up by
             // PlayerInputReader specifically, not PlayerLocomotion -- the

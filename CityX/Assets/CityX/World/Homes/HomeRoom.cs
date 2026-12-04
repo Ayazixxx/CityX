@@ -51,6 +51,10 @@ namespace CityX.World
             {
                 return null;
             }
+            if (InteriorPlan.For(site) != null)
+            {
+                return null;   // laid out in flats, it has no corner room (docs/BUILDING_TYPES.md: its flats are not claimable yet)
+            }
             float height = site.Params.Height, storey = BuildingInterior.StoreyHeight(height);
             float halfX = site.Params.Width * 0.5f, halfZ = site.Params.Depth * 0.5f;
             BuildingStairs.Layout stairs = BuildingStairs.PlanFor(site);

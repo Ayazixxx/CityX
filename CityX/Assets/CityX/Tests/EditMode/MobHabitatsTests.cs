@@ -103,8 +103,11 @@ namespace CityX.Tests
                 }
                 found++;
                 site.WorldToLocal(x, z, out double u, out double v);
-                Assert.LessOrEqual(System.Math.Abs(u), site.Params.Width * 0.5 - MobHabitats.IndoorWallMarginMetres + 1e-6, "a spot in a building's wall");
-                Assert.LessOrEqual(System.Math.Abs(v), site.Params.Depth * 0.5 - MobHabitats.IndoorWallMarginMetres + 1e-6, "a spot in a building's wall");
+                // Off the walls by the margin; in a building laid out in flats, down the middle of a corridor, which can run along a wall
+                // (StoreyDetailTests.EnemiesIndoorsStandInItsCorridors).
+                double margin = InteriorPlan.For(site) != null ? 1.0 : MobHabitats.IndoorWallMarginMetres;
+                Assert.LessOrEqual(System.Math.Abs(u), site.Params.Width * 0.5 - margin + 1e-6, "a spot in a building's wall");
+                Assert.LessOrEqual(System.Math.Abs(v), site.Params.Depth * 0.5 - margin + 1e-6, "a spot in a building's wall");
                 Assert.IsFalse(plan.OnTutorialLot(x, z, MobHabitats.TutorialSafeMetres - 0.01), "a spot near Old Guy's house");
                 Assert.AreNotEqual(MobHabitat.Outdoors, MobHabitats.At(plan, x, z, out _), "a spot inside a building is called open ground");
             }

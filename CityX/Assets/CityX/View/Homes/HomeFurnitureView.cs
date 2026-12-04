@@ -145,7 +145,7 @@ namespace CityX.View
             {
                 _buildingId = id;
                 _building.Clear();
-                int floors = id >= 0 ? BuildingInterior.FloorCountFor(site.Params.Height) : 0;
+                int floors = id >= 0 ? BuildingInterior.FloorCountFor(site) : 0;
                 for (int floor = 0; floor < floors; floor++)
                 {
                     HomeRoom room = RoomOf(world, new RoomKey(id, floor, HomeRoom.RoomNumber));

@@ -171,11 +171,17 @@ namespace CityX.World
         public readonly List<PlannedRoom> Rooms = new List<PlannedRoom>();
         public readonly List<PlannedFlat> Flats = new List<PlannedFlat>();
 
-        /// <summary>The solid stretches, floor to ceiling.</summary>
+        /// <summary>The solid stretches, floor to ceiling: each run on half a wall's thickness past a corner, so corners close.</summary>
         public readonly List<PlannedSpan> Walls = new List<PlannedSpan>();
 
-        /// <summary>The doorways: open under a lintel.</summary>
+        /// <summary>The doorways: open under a lintel, <see cref="DoorHeight"/> above the floor.</summary>
         public readonly List<PlannedSpan> Doors = new List<PlannedSpan>();
+
+        /// <summary>How tall a doorway is, metres (a 2.6 m body, as a balcony's door: BalconyDoors.MaxHeight).</summary>
+        public const float DoorHeight = 2.9f;
+
+        /// <summary>Which of <see cref="Doors"/> is the lift's, or -1 on a floor with no lift.</summary>
+        public int LiftDoor = -1;
 
         /// <summary>The back wall's balconies, flat by flat, in order along x; empty on a floor or a building with none.</summary>
         public readonly List<BalconyUnit> Balconies = new List<BalconyUnit>();

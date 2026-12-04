@@ -286,3 +286,35 @@ wrong with any of them (every room walked to, no doorway under a metre, no wall 
 lift itself; the second kind of floor the owner's pictures show (flats round a landing in the middle, for compact floors); a hallway
 inside the bigger flats; the walkways on the street wall (no doors onto them); footbridges' doors (they open into whatever room is
 there); doors with leaves between rooms; the other building types.
+
+## Step 3, second part: the plan built in the game (2026-12-03)
+
+A building with a floor plan (`InteriorPlan.For(site)`, blocks of flats so far) is now built from it:
+- **Every storey**: `BuildingInterior.FloorCountFor(site)` is the plan's count (the height-only form still stops at ten, for buildings
+  with no plan and for the footbridges, which were laid out against it); `BuildingStairs.PlanFor(site)` is the plan's one stair core. So
+  the chunk's mesh has a floor and a flight on every storey of a tower of flats, clear glass and inside wall faces all the way up, and no
+  corner room.
+- **The rooms' walls are not in the chunk's mesh.** A block has forty rooms a storey and a tower thousands. `StoreyDetailStreamer` (on
+  the city's streamer, which makes it as it wakes) builds the walls, the lintels over the doorways and the lift's shut doors of the
+  storeys level with the viewer, give or take one, in buildings within 45 m (`StoreyDetailRules`), one storey a frame, each its own
+  object with its collider; they are dropped beyond 60 m or two storeys. `CityMeshBuilder.BuildStorey` makes one storey's.
+  `StoreyDetailStreamer.BuildAround` makes them at once for a capture or a test.
+- **Balconies**: the band's edges are worked out storey by storey from the plan (`ApartmentFront.RowEdges`): a balcony for each flat with
+  a room against the back wall, none where the stairwell, a corridor's end or a store meets it; `BalconyDoors` puts each one's door in
+  the stretch of the flat's living room (else a bedroom, else the kitchen), and every one opens.
+- **Lights**: `RoomLighting.PlansFor(site)` gives a planned building its stairwell's lights only. The rooms have none yet.
+- **Claimable rooms**: `HomeRoom.Of` gives a planned building none (it has no corner room), so no found furniture either, until flats
+  can be claimed.
+- **Enemies indoors** stand along a corridor (`MobHabitats.TryIndoorSpot`), which is clear of walls on every storey.
+- **A block with another volume on its roof** (a tower on a podium) puts its stairwell where its top flight comes out beside that
+  volume, the way into it (`ApartmentLayout.Input.RoofObstacle`); where it cannot (646 volumes of the game's city), the block has no
+  plan and keeps stairs that change from floor to floor. So 9,434 of the 10,699 blocks of flats are planned.
+- **Cost** (game city, the 441 chunks round the spawn, `ChunkCostBench`): a full-detail chunk 23.9 ms before, 24.2 ms after on average
+  (median 1.9 both), a far one 1.0 ms both: the plans and the extra storeys of towers are in the noise. A storey's walls are 0.7 ms
+  to make and cook (`StoreyDetailPlayTests` prints it), one a frame.
+- Pictures: `ApartmentInteriorCapture` (Logs/CityShots/flats-*.png). Tests: `StoreyDetailTests`, `StoreyDetailPlayTests`.
+
+**Not done (in order):** lights and switches in the rooms; flats that can be claimed, and the furniture found in them; the lift itself
+(its doors are shut, its shaft has a floor on every storey); doors with leaves; an enemy on a storey whose walls are not built yet walks
+where they will stand; a footbridge's mouth opens into whatever room is there; the walkway on the street wall has no doors; the second
+kind of floor (flats round a landing) and the hallway inside the bigger flats; the other building types.

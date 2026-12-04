@@ -128,10 +128,20 @@ namespace CityX.World
             return RowHeight(buildingHeight) * DoorHeightRows;   // the whole ground row: the player is 2.6 m tall, so a "real" 2.4 m door is a crawlspace
         }
 
-        /// <summary>How many floors a building this tall gets.</summary>
+        /// <summary>How many floors a building this tall gets, with no floor plan to say otherwise: ten at most.</summary>
         public static int FloorCountFor(float buildingHeight)
         {
             return FloorCount(buildingHeight, StoreyHeight(buildingHeight));
+        }
+
+        /// <summary>
+        /// How many floors the building on a site is fitted out with: every storey where it has a floor plan (InteriorPlan), else what its
+        /// height alone gives it.
+        /// </summary>
+        public static int FloorCountFor(BuildingSite site)
+        {
+            InteriorPlan plan = InteriorPlan.For(site);
+            return plan != null ? plan.FloorCount : FloorCountFor(site.Params.Height);
         }
 
         /// <summary>

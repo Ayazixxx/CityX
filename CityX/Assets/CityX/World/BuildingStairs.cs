@@ -227,6 +227,12 @@ namespace CityX.World
 
         public static Layout PlanFor(BuildingSite site)
         {
+            // A building with a floor plan has its stairs where the plan put them.
+            InteriorPlan interior = InteriorPlan.For(site);
+            if (interior != null)
+            {
+                return interior.Stairs;
+            }
             float width = site.Params.Width, depth = site.Params.Depth;
             if (site.Sides >= 3)
             {

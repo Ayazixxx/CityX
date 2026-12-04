@@ -392,10 +392,11 @@ namespace CityX.World
         /// failure parity alone could not explain: same building, same
         /// column and row, unmoved by three different margin values.
         /// </summary>
-        public static bool TopEdgeHasSlab(int row, float rowSize, float buildingHeight)
+        public static bool TopEdgeHasSlab(int row, float rowSize, BuildingSite site)
         {
+            float buildingHeight = site.Params.Height;
             float storeyHeight = BuildingInterior.StoreyHeight(buildingHeight);
-            int floorCount = BuildingInterior.FloorCountFor(buildingHeight);
+            int floorCount = BuildingInterior.FloorCountFor(site);
             float rowTop = (row + 1) * rowSize;
             if (Mathf.Abs(rowTop - buildingHeight) < 0.01f)
             {
