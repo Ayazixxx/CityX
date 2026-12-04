@@ -141,8 +141,8 @@ namespace CityX.World
             InteriorPlan interior = InteriorPlan.For(site);
             if (interior != null)
             {
-                // A building laid out in rooms: somewhere along one of its corridors, which are clear of walls on every storey (the ground
-                // floor's are the shortest: its lobby and its lift take their ends).
+                // A building laid out in rooms: somewhere along one of its corridors, where it is a corridor on every storey (the ground
+                // floor's lobby takes an end of it, and on any storey an end of it may be a flat's own hallway).
                 int corridors = 0;
                 foreach (PlannedRoom room in interior.Ground.Rooms)
                 {
@@ -157,6 +157,8 @@ namespace CityX.World
                     }
                     UnityEngine.Rect area = room.Area;
                     bool alongX = area.width >= area.height;
+                    area = SharedCorridor(area, alongX, interior.Typical);
+                    area = SharedCorridor(area, alongX, interior.Top);
                     // Off its ends by the margin where it is long enough, in its middle where it is not.
                     double low = (alongX ? area.xMin : area.yMin) + IndoorWallMarginMetres, high = (alongX ? area.xMax : area.yMax) - IndoorWallMarginMetres;
                     double at = high > low ? low + (high - low) * along : (low + high) * 0.5;
@@ -167,6 +169,29 @@ namespace CityX.World
             }
             site.LocalToWorld(u, v, out x, out z);
             return !plan.OnTutorialLot(x, z, TutorialSafeMetres);
+        }
+
+        /// <summary>What of a corridor of one storey is corridor on another storey too: the same strip, as far as both run.</summary>
+        private static UnityEngine.Rect SharedCorridor(UnityEngine.Rect area, bool alongX, FloorPlan other)
+        {
+            foreach (PlannedRoom room in other.Rooms)
+            {
+                UnityEngine.Rect there = room.Area;
+                bool sameStrip = alongX
+                    ? System.Math.Abs(there.yMin - area.yMin) < 0.01f && System.Math.Abs(there.yMax - area.yMax) < 0.01f
+                    : System.Math.Abs(there.xMin - area.xMin) < 0.01f && System.Math.Abs(there.xMax - area.xMax) < 0.01f;
+                if (room.Type != RoomType.Corridor || !sameStrip)
+                {
+                    continue;
+                }
+                float low = System.Math.Max(alongX ? area.xMin : area.yMin, alongX ? there.xMin : there.yMin);
+                float high = System.Math.Min(alongX ? area.xMax : area.yMax, alongX ? there.xMax : there.yMax);
+                if (high > low)
+                {
+                    return alongX ? UnityEngine.Rect.MinMaxRect(low, area.yMin, high, area.yMax) : UnityEngine.Rect.MinMaxRect(area.xMin, low, area.xMax, high);
+                }
+            }
+            return area;
         }
 
         /// <summary>Whether <paramref name="site"/> is a building enemies can stand in: an ordinary one with floors, big enough.</summary>

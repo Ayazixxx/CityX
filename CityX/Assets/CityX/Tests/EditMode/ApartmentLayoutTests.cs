@@ -224,5 +224,72 @@ namespace CityX.Tests
             };
             Assert.IsNull(ApartmentLayout.Plan(input));
         }
+
+        [Test]
+        public void ACorridorsEndPastItsLastDoorIsThatFlatsOwnHallway()
+        {
+            // Owner, 2026-12-03 (plans of real flats): a hallway inside the bigger flats, and flats round a landing rather than strung
+            // along a corridor from end wall to end wall.
+            int corridors = 0, shortened = 0, bothEnds = 0;
+            foreach (BuildingSite site in BlocksOfFlats())
+            {
+                InteriorPlan plan = InteriorPlan.For(site);
+                if (plan == null)
+                {
+                    continue;
+                }
+                FloorPlan floor = plan.Typical;
+                foreach (PlannedRoom corridor in floor.Rooms)
+                {
+                    if (corridor.Type != RoomType.Corridor)
+                    {
+                        continue;
+                    }
+                    corridors++;
+                    int ends = 0;
+                    Rect c = corridor.Area;
+                    for (int side = 0; side < 4; side++)
+                    {
+                        // Just past the middle of this side: a flat's room with a part as wide as the corridor, standing against it.
+                        bool alongX = side >= 2;   // the side's line runs along x
+                        float line = side == 0 ? c.xMin : side == 1 ? c.xMax : side == 2 ? c.yMin : c.yMax;
+                        float step = side % 2 == 0 ? -0.5f : 0.5f;
+                        Vector2 beyond = alongX ? new Vector2(c.center.x, line + step) : new Vector2(line + step, c.center.y);
+                        int index = floor.RoomAt(beyond);
+                        if (index < 0 || floor.Rooms[index].Flat < 0)
+                        {
+                            continue;
+                        }
+                        PlannedRoom room = floor.Rooms[index];
+                        bool hallway = false;
+                        for (int p = 1; p < room.Parts; p++)
+                        {
+                            Rect part = room.Part(p);
+                            hallway |= alongX
+                                ? Mathf.Abs(part.xMin - c.xMin) < 0.01f && Mathf.Abs(part.xMax - c.xMax) < 0.01f && part.yMin - 0.01f <= beyond.y && part.yMax + 0.01f >= beyond.y
+                                : Mathf.Abs(part.yMin - c.yMin) < 0.01f && Mathf.Abs(part.yMax - c.yMax) < 0.01f && part.xMin - 0.01f <= beyond.x && part.xMax + 0.01f >= beyond.x;
+                        }
+                        if (!hallway)
+                        {
+                            continue;
+                        }
+                        ends++;
+                        string where = $"building {site.Id}: the corridor's end at {line:0.##}";
+                        Assert.IsTrue(room.Type == RoomType.FlatHall || room.Type == RoomType.LivingRoom, where + $": the hallway is a {room.Type}'s");
+                        // The flat's front door is in the corridor's new end wall.
+                        bool door = floor.Doors.Exists(d => d.AlongX == alongX && Mathf.Abs(d.At - line) < 0.01f
+                            && d.From >= (alongX ? c.xMin : c.yMin) - 0.01f && d.To <= (alongX ? c.xMax : c.yMax) + 0.01f);
+                        Assert.IsTrue(door, where + ": no front door in the wall that ends it");
+                        Assert.GreaterOrEqual(alongX ? c.height : c.width, 3.0f, where + ": too little of the corridor is left");
+                    }
+                    if (ends > 0) shortened++;
+                    if (ends > 1) bothEnds++;
+                }
+            }
+            Assert.Greater(corridors, 1000);
+            Assert.Greater(shortened, corridors / 12, "hardly a corridor ends in a flat's own hallway");
+            Assert.Less(shortened, corridors * 3 / 4, "nearly every corridor is cut short: no variety");
+            Assert.Greater(bothEnds, 0, "no corridor is a landing between two hallways");
+        }
     }
 }

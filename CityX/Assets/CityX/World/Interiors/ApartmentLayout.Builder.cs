@@ -76,6 +76,7 @@ namespace CityX.World
 
             /// <summary>How far each spine's corridor runs on the storey being laid (short of a lift across its end, of the lobby).</summary>
             private float[] _corridorFrom, _corridorTo;
+            private int[] _corridorRoom;
 
             // The ground floor's way in.
             private int _hallBand = -1, _hallC0, _hallC1, _mailC0, _mailC1;
@@ -171,6 +172,7 @@ namespace CityX.World
                 _slots = new Slot[_bands.Count][];
                 _corridorFrom = new float[_spines.Count];
                 _corridorTo = new float[_spines.Count];
+                _corridorRoom = new int[_spines.Count];
                 for (int b = 0; b < _bands.Count; b++)
                 {
                     _slots[b] = new Slot[_nu];
@@ -709,7 +711,7 @@ namespace CityX.World
                             u0 = shaftU1;
                         }
                     }
-                    AddRoom(plan, RoomType.Corridor, -1, u0, u1, spine.V0, spine.V1);
+                    _corridorRoom[s] = AddRoom(plan, RoomType.Corridor, -1, u0, u1, spine.V0, spine.V1);
                     _corridorFrom[s] = u0;
                     _corridorTo[s] = u1;
                     if (lobbyFrom < _hu)
@@ -762,6 +764,7 @@ namespace CityX.World
                     LayFlats(plan, b, storey);
                 }
                 LayRemainders(plan);
+                ShortenCorridors(plan, ground, stairRoom >= 0, outsideStairDoor);
 
                 FloorWalls.Build(plan, _doors, _open, _selfWalled, _alongX ? _hu : _hv, _alongX ? _hv : _hu);
                 if (stairRoom >= 0)
@@ -777,6 +780,190 @@ namespace CityX.World
                     FloorWalls.Balconies(plan, _alongX ? _hv : _hu);
                 }
                 return plan;
+            }
+
+            // ---- a landing, not a corridor ----
+
+            /// <summary>The least that is left of a corridor cut short, and the least and the most the cut takes past the door it begins at.</summary>
+            private const float MinLanding = 3.2f, PastTheDoor = 0.3f, MostPastTheDoor = 2.8f;
+
+            /// <summary>How near a corridor's new end may come to the next way off it.</summary>
+            private const float ShortOfTheNext = 0.35f;
+
+            /// <summary>
+            /// THE END OF A CORRIDOR PAST ITS LAST DOOR IS NOBODY'S WAY TO ANYWHERE BUT THAT DOOR, so it is given to that flat: the corridor ends
+            /// short of the end wall, in a wall with the flat's front door in it, and what lay beyond is the flat's own hallway, reaching
+            /// from its front door past its rooms to the window at the end (owner, 2026-12-03, from plans of real flats: a hallway inside the
+            /// bigger flats; flats round a landing rather than strung along a corridor). On a short floor, cut at both ends, the corridor is
+            /// a landing in the middle with the stairs, the lift and a few front doors round it. More often the shorter the corridor is.
+            ///
+            /// Only where the last way off the corridor at that end is a flat's front door, and never past the next way off it (another
+            /// flat's door, the stairwell's, a link, the entrance hall).
+            /// </summary>
+            private void ShortenCorridors(FloorPlan plan, bool ground, bool hasStair, Vector2 outsideStairDoor)
+            {
+                for (int s = 0; s < _spines.Count; s++)
+                {
+                    for (int end = 0; end < 2; end++)
+                    {
+                        // (On the ground floor of a building whose corridors run back from the street, the street door is in the
+                        // corridor's front end.)
+                        if (!(ground && !_alongX && end == 1))
+                        {
+                            ShortenCorridor(plan, s, end == 1, ground, hasStair, outsideStairDoor);
+                        }
+                    }
+                }
+            }
+
+            private void ShortenCorridor(FloorPlan plan, int s, bool high, bool ground, bool hasStair, Vector2 outsideStairDoor)
+            {
+                Spine spine = _spines[s];
+                float from = _corridorFrom[s], to = _corridorTo[s], length = to - from;
+                // (A lift across this end, or the ground floor's lobby: the corridor does not reach the end wall.)
+                if (high ? to < _hu - 0.01f : from > -_hu + 0.01f)
+                {
+                    return;
+                }
+                float chance = length < 26.0f ? 0.8f : length < 45.0f ? 0.5f : 0.25f;
+                if (Roll(40 + (high ? 1 : 0), s) >= chance)
+                {
+                    return;
+                }
+
+                // Every way off the corridor, by how far from this end it begins and ends.
+                bool Off(PlannedSpan span, out float near, out float far)
+                {
+                    near = far = 0.0f;
+                    float u0, u1;
+                    if (span.AlongX == _alongX)
+                    {
+                        if (Mathf.Abs(span.At - spine.V0) > 0.005f && Mathf.Abs(span.At - spine.V1) > 0.005f)
+                        {
+                            return false;
+                        }
+                        u0 = span.From;
+                        u1 = span.To;
+                    }
+                    else
+                    {
+                        if (span.To <= spine.V0 + 0.005f || span.From >= spine.V1 - 0.005f)
+                        {
+                            return false;
+                        }
+                        u0 = u1 = span.At;
+                    }
+                    if (u1 < from - 0.005f || u0 > to + 0.005f)
+                    {
+                        return false;
+                    }
+                    near = high ? _hu - u1 : u0 + _hu;
+                    far = high ? _hu - u0 : u1 + _hu;
+                    return true;
+                }
+
+                int owner = -1;
+                float ownerNear = float.MaxValue, ownerFar = 0.0f, next = length;
+                for (int i = 0; i < _doors.Count; i++)
+                {
+                    if (Off(_doors[i], out float near, out float far))
+                    {
+                        if (near < ownerNear)
+                        {
+                            next = Mathf.Min(next, ownerNear);
+                            owner = i;
+                            ownerNear = near;
+                            ownerFar = far;
+                        }
+                        else
+                        {
+                            next = Mathf.Min(next, near);
+                        }
+                    }
+                }
+                foreach (PlannedSpan open in _open)
+                {
+                    if (Off(open, out float near, out _)) next = Mathf.Min(next, near);
+                }
+                foreach (PlannedSpan wall in _selfWalled)
+                {
+                    if (Off(wall, out float near, out _)) next = Mathf.Min(next, near);
+                }
+                if (hasStair)
+                {
+                    // The floor before the stairwell's doorway stays the corridor's.
+                    float u = _alongX ? outsideStairDoor.x : outsideStairDoor.y, v = _alongX ? outsideStairDoor.y : outsideStairDoor.x;
+                    if (v > spine.V0 - 0.005f && v < spine.V1 + 0.005f)
+                    {
+                        next = Mathf.Min(next, (high ? _hu - u : u + _hu) - BuildingStairs.DoorLobby);
+                    }
+                }
+                if (ground)
+                {
+                    // Nor the floor inside the street door, where that opens straight into the corridor (the middle of the front wall, +z).
+                    float front = (_alongX ? _hv : _hu) - 0.3f;
+                    float u = _alongX ? 0.0f : front, v = _alongX ? front : 0.0f;
+                    if (v > spine.V0 - 0.005f && v < spine.V1 + 0.005f)
+                    {
+                        next = Mathf.Min(next, (high ? _hu - u : u + _hu) - (_in.EntranceWidth * 0.5f + 0.5f));
+                    }
+                }
+                if (owner < 0 || next <= ownerNear || _doors[owner].AlongX != _alongX)
+                {
+                    return;   // the last way off is no door in the corridor's side
+                }
+
+                // The room inside that door: a flat's, or nothing is cut.
+                PlannedSpan door = _doors[owner];
+                float inside = Mathf.Abs(door.At - spine.V0) < 0.005f ? door.At - 0.3f : door.At + 0.3f;
+                float middle = (door.From + door.To) * 0.5f;
+                int room = plan.RoomAt(_alongX ? new Vector2(middle, inside) : new Vector2(inside, middle));
+                if (room < 0 || plan.Rooms[room].Flat < 0)
+                {
+                    return;
+                }
+                float cut = Mathf.Min(next - ShortOfTheNext, ownerFar + PastTheDoor + Roll(42 + (high ? 1 : 0), s) * (MostPastTheDoor - PastTheDoor));
+                if (spine.V0 < -_hv + 0.01f || spine.V1 > _hv - 0.01f)
+                {
+                    // A corridor along an outer wall: its new end wall runs out to that wall, so it stands on a column line of it, the
+                    // last one before the next way off.
+                    int line = -1;
+                    for (int c = 1; c < _nu; c++)
+                    {
+                        float at = high ? _hu - U(c) : U(c) + _hu;
+                        if (at >= ownerFar + PastTheDoor - 0.05f && at <= next - ShortOfTheNext && (line < 0 || Mathf.Abs(at - cut) < Mathf.Abs((high ? _hu - U(line) : U(line) + _hu) - cut)))
+                        {
+                            line = c;
+                        }
+                    }
+                    if (line < 0)
+                    {
+                        return;
+                    }
+                    cut = high ? _hu - U(line) : U(line) + _hu;
+                }
+                if (cut < ownerFar + PastTheDoor - 0.05f || length - cut < MinLanding)
+                {
+                    return;
+                }
+
+                float cutU = high ? _hu - cut : -_hu + cut;
+                AddPart(plan, room, high ? cutU : -_hu, high ? _hu : cutU, spine.V0, spine.V1);
+                if (high)
+                {
+                    to = cutU;
+                }
+                else
+                {
+                    from = cutU;
+                }
+                plan.Rooms[_corridorRoom[s]] = new PlannedRoom(Box(from, to, spine.V0, spine.V1), RoomType.Corridor, -1);
+                _corridorFrom[s] = from;
+                _corridorTo[s] = to;
+                // Its front door moves to the corridor's new end; where it was is the open way from the hallway into the flat.
+                _doors.RemoveAt(owner);
+                float across = (spine.V0 + spine.V1) * 0.5f;
+                Door(AcrossSpine(cutU, across - FlatDoor * 0.5f, across + FlatDoor * 0.5f));
             }
 
             /// <summary>Whether only flats face the end of a corridor where a lift across it would stand.</summary>

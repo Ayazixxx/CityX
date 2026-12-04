@@ -315,8 +315,7 @@ A building with a floor plan (`InteriorPlan.For(site)`, blocks of flats so far) 
 - Pictures: `ApartmentInteriorCapture` (Logs/CityShots/flats-*.png). Tests: `StoreyDetailTests`, `StoreyDetailPlayTests`.
 
 **Not done (in order):** an enemy on a storey whose walls are not built yet walks
-where they will stand; a footbridge's mouth opens into whatever room is there; the walkway on the street wall has no doors; the second
-kind of floor (flats round a landing) and the hallway inside the bigger flats; the other building types.
+where they will stand; a footbridge's mouth opens into whatever room is there; the walkway on the street wall has no doors; the other building types.
 
 ## Step 3, third part: the rooms lit and furnished, a flat a home (2026-12-03)
 
@@ -408,3 +407,28 @@ came back lets anybody in).
 
 **Not done:** locks (a home's owner cannot keep others out); enemies do not open doors (a shut front door keeps them in the
 corridor); the stairwell's doorway and the street door are as they were.
+
+## Step 3, sixth part: landings and hallways (2026-12-03, night)
+
+Owner, 2026-12-03, with plans of real flats: flats round a landing rather than strung along a corridor, and a hallway inside the
+bigger flats. Both come from one step (`ApartmentLayout.Builder.ShortenCorridors`, after a storey's flats are laid):
+
+- **The end of a corridor past its last door is nobody's way to anywhere but that door**, so it is given to that flat. The corridor
+  ends short of the end wall, in a wall with the flat's front door in it; what lay beyond is a leg of the flat's hall (or of its
+  living room, where the flat has no hall): its own hallway, from its front door past its rooms to the window at the end. Where its
+  front door was is the open way from the hallway into the flat.
+- More often the shorter the corridor (8 in 10 ends under 26 m, 5 in 10 under 45 m, 1 in 4 beyond), each end by its own throw. On a
+  short floor cut at both ends the corridor is a landing in the middle, with the stairs, the lift and a few front doors round it.
+- **Never** past the next way off the corridor (another flat's door, the stairwell's and the floor before it, a link, the entrance
+  hall, the street door where it opens straight into the corridor), nor where the last way off is no flat's door (a store's), nor
+  at an end a lift or the ground floor's lobby stands across. At least 3.2 m of corridor is left. Along an outer wall the new end
+  wall stands on one of that wall's column lines.
+- Each storey's plan is cut for itself (the ground floor's doors differ), so a corridor is not the same length on every storey:
+  enemies indoors are put where every storey has corridor (`MobHabitats.SharedCorridor`).
+- Measured (game city): rooms of a typical floor that are not one rectangle 66,166 -> 69,851: about four blocks in ten have a
+  corridor ending in a hallway. `tools/floorplan -- survey`: nothing wrong with any plan.
+- Test: `ApartmentLayoutTests.ACorridorsEndPastItsLastDoorIsThatFlatsOwnHallway`.
+
+**Not done:** where the last two front doors of a corridor face each other neither flat gets the end (most symmetric floors keep
+their full corridor); the small blocks with no plan at all (too narrow for a corridor and a band of rooms: about 620 of the city's
+10,699) still have one open room a floor: a plan of one or two flats round the stair would suit them.
