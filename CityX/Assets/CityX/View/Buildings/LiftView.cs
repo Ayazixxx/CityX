@@ -1,0 +1,333 @@
+using System.Collections.Generic;
+using CityX.Character;
+using CityX.World;
+using UnityEngine;
+
+namespace CityX.View
+{
+    /// <summary>
+    /// THE LIFTS NEAR THE VIEWER AS THEY ARE SEEN (World.Lifts, docs/BUILDING_TYPES.md "Elevators"): every storey whose walls are built
+    /// (StoreyDetailStreamer) gets its landing's doors, and a building with any storey built gets its cabin, standing at the storey the
+    /// lift is at. It also keeps the lifts' time (Lifts.Tick) and, when a cabin goes from one storey to another, takes this machine's
+    /// own player with it if they stand in it: every machine carries its own body, as every body is its owner's to move.
+    ///
+    /// On the city's streamer, which makes it as it wakes, with what a player presses (LiftInteractor) and what keeps a session's
+    /// machines the same (Character.LiftsNetwork).
+    /// </summary>
+    [RequireComponent(typeof(CityStreamer))]
+    public sealed class LiftView : MonoBehaviour
+    {
+        /// <summary>How bright a powered cabin's lamp is, and how far it reaches, metres.</summary>
+        private const float LampIntensity = 1.6f, LampRange = 5.5f;
+
+        private static readonly Color LampColour = new Color(1.0f, 0.95f, 0.86f);
+
+        private CityStreamer _city;
+        private readonly Dictionary<int, LiftCabin> _cabins = new Dictionary<int, LiftCabin>();
+        private readonly Dictionary<(int, bool), Mesh> _leaves = new Dictionary<(int, bool), Mesh>();
+        private readonly MeshBuffer _buffer = new MeshBuffer();
+
+        /// <summary>How many cabins stand built now (for tests).</summary>
+        public int CabinCount => _cabins.Count;
+
+        /// <summary>The city's lifts, made on first asking, with their buttons and their relay.</summary>
+        public static LiftView Of(CityStreamer city)
+        {
+            if (city.TryGetComponent(out LiftView lifts))
+            {
+                return lifts;
+            }
+            lifts = city.gameObject.AddComponent<LiftView>();
+            if (!city.TryGetComponent(out LiftInteractor _)) city.gameObject.AddComponent<LiftInteractor>();
+            if (!city.TryGetComponent(out LiftsNetwork _)) city.gameObject.AddComponent<LiftsNetwork>();
+            return lifts;
+        }
+
+        /// <summary>A building's cabin, where it is built; null where it is not.</summary>
+        public LiftCabin CabinOf(int building) => _cabins.TryGetValue(building, out LiftCabin cabin) ? cabin : null;
+
+        private void Awake()
+        {
+            _city = GetComponent<CityStreamer>();
+        }
+
+        private void OnEnable()
+        {
+            Lifts.Shared.Carried += OnCarried;
+        }
+
+        private void OnDisable()
+        {
+            Lifts.Shared.Carried -= OnCarried;
+        }
+
+        private void Update()
+        {
+            Lifts.Shared.Tick(Time.time);
+        }
+
+        /// <summary>A storey's walls were built: its landing's doors go in its doorway, and the building's cabin is made if it is not there.</summary>
+        internal void StoreyBuilt(BuildingSite site, int floor, Transform storey, Transform root)
+        {
+            LiftPlan lift = LiftPlan.For(site);
+            if (lift == null)
+            {
+                return;
+            }
+            if (_city == null)
+            {
+                _city = GetComponent<CityStreamer>();
+            }
+            LiftDoors.Make(storey, lift, floor, 0.0f, lift.FloorY(floor), LeafOf(lift), _city.StructureMaterial);
+            if (!_cabins.TryGetValue(site.Id, out LiftCabin cabin) || cabin == null)
+            {
+                _cabins[site.Id] = MakeCabin(site, lift, storey, root);
+            }
+        }
+
+        /// <summary>No storey of a building is built any more: its cabin goes.</summary>
+        internal void BuildingDropped(int building)
+        {
+            if (_cabins.TryGetValue(building, out LiftCabin cabin))
+            {
+                _cabins.Remove(building);
+                if (cabin != null)
+                {
+                    Destroy(cabin.GetComponent<MeshFilter>().sharedMesh);
+                    Destroy(cabin.gameObject);
+                }
+            }
+        }
+
+        private Mesh LeafOf(LiftPlan lift)
+        {
+            var key = (Mathf.RoundToInt((lift.DoorTo - lift.DoorFrom) * 1000.0f), lift.DoorSide < 2);
+            if (!_leaves.TryGetValue(key, out Mesh leaf) || leaf == null)
+            {
+                _buffer.Clear();
+                CityMeshBuilder.BuildLiftLeaf(lift, _buffer);
+                _leaves[key] = leaf = StoreyDetailStreamer.MeshOf(_buffer, "Lift door leaf");
+            }
+            return leaf;
+        }
+
+        private LiftCabin MakeCabin(BuildingSite site, LiftPlan lift, Transform storey, Transform root)
+        {
+            var go = new GameObject($"Lift cabin of building {site.Id}");
+            go.layer = gameObject.layer;
+            go.transform.SetParent(root, false);
+            go.transform.SetPositionAndRotation(storey.position, storey.rotation);   // the building's frame, as its storeys stand
+            _buffer.Clear();
+            CityMeshBuilder.BuildLiftCabin(lift, _buffer);
+            Mesh mesh = StoreyDetailStreamer.MeshOf(_buffer, go.name);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = _city.StructureMaterial;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            // Its own doors, between the shaft's wall and its front.
+            float plane = -(FloorPlan.WallThickness * 0.5f + LiftPlan.CabinGap + LiftPlan.CabinFront * 0.5f);
+            LiftDoors.Make(go.transform, lift, -1, plane, LiftPlan.CabinSill, LeafOf(lift), _city.StructureMaterial);
+
+            var lamp = new GameObject("Lamp").AddComponent<Light>();
+            lamp.transform.SetParent(go.transform, false);
+            lamp.transform.localPosition = new Vector3(lift.Inside.center.x, LiftPlan.CabinHeight - 0.35f, lift.Inside.center.y);
+            lamp.type = LightType.Point;
+            lamp.color = LampColour;
+            lamp.intensity = LampIntensity;
+            lamp.range = LampRange;
+            lamp.shadows = LightShadows.None;
+
+            var cabin = go.AddComponent<LiftCabin>();
+            cabin.Bind(lift, lamp);
+            return cabin;
+        }
+
+        /// <summary>
+        /// A cabin has gone from one storey to another: it is put there now, and this machine's own player, if they stand in it, with it.
+        /// </summary>
+        private void OnCarried(int building, int from, int to)
+        {
+            CityWorld world = _city != null ? _city.World : null;
+            if (world == null || building < 0 || building >= world.BuildingCount)
+            {
+                return;
+            }
+            BuildingSite site = world.Building(building);
+            LiftPlan lift = LiftPlan.For(site);
+            if (lift == null)
+            {
+                return;
+            }
+            if (_cabins.TryGetValue(building, out LiftCabin cabin) && cabin != null)
+            {
+                cabin.Stand();
+            }
+            GameObject player = LocalPlayerBody.Find();
+            if (player != null && IsRiding(site, lift, from, player.transform.position))
+            {
+                Carry(player, lift.FloorY(to) - lift.FloorY(from));
+            }
+        }
+
+        /// <summary>Whether a body with its feet at <paramref name="feet"/> stands in the cabin while it is at a storey.</summary>
+        public static bool IsRiding(BuildingSite site, LiftPlan lift, int floor, Vector3 feet)
+        {
+            site.WorldToLocal(feet.x, feet.z, out double x, out double z);
+            float over = feet.y - lift.FloorY(floor);
+            return lift.Holds(new Vector2((float)x, (float)z)) && over > -0.5f && over < LiftPlan.CabinHeight;
+        }
+
+        private static void Carry(GameObject player, float up)
+        {
+            Physics.SyncTransforms();   // the cabin's floor is where the body is going before the body is
+            var controller = player.GetComponent<CharacterController>();
+            if (controller != null)
+            {
+                controller.enabled = false;
+            }
+            player.transform.position += Vector3.up * up;
+            if (controller != null)
+            {
+                controller.enabled = true;
+            }
+            Physics.SyncTransforms();
+        }
+
+        private void OnDestroy()
+        {
+            foreach (LiftCabin cabin in _cabins.Values)
+            {
+                if (cabin != null)
+                {
+                    Destroy(cabin.GetComponent<MeshFilter>().sharedMesh);
+                    Destroy(cabin.gameObject);
+                }
+            }
+            _cabins.Clear();
+            foreach (Mesh leaf in _leaves.Values)
+            {
+                Destroy(leaf);
+            }
+            _leaves.Clear();
+        }
+    }
+
+    /// <summary>A lift's cabin: it stands at the storey the lift is at, and its lamp burns while the building has power.</summary>
+    public sealed class LiftCabin : MonoBehaviour
+    {
+        private LiftPlan _lift;
+        private Light _lamp;
+        private int _floor = -1;
+
+        public LiftPlan Lift => _lift;
+
+        internal void Bind(LiftPlan lift, Light lamp)
+        {
+            _lift = lift;
+            _lamp = lamp;
+            Stand();
+        }
+
+        /// <summary>Puts the cabin at the storey its lift is at.</summary>
+        public void Stand()
+        {
+            int floor = Lifts.Shared.FloorOf(_lift);
+            if (floor != _floor)
+            {
+                _floor = floor;
+                Vector3 at = transform.position;
+                at.y = _lift.FloorY(floor);
+                transform.position = at;
+            }
+        }
+
+        private void Update()
+        {
+            if (_lift == null)
+            {
+                return;
+            }
+            Stand();
+            bool power = PowerGrid.IsOn(_lift.Site);
+            if (_lamp.enabled != power)
+            {
+                _lamp.enabled = power;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A pair of lift doors: a landing's, which slide apart into the shaft's wall, or the cabin's own (floor -1: it follows the cabin).
+    /// Two leaves with their colliders, as far apart as World.Lifts says the doors of that storey are open.
+    /// </summary>
+    public sealed class LiftDoors : MonoBehaviour
+    {
+        /// <summary>How far each leaf slides, in quarters of the doorway: a little short of clear, so its edge stays in the doorway and its far end in the wall.</summary>
+        private const float OpenQuarters = 1.9f;
+
+        private LiftPlan _lift;
+        private int _floor;
+        private float _plane, _y, _shown = -1.0f;
+        private Transform _low, _high;
+
+        /// <summary>How far open they stand now, 0 to 1 (for tests).</summary>
+        public float Open => _shown;
+
+        public int Floor => _floor;
+
+        public LiftPlan Lift => _lift;
+
+        /// <summary>
+        /// Makes a pair under <paramref name="parent"/> (which stands in the building's frame): <paramref name="plane"/> metres out of the
+        /// shaft from the middle of its door wall, their feet at <paramref name="y"/> in the parent's own heights.
+        /// </summary>
+        public static LiftDoors Make(Transform parent, LiftPlan lift, int floor, float plane, float y, Mesh leaf, Material material)
+        {
+            var go = new GameObject("Lift doors");
+            go.layer = parent.gameObject.layer;
+            go.transform.SetParent(parent, false);
+            var doors = go.AddComponent<LiftDoors>();
+            doors._lift = lift;
+            doors._floor = floor;
+            doors._plane = plane;
+            doors._y = y;
+            doors._low = Leaf(go.transform, "Leaf", leaf, material);
+            doors._high = Leaf(go.transform, "Leaf", leaf, material);
+            doors.Show();
+            return doors;
+        }
+
+        private static Transform Leaf(Transform parent, string name, Mesh mesh, Material material)
+        {
+            var go = new GameObject(name);
+            go.layer = parent.gameObject.layer;
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var box = go.AddComponent<BoxCollider>();
+            box.center = mesh.bounds.center;
+            box.size = mesh.bounds.size;
+            return go.transform;
+        }
+
+        private void Update()
+        {
+            Show();
+        }
+
+        private void Show()
+        {
+            int floor = _floor >= 0 ? _floor : Lifts.Shared.FloorOf(_lift);
+            float open = Lifts.Shared.DoorOpen(_lift, floor, Time.time);
+            if (open == _shown)
+            {
+                return;
+            }
+            _shown = open;
+            float middle = (_lift.DoorFrom + _lift.DoorTo) * 0.5f, quarter = (_lift.DoorTo - _lift.DoorFrom) * 0.25f;
+            float apart = quarter + Mathf.SmoothStep(0.0f, 1.0f, open) * quarter * OpenQuarters;
+            Vector2 low = _lift.OnDoorWall(middle - apart, _plane), high = _lift.OnDoorWall(middle + apart, _plane);
+            _low.localPosition = new Vector3(low.x, _y, low.y);
+            _high.localPosition = new Vector3(high.x, _y, high.y);
+        }
+    }
+}

@@ -111,9 +111,11 @@ namespace CityX.Tests
                     FloorPlan rooms = plan.Floor(floor);
                     buffer.Clear();
                     CityMeshBuilder.BuildStorey(site, floor, buffer);
-                    // A box for every wall, one with an underside over every doorway, and the lift's shut doors; then every room's light:
-                    // its fittings (a cord to those that hang) and its switch's plate and rocker.
-                    int triangles = rooms.Walls.Count * 10 + rooms.Doors.Count * 12 + (rooms.LiftDoor >= 0 ? 10 : 0);
+                    // A box for every wall and one with an underside over every doorway; then every room's light: its fittings (a cord to
+                    // those that hang) and its switch's plate and rocker. (A building with a lift leaves the shaft's walls to the chunk
+                    // and has a ladder up it: LiftTests.)
+                    bool lift = LiftPlan.For(site) != null;
+                    int triangles = rooms.Walls.Count * 10 + rooms.Doors.Count * 12;
                     foreach (RoomLightPlan lights in RoomLighting.PlansFor(site, floor))
                     {
                         foreach (Fixture fitting in lights.Fixtures)
@@ -122,14 +124,18 @@ namespace CityX.Tests
                         }
                         triangles += 24;
                     }
-                    Assert.AreEqual(triangles * 3, buffer.Triangles.Count, $"building {site.Id}, storey {floor}");
+                    if (!lift)
+                    {
+                        Assert.AreEqual(triangles * 3, buffer.Triangles.Count, $"building {site.Id}, storey {floor}");
+                    }
+                    Assert.Greater(buffer.Triangles.Count, 0, $"building {site.Id}, storey {floor}: nothing built");
                     float floorY = site.BaseHeight + floor * plan.Storey;
                     float ceilingY = site.BaseHeight + BuildingInterior.FloorTop(floor, plan.FloorCount, site.Params.Height, plan.Storey) - BuildingInterior.SlabThickness;
                     float halfX = site.Params.Width * 0.5f, halfZ = site.Params.Depth * 0.5f;
                     foreach (Vector3 vertex in buffer.Vertices)
                     {
                         Assert.GreaterOrEqual(vertex.y, floorY - 0.001f, $"building {site.Id}, storey {floor}: a wall under its floor");
-                        Assert.LessOrEqual(vertex.y, ceilingY + 0.001f, $"building {site.Id}, storey {floor}: a wall through its ceiling");
+                        Assert.LessOrEqual(vertex.y, (lift ? Mathf.Max(ceilingY, floorY + plan.Storey + 0.02f) : ceilingY) + 0.001f, $"building {site.Id}, storey {floor}: a wall through its ceiling");
                         Assert.LessOrEqual(Mathf.Abs(vertex.x), halfX - BuildingInterior.WallThickness + FloorPlan.WallThickness, $"building {site.Id}: a wall outside it");
                         Assert.LessOrEqual(Mathf.Abs(vertex.z), halfZ - BuildingInterior.WallThickness + FloorPlan.WallThickness, $"building {site.Id}: a wall outside it");
                     }

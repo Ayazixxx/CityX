@@ -454,6 +454,7 @@ namespace CityX.View
         {
             Rebuild();
             StoreyDetailStreamer.Of(this);   // the rooms of the storeys near the viewer, in buildings with a floor plan
+            LiftView.Of(this);   // their lifts: the doors, the cabins, the buttons
 
             // See SpawnPreStreamBudget's own doc comment. Looked up by
             // PlayerInputReader specifically, not PlayerLocomotion -- the

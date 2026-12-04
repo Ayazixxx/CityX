@@ -181,24 +181,32 @@ namespace CityX.View
             storey.transform.SetPositionAndRotation(new Vector3((float)site.CentreX, 0.0f, (float)site.CentreZ),
                 Quaternion.LookRotation(new Vector3(-(float)site.AxisZ, 0.0f, (float)site.AxisX), Vector3.up));
 
-            var mesh = new Mesh { name = storey.name };
-            Vector3[] vertices = _buffer.Vertices.ToArray(), normals = _buffer.Normals.ToArray();
-            Vector2[] uvs = _buffer.Uvs.ToArray();
-            int[] triangles = _buffer.Triangles.ToArray();
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetUVs(0, uvs);
-            mesh.SetColors(_buffer.Colors);
-            mesh.SetTriangles(triangles, 0);
-            mesh.SetTangents(MeshTangents.Compute(vertices, normals, uvs, new[] { triangles }));
+            Mesh mesh = MeshOf(_buffer, storey.name);
             storey.AddComponent<MeshFilter>().sharedMesh = mesh;
             storey.AddComponent<MeshRenderer>().sharedMaterial = _city.StructureMaterial;
-            if (triangles.Length > 0)
+            if (_buffer.Triangles.Count > 0)
             {
                 storey.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
             _city.LightRooms(storey, _glows);
+            LiftView.Of(_city).StoreyBuilt(site, floor, storey.transform, _root);
             return storey;
+        }
+
+        /// <summary>A mesh of what a buffer holds, in the buildings' own material's form (colours as looks, tangents for its normal maps).</summary>
+        internal static Mesh MeshOf(MeshBuffer buffer, string name)
+        {
+            var mesh = new Mesh { name = name };
+            Vector3[] vertices = buffer.Vertices.ToArray(), normals = buffer.Normals.ToArray();
+            Vector2[] uvs = buffer.Uvs.ToArray();
+            int[] triangles = buffer.Triangles.ToArray();
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetColors(buffer.Colors);
+            mesh.SetTriangles(triangles, 0);
+            mesh.SetTangents(MeshTangents.Compute(vertices, normals, uvs, new[] { triangles }));
+            return mesh;
         }
 
         private void Drop(long key)
@@ -210,6 +218,16 @@ namespace CityX.View
                 {
                     Destroy(storey.GetComponent<MeshFilter>().sharedMesh);
                     Destroy(storey);
+                }
+                int building = (int)(key >> 10);
+                bool more = false;
+                foreach (long other in _built.Keys)
+                {
+                    more |= (int)(other >> 10) == building;
+                }
+                if (!more)
+                {
+                    LiftView.Of(_city).BuildingDropped(building);   // nothing of it is near any more: its lift's cabin goes too
                 }
             }
         }

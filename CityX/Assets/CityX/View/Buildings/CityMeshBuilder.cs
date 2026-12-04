@@ -536,6 +536,7 @@ namespace CityX.View
             }
 
             bool planned = InteriorPlan.For(site) != null;
+            LiftPlan lift = planned ? LiftPlan.For(site) : null;
             for (int floor = 0; floor < floors; floor++)
             {
                 float bottom = floor * storey;
@@ -553,7 +554,9 @@ namespace CityX.View
                 {
                     structures.Look = looks.Roof;
                 }
-                AddSlab(concrete, x0, x1, z0, z1, hole, lobbyY + top, isRoof ? structures : null, inside);
+                // (The lift's shaft goes through every floor but the roof.)
+                Rect shaft = lift != null && floor < floors - 1 ? Shift(lift.Inside, centreX, centreZ) : Rect.zero;
+                AddSlabHoledTwice(concrete, x0, x1, z0, z1, hole, shaft, lobbyY + top, isRoof ? structures : null, inside);
 
                 // A building with a floor plan has its rooms' walls built storey by storey as somebody comes near (StoreyDetail); any other,
                 // its one corner room here.
@@ -576,6 +579,12 @@ namespace CityX.View
                     AddStairs(concrete, flight, lobbyY + bottom, lobbyY + top - BuildingInterior.SlabThickness, centreX, centreZ,
                         doorTop - lobbyY, inside);
                 }
+            }
+
+            if (lift != null)
+            {
+                AddLiftShaft(concrete, lift, centreX, centreZ, lobbyY,
+                    lobbyY + BuildingInterior.FloorTop(floors - 1, floors, height, storey) - BuildingInterior.SlabThickness, storey, inside.Wall);
             }
 
             if (stairs.SealedTop)

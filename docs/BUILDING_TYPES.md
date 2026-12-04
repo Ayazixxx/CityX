@@ -314,8 +314,7 @@ A building with a floor plan (`InteriorPlan.For(site)`, blocks of flats so far) 
   to make and cook (`StoreyDetailPlayTests` prints it), one a frame.
 - Pictures: `ApartmentInteriorCapture` (Logs/CityShots/flats-*.png). Tests: `StoreyDetailTests`, `StoreyDetailPlayTests`.
 
-**Not done (in order):** the lift itself
-(its doors are shut, its shaft has a floor on every storey); doors with leaves; an enemy on a storey whose walls are not built yet walks
+**Not done (in order):** doors with leaves; an enemy on a storey whose walls are not built yet walks
 where they will stand; a footbridge's mouth opens into whatever room is there; the walkway on the street wall has no doors; the second
 kind of floor (flats round a landing) and the hallway inside the bigger flats; the other building types.
 
@@ -360,3 +359,32 @@ Owner, 2026-12-03: "keep working until you get rooms furnished with proper furni
   lit, 1.7 fittings and 1.3 lamps a room; 2.3 ms to furnish and light a whole storey.
 - Tools: `tools/floorplan -- furnish [seed]`; `draw` and `sheet` now show the furniture, the fittings (gold) and the switches (pink).
   Tests: `FlatFurnishingTests`, `StoreyDetailPlayTests`. Pictures: `ApartmentInteriorCapture`.
+
+## Step 3, fourth part: the lift (2026-12-03, night)
+
+What the owner decided (above, "Elevators"), built:
+
+- **The shaft is real** (`World/Interiors/Lifts.cs`: `LiftPlan`; `CityMeshBuilder.Lifts.cs`): a hole through every floor but the
+  roof, with its own walls from the street to the roof and a doorway on every storey, in the chunk's mesh (whoever is in it sees all
+  of it; a storey's own mesh leaves those walls out). The pit is the ground floor.
+- **The cabin does not travel** (`World.Lifts`, the rules; `View/Buildings/LiftView.cs`, what is seen). It shuts its doors, waits as
+  long as the ride would take (1.6 s and 0.7 s a storey), and half way through it is at the other storey: each machine carries its
+  own player there in the same moment (`Lifts.Carried`). Nothing can be seen of that from inside a shut cabin or from a landing, and
+  no body rides a moving floor, which a body that owns its own movement does badly. One cabin a building, made while any of its
+  storeys is built, and a pair of sliding doors on every landing that is built.
+- **With power** (`PowerGrid`): E on the button beside the doors calls it; it comes, opens for five seconds and shuts. E on the panel
+  inside opens the board of storeys (`UI/Hud/LiftPanelView`: arrows or the D-pad, E or Enter, a click; G is the street); the storey
+  it stands at opens the doors again. A call made while it is busy is served next. It stays where it was last sent.
+- **Without power** (nine buildings in ten today: nothing in the game turns the power back on yet): the cabin is stuck at the top
+  floor and the buttons only click. E on a landing's doors forces them apart for good; behind them is the shaft: a drop to the pit,
+  and **a ladder** on its side wall beside the doorways (`World/LiftLadder.cs`), from the pit to under the cabin. Jump while level
+  with a forced doorway steps off onto its landing (`Ladder.Landings`, `PlayerLadder.LandingAt`); at a shut one it hops back as on
+  any ladder. So a dead tower is climbed from the street by forcing the ground floor's doors, and each storey wanted on the way.
+- **In a session** (`Character/Network/LiftsNetwork`): only the presses are sent (call, send, force), each machine runs the same
+  rules on them; a joining player is told where the cabins stand and which doors were forced.
+- The cabin leaves 0.3 m beside it for the ladder (`LiftPlan.Cabin`).
+- Tests: `LiftTests`, `LiftPlayTests`. Pictures: `ApartmentInteriorCapture` (flats-10 to flats-14).
+
+**Not done:** a sound for the ride and a bell; a light over the landing's doors saying where the cabin is; enemies do not use it;
+a climber on the ladder is not stopped by a live cabin (a live lift's doors cannot be forced, so only one forced before the power
+came back lets anybody in).

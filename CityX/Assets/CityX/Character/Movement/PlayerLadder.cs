@@ -140,6 +140,42 @@ namespace CityX.Character
             };
         }
 
+        /// <summary>How far over the feet a landing's floor may be to be stepped off onto (a hang's reach and a little), and how far under them.</summary>
+        public const float LandingOver = TopHang + 0.4f, LandingUnder = 0.3f;
+
+        /// <summary>
+        /// The landing beside a ladder that a body with its feet at height <paramref name="y"/> can step off onto: one with its floor
+        /// within reach and its way open, under whatever closes the ladder's top.
+        /// </summary>
+        public static bool LandingAt(in Ladder ladder, float y, out LedgeProbe.Ledge ledge)
+        {
+            ledge = default;
+            LadderLandings landings = ladder.Landings;
+            if (landings == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < landings.Count; i++)
+            {
+                float height = ladder.Foot.y + landings.First + i * landings.Every;
+                if (height > ladder.Top.y - 0.5f)
+                {
+                    break;
+                }
+                if (height - y > LandingOver || height - y < -LandingUnder || (landings.Open != null && !landings.Open(i)))
+                {
+                    continue;
+                }
+                ledge = new LedgeProbe.Ledge
+                {
+                    Lip = new Vector3(landings.Lip.x, height, landings.Lip.z), Stand = new Vector3(landings.Stand.x, height, landings.Stand.z),
+                    Height = height, Normal = landings.Normal,
+                };
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>The highest a body's feet go: where the pull-up out begins, or with the head under a shut lid.</summary>
         private float Highest(in Ladder ladder) => ladder.Top.y - (ladder.TopOpen ? TopHang : StandingHeight + UnderLid);
 
@@ -236,6 +272,13 @@ namespace CityX.Character
             if (_phase == Phase.GettingOn)
             {
                 TickGettingOn(facing, deltaTime);
+                return;
+            }
+            if (jumpPressed && _climbing != null && LandingAt(_ladder, transform.position.y, out LedgeProbe.Ledge landing))
+            {
+                // Beside an open landing (a lift shaft's doorway): off onto it, hands on its edge.
+                End();
+                _climbing.MantleOnto(landing);
                 return;
             }
             if (jumpPressed || dropPressed)

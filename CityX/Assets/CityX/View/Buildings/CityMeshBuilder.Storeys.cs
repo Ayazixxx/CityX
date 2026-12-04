@@ -6,14 +6,9 @@ namespace CityX.View
 {
     public static partial class CityMeshBuilder
     {
-        /// <summary>How thick the lift's shut doors are, and the steel they are made of.</summary>
-        private const float LiftDoorThickness = 0.06f;
-
-        private static readonly Color LiftDoorSteel = new Color(0.62f, 0.64f, 0.66f);
-
         /// <summary>
         /// ONE STOREY'S INSIDE WALLS, in a building with a floor plan (World.InteriorPlan): the walls between its rooms, a lintel over every
-        /// doorway, and the lift's shut doors. In the building's own frame (x and z from its centre, y the world's), for StoreyDetailStreamer
+        /// doorway, and the lift's call button (the shaft's own walls are the chunk's: CityMeshBuilder.Lifts.cs). In the building's own frame (x and z from its centre, y the world's), for StoreyDetailStreamer
         /// to stand where the building does.
         ///
         /// NOT IN THE CHUNK'S MESH. A block of flats has forty rooms a storey and a tower of them thousands; the chunk keeps what is seen
@@ -36,18 +31,29 @@ namespace CityX.View
             float half = FloorPlan.WallThickness * 0.5f;
 
             buffer.Look = InteriorLooks.For(site).Wall;
+            LiftPlan lift = LiftPlan.For(site);
             foreach (PlannedSpan wall in plan.Walls)
             {
-                AddSpanBox(buffer, wall, half, floorY, ceilingY, false);
+                if (!IsShaftWall(lift, wall, out PlannedSpan before, out PlannedSpan after))
+                {
+                    AddSpanBox(buffer, wall, half, floorY, ceilingY, false);
+                    continue;
+                }
+                if (before.Length > 0.0f) AddSpanBox(buffer, before, half, floorY, ceilingY, false);
+                if (after.Length > 0.0f) AddSpanBox(buffer, after, half, floorY, ceilingY, false);
             }
-            foreach (PlannedSpan door in plan.Doors)
+            for (int i = 0; i < plan.Doors.Count; i++)
             {
-                AddSpanBox(buffer, door, half, lintelY, ceilingY, true);
+                if (lift == null || i != plan.LiftDoor)
+                {
+                    AddSpanBox(buffer, plan.Doors[i], half, lintelY, ceilingY, true);
+                }
             }
-            if (plan.LiftDoor >= 0)
+            if (lift != null)
             {
-                buffer.Look = SurfaceLook.Pack(LiftDoorSteel, (int)WallMaterial.Metal, 0.1f, indoors: true);
-                AddSpanBox(buffer, plan.Doors[plan.LiftDoor], LiftDoorThickness * 0.5f, floorY, lintelY, false);
+                AddLiftCallButton(buffer, lift, floor);
+                // (Through the floor over it to the next storey's; under the roof, to the ceiling.)
+                AddLiftLadder(buffer, lift, floorY, floor == interior.FloorCount - 1 ? ceilingY : floorY + interior.Storey);
             }
             AddStoreyLighting(site, floor, buffer, glows);
             buffer.Look = SurfaceLook.Default;

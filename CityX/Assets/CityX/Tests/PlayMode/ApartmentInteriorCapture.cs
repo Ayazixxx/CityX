@@ -126,6 +126,34 @@ namespace CityX.Tests
             Vector3 door = TestSites.At(site, site.CentreX, site.BaseHeight + 2.4, site.CentreZ + hz - 0.8);
             Shoot("flats-5-entrance", door, TestSites.At(site, site.CentreX, site.BaseHeight + 1.6, site.CentreZ));
 
+            // The lift: called to the first floor and standing open, from the landing and from inside; then the same doorway of a dead
+            // lift, forced, onto the shaft and its ladder (a lamp carried there: a building with no power is dark).
+            LiftPlan lift = LiftPlan.For(site);
+            storeys.BuildAround(middle);
+            Lifts.Shared.Place(lift, Floor);
+            Lifts.Shared.Do(lift, Floor, LiftAsk.Call, Time.time);
+            for (int i = 0; i < 200 && Lifts.Shared.PhaseOf(lift) != LiftPhase.Open; i++) yield return null;
+            yield return null;
+            Vector2 doorMiddle = lift.OnDoorWall((lift.DoorFrom + lift.DoorTo) * 0.5f, 0.0f);
+            Vector2 landing = lift.OnDoorWall(lift.DoorFrom - 0.6f, 3.2f), deep = lift.OnDoorWall((lift.DoorFrom + lift.DoorTo) * 0.5f, -1.6f);
+            Shoot("flats-10-lift-open", At(landing, 2.3f), At(deep, 1.6f));
+            Vector2 cabinBack = lift.OnDoorWall(lift.DoorFrom + 0.2f, -(lift.DoorSide < 2 ? lift.Inside.width : lift.Inside.height) + 0.2f);
+            Shoot("flats-11-lift-cabin", At(cabinBack, 2.4f), At(lift.OnDoorWall(lift.DoorTo, 0.5f), 1.5f));
+
+            PowerGrid.Reset();
+            Lifts.Shared.Clear();
+            Lifts.Shared.Do(lift, Floor, LiftAsk.Pry, Time.time);
+            for (int i = 0; i < 80; i++) yield return null;
+            var lamp = new GameObject("ShaftLamp").AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.range = 25.0f;
+            lamp.intensity = 30.0f;
+            lamp.transform.SetParent(camera.transform, false);
+            Shoot("flats-12-dead-lift-forced", At(landing, 2.3f), At(deep, 1.6f));
+            Shoot("flats-13-shaft-looking-up", At(lift.OnDoorWall(lift.DoorTo - 0.3f, -0.5f), 1.8f), At(lift.OnDoorWall(lift.DoorFrom + 0.3f, -1.4f), 12.0f));
+            Shoot("flats-14-shaft-looking-down", At(doorMiddle, 2.4f), At(lift.OnDoorWall(lift.DoorFrom + 0.4f, -1.2f), -6.0f));
+            Object.Destroy(lamp.gameObject);
+
             // The back wall and its balconies, from outside.
             camera.fieldOfView = 60.0f;
             Vector3 back = TestSites.At(site, site.CentreX + site.Params.Width * 0.35, site.BaseHeight + plan.Storey * 2.2, site.CentreZ - hz - 16.0);
@@ -134,6 +162,7 @@ namespace CityX.Tests
             Object.Destroy(camera.gameObject);
             PowerGrid.Reset();
             RoomLights.Clear();
+            Lifts.Shared.Clear();
             CityScale.Active = before;
 #else
             yield break;

@@ -22,6 +22,9 @@ namespace CityX.World
         /// <summary>Whether the top can be climbed out of and got onto (false under a shut lid).</summary>
         public bool TopOpen;
 
+        /// <summary>The floors beside it part-way up that can be stepped off onto (a lift shaft's doorways); null: none.</summary>
+        public LadderLandings Landings;
+
         public Vector3 Top => Foot + Vector3.up * Height;
 
         /// <summary>Where a body stands at the top: on the surface behind the ladder, clear of the hole it comes up through.</summary>
@@ -35,8 +38,24 @@ namespace CityX.World
     }
 
     /// <summary>
-    /// Every ladder near a point: the ones the sewers stand under their manholes (a pure function of the city's plan, so nothing keeps a
-    /// list of them) and the ones anything else has placed.
+    /// The landings beside a ladder: floors a climber steps off onto part-way up, one above the other at the same place, each with a way
+    /// onto it that may be shut. Heights are over the ladder's foot.
+    /// </summary>
+    public sealed class LadderLandings
+    {
+        public float First, Every;
+        public int Count;
+
+        /// <summary>The edge of a landing's floor nearest the ladder, where it is stood on, and the level direction from that edge toward the ladder (their heights are each landing's own).</summary>
+        public Vector3 Lip, Stand, Normal;
+
+        /// <summary>Whether the way onto a landing is open; null: always.</summary>
+        public System.Func<int, bool> Open;
+    }
+
+    /// <summary>
+    /// Every ladder near a point: the ones the sewers stand under their manholes and the ones up the buildings' lift shafts (pure
+    /// functions of the city's plan, so nothing keeps a list of them) and the ones anything else has placed.
     /// </summary>
     public static class Ladders
     {
@@ -94,6 +113,14 @@ namespace CityX.World
             CityWorld world = CurrentWorld.Instance;
             if (world != null)
             {
+                if (world.TryBuildingAt(point, out BuildingSite site, 0.5))
+                {
+                    LiftPlan lift = LiftPlan.For(site);
+                    if (lift != null && lift.TryLadder(out Ladder shaft))
+                    {
+                        Consider(shaft, point, ref best, ref nearest, ref found);
+                    }
+                }
                 SewerPlan sewers = SewerPlan.For(world.Plan);
                 int cx = PlanWorld.ChunkOf(point.x), cy = PlanWorld.ChunkOf(point.z);
                 foreach (int nodeId in world.Plan.JunctionsIn(cx, cy))

@@ -1,0 +1,242 @@
+using System.Collections;
+using System.Collections.Generic;
+using CityX.Character;
+using CityX.View;
+using CityX.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace CityX.Tests
+{
+    /// <summary>
+    /// The lifts in the running game (LiftView, LiftInteractor; docs/BUILDING_TYPES.md "Elevators"): a live one comes when called, opens,
+    /// and carries the body standing in it to the storey picked; a dead one's doors are forced onto a shaft that goes all the way down,
+    /// with a ladder up it.
+    /// </summary>
+    public sealed class LiftPlayTests
+    {
+        private readonly List<GameObject> _made = new List<GameObject>();
+        private CityWorld _worldBefore;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _worldBefore = CurrentWorld.Instance;
+            PowerGrid.Reset();
+            Lifts.Shared.Clear();
+        }
+
+        [UnityTearDown]
+        public IEnumerator DestroyWhatWasMade()
+        {
+            foreach (GameObject made in _made)
+            {
+                if (made != null) Object.Destroy(made);
+            }
+            _made.Clear();
+            LocalPlayerBody.Claim(null);
+            PowerGrid.Reset();
+            Lifts.Shared.Clear();
+            CurrentWorld.Instance = _worldBefore;
+            yield return null;
+        }
+
+        private CityStreamer Streamer(out Transform viewer)
+        {
+            var go = new GameObject("Streamer");
+            _made.Add(go);
+            go.SetActive(false);
+            var streamer = go.AddComponent<CityStreamer>();
+            streamer.WorldSeed = CitySeed.Default;
+            streamer.RadiusChunks = 2;
+            streamer.GeneratorThreads = 0;
+            streamer.SpawnPreStreamBudget = 0;
+            var eye = new GameObject("Viewer");
+            _made.Add(eye);
+            viewer = eye.transform;
+            streamer.Viewer = viewer;
+            go.SetActive(true);
+            return streamer;
+        }
+
+        private static LiftPlan ALift(CityWorld world, int leastFloors)
+        {
+            foreach (BuildingSite candidate in TestSites.NearSpawn(world, 40))
+            {
+                LiftPlan lift = LiftPlan.For(candidate);
+                if (lift != null && lift.Floors >= leastFloors && lift.Floors <= 14 && !PowerGrid.HasPowerFromTheStart(candidate))
+                {
+                    return lift;
+                }
+            }
+            Assert.Fail("no block of flats with a lift near the spawn");
+            return null;
+        }
+
+        private static Vector3 InWorld(LiftPlan lift, Vector2 local, float y)
+        {
+            lift.Site.LocalToWorld(local.x, local.y, out double x, out double z);
+            return new Vector3((float)x, y, (float)z);
+        }
+
+        /// <summary>On a landing, <paramref name="outside"/> metres out of the shaft from its door wall, before the middle of the doorway.</summary>
+        private static Vector3 BeforeTheDoors(LiftPlan lift, int floor, float outside, float above)
+        {
+            return InWorld(lift, lift.OnDoorWall((lift.DoorFrom + lift.DoorTo) * 0.5f, outside), lift.FloorY(floor) + above);
+        }
+
+        private static LiftDoors LandingDoors(LiftPlan lift, int floor)
+        {
+            foreach (LiftDoors doors in Object.FindObjectsByType<LiftDoors>(FindObjectsSortMode.None))
+            {
+                if (doors.Lift == lift && doors.Floor == floor) return doors;
+            }
+            return null;
+        }
+
+        private static IEnumerator Until(System.Func<bool> done, float seconds)
+        {
+            for (float until = Time.time + seconds; Time.time < until && !done();)
+            {
+                yield return null;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ALiveLiftComesWhenCalledAndCarriesWhoeverStandsInIt()
+        {
+            CityStreamer streamer = Streamer(out Transform viewer);
+            CityWorld world = streamer.World;
+            CurrentWorld.Instance = world;
+            LiftPlan lift = ALift(world, 6);
+            PowerGrid.Restore(lift.Site.Id);
+            int top = lift.Floors - 1;
+
+            viewer.position = BeforeTheDoors(lift, 1, 1.5f, 1.5f);
+            streamer.StreamAround(viewer.position, int.MaxValue);
+            StoreyDetailStreamer.Of(streamer).BuildAround(viewer.position);
+            Physics.SyncTransforms();
+            LiftView lifts = LiftView.Of(streamer);
+            LiftCabin cabin = lifts.CabinOf(lift.Site.Id);
+            Assert.IsNotNull(cabin, "a building with its storeys built has no lift cabin");
+            Assert.AreEqual(lift.FloorY(top), cabin.transform.position.y, 0.01f, "the cabin of a lift that was dead is not at the top");
+            LiftDoors landing = LandingDoors(lift, 1);
+            Assert.IsNotNull(landing, "the first floor's landing has no lift doors");
+
+            // Shut doors stop a ray; and the call button is found from in front of them.
+            Vector3 eye = BeforeTheDoors(lift, 1, 1.5f, 1.3f);
+            Vector3 into = (BeforeTheDoors(lift, 1, -1.0f, 1.3f) - eye).normalized;
+            Assert.IsTrue(Physics.Raycast(eye, into, out RaycastHit hit, 2.0f, ~0, QueryTriggerInteraction.Ignore), "nothing in the lift's doorway");
+            Assert.That(hit.distance, Is.EqualTo(1.5f).Within(0.1f), "the landing's shut doors are not in its doorway");
+            Vector3 feet = BeforeTheDoors(lift, 1, 1.2f, 0.05f);
+            Vector3 button = LiftInteractor.InWorld(lift, lift.CallButton(1));
+            Vector3 head = feet + Vector3.up * 2.2f;
+            Assert.IsTrue(LiftInteractor.TryFind(world, feet, head, (button - head).normalized, out LiftPlan found, out int floor, out LiftSpot spot, out Vector3 at));
+            Assert.AreSame(lift, found);
+            Assert.AreEqual(1, floor);
+            Assert.AreEqual(LiftSpot.CallButton, spot);
+
+            var interactor = streamer.GetComponent<LiftInteractor>();
+            Assert.IsNotNull(interactor, "the city has nothing to press a lift's buttons with");
+            interactor.Press(lift, 1, LiftSpot.CallButton, at);
+            Assert.IsTrue(interactor.LastWorked, "the call button of a lift with power did nothing");
+            yield return Until(() => Lifts.Shared.FloorOf(lift) == 1 && Lifts.Shared.PhaseOf(lift) == LiftPhase.Open, 40.0f);
+            Assert.AreEqual(LiftPhase.Open, Lifts.Shared.PhaseOf(lift), "the lift did not come and open");
+            yield return null;
+            Physics.SyncTransforms();
+            Assert.AreEqual(lift.FloorY(1), cabin.transform.position.y, 0.01f, "the cabin is not where the lift is");
+            Assert.Greater(landing.Open, 0.99f, "the landing's doors are not open with the cabin there");
+            Assert.IsTrue(Physics.Raycast(eye, into, out hit, 6.0f, ~0, QueryTriggerInteraction.Ignore), "the cabin has no back wall");
+            Assert.Greater(hit.distance, 2.5f, "something stands in the open doorway");
+
+            // A body in the cabin: the panel is under its hand, and the storey picked is where it is carried.
+            var body = new GameObject("Body");
+            _made.Add(body);
+            var controller = body.AddComponent<CharacterController>();
+            controller.height = 2.6f;
+            controller.radius = 0.3f;
+            controller.center = Vector3.up * 1.3f;
+            Vector3 inCabin = InWorld(lift, lift.Cabin.center, lift.FloorY(1) + 0.05f);
+            body.transform.position = inCabin;
+            LocalPlayerBody.Claim(body);
+            Physics.SyncTransforms();
+            Vector3 panel = LiftInteractor.InWorld(lift, lift.Panel(1));
+            head = inCabin + Vector3.up * 2.2f;
+            Assert.IsTrue(LiftInteractor.TryFind(world, inCabin, head, (panel - head).normalized, out _, out _, out spot, out _));
+            Assert.AreEqual(LiftSpot.Panel, spot);
+
+            Assert.IsTrue(LiftInteractor.Choose(lift, 4), "a storey picked on the panel did nothing");
+            yield return Until(() => Lifts.Shared.FloorOf(lift) == 4, 30.0f);
+            Assert.AreEqual(4, Lifts.Shared.FloorOf(lift), "the lift did not go where it was sent");
+            yield return null;
+            Assert.AreEqual(lift.FloorY(4) + 0.05f, body.transform.position.y, 0.05f, "the body in the cabin was not carried with it");
+            Assert.AreEqual(inCabin.x, body.transform.position.x, 0.01f);
+            Assert.AreEqual(lift.FloorY(4), cabin.transform.position.y, 0.01f);
+            // It stands on the cabin's floor there.
+            Physics.SyncTransforms();
+            Assert.IsTrue(Physics.Raycast(body.transform.position + Vector3.up * 0.5f, Vector3.down, out hit, 2.0f, ~0, QueryTriggerInteraction.Ignore), "nothing under the body");
+            Assert.Less(hit.distance, 0.7f, "the body was carried to over a hole");
+
+        }
+
+        [UnityTest]
+        public IEnumerator ADeadLiftsDoorsAreForcedOntoAShaftWithALadder()
+        {
+            CityStreamer streamer = Streamer(out Transform viewer);
+            CityWorld world = streamer.World;
+            CurrentWorld.Instance = world;
+            LiftPlan lift = ALift(world, 6);
+            int top = lift.Floors - 1;
+
+            viewer.position = BeforeTheDoors(lift, 2, 1.5f, 1.5f);
+            streamer.StreamAround(viewer.position, int.MaxValue);
+            StoreyDetailStreamer.Of(streamer).BuildAround(viewer.position);
+            Physics.SyncTransforms();
+            LiftCabin cabin = LiftView.Of(streamer).CabinOf(lift.Site.Id);
+            Assert.IsNotNull(cabin);
+            Assert.AreEqual(lift.FloorY(top), cabin.transform.position.y, 0.01f, "a dead lift's cabin is not stuck at the top");
+
+            // The call button does nothing; the doors are what the hand finds, and they give.
+            var interactor = streamer.GetComponent<LiftInteractor>();
+            Vector3 feet = BeforeTheDoors(lift, 2, 1.2f, 0.05f), head = feet + Vector3.up * 2.2f;
+            interactor.Press(lift, 2, LiftSpot.CallButton, head);
+            Assert.IsFalse(interactor.LastWorked, "a dead lift answered its call button");
+            Vector3 doors = BeforeTheDoors(lift, 2, 0.0f, 1.5f);
+            Assert.IsTrue(LiftInteractor.TryFind(world, feet, head, (doors - head).normalized, out _, out int floor, out LiftSpot spot, out Vector3 at));
+            Assert.AreEqual(LiftSpot.Doors, spot);
+            Assert.AreEqual(2, floor);
+            Vector3 eye = BeforeTheDoors(lift, 2, 1.5f, 1.3f);
+            Vector3 into = (BeforeTheDoors(lift, 2, -1.0f, 1.3f) - eye).normalized;
+            Assert.IsTrue(Physics.Raycast(eye, into, out RaycastHit hit, 2.0f, ~0, QueryTriggerInteraction.Ignore), "nothing in the dead lift's doorway");
+
+            interactor.Press(lift, 2, spot, at);
+            Assert.IsTrue(interactor.LastWorked && Lifts.Shared.IsPried(lift.Site.Id, 2), "the doors of a dead lift did not give");
+            LiftDoors landing = LandingDoors(lift, 2);
+            yield return Until(() => landing.Open > 0.99f, 5.0f);
+            Assert.Greater(landing.Open, 0.99f, "forced doors did not come apart");
+            Physics.SyncTransforms();
+            Assert.IsTrue(Physics.Raycast(eye, into, out hit, 8.0f, ~0, QueryTriggerInteraction.Ignore), "the shaft has no far wall");
+            Assert.Greater(hit.distance, 2.5f, "something stands in the forced doorway");
+            Assert.IsFalse(LiftInteractor.TryFind(world, feet, head, (doors - head).normalized, out _, out _, out spot, out _) && spot == LiftSpot.Doors,
+                "doors that are open can be forced again");
+
+            // The shaft is a hole through the floors: from the second storey a ray reaches the pit at the street.
+            Vector3 inShaft = InWorld(lift, lift.Cabin.center, lift.FloorY(2) + 1.0f);
+            Assert.IsTrue(Physics.Raycast(inShaft, Vector3.down, out hit, 100.0f, ~0, QueryTriggerInteraction.Ignore), "the shaft has no bottom");
+            Assert.That(hit.distance, Is.EqualTo(lift.FloorY(2) + 1.0f - lift.FloorY(0)).Within(0.3f), "the shaft does not go down to the street");
+            // And up to the cabin stuck at the top.
+            Assert.IsTrue(Physics.Raycast(inShaft, Vector3.up, out hit, 200.0f, ~0, QueryTriggerInteraction.Ignore), "nothing over the shaft");
+            Assert.That(hit.point.y, Is.EqualTo(lift.FloorY(top) - LiftPlan.CabinSlab).Within(0.3f), "the shaft is not open up to the cabin");
+
+            // Its ladder is found from the doorway, with the forced doorway a landing.
+            Assert.IsTrue(Ladders.TryNearest(BeforeTheDoors(lift, 2, -0.3f, 0.1f), PlayerLadder.TopReach, out Ladder ladder), "no ladder is found from the forced doorway");
+            Assert.AreEqual(lift.FloorY(0), ladder.Foot.y, 0.01f);
+            Assert.IsTrue(PlayerLadder.LandingAt(ladder, lift.FloorY(2) - 1.0f, out LedgeProbe.Ledge ledge), "no way off the ladder at the forced doorway");
+            Assert.AreEqual(lift.FloorY(2), ledge.Height, 0.01f);
+            // Where it is stood on is clear floor: nothing between a body's knee and head height there.
+            Assert.IsFalse(Physics.CheckCapsule(ledge.Stand + Vector3.up * 0.7f, ledge.Stand + Vector3.up * 2.2f, 0.28f, ~0, QueryTriggerInteraction.Ignore),
+                "the landing's standing place is in something");
+        }
+    }
+}

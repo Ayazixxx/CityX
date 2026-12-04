@@ -2,7 +2,7 @@ namespace CityX.World
 {
     /// <summary>
     /// What players have changed in the world that is kept in memory for as long as the program runs: room lights switched, power
-    /// restored, balcony doors opened, Old Guy's house (its fuse box, its broken planks and panes), found furniture carried off. It belongs to one world, not to the
+    /// restored, balcony doors opened, Old Guy's house (its fuse box, its broken planks and panes), found furniture carried off, lifts moved and their doors forced. It belongs to one world, not to the
     /// program: left alone, a character started after quitting another found the house already lit and broken into, and a player who
     /// had played alone first brought their open doors and lights into a friend's session, where nobody else saw them.
     /// </summary>
@@ -17,6 +17,7 @@ namespace CityX.World
             TutorialHouseDamage.Shared.Clear();
             TutorialHousePower.Shared.Reset();
             TakenFurniture.Shared.Clear();
+            Lifts.Shared.Clear();
         }
     }
 }
