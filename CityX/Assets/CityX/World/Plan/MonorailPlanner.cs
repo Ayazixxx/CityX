@@ -48,14 +48,37 @@ namespace CityX.World.Plan
         /// <summary>How much dearer a metre of a lesser road is than a metre of boulevard, and what a right-angle turn costs, in metres.</summary>
         private const double ArterialCost = 1.3, StreetCost = 2.4, TurnCost = 110.0, UsedCost = 4.0;
 
+        /// <summary>
+        /// The monorail of a world: its line and stations as the plan laid them (<see cref="LayLine"/>, before the lots were cut), and
+        /// the piers that carry it, which stand among the finished streets and buildings.
+        /// </summary>
         public static MonorailNetwork Plan(PlanWorld world)
         {
+            MonorailNetwork laid = world.Data.Monorail ?? LayLine(world.Data);
             var network = new MonorailNetwork();
-            CityPlanData data = world.Data;
+            foreach (MonorailLine line in laid.Lines)
+            {
+                network.Lines.Add(line.Copy());
+            }
+            network.Stations.AddRange(laid.Stations);
+            foreach (MonorailLine line in network.Lines)
+            {
+                Piers(world, world.Data, network, line);
+            }
+            network.Index(world);
+            return network;
+        }
+
+        /// <summary>
+        /// The line and its stations, from the roads, the expressways and the graded ground alone: laid before the lots are cut
+        /// (CityPlan.Generate keeps it in the plan's data), so what is built along it can know where it is.
+        /// </summary>
+        public static MonorailNetwork LayLine(CityPlanData data)
+        {
+            var network = new MonorailNetwork();
             List<Vec2> centres = data.Centres;
             if (centres == null || centres.Count < 2 || data.Nodes == null || data.Nodes.Count < 2)
             {
-                network.Index(world);
                 return network;
             }
 
@@ -67,7 +90,6 @@ namespace CityX.World.Plan
             RoadNode from = RouteFinder.Nearest(data, centres[order[0]]);
             if (from == null)
             {
-                network.Index(world);
                 return network;
             }
             route.Add(from);
@@ -97,7 +119,6 @@ namespace CityX.World.Plan
             }
             if (route.Count < 2)
             {
-                network.Index(world);
                 return network;
             }
 
@@ -123,7 +144,7 @@ namespace CityX.World.Plan
                 stationS.Add((s, centreAt[c].Centre));
             }
             // (How high the beam would be with no station on it: a station is put where that is nearest the street.)
-            Heights(world, data, line, new List<(double, int)>());
+            Heights(data, line, new List<(double, int)>());
             var junctions = new List<(double S, double Half)>();
             for (int i = 0; i < route.Count; i++)
             {
@@ -133,14 +154,14 @@ namespace CityX.World.Plan
             {
                 bool end = i == 0 || i == stationS.Count - 1;
                 double lo = i == 0 ? endInset : stationS[i - 1].S + StationLength * 2.0, hi = i == stationS.Count - 1 ? line.Length - endInset : stationS[i + 1].S - StationLength * 2.0;
-                double s = Slide(world, data, line, junctions, stationS[i].S, lo, hi);
+                double s = Slide(data, line, junctions, stationS[i].S, lo, hi);
                 stationS[i] = (s, stationS[i].Centre);
             }
 
             // Laid down the middle of its streets so far: now to their sides (MonorailPlanner.Beside.cs).
             RunBesideTheStreets(data, route, line, nodeS, stationS);
 
-            Heights(world, data, line, stationS);
+            Heights(data, line, stationS);
 
             // One beam through each end station, where a train turns back; two from just past its platforms.
             const double PastThePlatforms = 4.0;
@@ -154,15 +175,13 @@ namespace CityX.World.Plan
                 var station = new MonorailStation
                 {
                     Off = off, RoadHalf = roadHalf,
-                    Id = network.Stations.Count, Line = 0, S = stationS[i].S, P = p, Along = along, Top = top, Ground = world.GroundHeight(p.X, p.Y),
+                    Id = network.Stations.Count, Line = 0, S = stationS[i].S, P = p, Along = along, Top = top, Ground = data.Fields.Height(p.X, p.Y),
                     Centre = stationS[i].Centre, End = i == 0 || i == stationS.Count - 1, BeamOut = line.Out(stationS[i].S),
                 };
                 line.Stations.Add(station.Id);
                 network.Stations.Add(station);
             }
             network.Lines.Add(line);
-            Piers(world, data, network, line);
-            network.Index(world);
             return network;
         }
 
@@ -443,7 +462,7 @@ namespace CityX.World.Plan
         /// stairs are that long), off the junctions (the stairs come down onto the pavement) and clear of the expressways' decks; of
         /// places as good, the nearest.
         /// </summary>
-        private static double Slide(PlanWorld world, CityPlanData data, MonorailLine line, List<(double S, double Half)> junctions, double wanted, double lo, double hi)
+        private static double Slide(CityPlanData data, MonorailLine line, List<(double S, double Half)> junctions, double wanted, double lo, double hi)
         {
             double best = wanted, bestScore = double.MaxValue;
             double half = StationLength * 0.5;
@@ -457,7 +476,7 @@ namespace CityX.World.Plan
                         continue;
                     }
                     line.At(s, out Vec2 here, out _, out double beam);
-                    double score = d * 0.02 + Bend(line, s, half + 6.0) * 4000.0 + Math.Max(0.0, beam - world.GroundHeight(here.X, here.Y) - RailHeight) * 1.5;
+                    double score = d * 0.02 + Bend(line, s, half + 6.0) * 4000.0 + Math.Max(0.0, beam - data.Fields.Height(here.X, here.Y) - RailHeight) * 1.5;
                     foreach ((double at, double width) in junctions)
                     {
                         double clear = Math.Abs(at - s) - (half + width + 4.0);
@@ -487,14 +506,14 @@ namespace CityX.World.Plan
         /// The top of the beam along the line: as low as it may be over the street and over every deck that crosses, no steeper anywhere
         /// than <see cref="MaxGrade"/>, level through each station, its changes of grade eased.
         /// </summary>
-        private static void Heights(PlanWorld world, CityPlanData data, MonorailLine line, List<(double S, int Centre)> stations)
+        private static void Heights(CityPlanData data, MonorailLine line, List<(double S, int Centre)> stations)
         {
             int n = line.P.Length;
             var least = new double[n];
             for (int i = 0; i < n; i++)
             {
                 Vec2 p = line.P[i];
-                least[i] = world.GroundHeight(p.X, p.Y) + RailHeight;
+                least[i] = data.Fields.Height(p.X, p.Y) + RailHeight;
                 double deck = data.Expressways.DeckOver(p, 5.0, out _);
                 if (!double.IsNaN(deck))
                 {

@@ -118,6 +118,9 @@ namespace CityX.World.Plan
         public List<int> PlazaBlocks = new List<int>();
         public List<int> MallBlocks = new List<int>();
 
+        /// <summary>The monorail's line and stations (MonorailPlanner.LayLine), laid before the lots are cut; MonorailPlan.For adds its piers.</summary>
+        public MonorailNetwork Monorail;
+
         /// <summary>The public stairways through steep blocks, from one street's pavement to the other's (StairLanes).</summary>
         public List<StairLane> StairLanes = new List<StairLane>();
     }
@@ -166,6 +169,9 @@ namespace CityX.World.Plan
             data.Geometry = PlanGeometry.Build(data);
             fields.Grading = RoadGrading.Build(data, data.Geometry, fields);
             ExpresswayFooting.Settle(data.Expressways, fields);
+
+            // The monorail's line, laid on the graded ground along the finished roads, before the lots: what is built along it knows where it is.
+            data.Monorail = MonorailPlanner.LayLine(data);
 
             uint lotSeed = PlanNoise.Mix(unchecked((uint)worldSeed), 0x6C6F7473U);    // "lots"
             LotSubdivider.Subdivide(data, lotSeed);

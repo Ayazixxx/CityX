@@ -33,6 +33,14 @@ namespace CityX.World.Plan
 
         public double Length => S[S.Length - 1];
 
+        /// <summary>The same line (its points are shared), with lists of its own: the plan's line as one world's, to which that world's arches are added.</summary>
+        public MonorailLine Copy()
+        {
+            var copy = new MonorailLine { Id = Id, P = P, S = S, Top = Top, Off = Off, RoadHalf = RoadHalf, SingleUntil = SingleUntil, SingleFrom = SingleFrom };
+            copy.Stations.AddRange(Stations);
+            return copy;
+        }
+
         /// <summary>One beam from the line's start as far as the first, and from the second to its end; two between, a taper's length in from each.</summary>
         public double SingleUntil = double.MaxValue, SingleFrom = double.MinValue;
 
