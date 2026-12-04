@@ -13,16 +13,22 @@ namespace CityX.View
     /// </summary>
     public static class MonorailCarKit
     {
-        public const float HalfWidth = 1.5f, HalfLength = (float)MonorailTimetable.CarLength * 0.5f;
+        public const float HalfWidth = 1.8f, HalfLength = (float)MonorailTimetable.CarLength * 0.5f;
 
-        /// <summary>The floor over the beam's top (a platform's height), the room over the floor, and how thick the walls and the roof are.</summary>
-        public const float Floor = (float)StationShape.CarFloor, InsideHeight = 2.9f, Wall = 0.08f, RoofThickness = 0.2f;
+        /// <summary>
+        /// The floor over the beam's top (a platform's height), the room over the floor, and how thick the walls and the roof are. Sized
+        /// for the 2.6 m body with something on its back (owner, 2026-12-04: "a bit cramped ... i had to crouch to walk through the entrance").
+        /// </summary>
+        public const float Floor = (float)StationShape.CarFloor, InsideHeight = 3.7f, Wall = 0.08f, RoofThickness = 0.2f;
 
         /// <summary>The doors: two a side, their middles this far either way from the car's, half this wide, this high.</summary>
-        public const float DoorAt = 3.0f, DoorHalf = 0.8f, DoorHeight = 2.5f;
+        public const float DoorAt = 3.0f, DoorHalf = 1.0f, DoorHeight = 3.3f;
 
         /// <summary>The windows: from this far over the floor to this far.</summary>
-        private const float SillHeight = 1.05f, HeadHeight = 2.2f;
+        private const float SillHeight = 1.35f, HeadHeight = 2.8f;
+
+        /// <summary>The benches: how high the seat is, how deep, and how far in from the wall the poles and the hand rails are.</summary>
+        private const float SeatHeight = 0.7f, SeatDepth = 0.6f, PoleIn = 0.62f, RailIn = 0.9f;
 
         public static float RoofTop => Floor + InsideHeight + RoofThickness;
 
@@ -63,8 +69,8 @@ namespace CityX.View
             // The roof, a light strip under it down the middle, a rail to hold either side of that.
             Box(-w, top, -l, w, top + RoofThickness, l, Body, solid: true);
             Box(-0.14f, top - 0.04f, -l + 0.5f, 0.14f, top, l - 0.5f, Lamp);
-            Box(-0.72f, top - 0.42f, -l + 0.5f, -0.68f, top - 0.38f, l - 0.5f, Dark);
-            Box(0.68f, top - 0.42f, -l + 0.5f, 0.72f, top - 0.38f, l - 0.5f, Dark);
+            Box(-(w - RailIn) - 0.02f, top - 0.42f, -l + 0.5f, -(w - RailIn) + 0.02f, top - 0.38f, l - 0.5f, Dark);
+            Box(w - RailIn - 0.02f, top - 0.42f, -l + 0.5f, w - RailIn + 0.02f, top - 0.38f, l - 0.5f, Dark);
 
             // The sides: between the doors and from the doors to the ends, a wall with a band of windows; over each doorway a lintel.
             float[] from = { -l, -DoorAt + DoorHalf, DoorAt + DoorHalf }, to = { -DoorAt - DoorHalf, DoorAt - DoorHalf, l };
@@ -83,14 +89,14 @@ namespace CityX.View
                         Box(inner, Floor + SillHeight, z - 0.06f, outer, Floor + HeadHeight, z + 0.06f, Body);
                     }
                     // Outside, the line's stripe; inside, the advertisements over the windows and a bench under them.
-                    Box(outer, Floor + 0.55f, from[s], outer + side * 0.012f, Floor + 0.8f, to[s], Stripe);
+                    Box(outer, Floor + 0.7f, from[s], outer + side * 0.012f, Floor + 1.0f, to[s], Stripe);
                     for (int k = 0; k < panes; k++)
                     {
                         float z0 = Mathf.Lerp(from[s], to[s], k / (float)panes) + 0.08f, z1 = Mathf.Lerp(from[s], to[s], (k + 1) / (float)panes) - 0.08f;
                         Box(inner - side * 0.015f, Floor + HeadHeight + 0.1f, z0, inner, top - 0.12f, z1, Adverts[(s * 2 + k + (side > 0 ? 1 : 0)) % Adverts.Length]);
                     }
-                    Box(inner - side * 0.5f, Floor + 0.3f, from[s] + 0.12f, inner, Floor + 0.55f, to[s] - 0.12f, Seat, solid: true);
-                    Box(inner - side * 0.09f, Floor + 0.55f, from[s] + 0.12f, inner, Floor + SillHeight, to[s] - 0.12f, Seat);
+                    Box(inner - side * SeatDepth, Floor + SeatHeight - 0.25f, from[s] + 0.12f, inner, Floor + SeatHeight, to[s] - 0.12f, Seat, solid: true);
+                    Box(inner - side * 0.09f, Floor + SeatHeight, from[s] + 0.12f, inner, Floor + SillHeight, to[s] - 0.12f, Seat);
                     solids.Add((new Vector3(side * (w - Wall * 0.5f), Floor + InsideHeight * 0.5f, (from[s] + to[s]) * 0.5f), new Vector3(Wall, InsideHeight, to[s] - from[s])));
                 }
                 foreach (float door in new[] { -DoorAt, DoorAt })
@@ -99,7 +105,7 @@ namespace CityX.View
                     // A yellow pole inside each jamb.
                     foreach (float jamb in new[] { door - DoorHalf - 0.1f, door + DoorHalf + 0.1f })
                     {
-                        Box(side * 0.98f - 0.025f, Floor, jamb - 0.025f, side * 0.98f + 0.025f, top, jamb + 0.025f, Pole);
+                        Box(side * (w - PoleIn) - 0.025f, Floor, jamb - 0.025f, side * (w - PoleIn) + 0.025f, top, jamb + 0.025f, Pole);
                     }
                 }
             }
@@ -123,7 +129,7 @@ namespace CityX.View
             b.Look = Look(Inside);
             b.AddBox(new Vector3(-T, 0.0f, -DoorHalf), new Vector3(T, DoorHeight, DoorHalf), true);
             b.Look = Look(Dark);
-            b.AddBox(new Vector3(-T - 0.006f, 1.15f, -DoorHalf + 0.22f), new Vector3(T + 0.006f, 2.1f, DoorHalf - 0.22f), true);
+            b.AddBox(new Vector3(-T - 0.006f, SillHeight + 0.1f, -DoorHalf + 0.22f), new Vector3(T + 0.006f, HeadHeight - 0.1f, DoorHalf - 0.22f), true);
             b.Look = SurfaceLook.Default;
         }
     }

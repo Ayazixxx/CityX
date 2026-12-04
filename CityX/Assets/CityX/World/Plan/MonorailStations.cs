@@ -31,7 +31,7 @@ namespace CityX.World.Plan
         /// From a beam's middle to its platform's edge, a platform's width (and the least, where the street is narrow: the stair beside
         /// it has to come down on the pavement) and thickness, and how high over it its canopy is.
         /// </summary>
-        public const double PlatformEdge = 1.75, PlatformWidth = 3.6, NarrowPlatform = 2.2, PlatformThickness = 0.35, CanopyHeight = 4.6;
+        public const double PlatformEdge = 2.05, PlatformWidth = 3.6, NarrowPlatform = 2.2, PlatformThickness = 0.35, CanopyHeight = 4.6;
 
         /// <summary>The stair: its width, a step's rise at most and its tread, the most steps in a flight, a landing's length.</summary>
         public const double StairWidth = 2.2, MaxRiser = 0.2, Tread = 0.36, FlightRisers = 16, Landing = 1.8;

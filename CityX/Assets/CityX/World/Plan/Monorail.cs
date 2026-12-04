@@ -138,7 +138,7 @@ namespace CityX.World.Plan
         /// The two beams' middles are this far either side of the line's (two cars pass with a body's width between them), and they come
         /// together into one over this length.
         /// </summary>
-        public const double BeamOut = 1.9, Taper = 40.0;
+        public const double BeamOut = 2.2, Taper = 48.0;
 
         public readonly List<MonorailLine> Lines = new List<MonorailLine>();
         public readonly List<MonorailStation> Stations = new List<MonorailStation>();

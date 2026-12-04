@@ -103,9 +103,9 @@ namespace CityX.Tests
             // Its doors are open onto the platform: from the middle of a doorway out to the platform, nothing; through the wall beside it, the wall.
             Transform second = cars[1];
             Vector3 doorway = second.TransformPoint(0.0f, MonorailCarKit.Floor + 1.2f, MonorailCarKit.DoorAt);
-            Assert.IsFalse(Physics.Raycast(doorway, second.right, 2.4f, ~0, QueryTriggerInteraction.Ignore), "an open door is not open");
-            Assert.IsTrue(Physics.Raycast(doorway, -second.right, 2.4f, ~0, QueryTriggerInteraction.Ignore), "the door onto the other beam is open");
-            Assert.IsTrue(Physics.Raycast(second.TransformPoint(0.0f, MonorailCarKit.Floor + 0.6f, 0.0f), second.right, 1.6f, ~0, QueryTriggerInteraction.Ignore), "a car has no side");
+            Assert.IsFalse(Physics.Raycast(doorway, second.right, MonorailCarKit.HalfWidth + 0.9f, ~0, QueryTriggerInteraction.Ignore), "an open door is not open");
+            Assert.IsTrue(Physics.Raycast(doorway, -second.right, MonorailCarKit.HalfWidth + 0.9f, ~0, QueryTriggerInteraction.Ignore), "the door onto the other beam is open");
+            Assert.IsTrue(Physics.Raycast(second.TransformPoint(0.0f, MonorailCarKit.Floor + 0.6f, 0.0f), second.right, MonorailCarKit.HalfWidth + 0.3f, ~0, QueryTriggerInteraction.Ignore), "a car has no side");
 
             // A body in the car goes with it: out of the station and up to speed.
             GameObject rider = Body(second.TransformPoint(0.2f, MonorailCarKit.Floor + 0.05f, 0.5f));
@@ -129,7 +129,7 @@ namespace CityX.Tests
             // The doors are shut while it runs.
             Physics.SyncTransforms();
             doorway = second.TransformPoint(0.0f, MonorailCarKit.Floor + 1.2f, MonorailCarKit.DoorAt);
-            Assert.IsTrue(Physics.Raycast(doorway, second.right, 2.4f, ~0, QueryTriggerInteraction.Ignore), "a door is open on a moving train");
+            Assert.IsTrue(Physics.Raycast(doorway, second.right, MonorailCarKit.HalfWidth + 0.9f, ~0, QueryTriggerInteraction.Ignore), "a door is open on a moving train");
 
             // A body standing on the beam ahead of it is hit, and does not ride.
             TrainState state = timetable.At(0, clock);

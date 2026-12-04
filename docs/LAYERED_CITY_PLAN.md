@@ -379,8 +379,8 @@ What the owner decided above (districts joined, the beam walked on, trains that 
   carriageway to a stair that comes down along the pavement, flights of sixteen steps and landings, to the street. Columns on the
   street's centreline carry it on wide caps. Each piece is the chunk's it starts in, so a station is whole whichever chunks are loaded.
 - **Two beams, one for each way** (since the trains: one beam had them pass through each other), each 1.1 m wide and walked on, their
-  middles 1.9 m either side of the line's (`MonorailLine.BeamAt/Out/Spread`; a train keeps to the right, `SideOf`). At the line's two
-  end stations they come together into one over 40 m, where a train stands and goes back out along the other beam.
+  middles 2.2 m either side of the line's (`MonorailLine.BeamAt/Out/Spread`; a train keeps to the right, `SideOf`). At the line's two
+  end stations they come together into one over 48 m, where a train stands and goes back out along the other beam.
   Piers every 24 m on the centreline with a cap under both, none in a junction (at its edge where junctions come one after
   another), none under a deck, none in a station.
 - Tools: `tools/cityplan -- monorail [seed] [out.png]` (measures and draws it; `CITYX_CITY_SCALE=classic` for the tests' city).
@@ -400,7 +400,7 @@ beam climbs over a deck it can meet a bridge: not checked.
   just run"). In the game's city: 12 trains, there and back in 33 minutes, one every 2 min 45 s each way at a station.
   17 m/s between stations, 1.1 m/s² pulling away and braking, 14 s at a station (24 s at the ends), doors open 0.8 s after it stops
   and shut 1.2 s before it leaves.
-- **A train** (`View/Streets/MonorailTrains.cs`, on the city's streamer; `MonorailCarKit.cs`): four cars of 12 m astride the beam, stood
+- **A train** (`View/Streets/MonorailTrains.cs`, on the city's streamer; `MonorailCarKit.cs`): four cars of 12 m astride the beam (3.6 m wide, 3.7 m of room inside, doors 2 m wide and 3.3 m high: sized for the 2.6 m body with a weapon on its back, after the owner found the first ones cramped), stood
   on it within 420 m of the viewer. Inside as the owner's picture: pale grey walls and ceiling, one long light strip (always lit, with
   lamps on the trains within 110 m), yellow poles at the doors, blue benches along the sides under the windows, a strip of
   advertisement panels over them (plain colours until the owner's pictures), pale grey sliding doors, a mid-grey floor. Two doors a
