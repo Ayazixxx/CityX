@@ -443,11 +443,16 @@ into them from the hall; signs on the block.
 - **The stations' lamps** (`View/Lighting/MonorailStationLamps.cs`): under each canopy one long glowing strip and a lamp every 14 m
   shining down, lit from dusk to dawn like a doorway's lamp, on the stations within 200 m of the viewer. No power needed.
   Test: `MonorailPlayTests.AStationsPlatformsAreLitFromDuskToDawn`.
+- **"Next train" signs** (`View/Lighting/MonorailStationSigns.cs`, `MonorailTimetable.NextTrain`): over each platform's edge a dark
+  board with the minutes and seconds until the next train of that platform's way stands there, in lit strokes (boxes: no text
+  that shows through walls), counting down by the shared clock; on the stations within 160 m of the viewer.
+  Test: `MonorailPlayTests.AStationsSignsCountDown...`, `MonorailTimetableTests.TheWaitForTheNextTrain...`.
+- **Glass in the cars' windows** (`MonorailCarKit.BuildGlass`, the city's glass material).
 - Tests: `MonorailTimetableTests` (stops at every station there and back, never jumps, doors only standing, no two trains ever on one
   stretch of beam), `MonorailTrainPlayTests` (stands at a station level with the platform, platform doors open and the others shut,
   carries a rider out of the station, hits a body on the beam). Pictures: `MonorailCapture` 8 to 15.
 
-**Not done:** no sound (no hum, no door chime, no announcement); the windows have no glass drawn (they are solid to a body); other players' riders are placed by their owner's machine, so
-on a moving train they trail a little behind their place; nothing shows when the next train comes; NPCs do not ride; the
+**Not done:** no sound (no hum, no door chime, no announcement); other players' riders are placed by their owner's machine, so
+on a moving train they trail a little behind their place; NPCs do not ride; the
 advertisements are plain colours.
 

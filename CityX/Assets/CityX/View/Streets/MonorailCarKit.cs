@@ -123,6 +123,35 @@ namespace CityX.View
             b.Look = SurfaceLook.Default;
         }
 
+        /// <summary>
+        /// The glass in the car's windows (for the city's glass material: clear, a room behind it): a pane along each stretch of its
+        /// sides between the doors and across each end, in the middle of the wall's thickness.
+        /// </summary>
+        public static void BuildGlass(MeshBuffer b)
+        {
+            const float Thin = 0.012f;
+            float w = HalfWidth, l = HalfLength, y0 = Floor + SillHeight, y1 = Floor + HeadHeight;
+            b.Look = SurfaceLook.PackGlass(GlassTint, 0, 0.0f, clear: true);
+            float[] from = { -l, -DoorAt + DoorHalf, DoorAt + DoorHalf }, to = { -DoorAt - DoorHalf, DoorAt - DoorHalf, l };
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = side * (w - Wall * 0.5f);
+                for (int s = 0; s < 3; s++)
+                {
+                    b.AddBox(new Vector3(x - Thin, y0, from[s] + 0.06f), new Vector3(x + Thin, y1, to[s] - 0.06f), true);
+                }
+            }
+            for (int end = -1; end <= 1; end += 2)
+            {
+                float z = end * (l - Wall * 0.5f);
+                b.AddBox(new Vector3(-w + 0.5f, y0, z - Thin), new Vector3(w - 0.5f, y1, z + Thin), true);
+            }
+            b.Look = SurfaceLook.Default;
+        }
+
+        /// <summary>Which of the city's glass tints the cars' windows are.</summary>
+        private const int GlassTint = 1;
+
         /// <summary>A door's leaf about the middle of its foot: pale grey, a dark window in it.</summary>
         public static void BuildDoorLeaf(MeshBuffer b)
         {

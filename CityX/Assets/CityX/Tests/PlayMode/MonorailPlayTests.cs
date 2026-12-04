@@ -198,6 +198,67 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator AStationsSignsCountDownToTheNextTrainOfEachPlatform()
+        {
+            CityStreamer streamer = Streamer(1, out Transform viewer);
+            PlanWorld plan = streamer.World.Plan;
+            MonorailNetwork monorail = MonorailPlan.For(plan);
+            MonorailStation station = StationNearTheStreet(monorail, MonorailPlanner.RailHeight + 3.0);
+            StationShape shape = monorail.ShapeOf(plan, station.Id);
+            MonorailLine line = monorail.Lines[station.Line];
+            MonorailTimetable timetable = MonorailTimetable.For(monorail, station.Line);
+            int stop = line.Stations.IndexOf(station.Id);
+            var signs = streamer.GetComponent<MonorailStationSigns>();
+            Assert.IsNotNull(signs, "the city's stations have no signs");
+            signs.enabled = false;   // the test says where the viewer is and what time it is
+            var middle = new Vector3((float)station.P.X, (float)station.Top, (float)station.P.Y);
+            viewer.position = middle;
+            yield return null;
+
+            int different = 0;
+            foreach (double clock in new[] { 3.0, 41.5, 77.0, 120.25, 333.0 })
+            {
+                signs.Look(middle, clock);
+                for (int side = 0; side < 2; side++)
+                {
+                    // The left platform's trains go back along the line, the right one's on.
+                    double wait = timetable.NextTrain(stop, side == 0 ? -1 : 1, clock);
+                    string wanted = SevenStrokes.Wait(wait);
+                    Assert.AreEqual(wanted, signs.ShownAt(station.Id, side), $"at {clock} s the sign of platform {side} shows another wait than its trains'");
+                    int strokes = 0;
+                    foreach (char c in wanted)
+                    {
+                        if (c != ':')
+                        {
+                            int lit = SevenStrokes.Of(c >= '0' && c <= '9' ? c - '0' : -1);
+                            for (int bit = 0; bit < SevenStrokes.Count; bit++) strokes += (lit >> bit) & 1;
+                        }
+                    }
+                    Assert.AreEqual(strokes, signs.LitStrokesAt(station.Id, side), $"at {clock} s platform {side}'s sign has other strokes lit than \"{wanted}\" has");
+                }
+                different += signs.ShownAt(station.Id, 0) != signs.ShownAt(station.Id, 1) ? 1 : 0;
+            }
+            Assert.Greater(different, 0, "the two platforms' signs always show the same wait: they are not each their own way's");
+
+            // Each board hangs over its platform's edge, under the canopy, a platform apart.
+            for (int side = 0; side < 2; side++)
+            {
+                Vector3 board = signs.BoardAt(station.Id, side).Value;
+                var from = new Vec2(board.x - station.P.X, board.z - station.P.Y);
+                double across = from.X * station.Along.Perp.X + from.Y * station.Along.Perp.Y;
+                Assert.AreEqual(side == 0 ? shape.Edge + MonorailStationSigns.BoardIn : -(shape.Edge + MonorailStationSigns.BoardIn), across, 0.02, $"platform {side}'s sign is not over its edge");
+                Assert.That(board.y, Is.InRange((float)shape.PlatformTop + 3.0f, (float)(shape.PlatformTop + StationShape.CanopyHeight) - 0.3f), "a sign not under the canopy, or at head height");
+            }
+            Assert.AreEqual("1:05", SevenStrokes.Wait(64.2));
+            Assert.AreEqual("0:00", SevenStrokes.Wait(0.0));
+            Assert.AreEqual("-:--", SevenStrokes.Wait(double.PositiveInfinity));
+            Assert.AreEqual("9:59", SevenStrokes.Wait(5000.0));
+
+            signs.Look(middle + Vector3.up * (2.0f * MonorailStationSigns.DropBeyond), 0.0);
+            Assert.IsNull(signs.ShownAt(station.Id, 0), "a station far behind keeps its signs");
+        }
+
+        [UnityTest]
         public IEnumerator ABlockOverAStationIsSolidAndTheTrainsWayThroughItIsOpen()
         {
             CityStreamer streamer = Streamer(3, out Transform viewer);

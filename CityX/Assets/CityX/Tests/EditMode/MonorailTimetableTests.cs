@@ -132,6 +132,50 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void TheWaitForTheNextTrainCountsDownToATrainStandingThere()
+        {
+            MonorailNetwork monorail = Monorail;
+            MonorailLine line = monorail.Lines[0];
+            MonorailTimetable timetable = MonorailTimetable.For(monorail, 0);
+            int last = line.Stations.Count - 1, middle = last / 2;
+            double between = timetable.Cycle / timetable.Trains;
+            foreach (int direction in new[] { 1, -1 })
+            {
+                double before = timetable.NextTrain(middle, direction, 0.0);
+                int arrivals = 0;
+                for (double t = 0.5; t < timetable.Cycle; t += 0.5)
+                {
+                    double wait = timetable.NextTrain(middle, direction, t);
+                    Assert.That(wait, Is.InRange(0.0, between + 1e-6), $"at {t:F1} s, going {direction}: a wait longer than the time between two trains");
+                    if (wait > 0.0)
+                    {
+                        // Counting down a second a second, or begun again when a train has left.
+                        Assert.IsTrue(Math.Abs(before - wait - 0.5) < 1e-6 || before <= 0.5 + 1e-6, $"at {t:F1} s, going {direction}: the wait went from {before:F2} to {wait:F2}");
+                    }
+                    else
+                    {
+                        // No wait: a train stands there, going that way.
+                        bool stands = false;
+                        for (int train = 0; train < timetable.Trains; train++)
+                        {
+                            TrainState state = timetable.At(train, t);
+                            stands |= state.Stop == middle && state.Direction == direction;
+                        }
+                        Assert.IsTrue(stands, $"at {t:F1} s, going {direction}: no wait and no train");
+                        arrivals += before > 0.0 ? 1 : 0;
+                    }
+                    before = wait;
+                }
+                Assert.That(arrivals, Is.InRange(timetable.Trains - 1, timetable.Trains + 1), $"going {direction}: as many arrivals in a round as there are trains");
+            }
+            // At the line's ends trains go one way only.
+            Assert.IsTrue(double.IsInfinity(timetable.NextTrain(0, -1, 10.0)), "a train going back from the line's first station");
+            Assert.IsTrue(double.IsInfinity(timetable.NextTrain(last, 1, 10.0)), "a train going on from the line's last station");
+            Assert.Less(timetable.NextTrain(0, 1, 10.0), between + 1e-6);
+            Assert.Less(timetable.NextTrain(last, -1, 10.0), between + 1e-6);
+        }
+
+        [Test]
         public void ARunTakesAsLongAsPullingAwayRunningAndBrakingTake()
         {
             double ramp = MonorailTimetable.Cruise * MonorailTimetable.Cruise / MonorailTimetable.Acceleration;

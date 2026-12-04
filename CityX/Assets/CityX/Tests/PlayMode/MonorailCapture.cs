@@ -117,6 +117,9 @@ namespace CityX.Tests
             for (int i = 0; i < 2; i++) yield return null;
             BuildingShapeCapture.Shoot(camera, folder, "monorail-8-train-at-the-platform",
                 V(shape.At(-StationShape.HalfLength + 3.0, shape.Edge + shape.Width * 0.7), shape.PlatformTop + 2.4), V(shape.At(20.0, -1.0), shape.PlatformTop + 0.9));
+            MonorailStationSigns.Of(streamer).Look(middle, standing + 95.0);
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-17-next-train-sign",
+                V(shape.At(-6.0, shape.Edge + shape.Width * 0.8), shape.PlatformTop + 2.3), V(shape.At(0.0, shape.Edge + 0.3), shape.PlatformTop + MonorailStationSigns.BoardHeight));
             BuildingShapeCapture.Shoot(camera, folder, "monorail-9-a-door-from-the-platform",
                 cars[1].TransformPoint(4.6f, MonorailCarKit.Floor + 2.1f, MonorailCarKit.DoorAt - 2.2f), cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 1.3f, MonorailCarKit.DoorAt));
             BuildingShapeCapture.Shoot(camera, folder, "monorail-10-train-from-the-street", V(shape.At(-52.0, -(shape.StairOut + 2.0)), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));

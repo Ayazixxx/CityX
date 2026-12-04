@@ -160,6 +160,46 @@ namespace CityX.World.Plan
             return new TrainState { S = _stops[a] + direction * gone, Direction = direction, Speed = speed, Stop = -1, Doors = 0.0 };
         }
 
+        /// <summary>
+        /// How long until a train going <paramref name="direction"/> next stands at station <paramref name="stop"/> of the line (its place
+        /// among the line's), seconds; 0 while one stands there. Infinity where no train ever goes that way from there (the line's far
+        /// end has none going on).
+        /// </summary>
+        public double NextTrain(int stop, int direction, double clock)
+        {
+            if (Trains == 0)
+            {
+                return double.PositiveInfinity;
+            }
+            // The stand at that station before a run that way.
+            int leg = -1;
+            for (int i = 0; i < _from.Length; i++)
+            {
+                if (_from[i] == stop && _to[i] == stop && (_to[(i + 1) % _to.Length] >= stop ? 1 : -1) == direction)
+                {
+                    leg = i;
+                    break;
+                }
+            }
+            if (leg < 0)
+            {
+                return double.PositiveInfinity;
+            }
+            double soonest = double.PositiveInfinity;
+            for (int train = 0; train < Trains; train++)
+            {
+                double t = clock + train * (Cycle / Trains);
+                t -= Math.Floor(t / Cycle) * Cycle;
+                double wait = _begin[leg] - t;
+                if (wait < 0.0)
+                {
+                    wait = -wait < _takes[leg] ? 0.0 : wait + Cycle;   // standing there now, or gone and round again
+                }
+                soonest = Math.Min(soonest, wait);
+            }
+            return soonest;
+        }
+
         /// <summary>How far along the line the middle of car <paramref name="car"/> of a train is, the train's own middle being at <paramref name="s"/>.</summary>
         public static double CarAt(double s, int car) => s + (car - (Cars - 1) * 0.5) * (CarLength + CarGap);
     }

@@ -60,7 +60,7 @@ namespace CityX.View
         private readonly Dictionary<(int Line, int Train), Train> _shown = new Dictionary<(int, int), Train>();
         private readonly List<(int, int)> _gone = new List<(int, int)>();
         private readonly List<(Vector3 Centre, Vector3 Size)> _solids = new List<(Vector3, Vector3)>();
-        private Mesh _carMesh, _leafMesh;
+        private Mesh _carMesh, _leafMesh, _glassMesh;
         private Transform _root;
 
         private Transform _ridden;
@@ -275,6 +275,9 @@ namespace CityX.View
                 buffer.Clear();
                 MonorailCarKit.BuildDoorLeaf(buffer);
                 _leafMesh = StoreyDetailStreamer.MeshOf(buffer, "Monorail door");
+                buffer.Clear();
+                MonorailCarKit.BuildGlass(buffer);
+                _glassMesh = StoreyDetailStreamer.MeshOf(buffer, "Monorail car glass");
             }
             if (_root == null)
             {
@@ -303,6 +306,17 @@ namespace CityX.View
                     var box = car.AddComponent<BoxCollider>();
                     box.center = centre;
                     box.size = size;
+                }
+                // The glass in its windows (nothing solid of its own: the walls' boxes are).
+                if (_city.DarkGlassMaterial != null)
+                {
+                    var glass = new GameObject("Glass");
+                    glass.layer = gameObject.layer;
+                    glass.transform.SetParent(car.transform, false);
+                    glass.AddComponent<MeshFilter>().sharedMesh = _glassMesh;
+                    var panes = glass.AddComponent<MeshRenderer>();
+                    panes.sharedMaterial = _city.DarkGlassMaterial;
+                    panes.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 // Its doors: two a side, each one leaf that slides along the car's side toward the nearer end.
                 train.Leaves[c] = new Transform[4];
@@ -399,6 +413,7 @@ namespace CityX.View
             if (_root != null) Destroy(_root.gameObject);
             if (_carMesh != null) Destroy(_carMesh);
             if (_leafMesh != null) Destroy(_leafMesh);
+            if (_glassMesh != null) Destroy(_glassMesh);
         }
     }
 }
