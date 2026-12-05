@@ -37,11 +37,22 @@ namespace CityX.Tests
                 if (station.Centre >= 0)
                 {
                     served.Add(station.Centre);
-                    Assert.Less((station.P - Plan.Data.Centres[station.Centre]).Length, 2.0 * MonorailPlanner.StationSlide,
+                    Assert.Less((station.P - Plan.Data.Centres[station.Centre]).Length, MonorailPlanner.StationSlide * MonorailPlanner.FurtherSlide + 80.0,
                         $"station {id}: far from the centre it is the station of");
                 }
             }
-            Assert.AreEqual(Plan.Data.Centres.Count, served.Count, "a district centre with no station");
+            // Every centre has a station of its own; or, where an interchange left it no ground to stand on, one of the line's a walk away.
+            for (int c = 0; c < Plan.Data.Centres.Count; c++)
+            {
+                double nearest = double.MaxValue;
+                foreach (int id in line.Stations)
+                {
+                    nearest = Math.Min(nearest, (monorail.Stations[id].P - Plan.Data.Centres[c]).Length);
+                }
+                Assert.Less(nearest, served.Contains(c) ? MonorailPlanner.StationSlide * MonorailPlanner.FurtherSlide + 80.0 : MonorailPlanner.StationSpacing * 1.5,
+                    $"district centre {c}: no station near it");
+            }
+            Assert.GreaterOrEqual(served.Count, Plan.Data.Centres.Count - 1, "more than one district centre with no station of its own");
             Assert.IsTrue(monorail.Stations[line.Stations[0]].End && monorail.Stations[line.Stations[line.Stations.Count - 1]].End, "the line's ends are not stations");
             for (int i = 1; i < line.S.Length; i++)
             {
@@ -96,7 +107,8 @@ namespace CityX.Tests
                 if (before != null)
                 {
                     double apart = station.S - before.S;
-                    Assert.That(apart, Is.InRange(MonorailPlanner.StationLength * 2.0, MonorailPlanner.StationSpacing * 1.6), where + ": too near the one before, or too far");
+                    // (A station that found no ground of its own is left out, and the walk past where it would have stood is twice as long.)
+                    Assert.That(apart, Is.InRange(MonorailPlanner.StationLength * 2.0, MonorailPlanner.StationSpacing * 3.2), where + ": too near the one before, or too far");
                 }
                 before = station;
 
@@ -351,7 +363,9 @@ namespace CityX.Tests
                     Assert.LessOrEqual(Math.Abs(pier.Feet[0]) + pier.Out, MonorailPlanner.MostReach + 1e-6, where + ": one column with a head longer than a head is");
                 }
                 Assert.IsTrue(double.IsNaN(Plan.Data.Expressways.DeckOver(pier.P, 1.0, out _)), where + " stands under an expressway's deck");
-                Assert.Greater(pier.Underside, pier.Ground + MonorailPlanner.RailHeight - MonorailNetwork.BeamDepth - 0.1, where + ": the beam on it is too low");
+                // (The beam is laid so high over the ground at its points, three metres apart: between two of them, on a bank, the ground
+                // can stand a hand higher.)
+                Assert.Greater(pier.Underside, pier.Ground + MonorailPlanner.RailHeight - MonorailNetwork.BeamDepth - 0.4, where + ": the beam on it is too low");
                 foreach (MonorailStation station in monorail.Stations)
                 {
                     Assert.Greater((pier.P - station.P).Length, MonorailPlanner.StationLength * 0.5, where + $" stands in station {station.Id}");

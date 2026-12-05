@@ -289,8 +289,14 @@ namespace CityX.Tests
             new HomeFile(_folder).Save(new List<HomeSave>
             {
                 new HomeSave { Seed = _world.Seed + 1, Building = _empty.Key.Building, Floor = _empty.Key.Floor, Room = 1, OwnerId = Other, Pieces = { new HomePiece { ItemId = "furniture_bed" } } },
+                // (And one of this very seed's city as an older version of the game laid it out: its building is another one now.)
+                new HomeSave { Seed = CitySeed.SavedKey(_world.Seed, CitySeed.PlanRevision - 1), Building = _empty.Key.Building, Floor = _empty.Key.Floor, Room = _empty.Key.Room, OwnerId = Other,
+                    Pieces = { new HomePiece { ItemId = "furniture_bed" } } },
             });
-            Assert.IsNull(_book.At(_world, _empty.Key), "a home of another city is in this one");
+            Assert.Greater(CitySeed.PlanRevision, 0, "setup: no older laying-out to have saved under");
+            Assert.AreEqual(_world.Seed, CitySeed.SavedKey(_world.Seed, 0), "what was saved before there were revisions is no longer found under its seed");
+            Assert.AreNotEqual(CitySeed.SavedKey(_world.Seed, 0), CitySeed.SavedKey(_world.Seed), "this laying-out's homes are kept under the last one's number");
+            Assert.IsNull(_book.At(_world, _empty.Key), "a home of another city, or of this one as it was laid out before, is in this one");
             Place("furniture_bed", Me, _empty);
             Place("furniture_dresser", Me, _empty, 1);
             HomeRequest put = Request(HomeAsk.Put, _empty, IdOf("furniture_dresser"));
@@ -302,7 +308,7 @@ namespace CityX.Tests
             Assert.AreEqual("me's name", home.OwnerName);
             Assert.AreEqual(2, home.Pieces.Count);
             Assert.AreEqual(3, home.Pieces.Find(piece => piece.ItemId == "furniture_dresser").Stored[0].Magazine);
-            Assert.AreEqual(2, new HomeFile(_folder).Load().Count, "the other city's home was lost");
+            Assert.AreEqual(3, new HomeFile(_folder).Load().Count, "the other city's home, or the one of this city as it was laid out before, was lost");
             Assert.IsEmpty(HomeBook.ForOthers(home).Pieces.SelectMany(piece => piece.Stored), "others are told what is kept");
             Assert.IsNotEmpty(home.Pieces.SelectMany(piece => piece.Stored));
         }

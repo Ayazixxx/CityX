@@ -570,6 +570,10 @@ namespace CityX.World
 
         public const int CacheLimit = 4096;
 
+        /// <summary>The plan whose buildings' bridges are kept.</summary>
+        private static volatile Plan.PlanWorld _keptFor;
+        private static readonly object KeptLock = new object();
+
         private static readonly Footbridge[] None = new Footbridge[0];
 
         /// <summary>A building, by its seed (which comes of the world's) and its id.</summary>
@@ -578,6 +582,20 @@ namespace CityX.World
         /// <summary>Every bridge touching a building (as either end), in a fixed order: those it decides first (by wall), then its neighbours'.</summary>
         public static Footbridge[] For(CityWorld world, BuildingSite site)
         {
+            // What is kept is kept by a building's seed and number, and two worlds of one seed share those (the game's city and the
+            // tests', laid in one process: a bridge of the one came back for a building of the other): kept for one plan at a time.
+            Plan.PlanWorld plan = world.Plan;
+            if (!ReferenceEquals(plan, _keptFor))
+            {
+                lock (KeptLock)
+                {
+                    if (!ReferenceEquals(plan, _keptFor))
+                    {
+                        Reset();
+                        _keptFor = plan;
+                    }
+                }
+            }
             MonorailFronts.Note(world, site);
             if (!On || !Eligible(site))
             {

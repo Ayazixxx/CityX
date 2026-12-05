@@ -55,6 +55,9 @@ namespace CityX.World.Plan
         /// <summary>A station is moved up to this far along the line to a better place.</summary>
         public const double StationSlide = 230.0;
 
+        /// <summary>A station that finds no ground of its own within that is slid up to this many times as far.</summary>
+        public const double FurtherSlide = 2.5;
+
         /// <summary>How much dearer a metre of a lesser road is than a metre of boulevard, and what a right-angle turn costs, in metres.</summary>
         private const double ArterialCost = 1.3, StreetCost = 2.4, TurnCost = 110.0, UsedCost = 4.0;
 
@@ -176,12 +179,18 @@ namespace CityX.World.Plan
                 double s = Slide(data, roads, corners, line, junctions, curves, roadHalf, end, stationS[i].S, lo, hi);
                 stationS[i] = (s, stationS[i].Centre);
             }
-            // A station between two centres that has found no ground of its own on either side of its street (an interchange has it
-            // all, for as far as the station could be slid) is not built: the walk to the next one is that much longer.
-            for (int i = stationS.Count - 2; i > 0; i--)
+            // A station that has found no ground of its own on either side of its street (an interchange has it all, for as far as
+            // the station could be slid) is not built: the walk to the next one is that much longer, and a centre it was to serve is
+            // served by the next along the line. (An end station that is not built leaves the line that much shorter.)
+            // Nor one that would stand too high over its ground: where the line has to clear an interchange's top deck and cannot come
+            // down in the distance, a station was 48 m up, eleven flights of stairs (owner, 2026-12-04, of the stations' stairs:
+            // "make sure the staircases are all traversable").
+            for (int i = stationS.Count - 1; i >= 0 && stationS.Count > 2; i--)
             {
-                if (stationS[i].Centre < 0 && StationGroundTaken(data, roads, line, roadHalf, stationS[i].S, 1.0, false) > 0
-                    && StationGroundTaken(data, roads, line, roadHalf, stationS[i].S, -1.0, false) > 0)
+                bool atAnEnd = i == 0 || i == stationS.Count - 1;
+                bool noGround = StationGroundTaken(data, roads, line, roadHalf, stationS[i].S, 1.0, atAnEnd) > 0
+                    && StationGroundTaken(data, roads, line, roadHalf, stationS[i].S, -1.0, atAnEnd) > 0;
+                if (noGround || StationHeight(data, line, roadHalf, stationS[i].S, atAnEnd) > MostStationHeight)
                 {
                     stationS.RemoveAt(i);
                 }
@@ -603,6 +612,27 @@ namespace CityX.World.Plan
 
         // ---- stations ----
 
+        /// <summary>No station is built with its beam higher than this over the ground it would stand on (five flights of its stairs).</summary>
+        public const double MostStationHeight = 26.0;
+
+        /// <summary>
+        /// How high the beam would be over a station's ground, <paramref name="s"/> along the line as laid down its streets' middle:
+        /// level along the station at the highest it is there, over the ground of the side of the street where that is nearer.
+        /// </summary>
+        private static double StationHeight(CityPlanData data, MonorailLine line, double[] roadHalf, double s, bool end)
+        {
+            double beam = 0.0;
+            for (double along = -StationLevel * 0.5; along <= StationLevel * 0.5 + 1e-6; along += Step)
+            {
+                line.At(Math.Min(line.Length, Math.Max(0.0, s + along)), out _, out _, out double top);
+                beam = Math.Max(beam, top);
+            }
+            line.At(s, out Vec2 here, out Vec2 way, out _);
+            double out_ = roadHalf[line.IndexAt(s)] + data.Config.SidewalkWidth + StationShape.StripHalf(end ? 0.0 : MonorailNetwork.BeamOut);
+            Vec2 left = here + way.Perp * out_, right = here - way.Perp * out_;
+            return beam - Math.Max(data.Fields.Height(left.X, left.Y), data.Fields.Height(right.X, right.Y));
+        }
+
         private static double JunctionHalf(PlanConfig config, RoadNode node)
         {
             double half = 0.0;
@@ -636,8 +666,17 @@ namespace CityX.World.Plan
         {
             double best = wanted, bestScore = double.MaxValue;
             double half = StationLength * 0.5;
-            for (double d = 0.0; d <= StationSlide; d += Step * 2.0)
+            // As far as a station is slid by rule; and further, as far again and half, for as long as no place found has ground of its
+            // own on either side of the street (an interchange has it all thereabouts).
+            bool standsNowhere = true;
+            for (double d = 0.0; d <= StationSlide || standsNowhere && d <= StationSlide * FurtherSlide; d += Step * 2.0)
             {
+                if (d > StationSlide && bestScore < double.MaxValue
+                    && Math.Min(StationGroundTaken(data, roads, line, roadHalf, best, 1.0, end), StationGroundTaken(data, roads, line, roadHalf, best, -1.0, end)) == 0)
+                {
+                    standsNowhere = false;
+                    break;
+                }
                 for (int sign = -1; sign <= 1; sign += 2)
                 {
                     double s = wanted + sign * d;

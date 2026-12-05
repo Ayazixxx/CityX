@@ -94,7 +94,7 @@ namespace CityX.Character
         private readonly TakenFurniture _taken;
         private readonly List<HomeSave> _homes = new List<HomeSave>();
 
-        /// <summary>The homes of other world seeds in the file, kept as they are.</summary>
+        /// <summary>The homes of other world seeds in the file, and of this seed's city as it was laid out before, kept as they are.</summary>
         private readonly List<HomeSave> _elsewhere = new List<HomeSave>();
 
         private bool _loaded;
@@ -126,7 +126,8 @@ namespace CityX.Character
                 _elsewhere.Clear();
                 foreach (HomeSave home in _file != null ? _file().Load() : new List<HomeSave>())
                 {
-                    (home.Seed == world.Seed ? _homes : _elsewhere).Add(home);
+                    // (Of this seed's city as this version lays it out: CitySeed.SavedKey.)
+                    (home.Seed == CitySeed.SavedKey(world.Seed) ? _homes : _elsewhere).Add(home);
                 }
             }
             return _homes;
@@ -300,7 +301,7 @@ namespace CityX.Character
         {
             var home = new HomeSave
             {
-                Seed = _seed, Building = room.Key.Building, Floor = room.Key.Floor, Room = room.Key.Room, OwnerId = who, OwnerName = string.IsNullOrEmpty(name) ? "somebody" : name,
+                Seed = CitySeed.SavedKey(_seed), Building = room.Key.Building, Floor = room.Key.Floor, Room = room.Key.Room, OwnerId = who, OwnerName = string.IsNullOrEmpty(name) ? "somebody" : name,
             };
             List<PlacedFurniture> found = FoundFurniture.In(room);
             for (int i = 0; i < found.Count; i++)

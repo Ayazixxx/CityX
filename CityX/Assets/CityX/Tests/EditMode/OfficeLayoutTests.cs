@@ -119,7 +119,8 @@ namespace CityX.Tests
             }
             Assert.Greater(blocks, 30);
             Assert.Greater(towers, 30);
-            Assert.Greater(washrooms, floors * 0.85f, "office floors with no washroom");
+            // (Four in five and more: the lots along the monorail are cut back to its strip, and an office that shallow has no room for one.)
+            Assert.Greater(washrooms, floors * 0.8f, "office floors with no washroom");
             Assert.Greater(breakRooms, floors * 0.6f, "office floors with no break room");
             Assert.Greater(openRooms, towers / 2, "hardly a tower has an open floor");
             Assert.Greater(openToAisle, openRooms * 0.9f, "open floors walled off their aisles");

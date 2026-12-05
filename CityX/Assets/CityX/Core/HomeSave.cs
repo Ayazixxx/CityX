@@ -24,7 +24,10 @@ namespace CityX.Core
     [Serializable]
     public sealed class HomeSave
     {
-        /// <summary>The world it is in: another seed is another city, where this room does not exist.</summary>
+        /// <summary>
+        /// The world it is in, as World's CitySeed.SavedKey numbers it: the seed, with which laying-out of that seed's city (another seed
+        /// is another city, and so is the same seed laid out anew: this room is not where it was).
+        /// </summary>
         public int Seed;
 
         public int Building, Floor, Room;

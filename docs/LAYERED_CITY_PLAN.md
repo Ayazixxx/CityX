@@ -599,6 +599,19 @@ crosshead and two beams, a station inside a tower that stands on the ground).
   end, the right one's past its front; past the other end where a street or a building is in its way.
   `MonorailStairRunPlayTests`: the game's own player, by the keyboard, sprints both stairs of a station up to the platform and
   back down (64 m of stair up in 8.3 s, 7.7 m/s), never limp, never climbing or vaulting, never off the stair.
+- **A station that finds no ground is slid further, then left out**: where no place within `StationSlide` (230 m) has ground of
+  its own on either side, the search goes on to 2.5 times that (`FurtherSlide`); a station that still has none (an interchange
+  has it all) is not built, a centre's and an end's too. A centre without a station of its own is served by the next along the
+  line (`MonorailTests.OneLineJoinsEveryDistrictCentre` allows one such, with a station within a walk).
+- **No station stands higher than 26 m over its ground** (`MostStationHeight`, `StationHeight`: five flights): where the line has
+  to clear an interchange's top deck and cannot come down in the distance, a station was 48 m up (eleven flights) and another
+  35 m. Such a station is not built either; in the game's city the line now ends one station short of its fourth centre,
+  before the interchange (10.6 km, 13 stations, the highest 23 m).
+- **Old Guy's lot keeps off the strip** (`TutorialLot.Fits`, `OffTheMonorail` 6 m): a lot's front is on the street's lot line,
+  which on the line's side of a street is where the strip now runs, and in the game's city the house had landed under the
+  beams (the tests' city, where it had not, said nothing; `OldGuysHouseCityPlayTests` found the beam in the lot). It lands
+  on another side of the spawn's junction now, 44 m from the spawn, the line 42 m off. `tools/cityplan -- tutoriallot` says
+  how far the line is and whether its strip crosses the lot.
 - **The line ends just past its end stations** (`TrimToItsEndStations`): an end station slid along to better ground leaves no
   stub of dead track; nothing is built up against the end of the track (`PastTheEnds`).
 - `ThroughReach` 110 -> 135 m (the curve through a corner block is as wide as it was, the line being further into the block);
@@ -610,12 +623,30 @@ crosshead and two beams, a station inside a tower that stands on the ground).
   stair, the street's pavement clear all along a station), `MonorailStairRunPlayTests`. Pictures: `MonorailCapture` 4, 18 to 20,
   25, 32.
 
-**Known and left:** two stations stand very high where the line has to clear an interchange's top deck and cannot come down in
-the distance (the western end station 48 m up, twelve flights; another 35 m): those want lifts, which is the station inside a
-building. In the tests' city, of short blocks and corner after corner, the line is on its strip for half its way only.
+- **The world seed is kept (33294469); the plan's revision is 1** (`CitySeed.PlanRevision`, `CitySeed.SavedKey`). The lots along
+  the line changed, so buildings are renumbered and a home saved by seed and building would be found in another building: the
+  reason a change to the city rerolls the seed. A reroll was tried first. Of some sixty seeds, about one in ten has a landing
+  as good as this one's and about one in five a monorail with nothing wrong in both cities; the best of them (57517992: four
+  centres, 16 stations, none over 24 m, the landing in full sun) failed fifteen older tests on its first full run, four of
+  them real flaws in that world's expressway ramps (an open parapet end, two grounds together, a hole), the day of mending the
+  last reroll took. So the seed stays and a home is kept under the seed AND the revision (`HomeBook`, `HomeSave.Seed` holds
+  `SavedKey`): homes of the old laying-out are set aside in the file, exactly as another seed's are. `tools/cityplan --
+  tutoriallot` now says the landing's sun and how flat it is, for the next search.
 
-**Still to build of stage 2:** stations inside towers that stand on the ground across the strip (with lifts), the join from a
-station to the buildings round it.
+**Known and left:** the game's fourth district centre has no station of its own (the line ends a kilometre short of it, before
+the interchange it would have to climb over): a lift there, or a station joined to a building, would bring it back. A route
+that jogs (two opposite corners within a block's length) is rounded tightly at each, as it was before the
+strip (other seeds have curves of 7 to 15 m there; this world's tightest is 46 m). In the tests' city, of short blocks and
+corner after corner, the line is on its strip for half its way only.
+
+**Still to build of stage 2:** stations inside towers that stand on the ground across the strip, with lifts; the join from a
+station to the buildings round it. What was found on the way to them (2026-12-05): a lift is a building's
+(`LiftPlan` is made from a `BuildingSite` and its `InteriorPlan`, and `LiftsNetwork` tells its state by building), so a
+station's lift wants either a lift of its own kind or the station to be a real building; a storey here is some 6 m (two window
+rows for the 2.6 m body), so a platform is up to 3 m off the nearest floor of the building beside it, and a join needs a stair
+of its own, for which there is 0.65 m between a platform's edge and the wall; and a footbridge's door opens into whatever room
+is behind it, which is somebody's flat as often as a corridor. `World/Footbridges.cs` already puts a doorway in a wall at a
+storey and runs an outside stair from it (`StreetStair`), which is where a join would begin.
 
 ### The new seed goes in (2026-12-04): what it took
 

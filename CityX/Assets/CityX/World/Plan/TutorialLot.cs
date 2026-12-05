@@ -183,6 +183,9 @@ namespace CityX.World.Plan
             return default;
         }
 
+        /// <summary>The lot keeps this far off the monorail's strip of ground.</summary>
+        public const double OffTheMonorail = 6.0;
+
         private static bool Fits(CityPlanData data, PlanFields fields, List<Vec2> poly, Vec2 origin, Vec2 axis, int block, out TutorialLot lot)
         {
             lot = new TutorialLot(origin.X, origin.Y, axis.X, axis.Y, 0.0, 0.0, block);
@@ -204,6 +207,23 @@ namespace CityX.World.Plan
             {
                 lot.ToLocal(v.X, v.Y, out double x, out double z);
                 if (x > LotX0 + 0.05 && x < LotX1 - 0.05 && z > LotZ0 + 0.05 && z < LotZ1 - 0.05) return false;
+            }
+
+            // Not on the monorail's own strip of ground, nor hard by it: the line runs behind the pavement, where a lot's front is,
+            // and the house would stand under its beams.
+            if (data.Monorail != null)
+            {
+                var reach = new List<Vec2>(4);
+                foreach ((double x, double z) in new[]
+                {
+                    (LotX0 - OffTheMonorail, LotZ0 - OffTheMonorail), (LotX1 + OffTheMonorail, LotZ0 - OffTheMonorail),
+                    (LotX1 + OffTheMonorail, LotZ1 + OffTheMonorail), (LotX0 - OffTheMonorail, LotZ1 + OffTheMonorail),
+                })
+                {
+                    lot.ToWorld(x, z, out double wx, out double wz);
+                    reach.Add(new Vec2(wx, wz));
+                }
+                if (data.Monorail.CrossesOnItsStrip(reach)) return false;
             }
 
             // Flat, dry and in the open.

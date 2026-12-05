@@ -78,6 +78,22 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void TheLotKeepsOffTheMonorailsStripInTheGamesCityToo()
+        {
+            // A lot's front is on its street's lot line, and on the monorail's side of a street that is where the line's own strip of
+            // ground runs: in the game's city the house had landed under the beams (2026-12-05), in the tests' city not.
+            foreach (PlanWorld plan in new[] { Plan, PlanWorld.Create(CitySeed.Default, PlanConfig.For(CityScale.Default)) })
+            {
+                TutorialLot lot = plan.TutorialHouse;
+                Assert.IsTrue(lot.Found, "this city has no land for the house");
+                MonorailNetwork monorail = MonorailPlan.For(plan);
+                Assert.IsNotEmpty(monorail.Lines, "setup: this city has no monorail");
+                Assert.IsFalse(monorail.CrossesOnItsStrip(lot.Corners(TutorialLot.OffTheMonorail - 0.5)),
+                    $"the monorail's strip runs over Old Guy's lot at ({lot.OriginX:F0}, {lot.OriginZ:F0}), or hard by it");
+            }
+        }
+
+        [Test]
         public void TheGroundUnderTheLotIsFlatDryAndOpen()
         {
             TutorialLot lot = Plan.TutorialHouse;

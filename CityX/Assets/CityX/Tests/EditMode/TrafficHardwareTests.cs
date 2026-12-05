@@ -268,7 +268,9 @@ namespace CityX.Tests
         [Test]
         public void NoPoleOrPostStandsInTheRoad()
         {
-            // (A pole's middle keeps 0.3 m from the kerb, CitySurfaceBuilder.ClearOfKerb, and the pole is 0.12 m to its face.)
+            // (A pole's middle keeps 0.3 m from the kerb of every road of its junction, CitySurfaceBuilder.ClearOfKerb. The pole is 0.12 m
+            // to its face and square to its own road: at a junction of roads on the slant its corner is 0.17 m from its middle toward
+            // the other road, so 0.13 m of pavement is left there at the least.)
             World.Plan.TryFindSpawn(out double sx, out double sz);
             int stood = 0;
             foreach (TrafficJunction junction in World.Plan.Traffic.Junctions)
@@ -288,7 +290,7 @@ namespace CityX.Tests
                         double along = Vec2.Dot(from, junction.Dirs[leg]), aside = Math.Abs(Vec2.Dot(from, junction.Dirs[leg].Perp));
                         if (along > 0.0 && along < junction.Legs[leg].Length)
                         {
-                            Assert.Greater(aside, junction.HalfWidths[leg] + 0.15, $"node {junction.Node.Id} ({junction.Control}): a pole {aside:F1} m from the middle of a road {junction.HalfWidths[leg]:F1} m to its kerb");
+                            Assert.Greater(aside, junction.HalfWidths[leg] + 0.12, $"node {junction.Node.Id} ({junction.Control}): a pole {aside:F1} m from the middle of a road {junction.HalfWidths[leg]:F1} m to its kerb");
                         }
                     }
                 }

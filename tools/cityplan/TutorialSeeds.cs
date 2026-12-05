@@ -204,5 +204,25 @@ public static class TutorialSeeds
         }
         lot.ToWorld((TutorialLot.HouseX0 + TutorialLot.HouseX1) * 0.5, (TutorialLot.HouseZ0 + TutorialLot.HouseZ1) * 0.5, out double hx, out double hz);
         Console.WriteLine($"  the house's middle {(new Vec2(hx, hz) - new Vec2(sx, sz)).Length:F1} m from the spawn; the nearest generated building's middle {nearest:F1} m");
+        // (The monorail keeps a strip of ground clear of buildings: is the house on it?)
+        var corners = new System.Collections.Generic.List<Vec2>();
+        foreach ((double cx, double cz) in new[] { (TutorialLot.LotX0, TutorialLot.LotZ0), (TutorialLot.LotX1, TutorialLot.LotZ0), (TutorialLot.LotX1, TutorialLot.LotZ1), (TutorialLot.LotX0, TutorialLot.LotZ1) })
+        {
+            lot.ToWorld(cx, cz, out double wx, out double wz);
+            corners.Add(new Vec2(wx, wz));
+        }
+        MonorailNetwork monorail = MonorailPlan.For(world);
+        double nearestLine = double.MaxValue;
+        foreach (MonorailLine line in monorail.Lines)
+        {
+            for (int i = 1; i < line.P.Length; i++)
+            {
+                foreach (Vec2 corner in corners) nearestLine = Math.Min(nearestLine, PlanMath.DistanceToSegment(corner, line.P[i - 1], line.P[i], out _));
+            }
+        }
+        Console.WriteLine($"  the monorail: its middle {nearestLine:F1} m from the lot's nearest corner; its strip {(monorail.CrossesOnItsStrip(corners) ? "CROSSES THE LOT" : "is clear of the lot")}");
+        // (What a new player sees first: the sun and the lie of the ground where they land, on the house's driveway.)
+        lot.ToWorld(TutorialLot.LandingX, TutorialLot.LandingZ, out double landX, out double landZ);
+        Console.WriteLine($"  the landing: {SunnySpawn.LitShare(world, landX, landZ):P0} in the sun, the ground within 100 m of it {SunnySpawn.Spread(world.Fields, landX, landZ, 100.0, 10.0):F1} m from lowest to highest");
     }
 }
