@@ -298,6 +298,43 @@ namespace CityX.Tests
                 cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 2.0f, -MonorailCarKit.HalfLength + 0.5f), cars[1].TransformPoint(0.0f, MonorailCarKit.Floor + 1.3f, 3.0f));
             BuildingShapeCapture.Shoot(camera, folder, "monorail-16-station-from-the-street-by-night", V(shape.At(-58.0, farPavement), ground + 2.2), V(shape.At(0.0, 2.0), station.Top - 2.0));
 
+            // A district centre's station, by day again: a hall, its platforms and beams under one roof.
+            MonorailStation centre = null;
+            foreach (MonorailStation candidate in monorail.Stations)
+            {
+                if (candidate.Centre >= 0 && (centre == null || centre.End && !candidate.End))
+                {
+                    centre = candidate;
+                }
+            }
+            if (centre != null)
+            {
+                StationShape hall = monorail.ShapeOf(plan, centre.Id);
+                cycle.TimeOfDay = SkyCycle.DaySeconds * 0.45f;
+                cycle.Apply(SkyCycle.At(cycle.TimeOfDay));
+                DynamicGI.UpdateEnvironment();
+                Vector3 hallMiddle = V(centre.P, centre.Top);
+                double hallSign = centre.Off >= 0.0 ? 1.0 : -1.0, hallGround = centre.Ground;
+                double acrossTheStreet = -centre.Off - hallSign * (centre.RoadHalf + 2.0);
+                player.transform.position = V(hall.At(0.0, acrossTheStreet), hallGround + 0.3);
+                streamer.StreamAround(hallMiddle, int.MaxValue);
+                streamer.Rebuild();
+                streamer.StreamAround(hallMiddle, int.MaxValue);
+                trains.Run(hallMiddle, running);
+                MonorailStationLamps.Of(streamer).Look(hallMiddle, DayNightCycle.Daylight);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 3; i++) yield return null;
+                CityHaze.Clear();
+                // (A body's eyes over the ground where it stands: across the street the ground may be a bank higher.)
+                Vec2 fromTheStreet = hall.At(-62.0, acrossTheStreet);
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-33-hall-from-the-street", V(fromTheStreet, plan.GroundHeight(fromTheStreet.X, fromTheStreet.Y) + 2.2), V(hall.At(0.0, 0.0), centre.Top + 2.0));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-34-hall-from-above", V(hall.At(-70.0, acrossTheStreet + hallSign * 4.0), hallGround + 40.0), V(hall.At(6.0, 0.0), centre.Top));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-35-in-the-hall",
+                    V(hall.At(-StationShape.HalfLength + 4.0, hallSign * (hall.Edge + hall.Width * 0.6)), hall.PlatformTop + 2.4), V(hall.At(22.0, -hallSign * 1.0), hall.PlatformTop + 1.2));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-36-hall-portal-from-the-beam",
+                    V(hall.At(-StationShape.HalfLength - 26.0, 0.0), centre.Top + 3.2), V(hall.At(0.0, 0.0), centre.Top + 2.4));
+            }
+
             Object.Destroy(camera.gameObject);
             CityScale.Active = before;
 #else

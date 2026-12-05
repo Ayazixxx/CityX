@@ -34,6 +34,8 @@ namespace CityX.View
         private static Color32 MonorailConcrete => SurfaceLook.Pack(new Color32(204, 202, 196, 255), (int)WallMaterial.Concrete, 0.5f);
         private static Color32 MonorailUnder => SurfaceLook.Pack(new Color32(150, 150, 148, 255), (int)WallMaterial.Concrete, 0.6f);
         private static Color32 MonorailSteel => SurfaceLook.Pack(new Color32(70, 92, 110, 255), (int)WallMaterial.Metal, 0.5f);
+        /// <summary>The underside of a hall's roof: pale, to throw its lamps' light back down.</summary>
+        private static Color32 MonorailSoffit => SurfaceLook.Pack(new Color32(228, 230, 232, 255), (int)WallMaterial.Plaster, 0.5f);
         private static Color32 MonorailCanopy => SurfaceLook.Pack(new Color32(196, 60, 52, 255), (int)WallMaterial.Metal, 0.4f);
         private static Color32 MonorailFloor => SurfaceLook.Pack(new Color32(176, 178, 180, 255), (int)WallMaterial.Tile, 0.3f);
 
@@ -264,6 +266,21 @@ namespace CityX.View
                     }
                     Vec2 p0 = shape.At(a0, sign * edge), p1 = shape.At(a1, sign * edge), q0 = shape.At(a0, sign * outer), q1 = shape.At(a1, sign * outer);
                     CityMeshBuilder.AddSlopedSlab(structures, V(p0, top), V(p1, top), V(q1, top), V(q0, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
+                    if (shape.Hall)
+                    {
+                        // A hall's side wall, a panel of it: a sill, a head up to the roof, a pier at either end of the panel; between
+                        // them the long window, open to the air.
+                        double wall0 = sign * outer, wall1 = sign * (outer + StationShape.HallWall), ceiling = top + StationShape.HallHeight;
+                        HallBox(shape, V, a0, a1, wall0, wall1, top + StationShape.HallHead, ceiling, structures);
+                        if (far)
+                        {
+                            continue;
+                        }
+                        HallBox(shape, V, a0, a1, wall0, wall1, top - StationShape.PlatformThickness, top + StationShape.HallSill, structures);
+                        HallBox(shape, V, a0, a0 + StationShape.HallPier * 0.5, wall0, wall1, top + StationShape.HallSill, top + StationShape.HallHead, structures);
+                        HallBox(shape, V, a1 - StationShape.HallPier * 0.5, a1, wall0, wall1, top + StationShape.HallSill, top + StationShape.HallHead, structures);
+                        continue;
+                    }
                     double roof = top + StationShape.CanopyHeight;
                     Vec2 r0 = shape.At(a0, sign * (edge - 0.6)), r1 = shape.At(a1, sign * (edge - 0.6)), s0 = shape.At(a0, sign * (outer + 0.3)), s1 = shape.At(a1, sign * (outer + 0.3));
                     CityMeshBuilder.AddSlopedSlab(structures, V(r0, roof), V(r1, roof), V(s1, roof), V(s0, roof), 0.18f, MonorailCanopy, MonorailSteel);
@@ -276,7 +293,33 @@ namespace CityX.View
                     Post(shape, V, a0, sign * (outer - 0.2), top, roof, structures);
                     if (k == panels - 1) Post(shape, V, a1, sign * (outer - 0.2), top, roof, structures);
                 }
-                if (!far)
+                if (shape.Hall)
+                {
+                    // A hall's end walls, over each platform's end: a doorway where the platform runs on onto its stair, the wall
+                    // whole beside it; at the other end a window like the sides'.
+                    for (int end = -1; end <= 1 && !far; end += 2)
+                    {
+                        if (!ctx.Contains(shape.At(end * half, sign * (edge + outer) * 0.5)))
+                        {
+                            continue;
+                        }
+                        double e0 = end * half, e1 = end * (half + StationShape.HallWall), ceiling = top + StationShape.HallHeight, out_ = outer + StationShape.HallWall;
+                        if (end == shape.StairEnd(side))
+                        {
+                            double lane = System.Math.Min(outer, shape.LaneEdge(side));
+                            HallBox(shape, V, e0, e1, sign * edge, sign * lane, top + StationShape.HallDoor, ceiling, structures);
+                            HallBox(shape, V, e0, e1, sign * lane, sign * out_, top - StationShape.PlatformThickness, ceiling, structures);
+                        }
+                        else
+                        {
+                            HallBox(shape, V, e0, e1, sign * edge, sign * out_, top - StationShape.PlatformThickness, top + StationShape.HallSill, structures);
+                            HallBox(shape, V, e0, e1, sign * edge, sign * out_, top + StationShape.HallHead, ceiling, structures);
+                            HallBox(shape, V, e0, e1, sign * edge, sign * (edge + StationShape.HallPier), top + StationShape.HallSill, top + StationShape.HallHead, structures);
+                            HallBox(shape, V, e0, e1, sign * (out_ - StationShape.HallPier), sign * out_, top + StationShape.HallSill, top + StationShape.HallHead, structures);
+                        }
+                    }
+                }
+                else if (!far)
                 {
                     // The platform's ends are closed, but where it runs on onto its stair: there only beside the stair's first lane.
                     for (int end = -1; end <= 1; end += 2)
@@ -293,7 +336,7 @@ namespace CityX.View
                     }
                 }
 
-                // The stair tower: each flight and landing, railed where StationShape says.
+                // The stair: each flight and landing, railed where StationShape says.
                 List<StationStair> stair = shape.Stairs[side];
                 Vec2 across = shape.Station.Along.Perp * (StationShape.StairWidth * 0.5);
                 for (int k = 0; k < stair.Count; k++)
@@ -335,7 +378,34 @@ namespace CityX.View
                 }
             }
 
-            // The towers' corner posts, from the street up to the landings they carry.
+            // A hall's roof, over both platforms and the beams between, panel by panel; and over each portal a head from the cars'
+            // clearance up to it.
+            if (shape.Hall)
+            {
+                double reach = outer + StationShape.HallWall + HallEaves, ceiling = top + StationShape.HallHeight, over = ceiling + StationShape.HallRoof;
+                int panels = Mathf.CeilToInt(2.0f * half / PlatformPanel);
+                double each = 2.0 * half / panels;
+                for (int k = 0; k < panels; k++)
+                {
+                    double a0 = -half + k * each - (k == 0 ? HallEaves + StationShape.HallWall : 0.0);
+                    double a1 = -half + (k + 1) * each + (k == panels - 1 ? HallEaves + StationShape.HallWall : 0.0);
+                    if (!ctx.Contains(shape.At(-half + (k + 0.5) * each, 0.0)))
+                    {
+                        continue;
+                    }
+                    Vec2 a = shape.At(a0, -reach), b = shape.At(a1, -reach), c = shape.At(a1, reach), d = shape.At(a0, reach);
+                    CityMeshBuilder.AddSlopedSlab(structures, V(a, over), V(b, over), V(c, over), V(d, over), (float)StationShape.HallRoof, MonorailCanopy, MonorailSoffit);
+                }
+                for (int end = -1; end <= 1; end += 2)
+                {
+                    if (ctx.Contains(shape.At(end * half, 0.0)))
+                    {
+                        HallBox(shape, V, end * half, end * (half + StationShape.HallWall), -edge, edge, top + StationShape.HallPortal, ceiling, structures);
+                    }
+                }
+            }
+
+            // The stairs' corner posts, from the ground up to the landings they carry.
             if (!far)
             {
                 foreach ((Vec2 at, double height) in shape.Posts)
@@ -349,6 +419,17 @@ namespace CityX.View
                     structures.AddBox(new Vector3(foot.x - StationPost, foot.y, foot.z - StationPost), new Vector3(foot.x + StationPost, ctx.LocalY(height) - 0.3f, foot.z + StationPost));
                 }
             }
+        }
+
+        /// <summary>A hall's roof reaches this far out past its walls.</summary>
+        private const double HallEaves = 0.35;
+
+        /// <summary>A block of a hall's wall: between two places along the station and two distances left of the line, from one height up to another.</summary>
+        private static void HallBox(StationShape shape, System.Func<Vec2, double, Vector3> v, double along0, double along1, double left0, double left1, double from, double to,
+            MeshBuffer structures)
+        {
+            Vec2 a = shape.At(along0, left0), b = shape.At(along1, left0), c = shape.At(along1, left1), d = shape.At(along0, left1);
+            CityMeshBuilder.AddSlopedSlab(structures, v(a, to), v(b, to), v(c, to), v(d, to), (float)(to - from), MonorailConcrete, MonorailConcrete);
         }
 
         /// <summary>A parapet along a platform's edge from one place along the station to another, <paramref name="inward"/> the way its thickness goes.</summary>

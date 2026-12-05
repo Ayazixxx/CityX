@@ -33,6 +33,9 @@ namespace CityX.View
         {
             public GameObject Root;
             public readonly List<Light> Lamps = new List<Light>();
+
+            /// <summary>A hall's (StationShape.Hall): under a roof and between walls, lit by day too.</summary>
+            public bool Always;
         }
 
         private CityStreamer _city;
@@ -110,9 +113,9 @@ namespace CityX.View
             IsLit = EntranceLighting.IsLitAt(daylight);
             foreach (Lit lit in _stations.Values)
             {
-                if (lit.Root.activeSelf != IsLit)
+                if (lit.Root.activeSelf != (IsLit || lit.Always))
                 {
-                    lit.Root.SetActive(IsLit);
+                    lit.Root.SetActive(IsLit || lit.Always);
                 }
             }
         }
@@ -125,13 +128,13 @@ namespace CityX.View
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_root.gameObject, gameObject.scene);
             }
             MonorailStation station = shape.Station;
-            var lit = new Lit { Root = new GameObject($"Lamps of station {station.Id}") };
+            var lit = new Lit { Root = new GameObject($"Lamps of station {station.Id}"), Always = shape.Hall };
             lit.Root.transform.SetParent(_root, false);
             var along = new Vector3((float)station.Along.X, 0.0f, (float)station.Along.Y);
             lit.Root.transform.SetPositionAndRotation(new Vector3((float)station.P.X, (float)shape.PlatformTop, (float)station.P.Y), Quaternion.LookRotation(along, Vector3.up));
 
             // In the station's own frame: +z along the line, +x to its right, y up from the platforms' floor.
-            float half = (float)StationShape.HalfLength, drop = (float)StationShape.CanopyHeight - UnderCanopy;
+            float half = (float)StationShape.HalfLength, drop = (float)(shape.Hall ? StationShape.HallHeight : StationShape.CanopyHeight) - UnderCanopy;
             for (int side = -1; side <= 1; side += 2)
             {
                 float out_ = side * (float)(shape.Edge + shape.Width * 0.5);

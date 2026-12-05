@@ -104,6 +104,20 @@ namespace CityX.World.Plan
         /// <summary>The half of its length the platforms take.</summary>
         public static double HalfLength => MonorailPlanner.StationLength * 0.5;
 
+        /// <summary>
+        /// A HALL, not open platforms under canopies: the station of a district centre is enclosed, as the ordinary stations of
+        /// Chongqing's Line 2 are (a box on its frames: walls with long window openings either side, a roof over platforms and beams,
+        /// the trains in and out through a portal at either end). The owner, 2026-12-04: "variation is good".
+        /// </summary>
+        public bool Hall => Station.Centre >= 0;
+
+        /// <summary>
+        /// A hall's measures: its roof's underside over the platforms, its walls' and roof's thickness, how high its windows' sills
+        /// and heads are over the platforms, how wide the piers between two windows, how high a portal is over the platforms (a car's
+        /// roof is 3.9 m over them), and a doorway's height.
+        /// </summary>
+        public const double HallHeight = 5.4, HallWall = 0.25, HallRoof = 0.3, HallSill = 1.15, HallHead = 3.5, HallPier = 0.5, HallPortal = 4.5, HallDoor = 3.3;
+
         /// <summary>The end of a platform its stair leaves from (1: its front end, the way the line runs; -1: its back end).</summary>
         public int StairEnd(int side) => Way[side] > 0.0 ? 1 : -1;
 

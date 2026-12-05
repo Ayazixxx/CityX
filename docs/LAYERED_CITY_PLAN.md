@@ -639,6 +639,19 @@ that jogs (two opposite corners within a block's length) is rounded tightly at e
 strip (other seeds have curves of 7 to 15 m there; this world's tightest is 46 m). In the tests' city, of short blocks and
 corner after corner, the line is on its strip for half its way only.
 
+### A district centre's station is a hall (2026-12-05, a first version)
+
+- `StationShape.Hall` (the station of a district centre): enclosed, as the ordinary stations of Chongqing's Line 2 are, a box
+  on its frames. Either side a wall with a sill (1.15 m), a long window open to the air between piers a panel apart, and a head
+  up to the roof; one roof over both platforms and the beams (5.4 m over the platforms); at either end a wall over each
+  platform's end (a doorway where the platform runs on onto its stair) and over the beams a portal the trains come in through,
+  its head 4.5 m over the platforms (a car's roof is 3.9 m over them, so whoever rides a roof is swept off at the portal).
+  Lit by day too (`MonorailStationLamps`: a hall's lamps hang under its roof and are always on). The other stations stay open
+  platforms under canopies ("variation is good"). View only (`CitySurfaceBuilder.Monorail.cs`, `HallBox`): no lot changes.
+- Tests: `MonorailPlayTests.ADistrictCentresStationIsAHall...` (which stations, roof, sill, head, open window, clear portal and
+  its head, lamps on by day). Pictures: `MonorailCapture` 33 to 36.
+- Not shown to the owner before it was built; `Hall => false` gives the open platforms back.
+
 **Still to build of stage 2:** stations inside towers that stand on the ground across the strip, with lifts; the join from a
 station to the buildings round it. What was found on the way to them (2026-12-05): a lift is a building's
 (`LiftPlan` is made from a `BuildingSite` and its `InteriorPlan`, and `LiftsNetwork` tells its state by building), so a
