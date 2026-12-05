@@ -133,6 +133,40 @@ namespace CityX.Tests
             }
             Assert.Greater(shown, 0, "no building of the game's city has the line through it");
 
+            // And a building the line goes OVER: one kept under the beams (too shallow for a tunnel, or too low).
+            for (double s = 0.0; s < line.Length; s += 2.0)
+            {
+                if (!line.IsInside(s))
+                {
+                    continue;
+                }
+                line.At(s, out Vec2 at, out Vec2 along, out double top);
+                int id = plan.BuildingAt(at.X, at.Y);
+                if (id < 0 || plan.Buildings[id].Tunnel.Has || plan.Buildings[id].Top > top - MonorailNetwork.BeamDepth)
+                {
+                    continue;
+                }
+                BuildingSite low = plan.Buildings[id];
+                line.StreetAt(s, out double off, out double roadHalf);
+                Vec2 toStreet = along.Perp * (off >= 0.0 ? -1.0 : 1.0);
+                double carriageway = System.Math.Abs(off);
+                Vec2 over = at + along * System.Math.Min(20.0, low.Params.Width * 0.3);
+                Debug.Log($"tunnel capture: building {id} ({low.Params.Width:F0} x {low.Params.Depth:F0} x {low.Params.Height:F0} m) is under the line {s:F0} m along, its roof {top - MonorailNetwork.BeamDepth - low.Top:F1} m under the beams");
+                Vector3 middle = V(over, top);
+                player.transform.position = V(over - along * 50.0 + toStreet * carriageway, plan.GroundHeight(over.X, over.Y) + 0.3);
+                streamer.StreamAround(middle, int.MaxValue);
+                streamer.Rebuild();
+                streamer.StreamAround(middle, int.MaxValue);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 3; i++) yield return null;
+                CityHaze.Clear();
+                Vec2 fromTheStreet = over - along * 38.0 + toStreet * (carriageway + roadHalf * 0.6);
+                BuildingShapeCapture.Shoot(camera, folder, "tunnel-over-a-from-the-street", V(fromTheStreet, plan.GroundHeight(fromTheStreet.X, fromTheStreet.Y) + 2.2), V(over, top - 2.0));
+                Vec2 fromAbove = over - along * 55.0 + toStreet * carriageway;
+                BuildingShapeCapture.Shoot(camera, folder, "tunnel-over-b-from-over-the-street", V(fromAbove, plan.GroundHeight(over.X, over.Y) + 34.0), V(over + along * 10.0, top));
+                break;
+            }
+
             Object.Destroy(camera.gameObject);
             CityScale.Active = before;
 #else
