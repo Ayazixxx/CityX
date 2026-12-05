@@ -232,14 +232,22 @@ public static class MonorailMap
                 if (building >= 0) through++;
             }
         }
-        // The line's own strip: no building on it, anywhere along the line.
+        // The line's own strip: no building on it, anywhere along the line (asked at points across the strip: a building's reach
+        // is squared off at its corners, and one circle as wide as the strip would find the building beside it).
         int onStrip = 0;
         double firstOnStrip = double.NaN;
         foreach (MonorailLine line in monorail.Lines)
         {
-            for (int i = 0; i < line.P.Length; i++)
+            for (int i = 1; i + 1 < line.P.Length; i++)
             {
-                if (plan.BuildingAt(line.P[i].X, line.P[i].Y, line.Half[i] - 0.4) >= 0)
+                Vec2 across = (line.P[i + 1] - line.P[i - 1]).Normalized.Perp;
+                bool built = false;
+                for (double left = -(line.Half[i] - 0.5); left <= line.Half[i] - 0.5 + 1e-6 && !built; left += (line.Half[i] - 0.5) / 3.0)
+                {
+                    Vec2 q = line.P[i] + across * left;
+                    built = plan.BuildingAt(q.X, q.Y, 0.4) >= 0;
+                }
+                if (built)
                 {
                     onStrip++;
                     if (double.IsNaN(firstOnStrip)) firstOnStrip = line.S[i];

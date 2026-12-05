@@ -176,6 +176,16 @@ namespace CityX.World.Plan
                 double s = Slide(data, roads, corners, line, junctions, curves, roadHalf, end, stationS[i].S, lo, hi);
                 stationS[i] = (s, stationS[i].Centre);
             }
+            // A station between two centres that has found no ground of its own on either side of its street (an interchange has it
+            // all, for as far as the station could be slid) is not built: the walk to the next one is that much longer.
+            for (int i = stationS.Count - 2; i > 0; i--)
+            {
+                if (stationS[i].Centre < 0 && StationGroundTaken(data, roads, line, roadHalf, stationS[i].S, 1.0, false) > 0
+                    && StationGroundTaken(data, roads, line, roadHalf, stationS[i].S, -1.0, false) > 0)
+                {
+                    stationS.RemoveAt(i);
+                }
+            }
 
             // Laid down the middle of its streets so far: now to their sides (MonorailPlanner.Beside.cs).
             RunBesideTheStreets(data, route, line, nodeS, stationS, roadHalf, roads, corners);

@@ -274,8 +274,13 @@ namespace CityX.Tests
                 if (Math.Abs(line.Off[i]) >= line.RoadHalf[i] + pavement + line.Half[i] - 0.5)
                 {
                     onItsStrip += step;
-                    // Nothing of it over the street it runs beside, nor a building on it.
-                    Assert.Less(Plan.BuildingAt(line.P[i].X, line.P[i].Y, line.Half[i] - 0.4), 0, $"{line.S[i]:F0} m along: a building stands on the line's strip");
+                    // No building on it, from one of its edges to the other.
+                    Vec2 across = (line.P[Math.Min(line.P.Length - 1, i + 1)] - line.P[i - 1]).Normalized.Perp;
+                    for (double left = -(line.Half[i] - 0.5); left <= line.Half[i] - 0.5 + 1e-6; left += (line.Half[i] - 0.5) / 3.0)
+                    {
+                        Vec2 q = line.P[i] + across * left;
+                        Assert.Less(Plan.BuildingAt(q.X, q.Y, 0.4), 0, $"{line.S[i]:F0} m along: a building stands on the line's strip, {left:F1} m to the left of its middle");
+                    }
                 }
                 else if (Math.Abs(line.Off[i]) < line.RoadHalf[i] - MonorailNetwork.BeamOut - 3.5)
                 {
