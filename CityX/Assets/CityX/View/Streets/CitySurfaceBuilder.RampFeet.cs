@@ -17,8 +17,11 @@ namespace CityX.View
         /// <summary>A deck whose running surface comes within this of the paving under it is lying low: the ground and the paving are cut away under it, metres.</summary>
         private const double LowDeckOverPaving = 0.6;
 
-        /// <summary>Over this far out from the kerb line a ramp's surface eases from the road's edge onto its own heights, metres.</summary>
-        private const double MouthEase = 4.0;
+        /// <summary>
+        /// Over this far out from the kerb line a ramp's surface eases from the road's edge onto its own heights, metres: as far as the plan
+        /// lays the ramp in the road's own surface (ExpresswayFooting), so the ease only takes up what a straight piece of road leaves.
+        /// </summary>
+        private const double MouthEase = ExpresswayFooting.BesideTheStreet;
 
         /// <summary>Where it eases, the surface is laid in cells about this long, and this many across the ramp, so it bends with the ease.</summary>
         private const double MouthCell = 2.4;
@@ -27,9 +30,6 @@ namespace CityX.View
 
         /// <summary>The ease reaches no further up a ramp than this from its foot, metres.</summary>
         private const double MouthReach = 80.0;
-
-        /// <summary>A ramp clear of its foot lies this much higher over the ground than a road does (ExpresswayFooting's own figure), metres.</summary>
-        private const double RampOverRoad = 0.05;
 
         /// <summary>The kerb across a ramp's mouth is taken out over a strip from this far into the street to this far onto the ramp, metres.</summary>
         private const double MouthStripIn = 0.3, MouthStripOut = 0.05;
@@ -44,12 +44,9 @@ namespace CityX.View
         private const double LineClear = 0.1;
 
         /// <summary>
-        /// A ramp that meets a street, as it is drawn. The plan's ramp runs its first <see cref="ExpresswayFooting.FootRunMetres"/> on the heights it
-        /// was laid out with, and the ground graded to the roads can stand over them there by most of a metre (ramp 65 of the game's city: half a
-        /// metre at 24 m up, then 0.77 m up in the next 6 m where the footing lifts it). Drawn, the middle of every sample there is lifted as the
-        /// footing lifts the rest of the ramp, onto the ground, so it neither dips nor kicks up; the tilt that sets its foot on a sloping street
-        /// stays. And its surface is laid only beyond the kerb line, eased there onto the road's edge as drawn, so a ramp that comes in at a slant
-        /// leaves the road at its very edge, whatever the two heights, and no part of it lies over the carriageway.
+        /// A ramp that meets a street, as it is drawn: on the heights the plan sets it down with (ExpresswayFooting: in the road's surface
+        /// beside its street, on the ground above that, never under it), its surface laid only beyond the kerb line and eased there onto the
+        /// road's edge as drawn, so a ramp that comes in at a slant leaves the road at its very edge and no part of it lies over the carriageway.
         /// </summary>
         private sealed class RampFoot
         {
@@ -69,7 +66,6 @@ namespace CityX.View
 
             private readonly PlanWorld _plan;
             private readonly EdgeGeometry _street;
-            private readonly double[] _top;
 
             /// <summary>Square out of the foot's end line, down the ramp.</summary>
             private readonly Vec2 _endOut;
@@ -92,20 +88,7 @@ namespace CityX.View
                 FootSegment = path.StreetAtEnd ? path.Count - 2 : 0;
                 DownRamp = (path.P[End] - path.P[End + up]).Normalized;
                 _endOut = Vec2.Dot(path.N[End].Perp, DownRamp) < 0.0 ? -path.N[End].Perp : path.N[End].Perp;
-                Out = street.Dir.Perp * (Vec2.Dot(path.P[End + up] - street.A, street.Dir.Perp) < 0.0 ? -1.0 : 1.0);
-                Kerb = street.A + Out * street.HalfWidth;
-
-                _top = new double[path.Count];
-                for (int i = 0; i < path.Count; i++)
-                {
-                    double from = Math.Abs(path.S[i] - path.S[End]);
-                    _top[i] = path.Top[i];
-                    if (from < ExpresswayFooting.FootRunMetres)
-                    {
-                        double over = RoadLift + RampOverRoad * (1.0 - RoadGrading.Fade(from / ExpresswayFooting.FootRunMetres));
-                        _top[i] = Math.Max(path.Top[i], plan.GroundHeight(path.P[i].X, path.P[i].Y) + over);
-                    }
-                }
+                ExpresswayFooting.KerbLine(path, street, out Kerb, out Out);
 
                 // The segments from the foot up while any corner of one is within the ease of the kerb line; where each parapet begins on them; the
                 // stretch of the kerb line they lie over.
@@ -147,13 +130,6 @@ namespace CityX.View
             /// <summary>Whether a segment is eased into the street: laid by <see cref="BuildRampMouth"/>.</summary>
             public bool Eased(int seg) => seg >= _easedFrom && seg <= _easedTo;
 
-            /// <summary>The running surface's height as drawn, at the middle of a sample and at its edges.</summary>
-            public double Top(int i) => _top[i];
-
-            public double TopLeft(int i) => Path.Tilt == null ? _top[i] : _top[i] + Path.Tilt[i] * Path.HalfLeft[i];
-
-            public double TopRight(int i) => Path.Tilt == null ? _top[i] : _top[i] - Path.Tilt[i] * Path.HalfRight[i];
-
             /// <summary>
             /// The running surface as drawn at a point of segment <paramref name="seg"/>: the plane of whichever of its two triangles the point is
             /// over (as ViaductPath.TopAt), eased where it is near the kerb line onto the road's edge as drawn opposite the point.
@@ -161,9 +137,7 @@ namespace CityX.View
             public double Surface(int seg, Vec2 p)
             {
                 Vec2 l0 = Path.Left(seg), r0 = Path.Right(seg), l1 = Path.Left(seg + 1), r1 = Path.Right(seg + 1);
-                double first = PlaneAt(l0, r0, r1, TopLeft(seg), TopRight(seg), TopRight(seg + 1), p, out double inFirst);
-                double second = PlaneAt(l0, r1, l1, TopLeft(seg), TopRight(seg + 1), TopLeft(seg + 1), p, out double inSecond);
-                double deck = inFirst >= inSecond ? first : second;
+                double deck = Path.TopAt(seg, p);
                 if (!Eased(seg)) return deck;
                 double off = Off(p);
                 double ease = RoadGrading.Fade(off / MouthEase);
@@ -262,22 +236,6 @@ namespace CityX.View
             return poly;
         }
 
-        /// <summary>The height on the plane through a triangle's corners at a point, and how far inside the triangle the point is (its least barycentric weight).</summary>
-        private static double PlaneAt(Vec2 a, Vec2 b, Vec2 c, double ha, double hb, double hc, Vec2 p, out double inside)
-        {
-            double det = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y);
-            if (Math.Abs(det) < 1e-12)
-            {
-                inside = double.NegativeInfinity;
-                return (ha + hb + hc) / 3.0;
-            }
-            double wa = ((b.Y - c.Y) * (p.X - c.X) + (c.X - b.X) * (p.Y - c.Y)) / det;
-            double wb = ((c.Y - a.Y) * (p.X - c.X) + (a.X - c.X) * (p.Y - c.Y)) / det;
-            double wc = 1.0 - wa - wb;
-            inside = Math.Min(wa, Math.Min(wb, wc));
-            return wa * ha + wb * hb + wc * hc;
-        }
-
         private sealed partial class Context
         {
             /// <summary>The decks lying low in this chunk (<see cref="LowDeckOverPaving"/>), each segment's footprint counter-clockwise: the ground is cut from them.</summary>
@@ -348,14 +306,13 @@ namespace CityX.View
             }
         }
 
-        /// <summary>The running surface's heights as drawn at a deck segment's four corners: a ramp's as its foot sets them (<see cref="RampFoot"/>).</summary>
-        private static void DeckHeights(Context ctx, ViaductPath path, int i, out double left0, out double right0, out double left1, out double right1)
+        /// <summary>The running surface's heights at a deck segment's four corners.</summary>
+        private static void DeckHeights(ViaductPath path, int i, out double left0, out double right0, out double left1, out double right1)
         {
-            RampFoot foot = ctx.FootOf(path);
-            left0 = foot != null ? foot.TopLeft(i) : path.TopLeft(i);
-            right0 = foot != null ? foot.TopRight(i) : path.TopRight(i);
-            left1 = foot != null ? foot.TopLeft(i + 1) : path.TopLeft(i + 1);
-            right1 = foot != null ? foot.TopRight(i + 1) : path.TopRight(i + 1);
+            left0 = path.TopLeft(i);
+            right0 = path.TopRight(i);
+            left1 = path.TopLeft(i + 1);
+            right1 = path.TopRight(i + 1);
         }
 
         /// <summary>Whether a deck's surface at a point of it is within <see cref="LowDeckOverPaving"/> of the paving's height there.</summary>
@@ -377,7 +334,7 @@ namespace CityX.View
             {
                 (int pathId, int seg) = plan.ViaductSegments[id];
                 ViaductPath path = xw.Paths[pathId];
-                DeckHeights(ctx, path, seg, out double left0, out double right0, out double left1, out double right1);
+                DeckHeights(path, seg, out double left0, out double right0, out double left1, out double right1);
                 Vec2 l0 = path.Left(seg), r0 = path.Right(seg), l1 = path.Left(seg + 1), r1 = path.Right(seg + 1);
                 if (!LyingLow(plan, l0, left0) && !LyingLow(plan, r0, right0) && !LyingLow(plan, l1, left1) && !LyingLow(plan, r1, right1))
                 {
@@ -501,8 +458,7 @@ namespace CityX.View
             ViaductPath path = foot.Path;
             Vec2 l0 = path.Left(i), r0 = path.Right(i), l1 = path.Left(i + 1), r1 = path.Right(i + 1);
             float slab = (float)path.Slab;
-            Vec2 mid = (path.P[i] + path.P[i + 1]) * 0.5;
-            bool viaduct = Math.Min(foot.Top(i), foot.Top(i + 1)) - slab - ctx.Plan.GroundHeight(mid.X, mid.Y) > EmbankmentBelow;
+            bool viaduct = IsViaduct(ctx, path, i);
             Func<double, double, double> surface = (x, z) => foot.Surface(i, new Vec2(x, z));
             Func<double, double, double> underside = (x, z) => foot.Surface(i, new Vec2(x, z)) - slab;
 
@@ -535,6 +491,7 @@ namespace CityX.View
                 Vec2 e0 = left ? l0 : r0, e1 = left ? l1 : r1;
                 var outward = new Vector3((float)(left ? nl.X : -nl.X), 0.0f, (float)(left ? nl.Y : -nl.Y));
                 bool parapet = guardRail != null && (left ? path.ParapetLeft[i] : path.ParapetRight[i]);
+                Vec2 inset0 = ParapetInset(path, i, left), inset1 = ParapetInset(path, i + 1, left);
                 if (!foot.KeptAlong(e0, e1, out double from, out double to)) continue;
                 double start = from;
                 for (int k = 1; k <= along && start < to - 1e-9; k++)
@@ -543,14 +500,16 @@ namespace CityX.View
                     if (end <= start + 1e-9) continue;
                     Vec2 pa = e0 + (e1 - e0) * start, pb = e0 + (e1 - e0) * end;
                     double ha = foot.Surface(i, pa), hb = foot.Surface(i, pb);
-                    AddSlabEdge(ctx, pavement, parapet ? guardRail : null, pa, pb, outward, AlongEdge(pa, pb, ha, hb), slab, DeckParapet, DeckParapetThickness, !viaduct);
+                    AddSlabEdge(ctx, pavement, parapet ? guardRail : null, pa, pb, outward, AlongEdge(pa, pb, ha, hb), slab, DeckParapet,
+                        inset0 + (inset1 - inset0) * start, inset0 + (inset1 - inset0) * end, !viaduct);
                     double over = parapet ? DeckParapet : 0.0;
                     RetainingFace(ctx, pavement, pa, pb, ha + over, hb + over, -outward, step);
                     start = end;
                 }
                 if (parapet && foot.ParapetStartsOn(i, left, out Vec2 at, out Vec2 down))
                 {
-                    ParapetEnd(ctx, guardRail, at, outward, down, foot.Surface(i, at));
+                    double share = (at - e0).Length / Math.Max(1e-9, (e1 - e0).Length);
+                    ParapetEnd(ctx, guardRail, at, inset0 + (inset1 - inset0) * share, down, foot.Surface(i, at));
                 }
             }
 
@@ -569,11 +528,16 @@ namespace CityX.View
                         if (end <= start + 1e-9) continue;
                         Vec2 pa = el + (er - el) * start, pb = el + (er - el) * end;
                         double ha = foot.Surface(i, pa), hb = foot.Surface(i, pb);
-                        AddSlabEdge(ctx, pavement, null, pa, pb, outward, AlongEdge(pa, pb, ha, hb), slab, 0.0f, 0.0f, true);
+                        AddSlabEdge(ctx, pavement, null, pa, pb, outward, AlongEdge(pa, pb, ha, hb), slab, 0.0f, default, default, true);
                         RetainingFace(ctx, pavement, pa, pb, ha, hb, -outward, step);
                         start = end;
                     }
                 }
+            }
+
+            if (!viaduct)
+            {
+                EmbankmentEnds(ctx, path, i, pavement, surface);
             }
 
             RampLines(ctx, white, path, i, p => foot.Surface(i, p) + PaintLift, foot);
@@ -715,11 +679,11 @@ namespace CityX.View
             }
         }
 
-        /// <summary>The end of a parapet where it begins, across from its outer face to its inner one, facing down the ramp.</summary>
-        private static void ParapetEnd(Context ctx, MeshBuffer guardRail, Vec2 at, Vector3 outward, Vec2 down, double height)
+        /// <summary>The end of a parapet where it begins, across from its outer face to its inner one (<paramref name="inset"/> in), facing down the ramp.</summary>
+        private static void ParapetEnd(Context ctx, MeshBuffer guardRail, Vec2 at, Vec2 inset, Vec2 down, double height)
         {
             if (!ctx.Contains(at)) return;
-            Vec2 inner = at - new Vec2(outward.x, outward.z) * DeckParapetThickness;
+            Vec2 inner = at - inset;
             guardRail.AddQuad(ctx.Local(at.X, height, at.Y), ctx.Local(inner.X, height, inner.Y), ctx.Local(inner.X, height + DeckParapet, inner.Y),
                 ctx.Local(at.X, height + DeckParapet, at.Y), new Vector3((float)down.X, 0.0f, (float)down.Y),
                 new Vector2(0, 0), new Vector2(DeckParapetThickness, 0), new Vector2(DeckParapetThickness, DeckParapet), new Vector2(0, DeckParapet));

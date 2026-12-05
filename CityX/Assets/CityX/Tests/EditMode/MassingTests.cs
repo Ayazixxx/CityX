@@ -203,6 +203,38 @@ namespace CityX.Tests
             Assert.Greater(tried, 10);
         }
 
+        /// <summary>
+        /// A point is in its building however long the building is: a garage or a row of flats hundreds of metres long reaches further from
+        /// the chunk that owns it than a lookup searches round a point (PlanWorld.BuildingAtHeight), and near its ends a point was in no
+        /// building at all. Seed 33294469's classic city has a row of flats 396 m long whose homes could not be found from inside them: that
+        /// city is looked at if the tests' own has none so long.
+        /// </summary>
+        [Test]
+        public void APointNearTheEndOfAVeryLongBuildingIsInIt()
+        {
+            int ends = 0;
+            foreach (CityWorld world in new[] { World, null })
+            {
+                CityWorld city = world ?? (ends == 0 ? new CityWorld(33294469) : null);
+                for (int id = 0; city != null && id < city.BuildingCount; id++)
+                {
+                    BuildingSite site = city.Building(id);
+                    if (!site.Exists || site.IsOpenGround || Mathf.Max(site.Params.Width, site.Params.Depth) < 8.0f * (float)PlanWorld.ChunkSize) continue;
+                    bool alongX = site.Params.Width >= site.Params.Depth;
+                    foreach (float side in new[] { -1.0f, 1.0f })
+                    {
+                        float reach = (alongX ? site.Params.Width : site.Params.Depth) * 0.5f - 1.0f;
+                        site.LocalToWorld(alongX ? side * reach : 0.0, alongX ? 0.0 : side * reach, out double x, out double z);
+                        var inside = new Vector3((float)x, site.BaseHeight + 1.5f, (float)z);
+                        Assert.IsTrue(city.TryBuildingAt(inside, out BuildingSite found), $"a point a metre in from the end of building {id} ({site.Params.Width:F0} by {site.Params.Depth:F0} m) is in no building");
+                        // (Another may stand in the same place at that height, a wing or a podium: it is this one or one as long.)
+                        if (found.Id == id) ends++;
+                    }
+                }
+            }
+            Assert.Greater(ends, 0, "no building long enough to reach past a lookup");
+        }
+
         [Test]
         public void TheStairToARoofDoesNotComeOutUnderTheVolumeStandingOnIt()
         {

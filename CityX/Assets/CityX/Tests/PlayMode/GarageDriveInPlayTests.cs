@@ -188,6 +188,10 @@ namespace CityX.Tests
                 foreach (GarageEntrance candidate in GarageEntrances.For(world.Plan, s))
                 {
                     if (!candidate.HasDriveway) continue;
+                    // Nor a drive steeper than drives are built (GarageEntrances.Grade): where a garage is too shallow for its climb the ramp
+                    // inside is as steep as it must be, and no car gets up one of 20 in 100 (garage 2924 of seed 33294469's classic city, on
+                    // a street that falls 4.4 m along its front: 3.9 m to climb in 18).
+                    if (candidate.Length > 0.0f && Mathf.Abs(candidate.DeckY - candidate.WallY) / candidate.Length > GarageEntrances.Grade * 1.05f) continue;
                     float m = (candidate.X0 + candidate.X1) * 0.5f, f = s.Params.Depth * 0.5f;
                     // Not a road with a row of barricades across it (the evacuation's cordons stand in the way of any car).
                     GarageEntrances.CarriagewayOut(world.Plan, s, m, out int roadEdge);

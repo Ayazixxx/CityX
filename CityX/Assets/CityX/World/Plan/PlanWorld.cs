@@ -76,6 +76,16 @@ namespace CityX.World.Plan
         private readonly double _spawnX, _spawnZ;
 
         private readonly Dictionary<long, List<int>> _buildingsByChunk = new Dictionary<long, List<int>>();
+
+        /// <summary>
+        /// The buildings that reach into a chunk from further off than a lookup searches (<see cref="LookupReach"/>): a garage or a row of
+        /// flats hundreds of metres long. Without it a point near such a building's end was in no building (a 396 m row of flats on seed
+        /// 33294469: none of the homes in its outer two thirds could be found from inside them).
+        /// </summary>
+        private readonly Dictionary<long, List<int>> _longBuildingsByChunk = new Dictionary<long, List<int>>();
+
+        /// <summary>A lookup by a point searches the chunks this far round the point's own for the buildings they own.</summary>
+        private const int LookupReach = 3;
         private readonly Dictionary<long, List<int>> _edgesByChunk = new Dictionary<long, List<int>>();
         private readonly Dictionary<long, List<int>> _junctionsByChunk = new Dictionary<long, List<int>>();
         private readonly Dictionary<long, List<int>> _viaductsByChunk = new Dictionary<long, List<int>>();
@@ -366,12 +376,15 @@ namespace CityX.World.Plan
             int cy = ChunkOf(z);
             int best = -1;
             double bestDist = double.MaxValue;
-            // A building is owned by the chunk its centre is in, but it can reach well into its neighbours: search around.
-            for (int dy = -3; dy <= 3; dy++)
+            // A building is owned by the chunk its centre is in, but it can reach well into its neighbours: search around; and those that
+            // reach here from further off still (the last list).
+            for (int dy = -LookupReach; dy <= LookupReach + 1; dy++)
             {
-                for (int dx = -3; dx <= 3; dx++)
+                for (int dx = -LookupReach; dx <= LookupReach; dx++)
                 {
-                    List<int> list = BuildingsOwnedBy(cx + dx, cy + dy);
+                    List<int> list;
+                    if (dy <= LookupReach) list = BuildingsOwnedBy(cx + dx, cy + dy);
+                    else if (dx != 0 || !_longBuildingsByChunk.TryGetValue(Key(cx, cy), out list)) continue;
                     for (int i = 0; i < list.Count; i++)
                     {
                         BuildingSite b = Buildings[list[i]];
@@ -494,15 +507,41 @@ namespace CityX.World.Plan
         private void IndexBuildings()
         {
             _buildingsByChunk.Clear();
+            _longBuildingsByChunk.Clear();
             LandmarkChunks.Clear();
             var landmarkSeen = new HashSet<long>();
             for (int i = 0; i < Buildings.Length; i++)
             {
                 BuildingSite b = Buildings[i];
                 Add(_buildingsByChunk, b.OwnerChunkX, b.OwnerChunkY, i);
+                IndexIfLong(b, i);
                 if (b.Params.Height >= LandmarkHeight && landmarkSeen.Add(Key(b.OwnerChunkX, b.OwnerChunkY)))
                 {
                     LandmarkChunks.Add((b.OwnerChunkX, b.OwnerChunkY));
+                }
+            }
+        }
+
+        /// <summary>Files a building under every chunk it reaches that is too far from its own for a lookup to find it from (<see cref="_longBuildingsByChunk"/>).</summary>
+        private void IndexIfLong(BuildingSite b, int index)
+        {
+            double hw = b.Params.Width * 0.5, hd = b.Params.Depth * 0.5;
+            if (!b.Exists || b.IsOpenGround || Math.Sqrt(hw * hw + hd * hd) <= LookupReach * ChunkSize) return;
+            double x0 = double.MaxValue, z0 = double.MaxValue, x1 = double.MinValue, z1 = double.MinValue;
+            foreach ((double lx, double lz) in new[] { (-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd) })
+            {
+                b.LocalToWorld(lx, lz, out double x, out double z);
+                x0 = Math.Min(x0, x);
+                z0 = Math.Min(z0, z);
+                x1 = Math.Max(x1, x);
+                z1 = Math.Max(z1, z);
+            }
+            for (int cy = ChunkOf(z0); cy <= ChunkOf(z1); cy++)
+            {
+                for (int cx = ChunkOf(x0); cx <= ChunkOf(x1); cx++)
+                {
+                    if (Math.Abs(cx - b.OwnerChunkX) <= LookupReach && Math.Abs(cy - b.OwnerChunkY) <= LookupReach) continue;
+                    Add(_longBuildingsByChunk, cx, cy, index);
                 }
             }
         }

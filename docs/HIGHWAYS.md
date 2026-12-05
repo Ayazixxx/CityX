@@ -127,8 +127,9 @@ Drawn now:
   exactly along its edges, and the yards' lines, fences and things and the street's lamps and furniture are kept off it (things 1 m, lines
   and fences 0.1 m: `StandClear`, `LineClear`; lamps and furniture also off the plan's kerb cut and the pavement past a slanted ramp's end:
   `StandClearOf`).
-- `RampFoot` lifts a ramp's first 26 m, as drawn, onto the graded ground where that stands over it, as the footing lifts the rest (a road's
-  lift over the ground at the foot, the ramp's 5 cm more by 26 m up), and keeps the foot's sideways tilt.
+- A ramp's first 26 m are lifted onto the graded ground where that stands over them, as the footing lifts the rest (a road's lift over the
+  ground at the foot, the ramp's 5 cm more by 26 m up), the foot's sideways tilt kept. (Drawn only, in `RampFoot`, until 2026-12-04; now
+  `ExpresswayFooting.Settle` does it in the plan: see "The feet on a new world".)
 - A segment with a corner within `MouthEase` (4 m) of the kerb line is laid by `BuildRampMouth`: in cells (`MouthCell` 2.4 m, four
   across) beyond the kerb line only, its surface eased onto the road's edge as drawn there (`RoadGrading.Fade` of the distance out), so it
   leaves the road at the very edge whatever the two heights. Its sides, parapets and lines begin where it leaves the carriageway, each
@@ -163,6 +164,42 @@ now show a step on the way up, their plan's own climb there (53 % and 37 %, the 
 lamps and 663 pieces of furniture within 40 m of the game's feet, 4 lamps, 6 parking meters, 3 trees and a mailbox are no longer drawn:
 12 stood within a metre of a ramp's mouth, 2 on the pavement just past its end.
 
+**The feet on a new world** (2026-12-04). Every new world seed tried for the monorail failed `RampFootTests` and most failed
+`GroundFlickerTests`: the game's seed passed them by what it happened not to hold. On seed 33294469 six ramps and 38 points of ground were
+at fault, of five causes, each mended where it arose:
+- **A ramp that runs in beside a steep street** (ramp 44, a loop at 20 degrees to an avenue falling 27 in 100). `SettleFoot` set only the
+  foot's end on the road; the ramp stayed level for the 25 m it runs beside the street, which fell four metres away under it, and the mouth
+  eased that down onto the road's edge within 4 m, a cliff across the lane. Now every sample with an edge within
+  `ExpresswayFooting.BesideTheStreet` (4 m, the mouth's own ease) of the kerb line lies in the road's surface carried out level across
+  from the kerb (`RoadOpposite`), the deck tilting to it; from the last of them (`LastBesideStreet`) the tilt runs out over 26 m and the
+  change of height over its longer run, as from a square ramp's end before. A square ramp has only its end there, and is set as it was.
+  The lift onto the ground of a ramp's first 26 m is done there too (the view's copy is gone: `RampFoot` draws the plan's heights), and a
+  ramp's pier carries its deck where the footing leaves it (`Underside`), or is taken out where the deck has come down to the ground.
+- **No ramp to a street too steep for it.** `ExpresswayPlanner.Ramp` passes over a foot where its street climbs more than
+  `FootMostStreetGrade` (12 in 100, over 12 m either way, on the land as it was) and tries the next place along the street, the next shape
+  or the next street. Ramps 53 and 54 met a street at 61 in 100, their decks twisted that far sideways; the old seed had one at 59. (The
+  streets themselves are that steep: 65 of the game's 5625 climb more than 40 in 100 somewhere. Not touched here.)
+- **A ramp along a hillside** (ramp 54). The ground is cut away under a deck lying low at any corner, but a deck was an embankment or a
+  viaduct by its middle alone: on the ground at its upper edge and six metres over it at its lower, it stood over a hole with nothing down
+  its lower side. `IsViaduct` now needs no corner lying low, so such a deck is solid down both edges; and an embankment's end is closed
+  across where the deck goes on as a viaduct (`EmbankmentEnds`), where one looked in between its sides and out through the roadway's back.
+- **A parapet's pieces at a bend.** Each piece's inner face was set in square to itself, leaving a wedge open at every bend of every deck
+  (the 31 slits noted below, and two rays through one on the new seed). The inner face now stands in from the edge across each sample
+  (`ParapetInset`), so the pieces either side of a sample come to one point. `RampFootSurvey` no longer lets a ray through a joint.
+- **A distant chunk's paving on a steep hill** (ramps 80 to 83). Its cells are 8 m across; the terrain's mesh folds along each cell's
+  diagonal, the paving and the yards were fanned from whichever corner came first at the ground's own height, and on a twisted cell the two
+  crossed. A distant chunk's paving and yards are laid on the terrain's mesh (`PavingHeight`), cut along the same diagonal
+  (`AcrossTheDiagonal`); and a terrain cell with a cut in it, once laid as one bent sheet, folds as the whole cells do where it twists.
+- **A car park's drive under the road** (35 of the 38 points). The strip that runs on 30 cm under the road's edge lay a centimetre and a
+  half under the ground there, and a road's 5 m piece runs straight between its corners: over a crest the strip lay in the road's surface.
+  It is laid 6 cm under the road as drawn (`DrawnRoadAt`), the drive meeting the road's edge as drawn, in pieces a metre wide.
+
+Two things were the survey's own: a parapet's end was looked for at the roadway's height a little in from the edge, and on a foot tilted
+to a steep street the ray went over it (it is aimed by the parapet's top now); and a ray that lands on the very line where a ramp's end
+meets its road's edge meets neither mesh (`DownASeam`: rays 4 mm either side both meet a face). After: all 61 ramps of seed 33294469 with
+nothing noted near, nothing asked of them distant, 3 points of ground together (a kerb corner's own piece of road on a junction's plate by
+block 229, within the test's allowance). The old seed 88522927 likewise clean. Other seeds tried still show what is listed under Not done.
+
 ### Numbers (seed 74102958, the game's varied 10 km)
 Seed 70485213 after the 2026-10-15 rework (routes aimed at the outlying centres, loops one exit in eight): 32 km of main line (ring 13.7, a route through the city 11.5, a bypass 7.1), 2 cloverleafs, 24 exits with 66 diamond ramps, 21 loop ramps and 1 slip; the earlier hashed routes gave 5 cloverleafs and 20 exits on this seed. The 2026-10-13 numbers follow.
 
@@ -187,7 +224,12 @@ street and of one square to it, each from over it, the street, up it, down it an
 `4-ramp-square-to-its-street-*`). A ramp's foot: `RampFootTests` (EditMode, the game's own city: `RampFootSurvey` builds the chunks round
 every foot, near and distant, and casts rays over them: nothing on the roadway, no parapet in the street, every parapet closed where it
 begins, no hole, no step or thing on the way up, no two grounds together) and
-`PlanChunkMeshTests.AtEveryRampsFootEveryFaceOfTheSurfaceIsWoundTheWayItsNormalClaims`. Map views: `dotnet run -c Release
+`PlanChunkMeshTests.AtEveryRampsFootEveryFaceOfTheSurfaceIsWoundTheWayItsNormalClaims`. The footing: `RoadGradingTests` (every sample
+beside its street in the road's surface, level across again 26 m on, never under the ground, each ramp's pier under its deck; no ramp on a
+street too steep). The decks away from their feet: `ExpresswayDeckMeshTests` (the game's city: a parapet's pieces meet at every bend, an
+embankment is closed where its deck goes on as a viaduct). `ExpresswayCapture` also shoots the feet on the steepest streets, one beside
+its street and one square to it (`xw-foot-*`), a bank's end from under its viaduct (`xw-bank-end`) and a parapet round a bend
+(`xw-parapet-bend-*`). Map views: `dotnet run -c Release
 --project tools/cityplan -- <seed> 0 <px> out.png <x> <z> <half>` (0 = the game's region), `interchanges <seed>` lists them,
 `CITYX_XW_DEBUG=1` prints why connectors were lost.
 
@@ -197,17 +239,17 @@ begins, no hole, no step or thing on the way up, no two grounds together) and
   connectors, the others finding no way past the long loops). Collector-distributor lanes.
 - The land inside interchanges is the city's plain paving; grass or wasteland would read better.
 - Sound: wind on the deck, the hum under it.
-- In the plan, each a seed reroll: lift a ramp's first 26 m onto the graded ground in `ExpresswayFooting.Settle` too (the view lifts it as
-  drawn); lay no car park's drive out across a deck lying low (`BlockGrounds.TryWayIn`; the view cuts it away); set a pier's underside down
-  with its deck (`Settle` moves only its `Ground`: in the game's city 50 caps stop short of the deck they carry, by up to 6.3 m at ramp 82,
-  and 6 reach into its slab; in the classic city 3 stand up through a deck, at ramp 33); set a slanted ramp's mouth on its street all
-  along, not at its end only (`SettleFoot`): a loop meeting a street that falls 10 % floats up to 1.5 m over the road along its mouth, and
-  the view eases a drop of over a metre down onto the road's edge within 4 m (ramps 84 and 88 of seed 45678679; none in the game's city).
-- Seen while measuring the feet, not of them: 31 slits where a parapet's pieces meet on a bend; holes along the edges of five ramps in
-  distant chunks (62, 110, 21, 30 and 109 of the game's city); a block's paving laid over a dead-end street inside it (classic streets 987
-  and 1660); a road's skirt standing over a steep or cresting street (classic ramp 42); an open ground's dumpster under a ramp 1.4 m over
-  the ground, its lid 16 cm up through the roadway (42 m up ramp 77 of seed 45678679), which `BlockGrounds`' 3.6 m headroom should have
-  kept out (why it did not is not found).
+- In the plan, a seed reroll: lay no car park's drive out across a deck lying low (`BlockGrounds.TryWayIn`; the view cuts it away). (Done
+  2026-12-04: the lift of a ramp's first 26 m, a pier's underside set with its deck, a slanted ramp's mouth on its street all along.)
+- Seen on other seeds with the 2026-12-04 mending in, not looked into: a ramp laid across a steep hill follows it at 31 in 100, the lift
+  onto the ground being all that shapes it there (ramp 63 of seed 85226322); rays from the street meeting the back of the roadway just
+  beyond the kerb line (ramp 90 of 85226322, ramp 36 of 87250893); paving in the way up a ramp (ramp 127 of 96267246), and 19 points of
+  ground together on that seed. A new seed is still to be measured before it goes in (`RampFootTests`, `GroundFlickerTests`).
+- Seen while measuring the feet, not of them: holes along the edges of a few ramps in distant chunks (9 of seed 33294469's 61); a block's
+  paving laid over a dead-end street inside it (classic streets 987 and 1660); a road's skirt standing over a steep or cresting street
+  (classic ramp 42); an open ground's dumpster under a ramp 1.4 m over the ground, its lid 16 cm up through the roadway (42 m up ramp 77
+  of seed 45678679), which `BlockGrounds`' 3.6 m headroom should have kept out (why it did not is not found); a kerb corner's piece of road
+  laid in the very plane of its junction's plate (block 229 of seed 33294469).
 
 ## Sources
 - Caltrans Highway Design Manual, chapter 500 (traffic interchanges): https://dot.ca.gov/-/media/dot-media/programs/design/documents/chp0500-032020.pdf

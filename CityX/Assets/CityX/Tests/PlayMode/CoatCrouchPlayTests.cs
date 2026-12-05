@@ -78,6 +78,12 @@ namespace CityX.Tests
             {
                 yield return null;
             }
+            ClearFloor.Under(player, _scene);
+            yield return null;
+            for (int i = 0; i < 120 && !locomotion.IsGrounded; i++)
+            {
+                yield return null;
+            }
             Time.captureFramerate = 60;
             Assert.IsTrue(player.GetComponent<Inventory>().EquipItemId(_coat, player), $"the {_coat} could not be put on");
             yield return null;

@@ -37,12 +37,6 @@ namespace CityX.Tests
             /// <summary>Rays from above, at and round the foot, that met nothing or met a face from behind (which neither the eye nor physics sees), of all.</summary>
             public int Holes, Rays;
 
-            /// <summary>
-            /// Rays that met a parapet from behind by a joint between two of its pieces (<see cref="ByAJoint"/>): an old flaw of every bent deck,
-            /// not of its foot, kept out of <see cref="Holes"/>.
-            /// </summary>
-            public int Slits;
-
             /// <summary>Parapets whose first piece, where the ramp leaves the carriageway, is left open at its end.</summary>
             public int OpenParapetEnds;
 
@@ -67,7 +61,7 @@ namespace CityX.Tests
             public override string ToString()
             {
                 var text = new StringBuilder($"ramp {Ramp} ({Shape}, {Angle:0} deg): buried {Buried:0.0} m2, parapet in the street {ParapetInTheStreet:0.0} m, "
-                    + $"holes {Holes} of {Rays} rays (and {Slits} through a parapet's joint), open parapet ends {OpenParapetEnds}, steps {Steps}, blocked {Blocked}, "
+                    + $"holes {Holes} of {Rays} rays, open parapet ends {OpenParapetEnds}, steps {Steps}, blocked {Blocked}, "
                     + $"two grounds together {Together}, steepest {Steepest:0.000} (planned {SteepestPlanned:0.000})");
                 foreach (KeyValuePair<string, (int Count, string Places)> fault in _faults)
                 {
@@ -104,14 +98,14 @@ namespace CityX.Tests
         /// <summary>A face met from behind is no hole when the ray meets one from in front this soon after (the corner of a kerb or a parapet), metres.</summary>
         private const float EdgeSlop = 0.02f;
 
+        /// <summary>A ray that meets nothing is tried again this far to each side: two meshes that meet on a line leave no hole there, metres.</summary>
+        private const float SeamWidth = 0.004f;
+
         /// <summary>A face this near parallel to a ray (the cosine between them) is not met by it.</summary>
         private const float Grazing = 0.01f;
 
-        /// <summary>A parapet's joint is looked for this far along the deck from where a ray met the parapet from behind, metres.</summary>
-        private const double JointReach = 0.5;
-
-        /// <summary>A parapet's end is looked for from this far in front of it, metres.</summary>
-        private const double CapReach = 0.6;
+        /// <summary>A parapet's end is looked for from this far in front of it, and its top this far up the ramp from its end, metres.</summary>
+        private const double CapReach = 0.6, CapIn = 0.05;
 
         /// <summary>
         /// The way up is walked from this far out in the street, in steps this long, half a step off its end (where two meshes meet on a line, a
@@ -398,19 +392,9 @@ namespace CityX.Tests
                 if (StartsUnder(from)) continue;
                 f.Rays++;
                 int hit = First(from, dir, RayReach, out float distance, out float front);
+                if (hit < 0 && DownASeam(from, dir)) continue;
                 // A building's or a thing's faces are met from inside where a ray starts in one: only the ground's, the paving's and the parapets' count.
                 if (hit >= 0 && (_faces[hit].Layer == Layer.Structures || Vector3.Dot(_faces[hit].N, dir) < 0.0f || front - distance < EdgeSlop)) continue;
-                if (hit >= 0 && _faces[hit].Layer == Layer.GuardRail)
-                {
-                    Vector3 met = from + dir * distance;
-                    var metPoint = new Vec2(met.x + _ox, met.z + _oz);
-                    if (ByAJoint(metPoint))
-                    {
-                        f.Slits++;
-                        f.Note($"a ray through a parapet's joint {RayNames[r]}, {where}", metPoint, met.y);
-                        continue;
-                    }
-                }
                 f.Holes++;
                 f.Note($"{(hit < 0 ? "a ray through nothing" : "a ray meeting the back of the " + Name(_faces[hit]))} {RayNames[r]}, {where}", p, height);
             }
@@ -419,21 +403,23 @@ namespace CityX.Tests
         private static readonly string[] RayNames = { "from over it", "from up the ramp", "from the street", "from one side", "from the other side" };
 
         /// <summary>
-        /// Whether a point where a ray met a parapet from behind lies by a joint between two of its pieces (<see cref="JointReach"/>): each piece
-        /// is set in from the deck's edge square to itself (CitySurfaceBuilder.AddSlabEdge), so where the deck bends the two leave a wedge open
-        /// between them, a centimetre or two wide, on every bent deck in the city.
+        /// Whether a ray that met nothing went down the very line two meshes meet on (a ramp's end on its road's edge, where each has its own
+        /// corners along the one line): a ray <see cref="SeamWidth"/> to each side of it, across or along, meets a face from in front. A seam
+        /// of no width, not a hole; ramp 97 of seed 33294469 has one ray land on it, the road as drawn two centimetres over the plan's there.
         /// </summary>
-        private bool ByAJoint(Vec2 q)
+        private bool DownASeam(Vector3 from, Vector3 dir)
         {
-            double band = CitySurfaceBuilder.DeckParapetThickness + BothSides;
-            for (int i = 1; i + 1 < _path.Count; i++)
-            {
-                Vec2 d = q - _path.P[i];
-                if (Math.Abs(Vec2.Dot(d, _path.N[i].Perp)) > JointReach) continue;
-                double across = Vec2.Dot(d, _path.N[i]);
-                if (Math.Abs(across - _path.HalfLeft[i]) < band || Math.Abs(across + _path.HalfRight[i]) < band) return true;
-            }
-            return false;
+            var along = new Vector3(dir.x, 0.0f, dir.z);
+            along = along.sqrMagnitude < 1e-6f ? Vector3.forward : along.normalized;
+            Vector3 across = Vector3.Cross(along, Vector3.up);
+            return MeetsFromInFront(from + along * SeamWidth, dir) && MeetsFromInFront(from - along * SeamWidth, dir)
+                || MeetsFromInFront(from + across * SeamWidth, dir) && MeetsFromInFront(from - across * SeamWidth, dir);
+        }
+
+        private bool MeetsFromInFront(Vector3 from, Vector3 dir)
+        {
+            int hit = First(from, dir, RayReach, out _, out _);
+            return hit >= 0 && Vector3.Dot(_faces[hit].N, dir) < 0.0f;
         }
 
         /// <summary>
@@ -455,8 +441,13 @@ namespace CityX.Tests
                     Vec2 down = (low - high).Normalized, outward = (_path.N[i] + _path.N[i + _up]).Normalized * side;
                     Vec2 inside = start - outward * (CitySurfaceBuilder.DeckParapetThickness * 0.5);
                     if (FirstUp(start - outward * (CitySurfaceBuilder.DeckParapetThickness + LineIn), OverTheRoadway + Math.Max(Ground(start), _path.TopAt(seg, start)), out float surface) < 0) break;
+                    // Half way up the parapet where it begins, by its own top there: a foot tilted to a steep street lies half a metre lower at
+                    // its edge than a little in from it, and a ray at the roadway's height went over the parapet's end.
+                    float half = surface + CitySurfaceBuilder.DeckParapet * 0.5f;
+                    int cap = FirstUp(inside - down * CapIn, surface + OverTheRoadway, out float capTop);
+                    if (cap >= 0 && _faces[cap].Layer == Layer.GuardRail) half = capTop - CitySurfaceBuilder.DeckParapet * 0.5f;
                     Vec2 front = inside + down * CapReach;
-                    var from = new Vector3((float)(front.X - _ox), surface + CitySurfaceBuilder.DeckParapet * 0.5f, (float)(front.Y - _oz));
+                    var from = new Vector3((float)(front.X - _ox), half, (float)(front.Y - _oz));
                     var dir = new Vector3((float)-down.X, 0.0f, (float)-down.Y);
                     int hit = First(from, dir, (float)CapReach + EdgeSlop, out _, out _);
                     if (hit < 0 || _faces[hit].Layer != Layer.GuardRail || Vector3.Dot(_faces[hit].N, dir) >= 0.0f)

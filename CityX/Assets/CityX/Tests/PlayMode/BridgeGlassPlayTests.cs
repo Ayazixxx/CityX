@@ -34,7 +34,7 @@ namespace CityX.Tests
         private static bool FindBay(CityWorld world, out BridgePane bay, out BridgePane before, out BridgePane after)
         {
             var panes = new List<BridgePane>();
-            foreach (BuildingSite site in TestSites.NearSpawn(world, 30))
+            foreach (BuildingSite site in TestSites.NearSpawn(world, 60))   // (the whole of the tests' city: seed 33294469's nearest is forty chunks out)
             {
                 foreach (Footbridge b in Footbridges.For(world, site))
                 {

@@ -94,6 +94,16 @@ namespace CityX.World.Plan
         /// <summary>A ramp's foot keeps this far from a junction on its street (classic metres times the road scale).</summary>
         public const double FootClearOfJunction = 24.0;
 
+        /// <summary>
+        /// No ramp comes down to a street that climbs more steeply than this where they meet, measured over <see cref="FootGradeOver"/> metres
+        /// either way along it. A ramp's foot lies in its street's surface (ExpresswayFooting): across a street at 60 in 100 the deck was
+        /// twisted that far sideways, and one running in beside a street at 27 in 100 fell away with it faster than a ramp can climb back
+        /// (ramps 53, 54 and 44 of seed 33294469).
+        /// </summary>
+        public const double FootMostStreetGrade = 0.12;
+
+        public const double FootGradeOver = 12.0;
+
         /// <summary>The road's surface floats this far above the ground (PlanGeometry.RoadLift), and the pavement this far above the road.</summary>
         private const double RoadLift = PlanGeometry.RoadLift;
 

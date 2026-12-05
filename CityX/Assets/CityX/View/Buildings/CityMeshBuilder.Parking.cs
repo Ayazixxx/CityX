@@ -14,6 +14,16 @@ namespace CityX.View
     {
         public const float GarageSpandrelHeight = 1.4f;
         public const float GarageSlabThickness = 0.35f;
+
+        /// <summary>The lintel over an opening is this deep, and never thinner than the slab of the deck it carries.</summary>
+        public const float GarageLintelDepth = 0.9f, GarageLintelLeast = GarageSlabThickness;
+
+        /// <summary>
+        /// An opening is this high over its drive at the wall where its storey allows: the player's body (BodyRig.StandingHeight, 2.6 m), the
+        /// 0.3 m it lifts to step over a thing (a body is moved up by its step before it is moved on, and a lintel in that way stops it), and
+        /// a hand.
+        /// </summary>
+        public const float GarageOpeningClear = 3.05f;
         public const float GarageColumnSize = 0.6f;
         public const float GarageColumnBayX = 8.0f;
         public const float GarageColumnBayZ = 16.0f;
@@ -154,9 +164,13 @@ namespace CityX.View
                     structures.AddBox(new Vector3(x0, slabTop, z1 - 0.3f), new Vector3(cx - pier - gap, wallTop, z1));
                     structures.AddBox(new Vector3(cx - pier, slabTop, z1 - 0.3f), new Vector3(cx + pier, wallTop, z1));
                     structures.AddBox(new Vector3(cx + pier + gap, slabTop, z1 - 0.3f), new Vector3(x1, wallTop, z1));
-                    // A lintel over each opening, so the deck above has something to sit on.
-                    structures.AddBox(new Vector3(cx - pier - gap, floorY + floorH - 0.9f, z1 - 0.3f), new Vector3(cx - pier, floorY + floorH, z1));
-                    structures.AddBox(new Vector3(cx + pier, floorY + floorH - 0.9f, z1 - 0.3f), new Vector3(cx + pier + gap, floorY + floorH, z1));
+                    // A lintel over each opening, so the deck above has something to sit on; no lower than a body can walk in under where the
+                    // drive crosses the wall, while the storey has the room (a drive that falls into the garage comes in over the deck: under
+                    // garage 2924 of seed 33294469's classic city, half a metre over it, a 2.6 m body had 2.47 m and stopped at the wall).
+                    float LintelBottom(GarageEntrance e) => Mathf.Min(floorY + floorH - GarageLintelLeast,
+                        Mathf.Max(floorY + floorH - GarageLintelDepth, e.SurfaceAt(0.0f) - origin.y + GarageOpeningClear));
+                    structures.AddBox(new Vector3(cx - pier - gap, LintelBottom(entrances[0]), z1 - 0.3f), new Vector3(cx - pier, floorY + floorH, z1));
+                    structures.AddBox(new Vector3(cx + pier, LintelBottom(entrances[1]), z1 - 0.3f), new Vector3(cx + pier + gap, floorY + floorH, z1));
                     CityProps.AddParkingSign(structures, cx, z1 + 0.05f, bandTop + 0.4f, 1.0f, 0.0f, 2.4f);
                 }
                 else

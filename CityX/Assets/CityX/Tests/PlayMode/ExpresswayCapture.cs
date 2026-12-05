@@ -141,6 +141,78 @@ namespace CityX.Tests
                 if (shown.Count >= 6) break;
             }
 
+            // ---- the feet on the steepest streets: a ramp that runs in beside its street, and one square to it (docs/HIGHWAYS.md) ----
+            foreach (bool slanted in new[] { true, false })
+            {
+                ViaductPath steepest = null;
+                double most = -1.0;
+                foreach (ViaductPath r in ramps)
+                {
+                    if (r.StreetEdge < 0) continue;
+                    EdgeGeometry street = plan.Geometry.Edges[r.StreetEdge];
+                    int end = r.StreetAtEnd ? r.Count - 1 : 0;
+                    if ((ExpresswayFooting.LastBesideStreet(r, street) != end) != slanted) continue;
+                    Vec2 step = street.Dir * 8.0;
+                    double grade = System.Math.Abs(plan.GroundHeight(r.P[end].X + step.X, r.P[end].Y + step.Y) - plan.GroundHeight(r.P[end].X - step.X, r.P[end].Y - step.Y)) / 16.0;
+                    if (grade > most) { most = grade; steepest = r; }
+                }
+                if (steepest == null) continue;
+                int lowIndex = steepest.StreetAtEnd ? steepest.Count - 1 : 0, up = steepest.StreetAtEnd ? -1 : 1;
+                Vector3 low = Point(steepest, lowIndex, 0.0), upRamp = Along(steepest, lowIndex) * up;
+                Vector3 across = Vector3.Cross(Vector3.up, upRamp);
+                string name = slanted ? "xw-foot-beside" : "xw-foot-square";
+                yield return Stream(streamer, low);
+                Shoot(camera, directory, name + "-street", low - upRamp * 16.0f + across * 3.0f + Vector3.up * 2.0f, low + upRamp * 14.0f + Vector3.up * 0.5f);
+                Shoot(camera, directory, name + "-side", low + upRamp * 10.0f + across * 16.0f + Vector3.up * 3.0f, low + upRamp * 10.0f);
+                Shoot(camera, directory, name + "-down", Point(steepest, lowIndex + up * 9, 0.0) + Vector3.up * 2.2f, low + Vector3.up * 0.5f);
+                Debug.Log($"CityX expressway capture: {(slanted ? "beside" : "square")} foot of ramp {steepest.Id} at {low.x:F0},{low.z:F0}, its street climbing {most:P0}");
+            }
+
+            // ---- where a ramp's bank ends and its viaduct begins, from under the viaduct; and a parapet round a bend ----
+            foreach (ViaductPath r in ramps)
+            {
+                int joint = -1;
+                for (int i = 1; i + 2 < r.Count && joint < 0; i++)
+                {
+                    Vec2 a = (r.P[i - 1] + r.P[i]) * 0.5, b = (r.P[i] + r.P[i + 1]) * 0.5;
+                    double underA = System.Math.Min(r.Top[i - 1], r.Top[i]) - r.Slab - plan.GroundHeight(a.X, a.Y);
+                    double underB = System.Math.Min(r.Top[i], r.Top[i + 1]) - r.Slab - plan.GroundHeight(b.X, b.Y);
+                    if ((underA <= CitySurfaceBuilder.EmbankmentBelow) != (underB <= CitySurfaceBuilder.EmbankmentBelow) && System.Math.Max(underA, underB) > 2.0) joint = i;
+                }
+                if (joint < 0) continue;
+                Vec2 before = (r.P[joint - 1] + r.P[joint]) * 0.5;
+                bool bankBefore = System.Math.Min(r.Top[joint - 1], r.Top[joint]) - r.Slab - plan.GroundHeight(before.X, before.Y) <= CitySurfaceBuilder.EmbankmentBelow;
+                Vector3 at = Point(r, joint, 0.0), toViaduct = Along(r, joint) * (bankBefore ? 1.0f : -1.0f);
+                float ground = (float)plan.GroundHeight(at.x, at.z);
+                Vector3 side = Vector3.Cross(Vector3.up, toViaduct);
+                yield return Stream(streamer, at);
+                Shoot(camera, directory, "xw-bank-end", new Vector3(at.x, ground + 1.2f, at.z) + toViaduct * 9.0f + side * 2.5f, new Vector3(at.x, ground + 1.0f, at.z));
+                Debug.Log($"CityX expressway capture: ramp {r.Id}'s bank ends at {at.x:F0},{at.z:F0}");
+                break;
+            }
+            foreach (ViaductPath r in ramps)
+            {
+                int bend = -1;
+                double sharpest = 0.08;
+                for (int i = 3; i + 3 < r.Count; i++)
+                {
+                    double turn = System.Math.Abs(Vec2.Cross(r.N[i - 1], r.N[i + 1]));
+                    if (turn > sharpest && r.ParapetLeft[i - 1] && r.ParapetLeft[i] && r.ParapetRight[i - 1] && r.ParapetRight[i]) { sharpest = turn; bend = i; }
+                }
+                if (bend < 0) continue;
+                Vector3 at = Point(r, bend, 0.0), along = Along(r, bend);
+                var left = new Vector3((float)r.N[bend].X, 0.0f, (float)r.N[bend].Y);
+                yield return Stream(streamer, at);
+                foreach (int way in new[] { 1, -1 })
+                {
+                    float inside = (float)(way > 0 ? r.HalfLeft[bend] : r.HalfRight[bend]) - 1.1f;
+                    Shoot(camera, directory, way > 0 ? "xw-parapet-bend-left" : "xw-parapet-bend-right", at - along * 3.5f + left * (way * (inside - 0.9f)) + Vector3.up * 1.0f,
+                        at + along * 1.0f + left * (way * (inside + 1.0f)) + Vector3.up * 0.6f);
+                }
+                Debug.Log($"CityX expressway capture: ramp {r.Id}'s sharpest bend at {at.x:F0},{at.z:F0}");
+                break;
+            }
+
             // ---- the cloverleaf nearest the spawn ----
             ExpresswayInterchange clover = null;
             foreach (ExpresswayInterchange ic in xw.Interchanges)

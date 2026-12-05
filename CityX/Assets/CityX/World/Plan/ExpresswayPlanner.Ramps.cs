@@ -1083,6 +1083,12 @@ namespace CityX.World.Plan
                     Count("ramp: foot on a junction");
                     continue;
                 }
+                Vec2 alongStreet = (footEdge.B.P - footEdge.A.P).Normalized * FootGradeOver;
+                if (Math.Abs(Ground(kerb + alongStreet) - Ground(kerb - alongStreet)) > FootMostStreetGrade * 2.0 * FootGradeOver)
+                {
+                    Count("ramp: its street too steep");
+                    continue;
+                }
                 // The landing: the last stretch, straight across the pavement to the kerb, on the street's level.
                 double landingLength = Landing * _r + _cfg.SidewalkWidth;
                 Vec2 landing = kerb - inward * landingLength;

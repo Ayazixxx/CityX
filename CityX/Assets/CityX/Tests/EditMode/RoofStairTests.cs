@@ -171,6 +171,32 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>
+        /// The way onto the roof does not lead into the hatch the building's own stair comes up through: a body come up the outside stepped
+        /// through the parapet onto the inside stair's top treads, half a metre under the roof (building 6016 of seed 33294469's classic city).
+        /// </summary>
+        [Test]
+        public void NoStairComesOntoTheRoofOverTheHatchOfTheStairInside()
+        {
+            int hatches = 0;
+            foreach ((BuildingSite site, RoofStair roof) in Stairs)
+            {
+                if (site.Shell) continue;
+                StairPlan top = BuildingStairs.PlanFor(site).Floors[BuildingInterior.FloorCountFor(site) - 1];
+                if (top == null || top.Hole.width <= 0.0f) continue;
+                hatches++;
+                // From the opening in the parapet to where the walking line ends on the roof, and a stride on.
+                Vector3 onRoof = roof.Stair.Points[0], inTheGap = roof.Stair.Points[1];
+                for (float t = 0.0f; t <= 1.6f; t += 0.1f)
+                {
+                    Vector3 p = Vector3.LerpUnclamped(inTheGap, onRoof, t);
+                    site.WorldToLocal(p.x, p.z, out double lx, out double lz);
+                    Assert.IsFalse(top.Hole.Contains(new Vector2((float)lx, (float)lz)), $"building {site.Id}'s roof stair leads into the hatch of its stair inside");
+                }
+            }
+            Assert.Greater(hatches, 10, "no roof with both a stair up the outside and a hatch");
+        }
+
         [Test]
         public void TheParapetOpensWhereTheStairComesOntoTheRoofAndTheFacadeKeepsClearOfIt()
         {

@@ -27,8 +27,9 @@ namespace CityX.Tests
             {
                 for (int y = -8; y <= 8; y++)
                 {
+                    // A box: these tests walk a north wall, and a round tower has sides of its own.
                     BuildingSite site = TestSites.FirstOwnedBy(world, x, y);
-                    if (!site.Exists || site.Params.Width <= 14.0f)
+                    if (!site.Exists || site.Params.Width <= 14.0f || site.Sides >= 3)
                     {
                         continue;
                     }
@@ -158,7 +159,8 @@ namespace CityX.Tests
             {
                 for (int column = 0; column < columns.Count; column++)
                 {
-                    if (!plan.IsGlazed(WindowGrid.Wall.North, column, row))
+                    // (A cell a doorway passes through, a footbridge's or a balcony's, never had a window cut in it.)
+                    if (!plan.IsGlazed(WindowGrid.Wall.North, column, row) || GlassDamage.IsDoorCell(site, WindowGrid.Wall.North, columns, column, row))
                     {
                         continue;
                     }

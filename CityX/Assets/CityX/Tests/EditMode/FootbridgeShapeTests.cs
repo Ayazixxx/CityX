@@ -154,7 +154,10 @@ namespace CityX.Tests
             }
             // The tall blocks among the buildings round about (the ordinary blocks of three floors or more a bridge could join): the bridges
             // favour them (owner: "a higher chance of appear on taller buildings"), however many there are where the spawn happens to be
-            // (seed 19077151's spawn is among mid-rise blocks: 24 of its 51 bridges join blocks of eight floors).
+            // (seed 19077151's spawn is among mid-rise blocks: 24 of its 51 bridges join blocks of eight floors). A bridge joins TWO blocks,
+            // so what chance alone gives is the tall blocks' share squared: far more of the bridges than that join two tall ones. (Held
+            // against 1.2 times the share itself until 2026-12-04, which three seeds' fifty bridges happened to clear; seed 33294469's 45
+            // join two tall blocks 15 times, 33 %, where 38 % of the blocks are tall and chance gives 15 %. The rule itself is the next test.)
             int ordinary = 0, tallBlocks = 0;
             foreach (BuildingSite site in TestSites.NearSpawn(World, 50))
             {
@@ -171,7 +174,18 @@ namespace CityX.Tests
                 $"{ordinary} blocks of three floors or more round about are that tall");
             Assert.That(share, Is.LessThan(0.35f), "too many low bridges");
             Assert.That(clearances / Bridges.Count, Is.GreaterThan(16.0f), "the bridges stand low on average");
-            Assert.That(tallShare, Is.GreaterThan(System.Math.Max(0.35f, tallBlockShare * 1.2f)), "the bridges should favour the tall blocks");
+            Assert.That(tallShare, Is.GreaterThan(1.5f * tallBlockShare * tallBlockShare), "the bridges should favour the tall blocks");
+        }
+
+        [Test]
+        public void APairOfBlocksIsBridgedTheMoreOftenTheTallerItsShorterOneIs()
+        {
+            for (int floors = 3; floors < 12; floors++)
+            {
+                Assert.GreaterOrEqual(Footbridges.TallFactor(floors + 1), Footbridges.TallFactor(floors), $"{floors + 1} floors against {floors}");
+            }
+            Assert.Greater(Footbridges.TallFactor(Footbridges.SecondBridgeFloors), 5.0 * Footbridges.TallFactor(4), "a pair of tall blocks against a pair of four floors");
+            Assert.Greater(Footbridges.TallFactor(12), Footbridges.TallFactor(Footbridges.SecondBridgeFloors), "towers against blocks of eight floors");
         }
 
         [Test]

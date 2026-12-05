@@ -153,6 +153,12 @@ namespace CityX.Tests
             {
                 yield return null;
             }
+            ClearFloor.Under(player, _scene);
+            yield return null;
+            for (int i = 0; i < 120 && !locomotion.IsGrounded; i++)
+            {
+                yield return null;
+            }
             Time.captureFramerate = 60;
             var vitals = player.GetComponent<PlayerVitals>();
             vitals.InfiniteHealth = true;

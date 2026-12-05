@@ -171,7 +171,7 @@ namespace CityX.World.Plan
             // on the graded ground.
             data.Geometry = PlanGeometry.Build(data);
             fields.Grading = RoadGrading.Build(data, data.Geometry, fields);
-            ExpresswayFooting.Settle(data.Expressways, fields);
+            ExpresswayFooting.Settle(data.Expressways, fields, data.Geometry);
 
             // The monorail's line, laid on the graded ground along the finished roads, before the lots: what is built along it knows where it is.
             data.Monorail = MonorailPlanner.LayLine(data);

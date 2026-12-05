@@ -119,7 +119,7 @@ namespace CityX.View
                     grounds = GroundsHere(ctx, blockIndex, withGrounds);
                     if (grounds != null) blockCuts = withGrounds;
                 }
-                BuildBlockPaving(ctx, block, blockIndex, pavement, step, blockCuts);
+                BuildBlockPaving(ctx, block, blockIndex, pavement, step, blockCuts, far);
                 BuildGrounds(ctx, block, grounds, pavement, structures, laneDividers, lit, step, pavingCuts, far);
                 BuildKerbCorners(ctx, block, ground, pavement);
                 if (block.Plaza && !far)
@@ -515,9 +515,21 @@ namespace CityX.View
                             return h00 * (1.0 - u) * (1.0 - v) + h10 * u * (1.0 - v) + h01 * (1.0 - u) * v + h11 * u * v;
                         };
                         var cell = new List<Vec2> { new Vec2(x0, z0), new Vec2(x1, z0), new Vec2(x1, z1), new Vec2(x0, z1) };
+                        // A cell that twists (its four corners out of one plane, on a steep hillside) is laid as the whole cells are, in the two
+                        // planes either side of its diagonal: bent across it as one sheet, a distant chunk's 8 m cell lay a quarter of a
+                        // metre off the cells beside it and through the paving over it.
+                        bool twisted = Math.Abs(h00 + h11 - h01 - h10) > FlatCell;
                         foreach (List<Vec2> part in Subtract(cell, basements))
                         {
-                            Fan(ctx, buffer, part, surface);
+                            if (!twisted)
+                            {
+                                Fan(ctx, buffer, part, surface);
+                                continue;
+                            }
+                            foreach (List<Vec2> half in AcrossTheDiagonal(part, x0, z0))
+                            {
+                                Fan(ctx, buffer, half, (x, z) => TerrainMeshHeight(ctx, x, z, step));
+                            }
                         }
                         continue;
                     }
@@ -605,6 +617,22 @@ namespace CityX.View
             double ha = ctx.Plan.GroundHeight(x0, z0), hb = ctx.Plan.GroundHeight(x0, z0 + s);
             double hc = ctx.Plan.GroundHeight(x0 + s, z0 + s), hd = ctx.Plan.GroundHeight(x0 + s, z0);
             return v >= u ? ha + (hc - hb) * u + (hb - ha) * v : ha + (hd - ha) * u + (hc - hd) * v;
+        }
+
+        /// <summary>A terrain cell whose corners lie within this of one plane is flat: laid as one sheet, metres.</summary>
+        private const double FlatCell = 0.02;
+
+        /// <summary>
+        /// A convex piece of a terrain cell (its corner (x0, z0) given) as the parts of it either side of the cell's diagonal, the line the
+        /// terrain's mesh folds along (<see cref="TerrainMeshHeight"/>): each lies in one plane of it.
+        /// </summary>
+        private static IEnumerable<List<Vec2>> AcrossTheDiagonal(List<Vec2> piece, double x0, double z0)
+        {
+            var corner = new Vec2(x0, z0);
+            var across = new Vec2(-1.0, 1.0);
+            List<Vec2> one = ClipHalf(piece, corner, across), other = ClipHalf(piece, corner, -across);
+            if (one.Count >= 3) yield return one;
+            if (other.Count >= 3) yield return other;
         }
 
         /// <summary>How far a road's skirt reaches past the ground beside it, so no sliver of the cut under the road shows.</summary>
@@ -775,7 +803,7 @@ namespace CityX.View
         /// follows the ground. Replaces the old patchwork of 4 m ground squares (tarmac, setts, earth) with staircase edges between pavement and buildings.
         /// The floors stand on it (PlanBuildings.PavingRise), so under a building it is hidden.
         /// </summary>
-        private static void BuildBlockPaving(Context ctx, PlanBlock block, int blockIndex, MeshBuffer buffer, float step, List<Vec2[]> cuts)
+        private static void BuildBlockPaving(Context ctx, PlanBlock block, int blockIndex, MeshBuffer buffer, float step, List<Vec2[]> cuts, bool far)
         {
             if (!block.Paved) return;
             Bounds(block.Inner, out double bx0, out double bz0, out double bx1, out double bz1);
@@ -784,7 +812,7 @@ namespace CityX.View
             int n = Mathf.Max(1, Mathf.RoundToInt((float)(r.X1 - r.X0) / step));
             double s = (r.X1 - r.X0) / n;
             buffer.Look = BlockPavingLook(ctx.Plan, block, blockIndex);
-            Func<double, double, double> height = (x, z) => ctx.Plan.GroundHeight(x, z) + RoadLift + KerbHeight;
+            Func<double, double, double> height = PavingHeight(ctx, step, far);
             // An ordinary block's sidewalks are laid each in its own street's frame, and what lies behind them along the block's longest side
             // (CitySurfaceBuilder.Sidewalks.cs); a plaza's ground and a mall's car park are one surface from kerb to kerb, laid that way too.
             List<Sidewalk> walks = block.Plaza || block.Mall ? NoSidewalks : SidewalksOf(block);
@@ -814,12 +842,32 @@ namespace CityX.View
                             // onto the street the paving is cut away under it.
                             foreach (List<Vec2> part in Subtract(piece, cuts))
                             {
-                                LayPaving(ctx, buffer, part, height, walks, behind);
+                                if (!far)
+                                {
+                                    LayPaving(ctx, buffer, part, height, walks, behind);
+                                    continue;
+                                }
+                                foreach (List<Vec2> half in AcrossTheDiagonal(part, r.X0 + ix * s, r.Z0 + iz * s))
+                                {
+                                    LayPaving(ctx, buffer, half, height, walks, behind);
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// The height a block's paving and its yards are laid at. A distant chunk's lie on the terrain's mesh, folded where it folds (each piece
+        /// cut <see cref="AcrossTheDiagonal"/>): over cells 8 m across on a steep hillside the ground itself is up to half a metre off the mesh
+        /// between its corners, and the paving laid on the ground went through the terrain under it and flickered from afar (RampFootTests,
+        /// the hill by ramps 80 to 83 of seed 33294469).
+        /// </summary>
+        private static Func<double, double, double> PavingHeight(Context ctx, float step, bool far)
+        {
+            if (far) return (x, z) => TerrainMeshHeight(ctx, x, z, step) + RoadLift + KerbHeight;
+            return (x, z) => ctx.Plan.GroundHeight(x, z) + RoadLift + KerbHeight;
         }
 
         private static readonly List<Sidewalk> NoSidewalks = new List<Sidewalk>();
@@ -1160,9 +1208,12 @@ namespace CityX.View
         /// <summary>
         /// One edge of a deck or ramp slab from <paramref name="a"/> to <paramref name="b"/>: the slab's side face (down <paramref name="thick"/>
         /// from the surface, or right down to the ground for an embankment), and a parapet standing on it when there is a guard-rail buffer.
+        /// The parapet's inner face stands <paramref name="insetA"/> in from the edge at <paramref name="a"/> and <paramref name="insetB"/> at
+        /// <paramref name="b"/>: along a deck that bends each is taken across the joint the two pieces share (<see cref="ParapetInset"/>), so
+        /// their inner faces meet. Set in square to each piece they left a wedge open at every bend, a centimetre or two wide, seen through.
         /// </summary>
         private static void AddSlabEdge(Context ctx, MeshBuffer pavement, MeshBuffer guardRail, Vec2 a, Vec2 b, Vector3 outward,
-            Func<double, double, double> height, float thick, float parapet, float parapetThickness, bool toGround)
+            Func<double, double, double> height, float thick, float parapet, Vec2 insetA, Vec2 insetB, bool toGround)
         {
             // Even a sliver of the edge is drawn: a piece that ends a centimetre past the chunk's border must still put its border vertices in
             // this chunk, or the two chunks' surfaces no longer meet exactly on their shared edge (PlanChunkMeshTests).
@@ -1174,8 +1225,8 @@ namespace CityX.View
             pavement.AddQuad(ctx.Local(ka.X, ba, ka.Y), ctx.Local(kb.X, bb, kb.Y), ctx.Local(kb.X, yb, kb.Y), ctx.Local(ka.X, ya, ka.Y), outward,
                 new Vector2(0, 0), new Vector2(len, 0), new Vector2(len, thick), new Vector2(0, thick));
             if (guardRail == null || parapet <= 0.0f) return;
-            var inset = new Vec2(outward.x, outward.z) * parapetThickness;
-            Vec2 ia = ka - inset, ib = kb - inset;
+            double whole = Math.Max(1e-9, (b - a).Length);
+            Vec2 ia = ka - (insetA + (insetB - insetA) * ((ka - a).Length / whole)), ib = kb - (insetA + (insetB - insetA) * ((kb - a).Length / whole));
             guardRail.AddQuad(ctx.Local(ka.X, ya, ka.Y), ctx.Local(kb.X, yb, kb.Y), ctx.Local(kb.X, yb + parapet, kb.Y), ctx.Local(ka.X, ya + parapet, ka.Y), outward,
                 new Vector2(0, 0), new Vector2(len, 0), new Vector2(len, parapet), new Vector2(0, parapet));
             guardRail.AddQuad(ctx.Local(ib.X, yb, ib.Y), ctx.Local(ia.X, ya, ia.Y), ctx.Local(ia.X, ya + parapet, ia.Y), ctx.Local(ib.X, yb + parapet, ib.Y), -outward,
@@ -1183,6 +1234,12 @@ namespace CityX.View
             guardRail.AddQuad(ctx.Local(ka.X, ya + parapet, ka.Y), ctx.Local(kb.X, yb + parapet, kb.Y), ctx.Local(ib.X, yb + parapet, ib.Y), ctx.Local(ia.X, ya + parapet, ia.Y), Vector3.up,
                 new Vector2(0, 0), new Vector2(len, 0), new Vector2(len, 1), new Vector2(0, 1));
         }
+
+        /// <summary>
+        /// How far in from a deck's edge its parapet's inner face stands at sample <paramref name="i"/>, on the side <paramref name="left"/>: across
+        /// the deck there, the way the sample's own edge points lie, so the pieces before and after the sample come to the same point.
+        /// </summary>
+        private static Vec2 ParapetInset(ViaductPath path, int i, bool left) => path.N[i] * (left ? DeckParapetThickness : -DeckParapetThickness);
 
         /// <summary>Whether a road has a row of barricades across its middle (AddStreetBarricades): one long road in thirty or so.</summary>
         public static bool HasCordon(EdgeGeometry g) =>

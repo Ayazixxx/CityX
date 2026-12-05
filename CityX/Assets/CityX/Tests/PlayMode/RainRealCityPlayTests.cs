@@ -154,7 +154,10 @@ namespace CityX.Tests
             // shallow, and on seed 39271846 the nearest bridge's deck stood at most 1.8 m over the bed, no room for anybody under it.
             CityX.World.Plan.EdgeGeometry bridge = null;
             float deckX = 0.0f, deckZ = 0.0f;
-            float needed = 1.0f + RainCover.HeadClearance + 0.3f;
+            // (The room is measured from the deck's top, so the deck's own depth is no part of it; and the bed is the ground, since the city has
+            // no surface water. Half a metre was allowed for water and nothing for the deck: seed 33294469's nearest bridge passed with 2.1 m
+            // of air under it, where somebody a metre over the bed has no head's clearance.)
+            float needed = 1.0f + RainCover.HeadClearance + 0.3f + CitySurfaceBuilder.BridgeThickness;
             for (int i = 0; i < bridges.Count && i < 6 && bridge == null; i++)
             {
                 CityX.World.Plan.EdgeGeometry candidate = bridges[i];
@@ -170,8 +173,7 @@ namespace CityX.Tests
                 for (double t = System.Math.Max(0.05, keepIn); t <= 1.0 - System.Math.Max(0.05, keepIn); t += 0.01)
                 {
                     double px = candidate.A.X + (candidate.B.X - candidate.A.X) * t, pz = candidate.A.Y + (candidate.B.Y - candidate.A.Y) * t;
-                    float room = RainCover.CastFromSky((float)px, (float)pz, 450.0f) - GroundAt((float)px, (float)pz)
-                        + (cityWorld.Plan.Fields.IsWater(px, pz) ? 0.5f : 0.0f);
+                    float room = RainCover.CastFromSky((float)px, (float)pz, 450.0f) - GroundAt((float)px, (float)pz);
                     // The lowest deck with room to stand: rain slants, so a deck tens of metres up over a gorge shelters what is under it only in part.
                     if (room > needed && (bestRoom <= needed || room < bestRoom))
                     {

@@ -366,7 +366,13 @@ namespace CityX.Tests
         /// The vault probe from every approach to one window: how many of them vault, whether the straight-on one from the middle does, and (when asked)
         /// each refusal and a note of it.
         /// </summary>
-        private static int VaultsFrom(Candidate c, out int tried, out bool headOn, Dictionary<VaultProbe.Refusal, int> refusals, List<string> notes)
+        /// <summary>
+        /// How many of the approaches to a window find a vault. <paramref name="throughItsWall"/>: only a vault through an opening in the
+        /// window's own wall counts, which is what a whole pane must stop; a yard's wall running out from the building beside the window is
+        /// hopped from the same spots, turned 25 degrees (buildings 4633 and 5346 of seed 33294469's classic city), and that is no way in.
+        /// </summary>
+        private static int VaultsFrom(Candidate c, out int tried, out bool headOn, Dictionary<VaultProbe.Refusal, int> refusals, List<string> notes,
+            bool throughItsWall = false)
         {
             Vector3 across = Vector3.Cross(Vector3.up, c.Inward).normalized;
             tried = 0;
@@ -381,8 +387,9 @@ namespace CityX.Tests
                 feet.y = y;
                 Vector3 run = Quaternion.AngleAxis(turn, Vector3.up) * c.Inward;
                 tried++;
-                if (VaultProbe.TryFind(feet, run, BodyRig.StandingHeight, 0.3f, null, out _, out VaultProbe.Refusal refusal))
+                if (VaultProbe.TryFind(feet, run, BodyRig.StandingHeight, 0.3f, null, out VaultProbe.Vault vault, out VaultProbe.Refusal refusal))
                 {
+                    if (throughItsWall && !(VaultProbe.IsThroughAnOpening(vault, BodyRig.StandingHeight) && Vector3.Dot(vault.Normal, c.Inward) < -0.7f)) continue;
                     passed++;
                     headOn |= side == 0.0f && turn == 0.0f && outFromWall > 0.5f;
                     continue;
@@ -464,7 +471,7 @@ namespace CityX.Tests
                     if (sillHigh.Count == 0 && high.Count == 0) continue;
                     foreach (Candidate c in sillHigh)
                     {
-                        int whole = VaultsFrom(c, out int wholeTried, out _, null, null);
+                        int whole = VaultsFrom(c, out int wholeTried, out _, null, null, throughItsWall: true);
                         if (whole > 0) wholeVaulted.Add($"building {c.Site.Id} {c.Wall} column {c.Column} ({whole}/{wholeTried})");
                     }
                     foreach (Candidate c in high)

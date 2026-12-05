@@ -104,23 +104,33 @@ namespace CityX.Tests
             Physics.SyncTransforms();
 
             // A wall of the corridor stops a ray; a doorway in it lets one through.
+            // (Along whichever side of the corridor has both beside it: one side can be the block's own front, or all doorways.)
             bool alongX = corridor.Area.width >= corridor.Area.height;
-            float line = alongX ? corridor.Area.yMax : corridor.Area.xMax;
-            PlannedSpan wall = floor.Walls.Find(span => span.AlongX == alongX && Mathf.Abs(span.At - line) < 0.01f && span.Length > 1.0f);
+            float from = alongX ? corridor.Area.xMin : corridor.Area.yMin, to = alongX ? corridor.Area.xMax : corridor.Area.yMax;
             int liftDoor = floor.LiftDoor;
-            PlannedSpan door = floor.Doors.Find(span => span.AlongX == alongX && Mathf.Abs(span.At - line) < 0.01f
-                && (liftDoor < 0 || span.From != floor.Doors[liftDoor].From || span.At != floor.Doors[liftDoor].At));   // (the lift's is shut)
-            Assert.Greater(wall.Length, 0.0f, "setup: the corridor has no wall along that side");
+            float line = 0.0f;
+            PlannedSpan wall = default, door = default;
+            foreach (float side in new[] { alongX ? corridor.Area.yMax : corridor.Area.xMax, alongX ? corridor.Area.yMin : corridor.Area.xMin })
+            {
+                bool Beside(PlannedSpan span) => span.AlongX == alongX && Mathf.Abs(span.At - side) < 0.01f
+                    && (span.From + span.To) * 0.5f > from && (span.From + span.To) * 0.5f < to;
+                line = side;
+                wall = floor.Walls.Find(span => Beside(span) && span.Length > 1.0f);
+                door = floor.Doors.Find(span => Beside(span)
+                    && (liftDoor < 0 || span.From != floor.Doors[liftDoor].From || span.At != floor.Doors[liftDoor].At));   // (the lift's is shut)
+                if (wall.Length > 0.0f && door.Length > 0.0f) break;
+            }
+            Assert.Greater(wall.Length, 0.0f, "setup: the corridor has no wall along either side");
             Assert.Greater(door.Length, 0.0f, "setup: the corridor has no doorway along that side");
             Vector2 Along(PlannedSpan span, float across) => alongX
                 ? new Vector2((span.From + span.To) * 0.5f, across)
                 : new Vector2(across, (span.From + span.To) * 0.5f);
             float middle = alongX ? corridor.Area.center.y : corridor.Area.center.x;
-            float reach = line - middle + 1.5f;
+            float toWall = Mathf.Abs(line - middle), reach = toWall + 1.5f;
             Vector3 toward = (At(Along(wall, line), 1, 1.2f) - At(Along(wall, middle), 1, 1.2f)).normalized;
             Assert.IsTrue(Physics.Raycast(At(Along(wall, middle), 1, 1.2f), toward, out RaycastHit hit, reach, ~0, QueryTriggerInteraction.Ignore),
                 "nothing stops a ray at the corridor's wall");
-            Assert.That(hit.distance, Is.EqualTo(line - middle - FloorPlan.WallThickness * 0.5f).Within(0.05f), "the corridor's wall is not where the plan has it");
+            Assert.That(hit.distance, Is.EqualTo(toWall - FloorPlan.WallThickness * 0.5f).Within(0.05f), "the corridor's wall is not where the plan has it");
             Assert.IsFalse(Physics.Raycast(At(Along(door, middle), 1, 1.2f), toward, reach, ~0, QueryTriggerInteraction.Ignore),
                 "something stands in a doorway of the corridor");
             // Over the doorway, its lintel.

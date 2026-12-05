@@ -29,7 +29,7 @@ namespace CityX.Tests
             CityScale.Active = CityScale.Default;   // the city that is played
             _world = new CityWorld(CitySeed.Default);
             _near = RampFootSurvey.Measure(_world, false);
-            TestContext.WriteLine($"{_near.Count} ramps' feet; {_near.Sum(f => f.Rays)} rays, {_near.Sum(f => f.Slits)} through a parapet's joint on a bend; "
+            TestContext.WriteLine($"{_near.Count} ramps' feet; {_near.Sum(f => f.Rays)} rays; "
                 + $"steepest drawn {_near.Max(f => f.Steepest):0.000} (planned {_near.Max(f => f.SteepestPlanned):0.000})");
         }
 

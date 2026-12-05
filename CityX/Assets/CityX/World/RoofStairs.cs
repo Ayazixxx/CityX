@@ -180,7 +180,7 @@ namespace CityX.World
             float gapU0 = way > 0 ? u - GapWidth : u, gapU1 = way > 0 ? u : u + GapWidth;
             float stretch0 = Mathf.Min(gapU0, u + way * tower) - 0.2f, stretch1 = Mathf.Max(gapU1, u + way * tower) + 0.2f;
             if (site.ContactTop(wall, stretch0, stretch1) > 0.0f || InTheWayOfABridge(world, site, wall, stretch0, stretch1)
-                || UnderWhatStandsOnTheRoof(site, wall, gapU0, gapU1))
+                || UnderWhatStandsOnTheRoof(site, wall, gapU0, gapU1) || OverTheHatch(site, wall, gapU0, gapU1))
             {
                 return null;
             }
@@ -220,15 +220,32 @@ namespace CityX.World
         /// <summary>Whether the roof just inside the opening is taken by another volume of the building standing on it (BuildingSite.Obstacle*).</summary>
         private static bool UnderWhatStandsOnTheRoof(BuildingSite site, WindowGrid.Wall wall, float gapU0, float gapU1)
         {
-            if (!site.HasRoofObstacle)
+            return site.HasRoofObstacle
+                && JustInside(site, wall, gapU0, gapU1).Overlaps(Rect.MinMaxRect(site.ObstacleX0, site.ObstacleZ0, site.ObstacleX1, site.ObstacleZ1));
+        }
+
+        /// <summary>
+        /// Whether the roof just inside the opening is the hatch the building's own stair comes up through (BuildingStairs: the hole in the
+        /// roof over its top flight). Building 6016 of seed 33294469's classic city had its roof stair lead straight into it: a body come up
+        /// the outside stepped through the parapet onto the inside stair's top treads, half a metre under the roof.
+        /// </summary>
+        private static bool OverTheHatch(BuildingSite site, WindowGrid.Wall wall, float gapU0, float gapU1)
+        {
+            if (site.Shell)
             {
                 return false;
             }
+            StairPlan top = BuildingStairs.PlanFor(site).Floors[BuildingInterior.FloorCountFor(site) - 1];
+            return top != null && top.Hole.width > 0.0f && JustInside(site, wall, gapU0, gapU1).Overlaps(top.Hole);
+        }
+
+        /// <summary>The roof just inside an opening in the parapet, in the building's frame: three metres deep, a little wider than the opening.</summary>
+        private static Rect JustInside(BuildingSite site, WindowGrid.Wall wall, float gapU0, float gapU1)
+        {
             const float deep = 3.0f, beside = 0.8f;
             Footbridges.WallFrame(site, wall, out Vector2 start, out Vector2 along, out Vector2 outward, out _);
             Vector2 a = start + along * (gapU0 - beside), b = start + along * (gapU1 + beside) - outward * deep;
-            return Mathf.Min(a.x, b.x) < site.ObstacleX1 && Mathf.Max(a.x, b.x) > site.ObstacleX0
-                && Mathf.Min(a.y, b.y) < site.ObstacleZ1 && Mathf.Max(a.y, b.y) > site.ObstacleZ0;
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
         }
 
         /// <summary>Whether a footbridge of the building lands on that stretch of the wall, or its stair down to the street runs along it.</summary>

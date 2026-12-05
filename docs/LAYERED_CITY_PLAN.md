@@ -542,21 +542,31 @@ crosshead and two beams, a station inside a tower that stands on the ground).
 **Still to build of stage 2:** the strip beside straight streets (the line is still over the kerb there), stations on the strip
 and inside towers that stand across it, the join from a station to the buildings round it.
 
-### Open on the branch `monorail-through-blocks` (2026-12-04): what keeps the new seed from `main`
+### The new seed goes in (2026-12-04): what it took
 
-Cutting the lots under the line changes which building has which number, so the seed has to be rerolled (a home is kept by seed and
-building). Seven candidate seeds were tried on the tests that failed; every one fails the same older systems, which had only ever
-been green on 88522927. On 33294469, mended on the branch: a floor plan that broke its own rules (`ApartmentLayout.Sound`), a car
-park's fence across its way in at a sharp corner, a sewer room with a tunnel passing by its junction, a garage drive 1.2 cm proud
-of the road. **Still failing there:**
+Cutting the lots under the line changes which building has which number, so the seed had to be rerolled (a home is kept by seed and
+building). Seven candidate seeds were tried; every one failed older systems that had only ever been green on 88522927, each test
+having met one lucky world. On 33294469 they were gone through one by one, the real faults mended where they arose and the tests
+that had leaned on their sample made to stand on their own:
 
-- `GroundFlickerTests.NoTwoGroundsLieTogetherByTheExpressways`: 38 points (4 allowed) where a block's ground and a 0.3 m strip of
-  paving along its edge lie within 1.5 cm of each other, in the chunks by the expressways near the spawn (for one, the ground
-  triangle (-681.6, -72.0) (-686.1, -64.3) (-681.8, -61.9) and the paving strip (-682.8, -62.7) (-685.4, -64.2) (-682.9, -62.5)).
-- `RampFootTests`, the game's city: ramp 44 (a loop: built four times steeper than planned, holes, steps), ramps 53 and 54
-  (diamonds: a parapet open at its end), ramp 80 (holes beside its edge). Other seeds have other ramps: one to seven of sixty to a
-  hundred.
-- PlayMode has not been run on the new seed.
+- **Mended in the game.** A floor plan that broke its own rules (`ApartmentLayout.Sound`); a car park's fence across its way in at
+  a sharp corner; a sewer room with a tunnel passing by its junction; a garage drive 1.2 cm proud of the road. The expressways'
+  ramps and the ground by them (docs/HIGHWAYS.md, "The feet on a new world": a ramp running in beside a steep street, no ramp to a
+  street too steep for it, a ramp along a hillside closed down its sides, a parapet's pieces meeting at a bend, a distant chunk's
+  paving on the terrain's mesh, a car park's drive under the road as drawn). A point near the end of a very long building was in
+  no building (`PlanWorld.BuildingAtHeight` searched three chunks round the point: a 396 m row of flats lost the homes in its outer
+  two thirds; `_longBuildingsByChunk`). A stair up the outside to a roof led into the hatch of the stair inside (`RoofStairs.
+  OverTheHatch`). A garage's opening was too low to walk in under where its drive falls into the garage (`GarageOpeningClear`).
+- **Tests that leaned on their sample.** The window test's first building was a round tower (its north wall is no wall); the
+  footbridges' share between tall blocks was held against the tall blocks' own share, not the chance of two (and the rule itself
+  had no test: `APairOfBlocksIsBridgedTheMoreOftenTheTallerItsShorterOneIs`); the bridge glass test looked 30 chunks round the
+  spawn; the storey test wanted a wall on one side of the first corridor; the rain test took a bridge with 2.1 m under it for one
+  to stand under; the window vault test counted a hop over a yard's wall beside a window as going through it; the car test took
+  a drive of 20 in 100, which a garage too shallow for its climb has and no car gets up; the coat tests walked the scene's
+  player forward from wherever the world lands them (`ClearFloor`: a floor of their own in the sky).
+- **Left red, and not of the world:** `CoatCrouchPlayTests("midnight_coat")` (3.7 cm, as since 12-01), `SwordsmenAtAWallPlayTests`
+  (as before), and `CoatLegsPlayTests("green_fur_hooded_parka")`: a thigh through the parka for 4 or 5 frames in the bat's and the
+  bo staff's walking swings, where 3 frames passed on the old landing spot by one frame.
 
-To go on: `git switch monorail-through-blocks`; the subset that shows them is RampFootTests, GroundFlickerTests,
-GarageEntranceTests, BlockInteriorTests, SewerWaterTests, HousingKindsLayoutTests and MonorailTests (4.5 minutes).
+A new seed is still to be measured before it goes in: `tools/cityplan -- tutorialseeds` and `-- monorail` on both cities, then both
+full suites. Other seeds tried still show ramp faults of kinds this one has none of (docs/HIGHWAYS.md, Not done).

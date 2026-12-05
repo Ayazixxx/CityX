@@ -60,7 +60,7 @@ namespace CityX.View
             if (patches == null) return;
             // Laid the way the block's own paving is (Sidewalks.Behind: along its longest side), so setts and slabs run square to the block.
             PavingFrame frame = Sidewalks.Behind(block);
-            Func<double, double, double> height = (x, z) => ctx.Plan.GroundHeight(x, z) + RoadLift + KerbHeight;
+            Func<double, double, double> height = PavingHeight(ctx, step, far);
             Rect2 r = ctx.Rect;
             int n = Mathf.Max(1, Mathf.RoundToInt((float)(r.X1 - r.X0) / step));
             double s = (r.X1 - r.X0) / n;
@@ -88,7 +88,15 @@ namespace CityX.View
                         if (piece.Count < 3 || PlanMath.SignedArea(piece) <= SliverArea) continue;
                         foreach (List<Vec2> part in Subtract(piece, around))
                         {
-                            Fan(ctx, pavement, part, height, frame);
+                            if (!far)
+                            {
+                                Fan(ctx, pavement, part, height, frame);
+                                continue;
+                            }
+                            foreach (List<Vec2> half in AcrossTheDiagonal(part, r.X0 + ix * s, r.Z0 + iz * s))
+                            {
+                                Fan(ctx, pavement, half, height, frame);
+                            }
                         }
                     }
                 }
@@ -187,17 +195,22 @@ namespace CityX.View
             foreach (CarParkEntrance way in drives)
             {
                 Vec2 across = way.B - way.A;
-                double Height(double x, double z) => DriveHeight(ctx.Plan, way, x, z);
+                int road = DriveRoad(ctx.Plan, way);
+                double Height(double x, double z) => DriveHeight(ctx.Plan, way, road, x, z);
+                double Under(double x, double z) => DriveHeight(ctx.Plan, way, road, x, z) - DriveStripUnderRoad;
                 pavement.Look = AsphaltLook(RoadClass.Street, (int)(way.A.X * 7.0 + way.A.Y * 13.0));
-                // In pieces out to the kerb, where the slope ends, and one on under the road's edge.
+                // In pieces out to the kerb, where the slope ends, and one on under the road's edge; across, short enough to follow the road's
+                // edge as drawn from one of its pieces to the next.
                 var marks = new List<double>();
                 int pieces = Math.Max(1, (int)Math.Ceiling(way.KerbOut / CarParkDriveStep));
                 for (int i = 0; i <= pieces; i++) marks.Add(way.KerbOut * i / pieces);
                 marks.Add(way.KerbOut + BlockGrounds.DrivePastKerb);
+                int wide = Math.Max(2, (int)Math.Ceiling(across.Length / CarParkDriveStep));
                 for (int i = 0; i + 1 < marks.Count; i++)
                 {
-                    foreach ((double a0, double a1) in new[] { (0.0, 0.5), (0.5, 1.0) })
+                    for (int k = 0; k < wide; k++)
                     {
+                        double a0 = (double)k / wide, a1 = (double)(k + 1) / wide;
                         var piece = new List<Vec2>
                         {
                             way.A + across * a0 + way.Out * marks[i], way.A + across * a1 + way.Out * marks[i],
@@ -208,12 +221,12 @@ namespace CityX.View
                         if (clipped.Count < 3) continue;
                         if (ctx.UnderTheDecks.Count == 0)
                         {
-                            Fan(ctx, pavement, clipped, Height);
+                            Fan(ctx, pavement, clipped, i + 2 == marks.Count ? Under : Height);
                             continue;
                         }
                         foreach (List<Vec2> part in Subtract(clipped, ctx.UnderTheDecks))
                         {
-                            Fan(ctx, pavement, part, Height);
+                            Fan(ctx, pavement, part, i + 2 == marks.Count ? Under : Height);
                         }
                     }
                 }
@@ -243,12 +256,45 @@ namespace CityX.View
             }
         }
 
-        /// <summary>A drive's surface: level with the paving at the car park's edge, down to the road at the kerb, and on a little under the road's edge.</summary>
-        private static double DriveHeight(PlanWorld plan, CarParkEntrance way, double x, double z)
+        /// <summary>The strip of a drive that runs on under the road's edge lies this far under the road as drawn, metres.</summary>
+        private const double DriveStripUnderRoad = 0.06;
+
+        /// <summary>
+        /// A drive's surface: level with the paving at the car park's edge, down to the road at the kerb. There and past it, it is the road AS
+        /// DRAWN (<see cref="DrawnRoadAt"/>), not the ground: a road's piece runs straight between its corners, a centimetre or two off the
+        /// ground between them where the street bends up or down, and the strip laid on under the road's edge, a centimetre and a half under
+        /// the ground there, lay in the road's own surface and flickered (GroundFlickerTests, at every drive by a crest on seed 33294469). The
+        /// strip is laid <see cref="DriveStripUnderRoad"/> under this.
+        /// </summary>
+        private static double DriveHeight(PlanWorld plan, CarParkEntrance way, int road, double x, double z)
         {
-            double t = Vec2.Dot(new Vec2(x, z) - way.A, way.Out), ground = plan.GroundHeight(x, z) + RoadLift;
-            if (t >= way.KerbOut) return ground - GarageEntrances.UnderRoad;
+            var p = new Vec2(x, z);
+            double t = Vec2.Dot(p - way.A, way.Out), ground = plan.GroundHeight(x, z) + RoadLift;
+            if (t >= way.KerbOut - 1e-6) return road < 0 ? ground : DrawnRoadAt(plan, road, p);
             return ground + KerbHeight * (1.0 - Math.Max(0.0, t) / way.KerbOut);
+        }
+
+        private static double DriveHeight(PlanWorld plan, CarParkEntrance way, double x, double z) => DriveHeight(plan, way, DriveRoad(plan, way), x, z);
+
+        /// <summary>The road a car park's drive comes out onto: the one whose carriageway holds the point just past its kerb; -1 if none does.</summary>
+        private static int DriveRoad(PlanWorld plan, CarParkEntrance way)
+        {
+            Vec2 p = way.Middle + way.Out * (way.KerbOut + BlockGrounds.DrivePastKerb * 0.5);
+            int best = -1;
+            double deepest = 0.0;
+            foreach (int id in plan.EdgesIn(PlanWorld.ChunkOf(p.X), PlanWorld.ChunkOf(p.Y)))
+            {
+                EdgeGeometry g = plan.Geometry.Edges[id];
+                if (g == null) continue;
+                double t = Vec2.Dot(p - g.A, g.Dir), inside = g.HalfWidth - Math.Abs(Vec2.Dot(p - g.A, g.Dir.Perp));
+                if (t < 0.0 || t > g.Length || inside <= 0.0) continue;
+                // Between its plates before on one of them: the plate is drawn by whichever road's end the point is found from.
+                if (t >= g.TrimA && t <= g.Length - g.TrimB) inside += g.HalfWidth;
+                if (inside <= deepest) continue;
+                deepest = inside;
+                best = id;
+            }
+            return best;
         }
     }
 }

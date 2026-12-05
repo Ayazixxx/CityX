@@ -111,12 +111,10 @@ namespace CityX.View
                 BuildRampMouth(ctx, foot, i, ground, pavement, guardRail, white, step);
                 return;
             }
-            DeckHeights(ctx, path, i, out double left0, out double right0, out double left1, out double right1);
-            double h0 = foot != null ? foot.Top(i) : path.Top[i], h1 = foot != null ? foot.Top(i + 1) : path.Top[i + 1];
+            DeckHeights(path, i, out double left0, out double right0, out double left1, out double right1);
+            double h0 = path.Top[i], h1 = path.Top[i + 1];
             float slab = (float)path.Slab;
-            Vec2 mid = (path.P[i] + path.P[i + 1]) * 0.5;
-            double under = Math.Min(h0, h1) - slab - ctx.Plan.GroundHeight(mid.X, mid.Y);
-            bool viaduct = under > EmbankmentBelow;
+            bool viaduct = IsViaduct(ctx, path, i);
 
             ground.Look = ExpresswayAsphalt(path.Id);
             pavement.Look = DeckConcrete;
@@ -144,8 +142,14 @@ namespace CityX.View
             Vec2 nl = (path.N[i] + path.N[i + 1]).Normalized;
             var outLeft = new Vector3((float)nl.X, 0.0f, (float)nl.Y);
             bool parapetLeft = guardRail != null && path.ParapetLeft[i], parapetRight = guardRail != null && path.ParapetRight[i];
-            AddSlabEdge(ctx, pavement, parapetLeft ? guardRail : null, l0, l1, outLeft, AlongEdge(l0, l1, left0, left1), slab, DeckParapet, DeckParapetThickness, !viaduct);
-            AddSlabEdge(ctx, pavement, parapetRight ? guardRail : null, r0, r1, -outLeft, AlongEdge(r0, r1, right0, right1), slab, DeckParapet, DeckParapetThickness, !viaduct);
+            AddSlabEdge(ctx, pavement, parapetLeft ? guardRail : null, l0, l1, outLeft, AlongEdge(l0, l1, left0, left1), slab, DeckParapet,
+                ParapetInset(path, i, true), ParapetInset(path, i + 1, true), !viaduct);
+            AddSlabEdge(ctx, pavement, parapetRight ? guardRail : null, r0, r1, -outLeft, AlongEdge(r0, r1, right0, right1), slab, DeckParapet,
+                ParapetInset(path, i, false), ParapetInset(path, i + 1, false), !viaduct);
+            if (!viaduct)
+            {
+                EmbankmentEnds(ctx, path, i, pavement, (x, z) => foot != null ? foot.Surface(i, new Vec2(x, z)) : path.TopAt(i, new Vec2(x, z)));
+            }
             if (LyingLow(ctx.Plan, l0, left0) || LyingLow(ctx.Plan, r0, right0) || LyingLow(ctx.Plan, l1, left1) || LyingLow(ctx.Plan, r1, right1))
             {
                 double overLeft = parapetLeft ? DeckParapet : 0.0, overRight = parapetRight ? DeckParapet : 0.0;
@@ -184,6 +188,47 @@ namespace CityX.View
             else
             {
                 RampLines(ctx, white, path, i, top, null);
+            }
+        }
+
+        /// <summary>
+        /// Whether a deck's segment stands as a viaduct, with an underside and the ground on under it, or is an embankment, solid down to the
+        /// ground along both edges: a viaduct where its slab is clear over the ground under its middle (<see cref="EmbankmentBelow"/>) and no
+        /// corner of it lies low (<see cref="LyingLow"/>). The ground is cut away under a deck lying low, so a ramp along a hillside, on the
+        /// ground at its upper edge and metres over it at its lower one, stood over a hole in the ground with nothing down its lower side
+        /// (ramp 54 of seed 33294469, across a street climbing at 60 in 100).
+        /// </summary>
+        private static bool IsViaduct(Context ctx, ViaductPath path, int i)
+        {
+            Vec2 mid = (path.P[i] + path.P[i + 1]) * 0.5;
+            if (Math.Min(path.Top[i], path.Top[i + 1]) - path.Slab - ctx.Plan.GroundHeight(mid.X, mid.Y) <= EmbankmentBelow) return false;
+            DeckHeights(path, i, out double left0, out double right0, out double left1, out double right1);
+            return !LyingLow(ctx.Plan, path.Left(i), left0) && !LyingLow(ctx.Plan, path.Right(i), right0)
+                && !LyingLow(ctx.Plan, path.Left(i + 1), left1) && !LyingLow(ctx.Plan, path.Right(i + 1), right1);
+        }
+
+        /// <summary>An embankment's end is closed in pieces this many across, each down to the ground at its own ends.</summary>
+        private const int EmbankmentEndPieces = 4;
+
+        /// <summary>
+        /// The ends of an embankment's segment where the deck goes on as a viaduct: a face across the deck from its surface down to the ground,
+        /// toward the viaduct. An embankment has no underside, so from under the viaduct beside it one looked in between its two sides and out
+        /// through the back of its roadway.
+        /// </summary>
+        private static void EmbankmentEnds(Context ctx, ViaductPath path, int i, MeshBuffer pavement, Func<double, double, double> surface)
+        {
+            Vec2 along = path.SegmentDir(i);
+            for (int end = 0; end < 2; end++)
+            {
+                int sample = i + end, beside = end == 0 ? i - 1 : i + 1;
+                if (beside < 0 || beside >= path.Segments || !IsViaduct(ctx, path, beside)) continue;
+                Vec2 left = path.Left(sample), right = path.Right(sample), facing = end == 0 ? -along : along;
+                var outward = new Vector3((float)facing.X, 0.0f, (float)facing.Y);
+                for (int k = 0; k < EmbankmentEndPieces; k++)
+                {
+                    Vec2 pa = left + (right - left) * ((double)k / EmbankmentEndPieces), pb = left + (right - left) * ((double)(k + 1) / EmbankmentEndPieces);
+                    AddSlabEdge(ctx, pavement, null, pa, pb, outward, AlongEdge(pa, pb, surface(pa.X, pa.Y), surface(pb.X, pb.Y)), (float)path.Slab, 0.0f, default, default, true);
+                }
             }
         }
 

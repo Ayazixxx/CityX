@@ -140,31 +140,85 @@ namespace CityX.Tests
         public void ARampsFootLiesOnItsStreetAndPiersReachTheGround()
         {
             ExpresswayNetwork roads = Plan.Data.Expressways;
-            int feet = 0, tilted = 0;
+            int feet = 0, tilted = 0, beside = 0;
             foreach (ViaductPath ramp in roads.Paths)
             {
                 if (ramp.StreetEdge < 0) continue;
-                int end = ramp.StreetAtEnd ? ramp.Count - 1 : 0;
-                Vec2 left = ramp.Left(end), right = ramp.Right(end);
-                Assert.AreEqual(Plan.GroundHeight(left.X, left.Y) + PlanGeometry.RoadLift, ramp.TopLeft(end), 0.02, $"ramp {ramp.Id}'s left corner is off its street");
-                Assert.AreEqual(Plan.GroundHeight(right.X, right.Y) + PlanGeometry.RoadLift, ramp.TopRight(end), 0.02, $"ramp {ramp.Id}'s right corner is off its street");
+                int end = ramp.StreetAtEnd ? ramp.Count - 1 : 0, up = ramp.StreetAtEnd ? -1 : 1;
+                EdgeGeometry street = Plan.Geometry.Edges[ramp.StreetEdge];
+                ExpresswayFooting.KerbLine(ramp, street, out Vec2 kerb, out Vec2 outOf);
+                int last = ExpresswayFooting.LastBesideStreet(ramp, street);
+                // Every sample beside the street lies in the road's surface, carried out level across from the kerb: a ramp square to its
+                // street has only its end there, one that comes in at a slant runs beside it.
+                for (int i = end; ; i += up)
+                {
+                    Vec2 left = ramp.Left(i), right = ramp.Right(i);
+                    Assert.AreEqual(ExpresswayFooting.RoadOpposite(left, kerb, outOf, Plan.Fields), ramp.TopLeft(i), 0.02, $"ramp {ramp.Id}'s left edge is off its street at sample {i}");
+                    Assert.AreEqual(ExpresswayFooting.RoadOpposite(right, kerb, outOf, Plan.Fields), ramp.TopRight(i), 0.02, $"ramp {ramp.Id}'s right edge is off its street at sample {i}");
+                    if (i == last) break;
+                }
                 feet++;
+                if (last != end) beside++;
                 if (ramp.Tilt != null && Math.Abs(ramp.Tilt[end]) > 0.01) tilted++;
-                // Level across again well up the ramp, and never steeper along itself than a ramp is laid out to be, by much.
                 for (int i = 0; i < ramp.Count; i++)
                 {
-                    if (Math.Abs(ramp.S[i] - ramp.S[end]) > ExpresswayFooting.FootRunMetres + 0.5)
+                    // Level across again well up the ramp from where it leaves its street, and never under the ground above that.
+                    if (Math.Abs(ramp.S[i] - ramp.S[last]) > ExpresswayFooting.FootRunMetres + 0.5 && (i - last) * up > 0)
                     {
-                        Assert.AreEqual(ramp.Top[i], ramp.TopLeft(i), 1e-9, $"ramp {ramp.Id} still tilts {Math.Abs(ramp.S[i] - ramp.S[end]):F0} m up from its foot");
+                        Assert.AreEqual(ramp.Top[i], ramp.TopLeft(i), 1e-9, $"ramp {ramp.Id} still tilts {Math.Abs(ramp.S[i] - ramp.S[last]):F0} m up from its street");
+                    }
+                    if ((i - last) * up > 0)
+                    {
+                        Assert.GreaterOrEqual(ramp.Top[i], Plan.GroundHeight(ramp.P[i].X, ramp.P[i].Y) + PlanGeometry.RoadLift - 1e-9, $"ramp {ramp.Id} is under the ground at sample {i}");
                     }
                 }
             }
             Assert.Greater(feet, 5, "no ramps to a street");
-            TestContext.WriteLine($"{feet} ramp feet on their streets, {tilted} of them tilted to a street that climbs");
+            Assert.Greater(beside, 0, "no ramp runs in beside its street");
+            TestContext.WriteLine($"{feet} ramp feet on their streets, {beside} of them running in beside it, {tilted} tilted to a street that climbs");
             foreach (ViaductPier pier in roads.Piers)
             {
                 Assert.LessOrEqual(pier.Ground, Plan.GroundHeight(pier.P.X, pier.P.Y) + 1e-6, $"a pier at ({pier.P.X:F0}, {pier.P.Y:F0}) stops short of the ground");
+                // A ramp's pier carries the deck where the footing has set it, and is not left standing under one brought down to the ground.
+                ViaductPath deck = roads.Paths[pier.Path];
+                if (deck.Kind == ViaductKind.Mainline) continue;
+                Assert.GreaterOrEqual(pier.Underside - Plan.GroundHeight(pier.P.X, pier.P.Y), ExpresswayPlanner.PierMinimumHeight - 1e-6, $"a ramp's pier at ({pier.P.X:F0}, {pier.P.Y:F0}) has no height");
+                double nearest = double.MaxValue, top = 0.0;
+                for (int i = 0; i + 1 < deck.Count; i++)
+                {
+                    Vec2 d = deck.P[i + 1] - deck.P[i];
+                    double t = Math.Max(0.0, Math.Min(1.0, Vec2.Dot(pier.P - deck.P[i], d) / d.SqrLength));
+                    double distance = (deck.P[i] + d * t - pier.P).Length;
+                    if (distance >= nearest) continue;
+                    nearest = distance;
+                    top = deck.Top[i] + (deck.Top[i + 1] - deck.Top[i]) * t;
+                }
+                Assert.AreEqual(top - deck.Slab, pier.Underside, 0.01, $"a ramp's pier at ({pier.P.X:F0}, {pier.P.Y:F0}) does not reach its deck");
             }
+        }
+
+        /// <summary>
+        /// No ramp comes down to a street too steep for it (ExpresswayPlanner.FootMostStreetGrade): the foot lies in the street's surface, and
+        /// across a street at 60 in 100 the deck was twisted that far sideways.
+        /// </summary>
+        [Test]
+        public void NoRampMeetsAStreetTooSteepForIt()
+        {
+            int feet = 0;
+            foreach (ViaductPath ramp in Plan.Data.Expressways.Paths)
+            {
+                if (ramp.StreetEdge < 0) continue;
+                EdgeGeometry street = Plan.Geometry.Edges[ramp.StreetEdge];
+                ExpresswayFooting.KerbLine(ramp, street, out Vec2 kerb, out Vec2 outOf);
+                int end = ramp.StreetAtEnd ? ramp.Count - 1 : 0;
+                Vec2 foot = ramp.P[end] - outOf * Vec2.Dot(ramp.P[end] - kerb, outOf), along = street.Dir * ExpresswayPlanner.FootGradeOver;
+                // On the land as it was, which the ramps are laid out over.
+                double grade = Math.Abs(Plan.Fields.RawHeight(foot.X + along.X, foot.Y + along.Y) - Plan.Fields.RawHeight(foot.X - along.X, foot.Y - along.Y))
+                    / (2.0 * ExpresswayPlanner.FootGradeOver);
+                Assert.LessOrEqual(grade, ExpresswayPlanner.FootMostStreetGrade + 0.01, $"ramp {ramp.Id} meets street {ramp.StreetEdge} where it climbs {grade:P0}");
+                feet++;
+            }
+            Assert.Greater(feet, 5, "no ramps to a street");
         }
     }
 }
