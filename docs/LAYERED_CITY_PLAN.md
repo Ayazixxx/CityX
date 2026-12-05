@@ -778,7 +778,16 @@ street, in through one end wall and out through the other, the front along the s
   it; a tunnel's storeys, sides, stair and lift; its mouths; the storeys laid out round it), `MonorailTunnelPlayTests` (a car's
   body swept along both beams through a building meets nothing; the walls round the mouths; the floor and the lining).
   Pictures: `MonorailTunnelCapture` (`tunnel-*.png`). `tools/cityplan -- monorail` lists each stretch and what the line meets.
-- **Not built yet:** a station inside a building; anything holding the beams up inside a tunnel (they span it); the line's
+- **In a tunnel the beams stand on plinths** (`CitySurfaceBuilder.BuildTunnelPlinth`): a concrete block across under both
+  beams every 12 m, from the tunnel's floor up to their undersides; none where the beams lie in the floor itself.
+- On `main` since 2026-12-06 (aeee724e). Full EditMode green (3202); full PlayMode red only on the four known.
+- **Not built: a station inside a building.** What it would take, as far as it was thought through: a district centre's
+  station on a face the line goes through the buildings of, the band as wide as the platforms (16 m, not 9) and as high as a
+  hall, through however many buildings stand along the platforms (their party walls open between them); every building there
+  made to take it (tall enough, one plain block, and sealed where it is too shallow to keep its stair and lift clear, since a
+  sealed block has no core to be in the way); and the way in from the street, which is the real work: the station's own
+  stairs and lifts have no strip to stand on there, so either a hall cut for them out of a building's lower storeys with a
+  doorway in its street front, or the buildings' own lifts and stairs with doors from a landing into the tunnel. The line's
   columns next to a mouth are wherever the open-air rule put them.
 
 ### The new seed goes in (2026-12-04): what it took

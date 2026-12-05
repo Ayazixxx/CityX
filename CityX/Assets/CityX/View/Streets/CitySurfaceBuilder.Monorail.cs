@@ -100,6 +100,43 @@ namespace CityX.View
                     BuildArch(ctx, line, i, from, to, structures);
                 }
             }
+            if (line.Inside != null && line.Inside[i] && i % TunnelPlinthEvery == 0)
+            {
+                BuildTunnelPlinth(ctx, line, i, structures);
+            }
+        }
+
+        /// <summary>In a tunnel through a building the beams stand on a plinth every so many of the line's points, this long along the line and this far out past each beam.</summary>
+        private const int TunnelPlinthEvery = 4;
+
+        private const float TunnelPlinthAlong = 0.6f, TunnelPlinthPast = 0.5f;
+
+        /// <summary>
+        /// What carries the beams through a building (World.MonorailTunnels: no column of the line stands in one): where a point of
+        /// the line is in a block's tunnel, a concrete plinth across under both beams, from the tunnel's floor up to their
+        /// undersides. None where the beams lie in the floor itself.
+        /// </summary>
+        private static void BuildTunnelPlinth(Context ctx, MonorailLine line, int i, MeshBuffer structures)
+        {
+            Vec2 p = line.P[i];
+            int id = ctx.Plan.BuildingAtHeight(p.X, line.Top[i] + 1.0, p.Y);
+            if (id < 0 || !ctx.Plan.Buildings[id].Tunnel.Has)
+            {
+                return;
+            }
+            BuildingSite site = ctx.Plan.Buildings[id];
+            double floor = site.BaseHeight + site.Tunnel.FirstStorey * PlanBuildings.StoreyOf(site.Params.Height), under = line.Top[i] - MonorailNetwork.BeamDepth;
+            if (under - floor < 0.15)
+            {
+                return;
+            }
+            Vec2 along = (line.P[Mathf.Min(line.P.Length - 1, i + 1)] - line.P[Mathf.Max(0, i - 1)]).Normalized;
+            float reach = (float)(line.Out(line.S[i]) + MonorailNetwork.BeamWidth * 0.5) + TunnelPlinthPast;
+            // The frame: x along the line, z to its left.
+            structures.SetFrame(ctx.Local(p.X, 0.0, p.Y), along.X, along.Y);
+            structures.Look = MonorailConcrete;
+            structures.AddBox(new Vector3(-TunnelPlinthAlong, (float)floor - 0.05f, -reach), new Vector3(TunnelPlinthAlong, (float)under + 0.02f, reach));
+            structures.ClearFrame();
         }
 
         /// <summary>
