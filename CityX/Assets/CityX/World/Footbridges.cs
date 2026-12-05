@@ -598,6 +598,7 @@ namespace CityX.World
             }
             MonorailFronts.Note(world, site);
             StationJoins.Note(world, site);
+            MonorailTunnels.Note(world, site);
             if (!On || !Eligible(site))
             {
                 return None;
@@ -757,6 +758,7 @@ namespace CityX.World
             RoofStairs.Reset();   // worked out from the same buildings
             MonorailFronts.Reset();
             StationJoins.Reset();
+            MonorailTunnels.Reset();
         }
 
         /// <summary>An ordinary building of enough floors: not a sealed block, a roof-top block, a wing, a round tower or a set piece.</summary>
@@ -772,9 +774,9 @@ namespace CityX.World
         /// </summary>
         public static bool IsDoorCell(BuildingSite site, WindowGrid.Wall wall, CellLayout columns, int column, int row)
         {
-            if (StationJoins.IsDoorCell(site, wall, column, row))
+            if (StationJoins.IsDoorCell(site, wall, column, row) || MonorailTunnels.IsMouthCell(site, wall, columns, column, row))
             {
-                return true;   // a monorail station's join has its doorway here
+                return true;   // a monorail station's join has its doorway here, or the line's tunnel its mouth
             }
             Footbridge[] bridges = Cached(site);
             for (int i = 0; i < bridges.Length; i++)
@@ -892,6 +894,7 @@ namespace CityX.World
             }
             MonorailFronts.ClearingsOn(site, wall, into, margin);
             StationJoins.ClearingsOn(site, wall, into, margin);
+            MonorailTunnels.ClearingsOn(site, wall, into, margin);
         }
 
         /// <summary>The stretch of its wall a stair against it stands before: from under the paving at its foot to over the rail at its top.</summary>
@@ -2018,8 +2021,10 @@ namespace CityX.World
                 into.Add(new BalconyDoor(DoorUnitBase + i, row, column, 1, u0, u0 + width, y0, y0 + height,
                     width >= BalconyDoors.MinDoubleWidth ? BalconyDoorKind.Double : BalconyDoorKind.Single, true, wall));
             }
-            // And the doorway of a monorail station's join (StationJoins), a door like an open bridge's.
+            // And the doorway of a monorail station's join (StationJoins), a door like an open bridge's; and the mouths of the
+            // monorail's tunnel through the building (MonorailTunnels), open like a corridor's.
             StationJoins.DoorsOf(site, plan, into);
+            MonorailTunnels.DoorsOf(site, plan, into);
         }
 
         /// <summary>The bridge doors of a building whose bridges are known, for the wall builder and the door interactor.</summary>

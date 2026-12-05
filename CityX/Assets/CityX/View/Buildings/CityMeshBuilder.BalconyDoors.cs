@@ -173,9 +173,10 @@ namespace CityX.View
                     wallBuffer.Look = bandLook;   // over the head: the strip under the slab
                     AddWallPanel(wallBuffer, wall, door.U0, door.U1, doorTop, y1, normal);
                     wallBuffer.Look = rowLook;
-                    if (glazing.HangsGlass)
+                    if (glazing.HangsGlass && door.Unit != MonorailTunnels.MouthUnit)
                     {
                         // The doorway is a recess the thickness of the wall (no floor face: the balcony slab and the room's floor are there).
+                        // (Not a tunnel's mouth, which is rows of these one over another: its own lining is its reveal.)
                         AddWindowReveals(wallBuffer, wall, door.U0, door.U1, y0, doorTop, normal, null, false, false);
                         // A corridor's mouth (Footbridges) is the open doorway alone: nothing hangs in it.
                         if (looks.HasValue && door.Kind != BalconyDoorKind.Opening)

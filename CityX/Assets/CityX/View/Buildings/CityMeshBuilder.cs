@@ -535,6 +535,13 @@ namespace CityX.View
                     doorTop - lobbyY, inside);
             }
 
+            // The monorail's tunnel through the building (MonorailTunnels): its lining, from one of its mouths to the other.
+            BuildingTunnel tunnel = MonorailTunnels.Cached(site);
+            if (tunnel != null)
+            {
+                AddTunnelLining(concrete, tunnel, x0, x1, z0, z1, centreX, centreZ, lobbyY, inside.Wall, false);
+            }
+
             bool planned = InteriorPlan.For(site) != null;
             LiftPlan lift = planned ? LiftPlan.For(site) : null;
             for (int floor = 0; floor < floors; floor++)
@@ -556,7 +563,26 @@ namespace CityX.View
                 }
                 // (The lift's shaft goes through every floor but the roof.)
                 Rect shaft = lift != null && floor < floors - 1 ? Shift(lift.Inside, centreX, centreZ) : Rect.zero;
-                AddSlabHoledTwice(concrete, x0, x1, z0, z1, hole, shaft, lobbyY + top, isRoof ? structures : null, inside);
+                if (tunnel != null && floor >= tunnel.FirstStorey && floor < tunnel.LastStorey)
+                {
+                    // A floor inside the monorail's tunnel: either side of the tunnel only.
+                    float from = (tunnel.AlongX ? centreZ : centreX) + tunnel.From, to = (tunnel.AlongX ? centreZ : centreX) + tunnel.To;
+                    foreach ((float a, float b) in new[] { (tunnel.AlongX ? z0 : x0, from), (to, tunnel.AlongX ? z1 : x1) })
+                    {
+                        if (b - a < 0.05f)
+                        {
+                            continue;
+                        }
+                        float px0 = tunnel.AlongX ? x0 : a, px1 = tunnel.AlongX ? x1 : b, pz0 = tunnel.AlongX ? a : z0, pz1 = tunnel.AlongX ? b : z1;
+                        var part = Rect.MinMaxRect(px0, pz0, px1, pz1);
+                        AddSlabHoledTwice(concrete, px0, px1, pz0, pz1, part.Overlaps(hole) ? hole : Rect.zero, part.Overlaps(shaft) ? shaft : Rect.zero, lobbyY + top,
+                            null, inside);
+                    }
+                }
+                else
+                {
+                    AddSlabHoledTwice(concrete, x0, x1, z0, z1, hole, shaft, lobbyY + top, isRoof ? structures : null, inside);
+                }
 
                 // A building with a floor plan has its rooms' walls built storey by storey as somebody comes near (StoreyDetail); any other,
                 // its one corner room here.
@@ -723,10 +749,19 @@ namespace CityX.View
                 AddWallPanel(structures, north, x0, x1, podiumY, baseTop, Vector3.forward);
             }
             structures.Look = looks.Wall;
-            AddWallPanel(structures, west, z0, z1, baseTop, roofY, Vector3.left);
-            AddWallPanel(structures, east, z0, z1, baseTop, roofY, Vector3.right);
-            AddWallPanel(structures, south, x0, x1, baseTop, roofY, Vector3.back);
-            AddWallPanel(structures, north, x0, x1, baseTop, roofY, Vector3.forward);
+            // (Round the mouths of the monorail's tunnel, where the building has one: MonorailTunnels.)
+            BuildingTunnel tunnel = MonorailTunnels.Cached(site);
+            float centreU = (x0 + x1) * 0.5f, centreV = (z0 + z1) * 0.5f;
+            AddWallPanelRoundAMouth(structures, west, z0, z1, baseTop, roofY, Vector3.left, tunnel, WindowGrid.Wall.West, centreV, lobbyY);
+            AddWallPanelRoundAMouth(structures, east, z0, z1, baseTop, roofY, Vector3.right, tunnel, WindowGrid.Wall.East, centreV, lobbyY);
+            AddWallPanelRoundAMouth(structures, south, x0, x1, baseTop, roofY, Vector3.back, tunnel, WindowGrid.Wall.South, centreU, lobbyY);
+            AddWallPanelRoundAMouth(structures, north, x0, x1, baseTop, roofY, Vector3.forward, tunnel, WindowGrid.Wall.North, centreU, lobbyY);
+            if (tunnel != null)
+            {
+                Color32 wallLook = structures.Look;
+                AddTunnelLining(structures, tunnel, x0, x1, z0, z1, centreU, centreV, lobbyY, looks.Trim, true);
+                structures.Look = wallLook;
+            }
 
             // The roof, and the antennas and parapets on it: they are the skyline. Roofing and plant are written into the wall
             // buffer so they draw with the facade material.
@@ -825,6 +860,10 @@ namespace CityX.View
                     if (glazed && doorWall && row == 0 && cellU0 + columns.Size > doorU0 && cellU0 < doorU1)
                     {
                         glazed = false;   // the doorway
+                    }
+                    if (glazed && MonorailTunnels.IsMouthCell(site, which, columns, column, row))
+                    {
+                        glazed = false;   // the mouth of the monorail's tunnel
                     }
                     if (glazed)
                     {
@@ -1607,6 +1646,62 @@ namespace CityX.View
         /// still be finished off (shattered) by a second shot from inside
         /// the same way an intact one can now be cracked from inside.
         /// </summary>
+        /// <summary>
+        /// A wall's one panel (the distant version of a building, a sealed block): whole, or where the monorail's tunnel goes
+        /// through that wall, the four pieces of it round the tunnel's mouth. <paramref name="centre"/> is the building's middle along
+        /// the wall, <paramref name="floorY"/> its floor: a tunnel is measured from those.
+        /// </summary>
+        private static void AddWallPanelRoundAMouth(MeshBuffer buffer, in Wall wall, float u0, float u1, float y0, float y1, Vector3 normal,
+            BuildingTunnel tunnel, WindowGrid.Wall which, float centre, float floorY)
+        {
+            if (tunnel == null || !tunnel.GoesThrough(which))
+            {
+                AddWallPanel(buffer, wall, u0, u1, y0, y1, normal);
+                return;
+            }
+            float m0 = Mathf.Clamp(centre + tunnel.From, u0, u1), m1 = Mathf.Clamp(centre + tunnel.To, u0, u1);
+            float low = Mathf.Clamp(floorY + tunnel.FloorY, y0, y1), high = Mathf.Clamp(floorY + tunnel.CeilingY, y0, y1);
+            AddWallPanel(buffer, wall, u0, m0, y0, y1, normal);
+            AddWallPanel(buffer, wall, m1, u1, y0, y1, normal);
+            AddWallPanel(buffer, wall, m0, m1, y0, low, normal);
+            AddWallPanel(buffer, wall, m0, m1, high, y1, normal);
+        }
+
+        /// <summary>
+        /// The lining of the monorail's tunnel through a building (MonorailTunnels), from one mouth to the other: a wall along each
+        /// side of it that is not one of the building's own outer walls, facing into the tunnel and (the near building, whose rooms
+        /// are behind it) out of it too. The distant building is a shell with nothing in it, so there the tunnel's floor and its
+        /// ceiling are built as well (<paramref name="withFloors"/>); the near one has its own floors there.
+        /// </summary>
+        private static void AddTunnelLining(MeshBuffer buffer, BuildingTunnel tunnel, float x0, float x1, float z0, float z1, float centreX, float centreZ,
+            float floorY, Color32 look, bool withFloors)
+        {
+            buffer.Look = look;
+            float low = floorY + tunnel.FloorY, high = floorY + tunnel.CeilingY - (withFloors ? 0.0f : BuildingInterior.SlabThickness);
+            float centre = tunnel.AlongX ? centreZ : centreX, a0 = tunnel.AlongX ? x0 : z0, a1 = tunnel.AlongX ? x1 : z1;
+            float edge0 = tunnel.AlongX ? z0 : x0, edge1 = tunnel.AlongX ? z1 : x1;
+            float from = centre + tunnel.From, to = centre + tunnel.To;
+            Vector3 intoFrom = tunnel.AlongX ? Vector3.forward : Vector3.right;
+            if (from > edge0 + 0.3f)
+            {
+                var side = new Wall(!tunnel.AlongX, from, a0, a1);
+                if (withFloors) AddWallPanel(buffer, side, a0, a1, low, high, intoFrom);
+                else AddDoubleSidedWallPanel(buffer, side, a0, a1, low, high, intoFrom);
+            }
+            if (to < edge1 - 0.3f)
+            {
+                var side = new Wall(!tunnel.AlongX, to, a0, a1);
+                if (withFloors) AddWallPanel(buffer, side, a0, a1, low, high, -intoFrom);
+                else AddDoubleSidedWallPanel(buffer, side, a0, a1, low, high, -intoFrom);
+            }
+            if (withFloors)
+            {
+                float px0 = tunnel.AlongX ? x0 : from, px1 = tunnel.AlongX ? x1 : to, pz0 = tunnel.AlongX ? from : z0, pz1 = tunnel.AlongX ? to : z1;
+                AddSlabFace(buffer, px0, px1, pz0, pz1, Rect.zero, low, Vector3.up);
+                AddSlabFace(buffer, px0, px1, pz0, pz1, Rect.zero, high, Vector3.down);
+            }
+        }
+
         private static void AddDoubleSidedWallPanel(MeshBuffer buffer, in Wall wall,
             float u0, float u1, float y0, float y1, Vector3 normal)
         {
@@ -2216,7 +2311,7 @@ namespace CityX.View
         /// </summary>
         private static bool InABridgeLanding(BuildingSite site, WindowGrid.Wall which, float u0, float u1, float y0, float y1)
         {
-            if (Footbridges.Cached(site).Length == 0 && RoofStairs.Cached(site) == null && StationJoins.Cached(site) == null)
+            if (Footbridges.Cached(site).Length == 0 && RoofStairs.Cached(site) == null && StationJoins.Cached(site) == null && MonorailTunnels.Cached(site) == null)
             {
                 return false;
             }

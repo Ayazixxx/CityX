@@ -1342,7 +1342,8 @@ namespace CityX.World.Plan
                 MassVolume vol = volumes[v];
                 floors[v] = vol.Support < 0 ? baseHeight : floors[vol.Support] + volumes[vol.Support].Height + 0.05;
                 double top = floors[v] + vol.Height;
-                double reach = vol.Turned || vol.Sides >= 3 ? Math.Sqrt(vol.Width * vol.Width + vol.Depth * vol.Depth) * 0.5 : 0.0;
+                // (A turned, a round or a sealed block takes no tunnel: all of its reach counts as in the way.)
+                double reach = vol.Turned || vol.Sides >= 3 || vol.Shell ? Math.Sqrt(vol.Width * vol.Width + vol.Depth * vol.Depth) * 0.5 : 0.0;
                 double middle = tunnel.AlongX ? vol.CentreZ : vol.CentreX, half = (tunnel.AlongX ? vol.Depth : vol.Width) * 0.5;
                 double low = middle - (reach > 0.0 ? reach : half), high = middle + (reach > 0.0 ? reach : half);
                 if (high <= tunnel.From || low >= tunnel.To || top <= tunnel.Floor - 1.0 || floors[v] >= tunnel.Ceiling + 0.5)
