@@ -1013,6 +1013,21 @@ namespace CityX.World.Plan
                     }
                 }
             }
+            if (underTheLine)
+            {
+                // The building faces the street the line runs along, so the line goes through it square: the longest of the
+                // lot's street edges that the line runs along just inside.
+                double longest = 0.0;
+                for (int i = 0; i < n; i++)
+                {
+                    double len = (lot.V[(i + 1) % n] - lot.V[i]).Length;
+                    if (lot.Front[i] && len > longest && data.Monorail.RunsInsideAlong(lot.V[i], lot.V[(i + 1) % n]))
+                    {
+                        longest = len;
+                        front = i;
+                    }
+                }
+            }
             var footprint = new List<Vec2>();
             if (!PlanMath.InsetPolygon(lot.V, distances, footprint, out _))
             {

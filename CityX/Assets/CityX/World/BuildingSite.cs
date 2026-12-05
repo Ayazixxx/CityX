@@ -31,6 +31,28 @@ namespace CityX.World
     ///
     /// Local +Z points out of the front, toward the street, and the door is on that wall; local +X is along the frontage.
     /// </summary>
+    /// <summary>
+    /// The monorail's tunnel through a block of a building (PlanBuildings.Resolve; World.MonorailTunnels), in the block's own frame:
+    /// which way it runs (along its X, in through its west wall and out through its east; or along its Z), its two sides across
+    /// that (from the block's centre), and the storeys it takes, whole.
+    /// </summary>
+    public readonly struct SiteTunnel
+    {
+        public readonly bool Has, AlongX;
+        public readonly float From, To;
+        public readonly int FirstStorey, LastStorey;
+
+        public SiteTunnel(bool alongX, float from, float to, int firstStorey, int lastStorey)
+        {
+            Has = true;
+            AlongX = alongX;
+            From = from;
+            To = to;
+            FirstStorey = firstStorey;
+            LastStorey = lastStorey;
+        }
+    }
+
     public readonly struct BuildingSite
     {
         /// <summary>Which building in the plan this is (stable for a seed). 0 is also a valid id; use <see cref="Exists"/>.</summary>
@@ -92,6 +114,9 @@ namespace CityX.World
         /// <summary>A sealed block (<see cref="Shell"/>) stands on this one's roof: there is no stair up to the roof (BuildingStairs.Layout.RoofCovered).</summary>
         public readonly bool RoofSealed;
 
+        /// <summary>The monorail's tunnel through this block, where the line runs through the buildings (MonorailLine.Inside) and this is one it goes through.</summary>
+        public readonly SiteTunnel Tunnel;
+
         /// <summary>
         /// The building's street-level floor, absolute: the base its ground volumes share, so a stage stacked on a podium knows how high the whole
         /// tower stands (<see cref="Reach"/>). A ground volume's is its own <see cref="BaseHeight"/>.
@@ -131,8 +156,10 @@ namespace CityX.World
             float doorGroundHeight, double centreX, double centreZ, double axisX, double axisZ,
             int ownerChunkX, int ownerChunkY, int seed,
             float obstacleX0 = 0.0f, float obstacleX1 = 0.0f, float obstacleZ0 = 0.0f, float obstacleZ1 = 0.0f, bool onRoof = false,
-            bool shell = false, bool wing = false, WallContact[] contacts = null, bool roofSealed = false, int sides = 0, float groundLevel = float.NaN)
+            bool shell = false, bool wing = false, WallContact[] contacts = null, bool roofSealed = false, int sides = 0, float groundLevel = float.NaN,
+            SiteTunnel tunnel = default)
         {
+            Tunnel = tunnel;
             Sides = sides;
             RoofSealed = roofSealed;
             GroundLevel = float.IsNaN(groundLevel) ? baseHeight : groundLevel;
@@ -164,14 +191,14 @@ namespace CityX.World
         public BuildingSite WithContacts(WallContact[] contacts)
         {
             return new BuildingSite(Id, Params, Zone, BaseHeight, PodiumBase, DoorGroundHeight, CentreX, CentreZ, AxisX, AxisZ, OwnerChunkX, OwnerChunkY,
-                Seed, ObstacleX0, ObstacleX1, ObstacleZ0, ObstacleZ1, OnRoof, Shell, Wing, contacts, RoofSealed, Sides, GroundLevel);
+                Seed, ObstacleX0, ObstacleX1, ObstacleZ0, ObstacleZ1, OnRoof, Shell, Wing, contacts, RoofSealed, Sides, GroundLevel, Tunnel);
         }
 
         /// <summary>The same building under another id (PlanWorld numbers the buildings afresh when Old Guy's house clears some).</summary>
         public BuildingSite WithId(int id)
         {
             return new BuildingSite(id, Params, Zone, BaseHeight, PodiumBase, DoorGroundHeight, CentreX, CentreZ, AxisX, AxisZ, OwnerChunkX, OwnerChunkY,
-                Seed, ObstacleX0, ObstacleX1, ObstacleZ0, ObstacleZ1, OnRoof, Shell, Wing, Contacts, RoofSealed, Sides, GroundLevel);
+                Seed, ObstacleX0, ObstacleX1, ObstacleZ0, ObstacleZ1, OnRoof, Shell, Wing, Contacts, RoofSealed, Sides, GroundLevel, Tunnel);
         }
 
         /// <summary>How far the top of this volume stands over the building's street-level floor: a stacked stage's reach is the whole tower's.</summary>

@@ -178,7 +178,15 @@ public static class MonorailMap
                         passedOver += what == "over" ? 1 : 0;
                         inTheWay += what == "IN THE WAY" ? 1 : 0;
                         b.WorldToLocal(p.X, p.Y, out double lx, out double lz);
-                        here.Add($"b{id} {what} ({b.Params.Width:F0}x{b.Params.Depth:F0}x{b.Params.Height:F0}, roof {roof - top:+0;-0} m from the beams' top, line {b.Params.Depth * 0.5 - lz:F1} m behind its front{(b.OnRoof ? ", on a roof" : "")}{(b.Wing ? ", a wing" : "")}{(b.Shell ? ", sealed" : "")})");
+                        // Its tunnel, as the plan has it (MonorailNetwork.TunnelThrough): which way, where across, and whether it is one a
+                        // tunnel is cut for.
+                        string tunnelSaid = "no tunnel's band over it";
+                        if (monorail.TunnelThrough(b.CentreX, b.CentreZ, b.AxisX, b.AxisZ, b.Params.Width * 0.5, b.Params.Depth * 0.5, out MonorailNetwork.Tunnel t))
+                        {
+                            double halfAcross = (t.AlongX ? b.Params.Depth : b.Params.Width) * 0.5;
+                            tunnelSaid = $"tunnel along its {(t.AlongX ? "X" : "Z")} from {t.From:F1} to {t.To:F1} of +-{halfAcross:F1}, {t.Floor - b.BaseHeight:F1}..{t.Ceiling - b.BaseHeight:F1} m over its floor{(t.Skew ? ", SKEW" : "")}";
+                        }
+                        here.Add($"b{id} {what} ({b.Params.Width:F0}x{b.Params.Depth:F0}x{b.Params.Height:F0}, roof {roof - top:+0;-0} m from the beams' top, line {b.Params.Depth * 0.5 - lz:F1} m behind its front{(b.OnRoof ? ", on a roof" : "")}{(b.Wing ? ", a wing" : "")}{(b.Shell ? ", sealed" : "")}{(b.Sides >= 3 ? ", round" : "")}{(b.Params.IsSpecial ? ", " + b.Params.SpecialType : "")}; {tunnelSaid})");
                     }
                     said.Add($"    {line.S[i]:F0}..{line.S[j]:F0} m: {string.Join("; ", here)}");
                     i = j;

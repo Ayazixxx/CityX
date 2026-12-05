@@ -35,6 +35,16 @@ namespace CityX.World
         public FloorPlan Ground, Typical, Top;
 
         /// <summary>
+        /// The plan of the storeys the monorail's tunnel goes through (MonorailTunnels), from <see cref="TunnelFirst"/> to
+        /// <see cref="TunnelLast"/>: the typical one without what the tunnel takes (FloorPlanCut). Null in a building with no tunnel.
+        /// </summary>
+        public FloorPlan Tunnelled;
+        public int TunnelFirst = -1, TunnelLast = -1;
+
+        /// <summary>The tunnel reaches the stairwell or the lift shaft: a building the plan should not have cut a tunnel through (a test counts them).</summary>
+        public bool TunnelInTheCore;
+
+        /// <summary>
         /// The number a storey's room <paramref name="index"/> goes by as a RoomKey's room (its light switch, its furniture, whose it is): past
         /// the numbers a building with no plan uses (its hall 0, its corner room 1, its stairwell 2).
         /// </summary>
@@ -48,6 +58,10 @@ namespace CityX.World
         /// <summary>The plan of a storey: the ground floor's, the top floor's (in a building of three storeys or more), or the one all the others share.</summary>
         public FloorPlan Floor(int floor)
         {
+            if (Tunnelled != null && floor >= TunnelFirst && floor <= TunnelLast)
+            {
+                return Tunnelled;
+            }
             return floor <= 0 ? Ground : floor == FloorCount - 1 && FloorCount >= 3 ? Top : Typical;
         }
 
@@ -108,8 +122,8 @@ namespace CityX.World
         /// <summary>A building, by everything that tells one from another (its id alone repeats from world to world).</summary>
         private readonly struct SiteKey : IEquatable<SiteKey>
         {
-            private readonly int _id, _seed;
-            private readonly float _width, _depth, _height;
+            private readonly int _id, _seed, _tunnelStorey;
+            private readonly float _width, _depth, _height, _tunnelFrom;
 
             public SiteKey(BuildingSite site)
             {
@@ -118,9 +132,13 @@ namespace CityX.World
                 _width = site.Params.Width;
                 _depth = site.Params.Depth;
                 _height = site.Params.Height;
+                // (And the monorail's tunnel through it, which its storeys are laid out round.)
+                _tunnelStorey = site.Tunnel.Has ? site.Tunnel.FirstStorey * 2 + (site.Tunnel.AlongX ? 1 : 0) : -1;
+                _tunnelFrom = site.Tunnel.Has ? site.Tunnel.From : 0.0f;
             }
 
-            public bool Equals(SiteKey o) => _id == o._id && _seed == o._seed && _width == o._width && _depth == o._depth && _height == o._height;
+            public bool Equals(SiteKey o) => _id == o._id && _seed == o._seed && _width == o._width && _depth == o._depth && _height == o._height
+                && _tunnelStorey == o._tunnelStorey && _tunnelFrom == o._tunnelFrom;
 
             public override bool Equals(object obj) => obj is SiteKey k && Equals(k);
 
@@ -198,8 +216,20 @@ namespace CityX.World
                 // keeps stairs that change from floor to floor (BuildingStairs), whose last flight comes out beside it.
                 return null;
             }
+            // The monorail through it: the storeys its tunnel takes are laid out round the tunnel.
+            FloorPlan tunnelled = null;
+            bool inTheCore = false;
+            BuildingTunnel tunnel = MonorailTunnels.Of(site);
+            if (tunnel != null)
+            {
+                Rect band = tunnel.Band(site.Params.Width * 0.5f, site.Params.Depth * 0.5f);
+                tunnelled = FloorPlanCut.Without(layout.Typical, band, out inTheCore);
+                inTheCore |= layout.HasStair && FloorPlanCut.Reaches(band, layout.Stair) || layout.HasLift && FloorPlanCut.Reaches(band, layout.Lift);
+            }
             return new InteriorPlan
             {
+                Tunnelled = tunnelled, TunnelFirst = tunnel != null ? tunnel.FirstStorey : -1, TunnelLast = tunnel != null ? tunnel.LastStorey : -1,
+                TunnelInTheCore = inTheCore,
                 FloorCount = floors,
                 Storey = storey,
                 Stairs = stairs,

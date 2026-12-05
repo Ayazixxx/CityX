@@ -425,10 +425,59 @@ namespace CityX.World.Plan
         public bool GoesThrough(IList<Vec2> poly) => GoesThrough(poly, out _, out _);
 
         /// <summary>
+        /// Whether the line, where it runs through the buildings, runs ALONG an edge of a lot (from <paramref name="a"/> to
+        /// <paramref name="b"/>) just inside it: beside the edge's middle within the strip's width and a little, and the same way.
+        /// The building of such a lot faces that edge, so the line goes through it square.
+        /// </summary>
+        public bool RunsInsideAlong(Vec2 a, Vec2 b)
+        {
+            Strips();
+            if (_inside.Count == 0)
+            {
+                return false;
+            }
+            Vec2 middle = (a + b) * 0.5, way = (b - a).Normalized;
+            double within = StripHalf * 2.0 + 2.0;
+            for (int cx = (int)Math.Floor((middle.X - within) / StripCell); cx <= (int)Math.Floor((middle.X + within) / StripCell); cx++)
+            {
+                for (int cy = (int)Math.Floor((middle.Y - within) / StripCell); cy <= (int)Math.Floor((middle.Y + within) / StripCell); cy++)
+                {
+                    if (!_inside.TryGetValue(Key(cx, cy), out List<(int Line, int Index)> list))
+                    {
+                        continue;
+                    }
+                    foreach ((int l, int i) in list)
+                    {
+                        MonorailLine line = Lines[l];
+                        Vec2 p = line.P[i], q = line.P[Math.Min(line.P.Length - 1, i + StripStride)];
+                        if (Math.Abs(Vec2.Dot((q - p).Normalized, way)) > 0.995 && PlanMath.DistanceToSegment(middle, p - (q - p), q + (q - p), out _) < within)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
         /// A tunnel through a building is this high over the top of the beams (a car's roof is 5 m over them) and reaches this far
         /// under the beams' undersides; and a building it goes through has this much of itself over the tunnel at the least.
         /// </summary>
-        public const double TunnelOver = 6.0, TunnelUnder = 0.5, OverATunnel = 6.4;
+        public const double TunnelOver = 5.5, TunnelUnder = 0.0, OverATunnel = 6.4;
+
+        /// <summary>
+        /// A tunnel is whole storeys of its building high. Its floor is the storey's the beams' undersides are in, or the next one
+        /// up where they are no further under that than this (the beams lie in that floor, like a track laid on it).
+        /// </summary>
+        public const double BeamsInTheFloor = 0.7;
+
+        /// <summary>The storeys a tunnel takes of a building whose floor is at a height and whose storeys are so high: the first and the last.</summary>
+        public static void TunnelStoreys(double tunnelFloor, double tunnelCeiling, double baseHeight, double storey, out int first, out int last)
+        {
+            first = (int)Math.Floor((tunnelFloor + BeamsInTheFloor - baseHeight) / storey + 1e-6);
+            last = (int)Math.Ceiling((tunnelCeiling - baseHeight) / storey - 1e-6) - 1;
+        }
 
         /// <summary>A building the line goes OVER stands this far under the beams' undersides at the most, and is no lower than the second.</summary>
         public const double UnderTheBeams = 1.6, LeastUnderTheLine = 5.0;

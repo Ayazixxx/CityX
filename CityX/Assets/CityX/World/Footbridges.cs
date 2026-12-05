@@ -598,7 +598,6 @@ namespace CityX.World
             }
             MonorailFronts.Note(world, site);
             StationJoins.Note(world, site);
-            MonorailTunnels.Note(world, site);
             if (!On || !Eligible(site))
             {
                 return None;
@@ -758,7 +757,6 @@ namespace CityX.World
             RoofStairs.Reset();   // worked out from the same buildings
             MonorailFronts.Reset();
             StationJoins.Reset();
-            MonorailTunnels.Reset();
         }
 
         /// <summary>An ordinary building of enough floors: not a sealed block, a roof-top block, a wing, a round tower or a set piece.</summary>

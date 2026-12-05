@@ -536,10 +536,10 @@ namespace CityX.View
             }
 
             // The monorail's tunnel through the building (MonorailTunnels): its lining, from one of its mouths to the other.
-            BuildingTunnel tunnel = MonorailTunnels.Cached(site);
+            BuildingTunnel tunnel = MonorailTunnels.Of(site);
             if (tunnel != null)
             {
-                AddTunnelLining(concrete, tunnel, x0, x1, z0, z1, centreX, centreZ, lobbyY, inside.Wall, false);
+                AddTunnelLining(concrete, tunnel, x0, x1, z0, z1, centreX, centreZ, lobbyY, looks.Base, false);
             }
 
             bool planned = InteriorPlan.For(site) != null;
@@ -586,7 +586,8 @@ namespace CityX.View
 
                 // A building with a floor plan has its rooms' walls built storey by storey as somebody comes near (StoreyDetail); any other,
                 // its one corner room here.
-                if (!planned)
+                // (Not on a storey the monorail's tunnel goes through: its one room would stand in the tunnel as often as not.)
+                if (!planned && (tunnel == null || !tunnel.Takes(floor)))
                 {
                     StairPlan arriving = floor > 0 ? stairs.Floors[floor - 1] : stairs.Basement;
                     concrete.Look = inside.Wall;
@@ -750,7 +751,7 @@ namespace CityX.View
             }
             structures.Look = looks.Wall;
             // (Round the mouths of the monorail's tunnel, where the building has one: MonorailTunnels.)
-            BuildingTunnel tunnel = MonorailTunnels.Cached(site);
+            BuildingTunnel tunnel = MonorailTunnels.Of(site);
             float centreU = (x0 + x1) * 0.5f, centreV = (z0 + z1) * 0.5f;
             AddWallPanelRoundAMouth(structures, west, z0, z1, baseTop, roofY, Vector3.left, tunnel, WindowGrid.Wall.West, centreV, lobbyY);
             AddWallPanelRoundAMouth(structures, east, z0, z1, baseTop, roofY, Vector3.right, tunnel, WindowGrid.Wall.East, centreV, lobbyY);
@@ -759,7 +760,7 @@ namespace CityX.View
             if (tunnel != null)
             {
                 Color32 wallLook = structures.Look;
-                AddTunnelLining(structures, tunnel, x0, x1, z0, z1, centreU, centreV, lobbyY, looks.Trim, true);
+                AddTunnelLining(structures, tunnel, x0, x1, z0, z1, centreU, centreV, lobbyY, looks.Base, true);
                 structures.Look = wallLook;
             }
 
@@ -2311,7 +2312,7 @@ namespace CityX.View
         /// </summary>
         private static bool InABridgeLanding(BuildingSite site, WindowGrid.Wall which, float u0, float u1, float y0, float y1)
         {
-            if (Footbridges.Cached(site).Length == 0 && RoofStairs.Cached(site) == null && StationJoins.Cached(site) == null && MonorailTunnels.Cached(site) == null)
+            if (Footbridges.Cached(site).Length == 0 && RoofStairs.Cached(site) == null && StationJoins.Cached(site) == null && !site.Tunnel.Has)
             {
                 return false;
             }

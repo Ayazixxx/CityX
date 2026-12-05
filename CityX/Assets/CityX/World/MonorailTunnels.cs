@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using CityX.World.Plan;
 using UnityEngine;
 
 namespace CityX.World
@@ -28,6 +27,14 @@ namespace CityX.World
 
         public bool GoesThrough(WindowGrid.Wall wall) => wall == WallA || wall == WallB;
 
+        public bool Takes(int storey) => storey >= FirstStorey && storey <= LastStorey;
+
+        /// <summary>The ground it takes on the storeys it goes through, in the building's frame: from one of its mouths to the other, between its two sides.</summary>
+        public Rect Band(float halfWidth, float halfDepth)
+        {
+            return AlongX ? Rect.MinMaxRect(-halfWidth, From, halfWidth, To) : Rect.MinMaxRect(From, -halfDepth, To, halfDepth);
+        }
+
         /// <summary>Whether a stretch of one of its two walls (along the wall from the building's centre, heights over its floor) is in its mouth.</summary>
         public bool InItsMouth(WindowGrid.Wall wall, float u0, float u1, float y0, float y1)
         {
@@ -40,69 +47,28 @@ namespace CityX.World
     /// buildings we have"; docs/LAYERED_CITY_PLAN.md). Where the line keeps no strip (MonorailLine.Inside) the lots stand whole to the
     /// pavement and the line runs through whatever is built on them: a block of a building it meets at the cars' height has a
     /// TUNNEL through it, in through one wall and out through the opposite one, as wide as the cars and whole storeys high (so its
-    /// floor and its ceiling are floors the building has anyway). This says where, for a block; the plan made sure the block takes
-    /// it (PlanBuildings.TakesTheTunnel).
-    /// Pure: from the plan, the line and the building.
+    /// floor and its ceiling are floors the building has anyway). The plan says which block and where (BuildingSite.Tunnel, set by
+    /// PlanBuildings.Resolve, which made sure the block takes it); this is that tunnel as the building's builders ask for it.
     /// </summary>
     public static class MonorailTunnels
     {
         /// <summary>A tunnel's mouth among its building's doorways (BalconyDoor.Unit): an opening, a row of the wall at a time.</summary>
         public const int MouthUnit = Footbridges.DoorUnitBase + 2000;
 
-        /// <summary>A tunnel keeps this far from its building's stair and its lift, metres.</summary>
-        public const float OffTheCore = 0.6f;
-
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, BuildingTunnel> Noted =
-            new System.Collections.Concurrent.ConcurrentDictionary<long, BuildingTunnel>();
-
-        private const int NotedLimit = 4096;
-
-        private static long Key(BuildingSite site) => ((long)site.Seed << 32) ^ (uint)site.Id;
-
-        public static void Reset() => Noted.Clear();
-
-        /// <summary>Works out whether a building has a tunnel (once): asked for by the building alone afterwards (<see cref="Cached"/>).</summary>
-        public static BuildingTunnel Note(CityWorld world, BuildingSite site)
+        /// <summary>The tunnel through a block of a building, or null.</summary>
+        public static BuildingTunnel Of(BuildingSite site)
         {
-            long key = Key(site);
-            if (Noted.TryGetValue(key, out BuildingTunnel known))
-            {
-                return known;
-            }
-            if (Noted.Count >= NotedLimit)
-            {
-                Noted.Clear();
-            }
-            return Noted[key] = For(world.Plan, site);
-        }
-
-        /// <summary>A building's tunnel, if it has been worked out and there is one; null otherwise.</summary>
-        public static BuildingTunnel Cached(BuildingSite site) => Noted.TryGetValue(Key(site), out BuildingTunnel tunnel) ? tunnel : null;
-
-        /// <summary>The tunnel through a block of a building, or null: the line does not run through it, or the block is not one a tunnel is cut through.</summary>
-        public static BuildingTunnel For(PlanWorld plan, BuildingSite site)
-        {
-            if (!site.Exists || site.Shell || site.Sides >= 3 || site.IsOpenGround || site.Params.IsSpecial)
+            SiteTunnel through = site.Tunnel;
+            if (!through.Has)
             {
                 return null;
             }
-            MonorailNetwork monorail = MonorailPlan.For(plan);
-            float halfX = site.Params.Width * 0.5f, halfZ = site.Params.Depth * 0.5f;
-            if (!monorail.TunnelThrough(site.CentreX, site.CentreZ, site.AxisX, site.AxisZ, halfX, halfZ, out MonorailNetwork.Tunnel through) || through.Skew)
-            {
-                return null;
-            }
-            float half = through.AlongX ? halfZ : halfX;
-            float from = Mathf.Max(-half, (float)through.From), to = Mathf.Min(half, (float)through.To);
             float storey = BuildingInterior.StoreyHeight(site.Params.Height);
-            int storeys = InteriorPlan.StoreysIn(site.Params.Height);
-            int first = Mathf.FloorToInt(((float)through.Floor - site.BaseHeight) / storey + 1e-4f);
-            int last = Mathf.CeilToInt(((float)through.Ceiling - site.BaseHeight) / storey - 1e-4f) - 1;
-            if (to - from < 2.0f * (float)MonorailNetwork.CarHalf || first < 1 || last < first || last >= storeys - 1)
+            return new BuildingTunnel
             {
-                return null;   // the block is under the line, or over it, or the line only clips its side
-            }
-            return new BuildingTunnel { AlongX = through.AlongX, From = from, To = to, FirstStorey = first, LastStorey = last, FloorY = first * storey, CeilingY = (last + 1) * storey };
+                AlongX = through.AlongX, From = through.From, To = through.To, FirstStorey = through.FirstStorey, LastStorey = through.LastStorey,
+                FloorY = through.FirstStorey * storey, CeilingY = (through.LastStorey + 1) * storey,
+            };
         }
 
         /// <summary>
@@ -111,7 +77,7 @@ namespace CityX.World
         /// </summary>
         public static void DoorsOf(BuildingSite site, in WindowPlan windows, List<BalconyDoor> into)
         {
-            BuildingTunnel tunnel = Cached(site);
+            BuildingTunnel tunnel = Of(site);
             if (tunnel == null)
             {
                 return;
@@ -135,7 +101,7 @@ namespace CityX.World
         /// <summary>The stretch of each of the two walls its tunnel goes through that the facade keeps clear (nothing hung or standing out before a mouth).</summary>
         public static void ClearingsOn(BuildingSite site, WindowGrid.Wall wall, List<FacadeClearing> into, float margin)
         {
-            BuildingTunnel tunnel = Cached(site);
+            BuildingTunnel tunnel = Of(site);
             if (tunnel != null && tunnel.GoesThrough(wall))
             {
                 into.Add(new FacadeClearing(tunnel.From - margin, tunnel.To + margin, tunnel.FloorY - margin, tunnel.CeilingY + margin));
@@ -145,8 +111,12 @@ namespace CityX.World
         /// <summary>Whether a window cell of a building is in its tunnel's mouth (it has no window and no wall).</summary>
         public static bool IsMouthCell(BuildingSite site, WindowGrid.Wall wall, CellLayout columns, int column, int row)
         {
-            BuildingTunnel tunnel = Cached(site);
-            if (tunnel == null || !tunnel.GoesThrough(wall))
+            if (!site.Tunnel.Has)
+            {
+                return false;
+            }
+            BuildingTunnel tunnel = Of(site);
+            if (!tunnel.GoesThrough(wall))
             {
                 return false;
             }

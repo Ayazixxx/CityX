@@ -76,7 +76,7 @@ namespace CityX.Tests
                 }
                 lastSite = id;
                 BuildingSite site = plan.Buildings[id];
-                BuildingTunnel tunnel = MonorailTunnels.For(plan, site);
+                BuildingTunnel tunnel = MonorailTunnels.Of(site);
                 if (tunnel == null)
                 {
                     Debug.Log($"tunnel capture: building {id} at {s:F0} m along stands on the line with no tunnel through it");

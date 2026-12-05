@@ -862,21 +862,25 @@ namespace CityX.World.Plan
                 // The monorail runs through the buildings over this lot (PlanLot.UnderTheLine): a building tall enough has the line
                 // through it, a plain block with a tunnel (MonorailTunnels); a lower one is kept under the beams and the line goes over
                 // it. No set piece stands there.
+                // (Only where the line is over the building's own rectangle: in a lot's setback it is beside the building.)
                 bool tunnelled = false;
-                if (lot.UnderTheLine)
+                MonorailNetwork.Tunnel tunnel = default;
+                if (lot.UnderTheLine && data.Monorail.TunnelThrough(centre.X, centre.Y, ex.X, ex.Y, width * 0.5, depth * 0.5, out tunnel))
                 {
                     use = LotUse.Building;
                     double floor = Math.Ceiling((fit.High + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
-                    if (height >= lot.TunnelCeiling - floor + MonorailNetwork.OverATunnel)
+                    MonorailNetwork.TunnelStoreys(tunnel.Floor, tunnel.Ceiling, floor, StoreyOf(height), out int firstStorey, out _);
+                    // A tunnel wants the building square to the line, a whole storey of it under the tunnel, and a storey over.
+                    if (!tunnel.Skew && firstStorey >= 1 && height >= tunnel.Ceiling - floor + MonorailNetwork.OverATunnel)
                     {
                         tunnelled = true;
                     }
                     else
                     {
-                        height = lot.TunnelFloor + MonorailNetwork.TunnelUnder - floor - MonorailNetwork.UnderTheBeams;
+                        height = tunnel.Floor - floor - MonorailNetwork.UnderTheBeams;
                         if (height < MonorailNetwork.LeastUnderTheLine)
                         {
-                            continue;
+                            continue;   // (its floor is too near the beams, or over them, on its hill: nothing is built)
                         }
                         mass = MassFor(zone, height, width, depth, s, hs);
                         roof = "parapet";   // nothing standing up off its roof into the beams
@@ -970,11 +974,27 @@ namespace CityX.World.Plan
                     // blocks and clear of the rest; where it does not (a tower's corner in the tunnel, a podium's roof at the cars'
                     // height, a turned or a round block), one plain block the tunnel goes through, no taller than a block of the
                     // street need be.
-                    if (tunnelled && data.Monorail.TunnelThrough(centre.X, centre.Y, axisX, axisZ, width * 0.5, depth * 0.5, out MonorailNetwork.Tunnel tunnel)
-                        && (tunnel.Skew || !TakesTheTunnel(volumes, tunnel, baseHeight)))
+                    if (tunnelled && !TakesTheTunnel(volumes, tunnel, baseHeight))
                     {
-                        double plain = Math.Max(lot.TunnelCeiling - baseHeight + MonorailNetwork.OverATunnel, Math.Min(height, PlainOverATunnel * hs));
-                        volumes = new List<MassVolume> { new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, plain) };
+                        double plain = Math.Max(tunnel.Ceiling - baseHeight + MonorailNetwork.OverATunnel, Math.Min(height, PlainOverATunnel * hs));
+                        var block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, plain);
+                        // (A row of windows more, until the storeys fall so that one is whole over the tunnel.)
+                        for (int more = 1; more <= 4 && !TunnelIn(block, tunnel, baseHeight).Has; more++)
+                        {
+                            block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, plain + more * 3.2);
+                        }
+                        if (!TunnelIn(block, tunnel, baseHeight).Has)
+                        {
+                            // No block here takes it: one kept under the beams, or nothing.
+                            tunnelled = false;
+                            double under = tunnel.Floor - baseHeight - MonorailNetwork.UnderTheBeams;
+                            if (under < MonorailNetwork.LeastUnderTheLine)
+                            {
+                                continue;
+                            }
+                            block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, under);
+                        }
+                        volumes = new List<MassVolume> { block };
                         hasPodium = false;
                         form = BuildingForm.Box;
                     }
@@ -1133,7 +1153,8 @@ namespace CityX.World.Plan
                         cx, cz, vAxisX, vAxisZ, PlanWorld.ChunkOf(cx), PlanWorld.ChunkOf(cz), volumeSeed,
                         ox0, ox1, oz0, oz1, !ground, vol.Shell, vol.Wing,
                         contacts[v] != null ? contacts[v].ToArray() : null,
-                        !isTop && volumes[above].Shell, vol.Sides, (float)baseHeight));
+                        !isTop && volumes[above].Shell, vol.Sides, (float)baseHeight,
+                        tunnelled ? TunnelIn(vol, tunnel, vBase) : default));
                     blockOf.Add(lot.BlockIndex);
                     lots.Add(lot.Id);
                 }
@@ -1324,6 +1345,42 @@ namespace CityX.World.Plan
         }
 
         /// <summary>Whether every block of a building, turned ones by their corners, stays inside its lot rectangle (a few centimetres of rounding allowed).</summary>
+        /// <summary>
+        /// A storey of a building so tall, as its walls have it (two rows of windows; BuildingInterior.StoreyHeight, which this must
+        /// agree with: the rows are the height shared out in rows as near CellLayout.NominalFloorMetres as a whole number of them comes).
+        /// </summary>
+        public static double StoreyOf(double height)
+        {
+            int rows = Math.Max(1, (int)Math.Round(height / 3.2, MidpointRounding.AwayFromZero));
+            return 2.0 * height / rows;
+        }
+
+        /// <summary>
+        /// The monorail's tunnel through one block of a building, in the block's own frame: the lot's tunnel where all of it lies in
+        /// this block and the storeys it takes are storeys the block has, with one under it and one over; none otherwise (the block
+        /// is beside the tunnel, under it or over it: TakesTheTunnel has seen to it that it is one of those).
+        /// </summary>
+        private static SiteTunnel TunnelIn(MassVolume vol, MonorailNetwork.Tunnel tunnel, double floor)
+        {
+            if (vol.Turned || vol.Sides >= 3 || vol.Shell)
+            {
+                return default;
+            }
+            double middle = tunnel.AlongX ? vol.CentreZ : vol.CentreX, half = (tunnel.AlongX ? vol.Depth : vol.Width) * 0.5;
+            double from = tunnel.From - middle, to = tunnel.To - middle;
+            if (from < -half - 0.05 || to > half + 0.05)
+            {
+                return default;
+            }
+            MonorailNetwork.TunnelStoreys(tunnel.Floor, tunnel.Ceiling, floor, StoreyOf(vol.Height), out int first, out int last);
+            int storeys = Math.Max(1, Math.Max(1, (int)Math.Round(vol.Height / 3.2, MidpointRounding.AwayFromZero)) / 2);
+            if (first < 1 || last < first || last >= storeys - 1)
+            {
+                return default;
+            }
+            return new SiteTunnel(tunnel.AlongX, (float)Math.Max(from, -half), (float)Math.Min(to, half), first, last);
+        }
+
         /// <summary>A building made one plain block for the monorail's tunnel (its own shape would not take it) is no taller than this, before the height scale.</summary>
         public const double PlainOverATunnel = 60.0;
 
@@ -1350,7 +1407,7 @@ namespace CityX.World.Plan
                 {
                     continue;   // beside the tunnel, under it or over it
                 }
-                if (reach > 0.0 || low > tunnel.From + 0.05 || high < tunnel.To - 0.05 || floors[v] > tunnel.Floor - 0.3 || top < tunnel.Ceiling + MonorailNetwork.OverATunnel * 0.5)
+                if (!TunnelIn(vol, tunnel, floors[v]).Has)
                 {
                     return false;
                 }
