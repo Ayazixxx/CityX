@@ -259,6 +259,17 @@ namespace CityX.Character
             return new Vector3(Mathf.Lerp(animated.x, _lockPoint[foot].x, held), animated.y, Mathf.Lerp(animated.z, _lockPoint[foot].z, held));
         }
 
+        /// <summary>What the body stands on has moved it (PlayerLocomotion.CarriedBy): where its feet were locked and last seen goes with it.</summary>
+        public void Carry(Vector3 moved)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                _lockPoint[i] += moved;
+                _lastAnimated[i] += moved;
+                _footGround[i] += moved.y;
+            }
+        }
+
         /// <summary>Forgets every lock and drop (a teleport, a respawn).</summary>
         public void Reset()
         {

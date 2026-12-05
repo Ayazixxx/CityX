@@ -408,11 +408,29 @@ section says: see "The monorail beside its streets" below. The route, the height
   lamps on the trains within 110 m), yellow poles at the doors, blue benches along the sides under the windows, a strip of
   advertisement panels over them (plain colours until the owner's pictures), pale grey sliding doors, a mid-grey floor. Two doors a
   side; only the platform's side opens (both at an end station, which has a platform either side of its one beam).
-- **Riding**: whoever is in a car, or on its roof, goes with it: each machine moves its own player by what the car moved. Inside,
-  set down where the car has gone; on the roof, swept (so a canopy or a bridge knocks a roof rider off). A moving car is boarded only
-  from above; through its doors only while it stands.
+- **Riding**: whoever is in a car, or on its roof, goes with it: each machine moves its own player by what the car moved, set down
+  where the car has gone. A moving car is boarded only from above; through its doors only while it stands. The riding place of a
+  car reaches halfway over the joint to the next one and 4 m over its roof (a jump on the roof comes down on the roof); over the
+  roof it is the car's only with nothing of the city between the body and the roof (a ball cast down from the feet), so whoever
+  stands on a bridge or a floor over the line is not dragged along by the train under them. A roof rider whom the car would carry
+  into something of the city (a capsule cast along the frame's move, moving things not counted) is not carried that frame: the roof
+  runs on from under them.
+- **Carried, not moving** (`PlayerLocomotion.CarriedBy` / `NoteCarried`, `PlayerLocomotion.Carried.cs`; owner, 2026-12-04: "my body
+  kind of spazzing out a bit when standing inside the monorail while moving"): the body's lean, foot placement, planted feet,
+  stair and glide trackers and the fists' pose all work from where the body was a frame ago, and a vault, a climb, a pull-up and
+  a step up hold on to spots in the world. In a car at 17 m/s every one of them read the car's speed as the body's own sprint
+  (feet moved up to 4 cm a frame standing still; 0.2 cm now), and a vault's path stayed in the world while the car left (which is
+  how a body came out through a wall and was "hit"). Whatever carries a body says by how much each frame; everything above is
+  shifted by it (`WasCarried` for the other components: `PlayerVaulting`, `PlayerClimbing`, `FistPoseDriver`). It is not moved
+  with a step of the controller's: that says "not on the ground" every frame, and on the roofs the body then could not run.
+- **The joints between the cars** (`MonorailCarKit.BuildJoint`): a dark bellows from each car to the next, solid, its top level
+  with the roofs. Before it a foot went down into the 0.6 m gap on a run along the roofs, the body was then "in the way" of the
+  next car and was hit by its own train (owner, 2026-12-04).
 - **Being hit** (owner: "it would be funny getting hit with the train"): a body in a moving car's way (on the beam, or stepping in
-  front of it) takes 45 and is knocked the way the train is going and off to the side; again no sooner than 1.5 s later.
+  front of it) takes 45 and is knocked the way the train is going and off to the side; again no sooner than 1.5 s later. A train
+  hits what it comes AT: not a body a step behind its last car, and not whoever it was carrying 0.6 s ago (they slipped off it).
+- **The session's clock runs on within a tick** (`NetworkedSignalClock.Seconds` adds FishNet's time into the tick): the tick alone
+  stood still for a frame and then leapt, and a train run by it moved in 28 cm jerks, its riders with it.
 - **The stations' lamps** (`View/Lighting/MonorailStationLamps.cs`): under each canopy one long glowing strip and a lamp every 14 m
   shining down, lit from dusk to dawn like a doorway's lamp, on the stations within 200 m of the viewer. No power needed.
   Test: `MonorailPlayTests.AStationsPlatformsAreLitFromDuskToDawn`.
@@ -430,11 +448,25 @@ section says: see "The monorail beside its streets" below. The route, the height
   `MonorailTrainPlayTests`, `NetworkedMonorailDoorsPlayTests`; picture: `MonorailCapture` 31.
 - Tests: `MonorailTimetableTests` (stops at every station there and back, never jumps, doors only standing, no two trains ever on one
   stretch of beam), `MonorailTrainPlayTests` (stands at a station level with the platform, platform doors open and the others shut,
-  carries a rider out of the station, hits a body on the beam). Pictures: `MonorailCapture` 8 to 15.
+  carries a rider out of the station, hits a body on the beam, leaves a body on a deck over the line and one a step behind its
+  last car alone, one level from roof to roof), `MonorailRidePlayTests` (the game's own player by the keyboard at full speed:
+  stands with still feet and no lean, jumps on the spot and into the walls without leaving the car or being hit, runs along the
+  roofs from car to car over the joint), `VaultPlayTests.AVaultOnAFloorThatIsCarriedAlong...`, `TrafficPlayTests` (the clock moves
+  on every frame). Pictures: `MonorailCapture` 8 to 15.
 
-**Not done:** no sound (no hum, no door chime, no announcement); other players' riders are placed by their owner's machine, so
-on a moving train they trail a little behind their place; NPCs do not ride; the
-advertisements are plain colours.
+- **Other players' riders** (`Character/Network/MonorailRiderSync`, an `IReplicatedAbility` on every player body;
+  `MonorailTrains.PlaceCopies`): a body's place reaches the other machines late and is shown a little in the past, while every
+  machine stands the trains where its own clock has them now, so a rider's copy stood about 3 m behind its place at speed (through
+  the car's end, or in the next car). The owner's body says which car it rides (line, train, car as one number) and how far the
+  session's clock is ahead of its own (two floats: so many thousand seconds and the rest), when it changes and every 2 s; shown
+  in step with the copy like any ability. Each frame the copy is put where it was IN ITS CAR at the moment it is shown at
+  (`NetworkedBodyMotion.TryShown`, the timetable at that moment), in the car as it stands now, and told it was carried
+  (`NoteCarried`), so it does not lean or skate either. A place the clocks' disagreement would put outside the car is brought
+  back into it; a copy not told again for 6 s rides no more. `MonorailTrains` runs at -190 for this: after the network has put
+  the copies (-200), before the bodies move (-100). Tests: `MonorailRiderSyncTests`, `MonorailTrainPlayTests`.
+
+**Not done:** no sound (no hum, no door chime, no announcement); NPCs do not ride; most of the advertisements are plain colours;
+a rider's copy is not tested over a real connection end to end (the words go by the abilities' own tested path).
 
 ## The monorail beside its streets (2026-12-04): stage 1 of the rebuild
 

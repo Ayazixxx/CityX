@@ -93,6 +93,21 @@ namespace CityX.Character
         {
             _controller = GetComponent<CharacterController>();
             _locomotion = GetComponent<PlayerLocomotion>();
+            if (_locomotion != null)
+            {
+                _locomotion.WasCarried -= OnCarried;
+                _locomotion.WasCarried += OnCarried;
+            }
+        }
+
+        /// <summary>What the body stands on moved it (a monorail car): what is being vaulted is on it, and went with it.</summary>
+        private void OnCarried(Vector3 moved)
+        {
+            _start += moved;
+            _vault.NearEdge += moved;
+            _vault.FarEdge += moved;
+            _vault.Land += moved;
+            _vault.Height += moved.y;
         }
 
         /// <summary>Checked every frame the player is on foot and free: starts a vault when running at a vaultable obstacle.</summary>

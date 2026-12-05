@@ -107,6 +107,24 @@ namespace CityX.Tests
             yield return null;
             yield return null;
             Assert.GreaterOrEqual(host.clock.Seconds, before, "the clock ran backwards");
+
+            // It runs on within a tick too: a train is where the clock says, and a clock that stood still for a frame and then leapt a
+            // tick or two would run it, and whoever rides it, in jerks (owner, 2026-12-04: "my body kind of spazzing out ... inside
+            // the monorail").
+            int stoodStill = 0, frames = 0;
+            double last = host.clock.Seconds, tick = host.manager.TimeManager.TickDelta;
+            start = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - start < 0.5f)
+            {
+                yield return null;
+                double now = host.clock.Seconds;
+                frames++;
+                stoodStill += now <= last ? 1 : 0;
+                Assert.Less(now - last, tick + Time.unscaledDeltaTime + 0.005, "the clock leapt further than the frame was long");
+                last = now;
+            }
+            Assert.Greater(frames, 5, "setup: no frames to measure");
+            Assert.AreEqual(0, stoodStill, $"frames of {frames} in which the session's clock did not move on");
         }
 
         [UnityTest]

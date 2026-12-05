@@ -79,6 +79,9 @@ namespace CityX.CharacterEditor
             var octaslash = GetOrAdd<OctaslashAbility>(player);
             octaslash.SlashMaterial = SwordSlashMaterialBuilder.Ensure();
 
+            // --- riding the monorail: which car, so the other players see the body in it (no key: whatever carries the body says).
+            GetOrAdd<MonorailRiderSync>(player);
+
             // --- the stab dash (Sword tree, sword in hand): the Mii Swordfighter's Power Thrust. Its look is its Blender animation, in Resources.
             GetOrAdd<StabDashAbility>(player);
 

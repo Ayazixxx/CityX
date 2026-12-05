@@ -123,6 +123,36 @@ namespace CityX.View
         }
 
         /// <summary>
+        /// THE JOINT BETWEEN TWO CARS, in the frame of the car behind it: a dark bellows from that car's end to the next one's, as high
+        /// as the roofs and all of it solid, so a run along the roofs has something under it the whole way (owner, 2026-12-04: stepping
+        /// between the cars dropped a body into the gap, where the train then hit it).
+        /// </summary>
+        public static void BuildJoint(MeshBuffer b, List<(Vector3 Centre, Vector3 Size)> solids)
+        {
+            const int Ribs = 3;
+            const float In = 0.14f, Fold = 0.07f;
+            float z0 = HalfLength, gap = (float)MonorailTimetable.CarGap, half = HalfWidth - In;
+            b.Look = Look(Dark);
+            for (int r = 0; r < Ribs; r++)
+            {
+                // (The ribs' sides fold in and out; their top is one level with the roofs.)
+                float rib = half - (r % 2 == 0 ? 0.0f : Fold);
+                b.AddBox(new Vector3(-rib, JointBottom, z0 + gap * r / Ribs), new Vector3(rib, RoofTop, z0 + gap * (r + 1) / Ribs), true);
+            }
+            b.Look = SurfaceLook.Default;
+            solids.Add((new Vector3(0.0f, (JointBottom + RoofTop) * 0.5f, z0 + gap * 0.5f), new Vector3(2.0f * half, RoofTop - JointBottom, gap)));
+            // Under the feet it reaches into both cars' roofs (it is as thin as they are, so nothing of it shows or stands in a car):
+            // round a bend or over a crest the two cars' ends open a crack beside it.
+            solids.Add((new Vector3(0.0f, RoofTop - RoofThickness * 0.5f, z0 + gap * 0.5f), new Vector3(2.0f * half, RoofThickness, gap + 2.0f * JointIntoTheRoofs)));
+        }
+
+        /// <summary>A joint's top plate lies this far into the roof of the car at either end of it.</summary>
+        private const float JointIntoTheRoofs = 0.5f;
+
+        /// <summary>A joint's underside, over the beam: the height of the cars' frames.</summary>
+        private const float JointBottom = 0.25f;
+
+        /// <summary>
         /// The glass in the car's windows (for the city's glass material: clear, a room behind it): a pane along each stretch of its
         /// sides between the doors and across each end, in the middle of the wall's thickness.
         /// </summary>

@@ -69,6 +69,51 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// On a floor that is going somewhere at a train's speed (a monorail car: PlayerLocomotion.CarriedBy), the wall being vaulted
+        /// goes too. The vault's path was fixed in the world when it began: the body hung where the wall had been while the car left.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AVaultOnAFloorThatIsCarriedAlongGoesOverTheWallThatGoesWithIt()
+        {
+#if UNITY_EDITOR
+            var floor = new GameObject("Moving floor");
+            _made.Add(floor);
+            Box(new Vector3(0.0f, -0.5f, 0.0f), new Vector3(100.0f, 1.0f, 100.0f)).transform.SetParent(floor.transform, true);
+            Box(new Vector3(0.0f, 0.7f, 1.2f), new Vector3(10.0f, 1.4f, 0.4f)).transform.SetParent(floor.transform, true);
+            Physics.SyncTransforms();
+            PlayerVaulting vaulting = Spawn();
+            var locomotion = _player.GetComponent<PlayerLocomotion>();
+            yield return null;
+            yield return null;
+
+            Assert.IsTrue(vaulting.TryStart(true, true, true, 5.0f, 1.0f / 60.0f), "setup: the wall was not vaultable");
+            const float dt = 1.0f / 60.0f;
+            // (Sideways and forward at once, 17 m/s: the wall leaves the body both ways.)
+            Vector3 speed = new Vector3(12.0f, 0.0f, 12.0f);
+            float nearest = float.MaxValue;
+            for (float t = 0.0f; t < 2.0f && vaulting.IsVaulting; t += dt)
+            {
+                floor.transform.position += speed * dt;
+                Physics.SyncTransforms();
+                locomotion.CarriedBy(speed * dt);
+                vaulting.Tick(dt);
+                Vector3 at = floor.transform.InverseTransformPoint(_player.transform.position);
+                if (at.z > 1.0f && at.z < 1.4f) nearest = Mathf.Min(nearest, at.y);
+                yield return null;
+            }
+            Assert.IsFalse(vaulting.IsVaulting, "the vault never finished");
+            Vector3 landed = floor.transform.InverseTransformPoint(_player.transform.position);
+            Assert.Greater(landed.z, 1.4f, $"not on the far side of the wall it vaulted: {landed} of the floor");
+            Assert.Less(landed.z, 4.0f, $"the wall went on without the body, or the body without the wall: {landed} of the floor");
+            Assert.AreEqual(0.0f, landed.x, 0.2f, $"the vault drifted along the wall as the floor went: {landed} of the floor");
+            Assert.AreEqual(0.0f, landed.y, 0.15f, "not on the floor");
+            Assert.Greater(nearest, 1.0f, "the body went through the wall, not over it: how high its feet were as they crossed it, metres");
+#else
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator WalkingOrStandingStillNeverVaults()
         {

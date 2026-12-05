@@ -47,6 +47,20 @@ namespace CityX.Character
         private int _restWords;
         private double _lastFrame;
 
+        private BodyMoment _shown;
+        private int _shownFrame = -1;
+
+        /// <summary>
+        /// Where the network has put this copy THIS frame, and the moment on its owner's clock that is; false for a body that is no copy,
+        /// or has not been put anywhere this frame. For what then moves the copy on from there (a rider of the monorail is put in its car
+        /// as the car stands now, MonorailRiderSync): the copy's own place a frame later is no longer the network's.
+        /// </summary>
+        public bool TryShown(out BodyMoment shown)
+        {
+            shown = _shown;
+            return _shownFrame == Time.frameCount;
+        }
+
         private bool IsLiveOwner => NetworkObject != null && IsSpawned && IsOwner;
 
         private bool IsLiveCopy => NetworkObject != null && IsSpawned && !IsOwner;
@@ -70,6 +84,9 @@ namespace CityX.Character
             _delay.Tick(_playback.NewestTime, _playback.IsMoving, Time.deltaTime);
             _playback.Delay = _delay.Seconds;
             BodyMoment shown = _playback.Advance(Time.deltaTime);
+            shown.Time = _playback.ShownTime;
+            _shown = shown;
+            _shownFrame = Time.frameCount;
             transform.SetPositionAndRotation(shown.Position, shown.Rotation);
             transform.localScale = shown.Scale;
             ShowUntil(_playback.ShownTime);

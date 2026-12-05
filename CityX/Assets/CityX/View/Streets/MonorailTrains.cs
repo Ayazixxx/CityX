@@ -15,10 +15,13 @@ namespace CityX.View
     /// is its owner's to move). Whoever is on the beam when a train comes is hit by it (owner, 2026-11-30: "it would be funny getting
     /// hit with the train"): hurt, and knocked the way it was going. A car is boarded while the train stands, or from above.
     ///
+    /// EVERY OTHER PLAYER'S COPY THAT RIDES is put in its car too: it is shown where its owner was a moment ago, by when its car has
+    /// gone metres on (MonorailRiderSync says which car and how the clocks stand; <see cref="PlaceCopies"/>).
+    ///
     /// On the city's streamer, which makes it as it wakes. Before the bodies move in a frame, so a rider's own step is taken from where
-    /// the car has brought them.
+    /// the car has brought them; after the copies have been put where the network has them (NetworkedBodyMotion, -200).
     /// </summary>
-    [DefaultExecutionOrder(-200)]
+    [DefaultExecutionOrder(-190)]
     [RequireComponent(typeof(CityStreamer))]
     public sealed class MonorailTrains : MonoBehaviour
     {
@@ -31,11 +34,23 @@ namespace CityX.View
         /// <summary>What being hit by a train costs, the least speed that hits, and how long before the same body is hit again.</summary>
         public const float HitDamage = 45.0f, HitSpeed = 2.0f, HitAgainSeconds = 1.5f;
 
+        /// <summary>A train does not hit whoever it was carrying this short a while ago: they have slipped off it, not stood in its way.</summary>
+        public const float NoHitAfterRiding = 0.6f;
+
         /// <summary>A car is boarded through its doors while its train goes no faster than this.</summary>
         public const float BoardSpeed = 1.2f;
 
         /// <summary>Feet no further than this under a car's roof top are on the roof.</summary>
         private const float RoofSlack = 0.6f;
+
+        /// <summary>
+        /// A car's riding place reaches this far past the middle of the joint to the next car: over a crest the two roofs lean apart,
+        /// and a runner between them is still on one of them.
+        /// </summary>
+        private const float PastTheJoint = 0.3f;
+
+        /// <summary>A body this far over a car's roof still goes with it: a jump on the roof comes down on the roof.</summary>
+        public const float RideAbove = 4.0f;
 
         /// <summary>
         /// A car's lamps (the trains just run: they are always lit): two under its light strip, each this far from the car's middle;
@@ -65,13 +80,15 @@ namespace CityX.View
         private readonly List<(int, int)> _gone = new List<(int, int)>();
         private readonly List<(Vector3 Centre, Vector3 Size)> _solids = new List<(Vector3, Vector3)>();
         private readonly List<(Vector3 Middle, int Side, float Width, float Height)> _panels = new List<(Vector3, int, float, float)>();
-        private Mesh _carMesh, _leafMesh, _glassMesh;
+        private Mesh _carMesh, _leafMesh, _glassMesh, _jointMesh;
+        private readonly List<(Vector3 Centre, Vector3 Size)> _jointSolids = new List<(Vector3, Vector3)>();
         private Transform _root;
 
         private Transform _ridden;
         private Train _riddenTrain;
         private GameObject _rider;
-        private float _hitAgainAt;
+        private float _hitAgainAt, _rodeAt = float.NegativeInfinity;
+        private Train _rode;
 
         /// <summary>How many trains stand on the beam now (for tests).</summary>
         public int ShownCount => _shown.Count;
@@ -181,32 +198,172 @@ namespace CityX.View
                 }
                 Destroy(train.Root);
             }
+            Physics.SyncTransforms();
+            PlaceCopies(monorail);
             if (_shown.Count == 0 || player == null)
             {
                 _ridden = null;
                 _riddenTrain = null;
+                Tell(player, clock);
                 return;
             }
-            Physics.SyncTransforms();
 
             // The rider goes where their car went.
             if (riding && _ridden != null)
             {
                 Vector3 moved = _ridden.TransformPoint(riderLocal) - player.transform.position;
-                var controller = player.GetComponent<CharacterController>();
-                // On the roof a body is swept along, and off by whatever the train passes under. Inside, it is set down where the
-                // car has gone: a sweep would leave whoever stands at the back wall behind it.
-                if (riderLocal.y > MonorailCarKit.RoofTop - RoofSlack && controller != null && controller.enabled)
+                // On the roof a body is swept off by whatever the train passes under: it stays where that is, and the roof goes on
+                // from under it.
+                if (riderLocal.y <= MonorailCarKit.RoofTop - RoofSlack || !MeetsTheCity(player, moved))
                 {
-                    controller.Move(moved);
-                }
-                else
-                {
-                    player.transform.position += moved;
-                    Physics.SyncTransforms();   // a raw position write is invisible to the controller's next Move without this
+                    Carry(player, moved);
                 }
             }
             Board(player);
+            Tell(player, clock);
+        }
+
+        /// <summary>Has this machine's player say which car it rides, for its copies on the other machines (MonorailRiderSync).</summary>
+        private void Tell(GameObject player, double clock)
+        {
+            if (player == null || !player.TryGetComponent(out MonorailRiderSync rider))
+            {
+                return;
+            }
+            int car = _ridden != null && _riddenTrain != null ? System.Array.IndexOf(_riddenTrain.Cars, _ridden) : -1;
+            if (car >= 0)
+            {
+                rider.Ride(_riddenTrain.Line, _riddenTrain.Number, car, clock);
+            }
+            else
+            {
+                rider.Leave();
+            }
+        }
+
+        /// <summary>
+        /// Puts every other player's copy that rides where it was IN ITS CAR at the moment it is shown at, in that car as it stands
+        /// now. The copy is shown a fifth of a second or so in the past; left where the network has it, it stands that much of the
+        /// train's way behind its place (3 m and more at speed). A place the clocks' disagreement would put outside the car is
+        /// brought back into it.
+        /// </summary>
+        private void PlaceCopies(MonorailNetwork monorail)
+        {
+            IReadOnlyList<MonorailRiderSync> copies = MonorailRiderSync.Copies;
+            bool any = false;
+            for (int i = copies.Count - 1; i >= 0; i--)
+            {
+                MonorailRiderSync rider = copies[i];
+                if (rider == null || !rider.TryCar(out int l, out int t, out int c, out double then, out Vector3 shownAt, out Quaternion shownTurned))
+                {
+                    continue;
+                }
+                if (l >= monorail.Lines.Count || !_shown.TryGetValue((l, t), out Train train) || c >= train.Cars.Length)
+                {
+                    rider.Unplaced();
+                    continue;
+                }
+                MonorailLine line = monorail.Lines[l];
+                CarPose(line, MonorailTimetable.For(monorail, l).At(t, then), c, out Vector3 wasAt, out Quaternion wasTurned);
+                Transform car = train.Cars[c], body = rider.transform;
+                Vector3 local = InTheCar(Quaternion.Inverse(wasTurned) * (shownAt - wasAt));
+                Vector3 placed = car.TransformPoint(local);
+                // What the car has moved it by since it was last put there is no motion of its own.
+                Vector3 carried = rider.PlacedCar == car ? car.TransformPoint(rider.PlacedLocal) - rider.PlacedAt : placed - shownAt;
+                body.SetPositionAndRotation(placed, car.rotation * Quaternion.Inverse(wasTurned) * shownTurned);
+                rider.Placed(car, local, placed);
+                if (body.TryGetComponent(out PlayerLocomotion locomotion))
+                {
+                    locomotion.NoteCarried(carried);
+                }
+                any = true;
+            }
+            if (any)
+            {
+                Physics.SyncTransforms();
+            }
+        }
+
+        /// <summary>A rider's place in its car's frame, brought into the car: between its walls if it is in it, over its roof if on it.</summary>
+        public static Vector3 InTheCar(Vector3 local)
+        {
+            bool onTop = local.y > MonorailCarKit.RoofTop - RoofSlack;
+            float halfWide = MonorailCarKit.HalfWidth - (onTop ? 0.0f : CopyOffTheWalls);
+            float halfLong = onTop ? MonorailCarKit.HalfLength + (float)MonorailTimetable.CarGap * 0.5f : MonorailCarKit.HalfLength - CopyOffTheWalls;
+            return new Vector3(Mathf.Clamp(local.x, -halfWide, halfWide), local.y, Mathf.Clamp(local.z, -halfLong, halfLong));
+        }
+
+        /// <summary>A copy brought back into its car stands this far off its walls: a body's own half width.</summary>
+        private const float CopyOffTheWalls = 0.45f;
+
+        /// <summary>
+        /// Sets a rider down where their car has gone. Told to the body as being carried (PlayerLocomotion.CarriedBy), not moved like a
+        /// step of its own: its lean, its feet, a vault or a climb in the car would read the car's 17 m/s as their own sprint, and a
+        /// step of the controller's would say the body is off the ground each frame.
+        /// </summary>
+        private static void Carry(GameObject player, Vector3 moved)
+        {
+            if (player.TryGetComponent(out PlayerLocomotion locomotion))
+            {
+                locomotion.CarriedBy(moved);
+                return;
+            }
+            player.transform.position += moved;
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>Whether a body on a roof, taken <paramref name="moved"/> with it, would be carried into something of the city.</summary>
+        private static bool MeetsTheCity(GameObject player, Vector3 moved)
+        {
+            float far = moved.magnitude;
+            if (far < 1e-4f || !player.TryGetComponent(out CharacterController controller))
+            {
+                return false;
+            }
+            // (Clear of the roof it stands on by a step's height.)
+            float radius = controller.radius * 0.9f, lift = controller.stepOffset + 0.1f;
+            Vector3 feet = player.transform.position + controller.center - Vector3.up * (controller.height * 0.5f);
+            Vector3 low = feet + Vector3.up * (radius + lift), high = feet + Vector3.up * Mathf.Max(radius + lift, controller.height - radius);
+            int count = Physics.CapsuleCastNonAlloc(low, high, radius, moved / far, Swept, far, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider met = Swept[i].collider;
+                // (Nothing that moves is the city: not the train, not this body or another, not what somebody threw.)
+                if (met.attachedRigidbody == null && met.GetComponentInParent<CharacterController>() == null)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static readonly RaycastHit[] Swept = new RaycastHit[16];
+
+        /// <summary>
+        /// Whether what is under a body <paramref name="above"/> a train's roof is that roof: whoever stands on a bridge or a floor
+        /// over the line is on the city, and no train passing under takes them with it.
+        /// </summary>
+        private static bool IsOverTheRoof(GameObject player, Train train, float above)
+        {
+            // (A ball, not a line: a body at the roof's very edge still has the roof under its feet.)
+            const float From = 0.45f, Ball = 0.3f, Past = 0.5f;
+            Vector3 feet = player.transform.position;
+            int count = Physics.SphereCastNonAlloc(feet + Vector3.up * From, Ball, Vector3.down, Swept, From + Mathf.Max(0.0f, above) + Past,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float least = float.MaxValue;
+            bool roof = false;
+            for (int i = 0; i < count; i++)
+            {
+                Collider met = Swept[i].collider;
+                bool ofTheTrain = met.transform.IsChildOf(train.Root.transform);
+                // (Another rider, or what one dropped, is not what the body stands on.)
+                if (Swept[i].distance < least && (ofTheTrain || (met.attachedRigidbody == null && met.GetComponentInParent<CharacterController>() == null)))
+                {
+                    least = Swept[i].distance;
+                    roof = ofTheTrain;
+                }
+            }
+            return roof;
         }
 
         /// <summary>
@@ -245,11 +402,15 @@ namespace CityX.View
             return Mathf.Clamp01((Mathf.Abs(leaf.localPosition.z) - MonorailCarKit.DoorAt) / (2.0f * MonorailCarKit.DoorHalf - 0.06f));
         }
 
-        /// <summary>Whether a point of a car's own frame is where a rider is: in the car, or on its roof.</summary>
+        /// <summary>
+        /// Whether a point of a car's own frame is where a rider is: in the car, or on its roof, as far along as halfway over the joint
+        /// to the next car (a run along the roofs is on one car or the other the whole way), and as high over it as a jump goes.
+        /// </summary>
         public static bool IsRidingPlace(Vector3 local)
         {
-            return Mathf.Abs(local.x) < MonorailCarKit.HalfWidth + 0.1f && Mathf.Abs(local.z) < MonorailCarKit.HalfLength + 0.1f
-                && local.y > MonorailCarKit.Floor - 0.3f && local.y < MonorailCarKit.RoofTop + 2.6f;
+            return Mathf.Abs(local.x) < MonorailCarKit.HalfWidth + 0.1f
+                && Mathf.Abs(local.z) < MonorailCarKit.HalfLength + (float)MonorailTimetable.CarGap * 0.5f + PastTheJoint
+                && local.y > MonorailCarKit.Floor - 0.3f && local.y < MonorailCarKit.RoofTop + RideAbove;
         }
 
         /// <summary>Whether a point of a car's own frame is in the car's way: within its body from the skirts to the roof.</summary>
@@ -270,16 +431,22 @@ namespace CityX.View
             Transform car = null;
             Train of = null;
             Vector3 local = default;
+            bool place = false;
             foreach (Train train in _shown.Values)
             {
                 foreach (Transform candidate in train.Cars)
                 {
                     Vector3 here = candidate.InverseTransformPoint(feet);
-                    if (IsRidingPlace(here) || IsInTheWay(here))
+                    bool riding = IsRidingPlace(here)
+                        && (here.y <= MonorailCarKit.RoofTop - RoofSlack || IsOverTheRoof(player, train, here.y - MonorailCarKit.RoofTop));
+                    bool struck = !riding && IsInTheWay(here);
+                    // (Of two cars, the one whose riding place it is; of two of those, over a joint, the nearer.)
+                    if ((riding || struck) && (car == null || (riding && (!place || Mathf.Abs(here.z) < Mathf.Abs(local.z)))))
                     {
                         car = candidate;
                         of = train;
                         local = here;
+                        place = riding;
                     }
                 }
             }
@@ -291,16 +458,21 @@ namespace CityX.View
             }
             bool wasRiding = _riddenTrain == of;
             bool fairly = of.State.Speed <= BoardSpeed || local.y > MonorailCarKit.RoofTop - RoofSlack;
-            if (IsRidingPlace(local) && (wasRiding || fairly))
+            if (place && (wasRiding || fairly))
             {
                 _ridden = car;
                 _riddenTrain = of;
                 _rider = player;
+                _rode = of;
+                _rodeAt = Time.time;
                 return;
             }
             _ridden = null;
             _riddenTrain = null;
-            if (of.State.Speed >= HitSpeed && Time.time >= _hitAgainAt)
+            // A train hits what it comes at: nobody a step behind the car that has just left them, nor whoever slipped off it.
+            bool comesAt = local.z * of.State.Direction > -MonorailCarKit.HalfLength;
+            bool slippedOff = of == _rode && player == _rider && Time.time - _rodeAt < NoHitAfterRiding;
+            if (of.State.Speed >= HitSpeed && Time.time >= _hitAgainAt && comesAt && !slippedOff)
             {
                 _hitAgainAt = Time.time + HitAgainSeconds;
                 Hits++;
@@ -328,6 +500,10 @@ namespace CityX.View
                 buffer.Clear();
                 MonorailCarKit.BuildGlass(buffer);
                 _glassMesh = StoreyDetailStreamer.MeshOf(buffer, "Monorail car glass");
+                buffer.Clear();
+                _jointSolids.Clear();
+                MonorailCarKit.BuildJoint(buffer, _jointSolids);
+                _jointMesh = StoreyDetailStreamer.MeshOf(buffer, "Monorail car joint");
             }
             if (_root == null)
             {
@@ -401,6 +577,21 @@ namespace CityX.View
                         train.Leaves[c][leaf++] = door.transform;
                     }
                 }
+                // The joint to the car ahead of it.
+                if (c < MonorailTimetable.Cars - 1)
+                {
+                    var joint = new GameObject("Joint");
+                    joint.layer = gameObject.layer;
+                    joint.transform.SetParent(car.transform, false);
+                    joint.AddComponent<MeshFilter>().sharedMesh = _jointMesh;
+                    joint.AddComponent<MeshRenderer>().sharedMaterial = _city.StructureMaterial;
+                    foreach ((Vector3 centre, Vector3 size) in _jointSolids)
+                    {
+                        var solid = joint.AddComponent<BoxCollider>();
+                        solid.center = centre;
+                        solid.size = size;
+                    }
+                }
                 // Its light strip's glow, and the lamps under it.
                 if (_city.RoomGlowMaterial != null)
                 {
@@ -447,12 +638,8 @@ namespace CityX.View
             bool oneBeam = line.Out(state.S) < 0.01;
             for (int c = 0; c < train.Cars.Length; c++)
             {
-                double s = System.Math.Min(line.Length - BogieOut, System.Math.Max(BogieOut, MonorailTimetable.CarAt(state.S, c)));
-                line.BeamAt(s - BogieOut, beam, out Vec2 p0, out _, out double top0);
-                line.BeamAt(s + BogieOut, beam, out Vec2 p1, out _, out double top1);
-                var back = new Vector3((float)p0.X, (float)top0, (float)p0.Y);
-                var front = new Vector3((float)p1.X, (float)top1, (float)p1.Y);
-                train.Cars[c].SetPositionAndRotation((back + front) * 0.5f, Quaternion.LookRotation(front - back, Vector3.up));
+                CarPose(line, state, c, out Vector3 at, out Quaternion turned);
+                train.Cars[c].SetPositionAndRotation(at, turned);
                 float travel = 2.0f * MonorailCarKit.DoorHalf - 0.06f;
                 int leaf = 0;
                 for (int side = -1; side <= 1; side += 2)
@@ -469,6 +656,19 @@ namespace CityX.View
             }
         }
 
+        /// <summary>Where a car of a train stands and which way it faces: on its two bogies, on the beam of the way the train is going.</summary>
+        public static void CarPose(MonorailLine line, TrainState state, int c, out Vector3 at, out Quaternion turned)
+        {
+            int beam = MonorailLine.SideOf(state.Direction);
+            double s = System.Math.Min(line.Length - BogieOut, System.Math.Max(BogieOut, MonorailTimetable.CarAt(state.S, c)));
+            line.BeamAt(s - BogieOut, beam, out Vec2 p0, out _, out double top0);
+            line.BeamAt(s + BogieOut, beam, out Vec2 p1, out _, out double top1);
+            var back = new Vector3((float)p0.X, (float)top0, (float)p0.Y);
+            var front = new Vector3((float)p1.X, (float)top1, (float)p1.Y);
+            at = (back + front) * 0.5f;
+            turned = Quaternion.LookRotation(front - back, Vector3.up);
+        }
+
         private void OnDestroy()
         {
             foreach (Train train in _shown.Values)
@@ -480,6 +680,7 @@ namespace CityX.View
             if (_carMesh != null) Destroy(_carMesh);
             if (_leafMesh != null) Destroy(_leafMesh);
             if (_glassMesh != null) Destroy(_glassMesh);
+            if (_jointMesh != null) Destroy(_jointMesh);
         }
     }
 }

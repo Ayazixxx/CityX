@@ -27,6 +27,9 @@ namespace CityX.Character
         /// <summary>True while the foot is held on its spot.</summary>
         public bool Down => _down;
 
+        /// <summary>What the body stands on has moved it (PlayerLocomotion.CarriedBy): the spot the foot is held on goes with it.</summary>
+        public void Carry(Vector3 moved) => _spot += moved;
+
         /// <summary>True with nothing held and nothing still easing back: the clip's own place is the foot's.</summary>
         public bool Free => !_down && _sinceLift >= LetGoSeconds;
 

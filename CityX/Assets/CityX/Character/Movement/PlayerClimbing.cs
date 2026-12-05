@@ -132,6 +132,24 @@ namespace CityX.Character
             _animator = GetComponentInChildren<Animator>();
             _locomotion = GetComponent<PlayerLocomotion>();
             _vaulting = GetComponent<PlayerVaulting>();
+            if (_locomotion != null)
+            {
+                _locomotion.WasCarried -= OnCarried;
+                _locomotion.WasCarried += OnCarried;
+            }
+        }
+
+        /// <summary>What the body stands on moved it (a monorail car): the wall it climbs and the ledge it pulls up on went with it.</summary>
+        private void OnCarried(Vector3 moved)
+        {
+            _anchorX += moved.x;
+            _anchorZ += moved.z;
+            _planePoint += moved;
+            _mantleStart += moved;
+            _mantle.Lip += moved;
+            _mantle.Stand += moved;
+            _mantle.Height += moved.y;
+            _lastGroundedY += moved.y;
         }
 
         /// <summary>How far in front of the wall face the body hangs, on top of the capsule's own radius.</summary>

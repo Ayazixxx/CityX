@@ -18,8 +18,14 @@ namespace CityX.Character
         private NetworkManager _manager;
         private bool _sharing;
 
-        /// <summary>The session's seconds as this machine has them; this machine's own time out of a session.</summary>
-        public double Seconds => InSession ? _manager.TimeManager.TicksToTime(_manager.TimeManager.Tick) : Time.timeAsDouble;
+        /// <summary>
+        /// The session's seconds as this machine has them; this machine's own time out of a session. With how far into its tick the
+        /// session is: the tick alone stands still for a frame and then leaps two, and a train run by it at 17 m/s goes in jerks of
+        /// 28 cm with whoever rides it.
+        /// </summary>
+        public double Seconds => InSession
+            ? _manager.TimeManager.TicksToTime(_manager.TimeManager.Tick) + _manager.TimeManager.GetTickElapsedAsDouble()
+            : Time.timeAsDouble;
 
         private bool InSession => _manager != null && (_manager.IsServerStarted || _manager.IsClientStarted);
 

@@ -182,6 +182,17 @@ namespace CityX.Character
         /// <summary>0 = the left foot, 1 = the right.</summary>
         public Foot Of(int foot) => _foot[foot];
 
+        /// <summary>What the body stands on has moved it (PlayerLocomotion.CarriedBy): its feet's places go with it.</summary>
+        public void Carry(Vector3 moved)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                _ball[i] += moved;
+                _from[i] += moved;
+                _to[i] += moved;
+            }
+        }
+
         /// <summary>Forgets the feet (a teleport): the next frame starts from the clip's.</summary>
         public void Reset()
         {

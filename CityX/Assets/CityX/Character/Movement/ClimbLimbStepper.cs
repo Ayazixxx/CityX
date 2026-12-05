@@ -114,6 +114,17 @@ namespace CityX.Character
 
         public Vector3 Anchor(Limb limb) => _anchor[(int)limb];
 
+        /// <summary>The wall went this far with what carries the body (PlayerLocomotion.NoteCarried): so do the holds on it.</summary>
+        public void Carry(Vector3 moved)
+        {
+            for (int i = 0; i < _anchor.Length; i++)
+            {
+                _anchor[i] += moved;
+                _from[i] += moved;
+                _to[i] += moved;
+            }
+        }
+
         public void Reset()
         {
             _planted = false;

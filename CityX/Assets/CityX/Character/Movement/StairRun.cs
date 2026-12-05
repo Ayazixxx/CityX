@@ -52,6 +52,9 @@ namespace CityX.Character
             MetresOff = OnStair ? 0.0f : MetresOff + along;
         }
 
+        /// <summary>What the body stands on has lifted it (PlayerLocomotion.CarriedBy): a train on a grade is no stair run up.</summary>
+        public void Carry(float up) => _fromHeight += up;
+
         /// <summary>Forgets it all (a teleport, a respawn).</summary>
         public void Reset()
         {

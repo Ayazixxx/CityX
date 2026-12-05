@@ -88,13 +88,24 @@ namespace CityX.Character
             {
                 _melee.Landed += OnLanded;
             }
+            if (_locomotion != null)
+            {
+                _locomotion.WasCarried += OnCarried;
+            }
         }
+
+        /// <summary>What the body stands on moved it: no move of its own (IsMoving).</summary>
+        private void OnCarried(Vector3 moved) => _lastPosition += moved;
 
         private void OnDisable()
         {
             if (_melee != null)
             {
                 _melee.Landed -= OnLanded;
+            }
+            if (_locomotion != null)
+            {
+                _locomotion.WasCarried -= OnCarried;
             }
             Release();
             if (_locomotion != null)

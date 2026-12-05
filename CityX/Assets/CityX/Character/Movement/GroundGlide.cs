@@ -53,6 +53,9 @@ namespace CityX.Character
         /// <summary>True on a stair: steep ground that comes in steps, as against a ramp or a hill (StairSteps takes the legs here).</summary>
         public bool IsStairs { get; private set; }
 
+        /// <summary>What the body stands on has lifted it (PlayerLocomotion.CarriedBy): the height it is drawn at goes with it.</summary>
+        public void Carry(float up) => _height += up;
+
         /// <summary>Forgets it all (a teleport, a respawn).</summary>
         public void Reset()
         {

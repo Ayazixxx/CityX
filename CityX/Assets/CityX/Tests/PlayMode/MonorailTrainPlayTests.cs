@@ -129,10 +129,17 @@ namespace CityX.Tests
 
             // A body in the car goes with it: out of the station and up to speed.
             GameObject rider = Body(second.TransformPoint(0.2f, MonorailCarKit.Floor + 0.05f, 0.5f));
+            var said = new List<AbilityEvent>();
+            rider.AddComponent<MonorailRiderSync>().Fired += said.Add;
             LocalPlayerBody.Claim(rider);
             Physics.SyncTransforms();
             trains.Run(rider.transform.position, clock);
             Assert.AreSame(second, trains.Ridden, "a body standing in a car is not riding it");
+            // It says which car it rides, and how the session's clock stands to its own: for its copies on the other machines.
+            Assert.AreEqual(1, said.Count, "the rider did not say, once, which car it rides");
+            Assert.IsTrue(MonorailRiderSync.TryUnpack(said[0].N, out int saidLine, out int saidTrain, out int saidCar));
+            Assert.AreEqual((0, 0, 1), (saidLine, saidTrain, saidCar), "the rider named another car than the one it is in");
+            Assert.AreEqual(clock - Time.timeAsDouble, MonorailRiderSync.JoinClock(said[0].A, said[0].B), 0.002, "the rider's word for the clocks is off");
             Vector3 startedAt = second.position, seat = second.InverseTransformPoint(rider.transform.position);
             for (int i = 0; i < 600 && Vector3.Distance(startedAt, second.position) < 100.0f; i++)
             {
@@ -183,6 +190,50 @@ namespace CityX.Tests
             Assert.Less(trains.DoorsOpen(doorLine, doorTrain, doorCar, doorSide), 0.02f, "the released doors did not shut by themselves");
             SignalClock.Shared = null;
 
+            // Whoever stands on something of the city over the line (a bridge, a floor) is not taken along by the train passing
+            // under them; with nothing between them and the roof, as high over it as a jump goes, they are the roof's.
+            Physics.SyncTransforms();
+            GameObject deck = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _made.Add(deck);
+            deck.transform.SetPositionAndRotation(second.TransformPoint(0.0f, MonorailCarKit.RoofTop + 3.0f, 0.0f), second.rotation);
+            deck.transform.localScale = new Vector3(6.0f, 0.4f, 6.0f);
+            GameObject above = Body(second.TransformPoint(0.0f, MonorailCarKit.RoofTop + 3.25f, 0.0f));
+            LocalPlayerBody.Claim(above);
+            Physics.SyncTransforms();
+            Vector3 stoodAt = above.transform.position;
+            trains.Run(stoodAt, clock);
+            Assert.IsNull(trains.Ridden, "a body standing on a deck over the line rides the train passing under it");
+            clock += 0.1;
+            trains.Run(stoodAt, clock);
+            Assert.Less(Vector3.Distance(stoodAt, above.transform.position), 0.01f, "a body on a deck over the line was taken along by the train under it");
+            deck.SetActive(false);
+            above.transform.position = second.TransformPoint(0.0f, MonorailCarKit.RoofTop + 3.25f, 0.0f);
+            Physics.SyncTransforms();
+            trains.Run(above.transform.position, clock);
+            Assert.AreSame(second, trains.Ridden, "a body in the air over a car's roof, as high as a jump goes, has lost the train");
+            Assert.AreEqual(0, trains.Hits);
+
+            // A train hits what it comes at: nobody a step behind its last car as it leaves them.
+            TrainState leaving = timetable.At(0, clock);
+            Assert.Greater(leaving.Speed, MonorailTrains.HitSpeed, "setup: the train is not moving");
+            Transform last = leaving.Direction > 0 ? cars[0] : cars[cars.Length - 1];
+            GameObject behind = Body(last.TransformPoint(0.0f, 0.05f, -leaving.Direction * (MonorailCarKit.HalfLength + 0.2f)));
+            LocalPlayerBody.Claim(behind);
+            Physics.SyncTransforms();
+            Assert.IsTrue(MonorailTrains.IsInTheWay(last.InverseTransformPoint(behind.transform.position)), "setup: the body is not at the car's end");
+            trains.Run(behind.transform.position, clock);
+            Assert.AreEqual(0, trains.Hits, "a body a step behind a train that is leaving it was hit by it");
+            Assert.IsNull(trains.Ridden);
+
+            // The cars are joined: from one roof to the next there is something to stand on the whole way.
+            Physics.SyncTransforms();
+            for (float along = MonorailCarKit.HalfLength - 0.5f; along <= MonorailCarKit.HalfLength + (float)MonorailTimetable.CarGap + 0.5f; along += 0.1f)
+            {
+                Vector3 over = second.TransformPoint(0.0f, MonorailCarKit.RoofTop + 1.0f, along);
+                Assert.IsTrue(Physics.Raycast(over, -second.up, out RaycastHit roof, 3.0f, ~0, QueryTriggerInteraction.Ignore), $"nothing under a foot {along:F1} m along the roof");
+                Assert.AreEqual(1.0f, roof.distance, 0.06f, $"the roofs are not one level {along:F1} m along: a foot goes down between the cars");
+            }
+
             // A body standing on the beam ahead of it is hit, and does not ride.
             TrainState state = timetable.At(0, clock);
             Assert.Greater(state.Speed, MonorailTrains.HitSpeed, "setup: the train is not moving");
@@ -196,6 +247,44 @@ namespace CityX.Tests
             }
             Assert.AreEqual(1, trains.Hits, "a body on the beam was not hit by the train");
             Assert.IsNull(trains.Ridden, "the body the train hit is riding it");
+
+            // ANOTHER PLAYER'S COPY THAT RIDES: shown where its owner was a quarter of a second ago, it is put where that was IN ITS
+            // CAR, in the car as it stands now; left where the network has it, it would stand metres behind its place.
+            for (int i = 0; i < 600 && timetable.At(0, clock).Speed < MonorailTimetable.Cruise - 0.5; i++)
+            {
+                clock += 0.1;
+            }
+            double speed = timetable.At(0, clock).Speed;
+            Assert.Greater(speed, MonorailTimetable.Cruise - 0.5, "setup: the train never got up to speed again");
+            const double Late = 0.25, OwnersClockBehind = 5000.25;
+            MonorailTrains.CarPose(line, timetable.At(0, clock - Late), 2, out Vector3 wasAt, out Quaternion wasTurned);
+            var place = new Vector3(0.4f, MonorailCarKit.Floor + 0.02f, -2.0f);
+            Vector3 shownAt = wasAt + wasTurned * place;
+            GameObject copy = Body(shownAt);
+            var sync = copy.AddComponent<MonorailRiderSync>();
+            sync.Shown = () => new BodyMoment { Time = clock - Late - OwnersClockBehind, Position = shownAt, Rotation = wasTurned, Scale = Vector3.one };
+            MonorailRiderSync.SplitClock(OwnersClockBehind, out float whole, out float rest);
+            var word = new AbilityEvent(0, shownAt, Vector3.zero, whole, rest, MonorailRiderSync.Pack(0, 0, 2));
+            Assert.IsTrue(NetworkedAbilitySync.IsPlausible(word.Origin, word.Direction, word.A, word.B, word.N, shownAt), "the rider's word would not pass the server");
+            sync.PlayRemote(word);
+            trains.Run(shownAt, clock);
+            Transform third = trains.CarsOf(0, 0)[2];
+            Vector3 put = third.InverseTransformPoint(copy.transform.position);
+            Assert.Less(Vector3.Distance(place, put), 0.05f, $"a rider's copy is not where its owner stood in the car: {put}, not {place}");
+            Assert.Greater(Vector3.Distance(shownAt, copy.transform.position), (float)(0.8 * Late * speed), "setup: the copy was shown late by nothing");
+            Assert.Less(Quaternion.Angle(third.rotation, copy.transform.rotation), 0.5f, "a rider's copy does not face as its owner did in the car");
+            // A place the clocks' disagreement would put through the car's end is brought back into the car.
+            Vector3 through = wasAt + wasTurned * new Vector3(0.0f, MonorailCarKit.Floor + 0.02f, -MonorailCarKit.HalfLength - 2.0f);
+            sync.Shown = () => new BodyMoment { Time = clock - Late - OwnersClockBehind, Position = through, Rotation = wasTurned, Scale = Vector3.one };
+            trains.Run(shownAt, clock);
+            put = third.InverseTransformPoint(copy.transform.position);
+            Assert.Greater(put.z, -MonorailCarKit.HalfLength + 0.3f, $"a rider's copy stands through its car's end: {put}");
+            // Told that its owner has left the train, it is the network's alone again.
+            sync.PlayRemote(new AbilityEvent(0, shownAt, Vector3.zero));
+            copy.transform.position = shownAt;
+            trains.Run(shownAt, clock);
+            Assert.Less(Vector3.Distance(shownAt, copy.transform.position), 0.001f, "a copy that has left the train is still put in it");
+            Assert.AreEqual(0, MonorailRiderSync.Copies.Count, "a copy that rides nothing is still on the riders' list");
         }
     }
 }
