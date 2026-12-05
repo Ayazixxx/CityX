@@ -859,6 +859,29 @@ namespace CityX.World.Plan
                 LotUse use = lot.Use == LotUse.Building && FrontsSteepStreet(data, fields, lot)
                     ? LotUse.Building
                     : parking.Decide(zone, lot, centre, width, depth, PlanNoise.Mix(h, 0x7061726BU) / 4294967296.0);   // "park"
+                // The monorail runs through the buildings over this lot (PlanLot.UnderTheLine): a building tall enough has the line
+                // through it, a plain block with a tunnel (MonorailTunnels); a lower one is kept under the beams and the line goes over
+                // it. No set piece stands there.
+                bool tunnelled = false;
+                if (lot.UnderTheLine)
+                {
+                    use = LotUse.Building;
+                    double floor = Math.Ceiling((fit.High + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
+                    if (height >= lot.TunnelCeiling - floor + MonorailNetwork.OverATunnel)
+                    {
+                        tunnelled = true;
+                    }
+                    else
+                    {
+                        height = lot.TunnelFloor + MonorailNetwork.TunnelUnder - floor - MonorailNetwork.UnderTheBeams;
+                        if (height < MonorailNetwork.LeastUnderTheLine)
+                        {
+                            continue;
+                        }
+                        mass = MassFor(zone, height, width, depth, s, hs);
+                        roof = "parapet";   // nothing standing up off its roof into the beams
+                    }
+                }
                 string special = "";
                 if (use != LotUse.Building)
                 {
@@ -943,6 +966,18 @@ namespace CityX.World.Plan
                 else
                 {
                     volumes = Massing.Compose(zone, mass, width, depth, height, rng, out hasPodium, out form, s, hs);
+                    // The monorail through it: the shape it would have had anyway where the line's tunnel lies well inside one of its
+                    // blocks and clear of the rest; where it does not (a tower's corner in the tunnel, a podium's roof at the cars'
+                    // height, a turned or a round block), one plain block the tunnel goes through, no taller than a block of the
+                    // street need be.
+                    if (tunnelled && data.Monorail.TunnelThrough(centre.X, centre.Y, axisX, axisZ, width * 0.5, depth * 0.5, out MonorailNetwork.Tunnel tunnel)
+                        && (tunnel.Skew || !TakesTheTunnel(volumes, tunnel, baseHeight)))
+                    {
+                        double plain = Math.Max(lot.TunnelCeiling - baseHeight + MonorailNetwork.OverATunnel, Math.Min(height, PlainOverATunnel * hs));
+                        volumes = new List<MassVolume> { new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, plain) };
+                        hasPodium = false;
+                        form = BuildingForm.Box;
+                    }
                 }
                 if (!InsideLot(volumes, width, depth))
                 {
@@ -1289,6 +1324,40 @@ namespace CityX.World.Plan
         }
 
         /// <summary>Whether every block of a building, turned ones by their corners, stays inside its lot rectangle (a few centimetres of rounding allowed).</summary>
+        /// <summary>A building made one plain block for the monorail's tunnel (its own shape would not take it) is no taller than this, before the height scale.</summary>
+        public const double PlainOverATunnel = 60.0;
+
+        /// <summary>
+        /// Whether a building's blocks, as they are, take the monorail's tunnel: every block the tunnel's band reaches (in the lot's
+        /// frame; a block's floor is <paramref name="baseHeight"/> or the roof of the block it stands on) either has all of the
+        /// tunnel well inside it (its walls beyond the tunnel's sides or at them, its floor under the tunnel's, its roof a storey over
+        /// the tunnel's ceiling), or is wholly under the tunnel, or wholly over it. A turned or a round block in the band does not.
+        /// </summary>
+        public static bool TakesTheTunnel(List<MassVolume> volumes, MonorailNetwork.Tunnel tunnel, double baseHeight)
+        {
+            var floors = new double[volumes.Count];
+            bool through = false;
+            for (int v = 0; v < volumes.Count; v++)
+            {
+                MassVolume vol = volumes[v];
+                floors[v] = vol.Support < 0 ? baseHeight : floors[vol.Support] + volumes[vol.Support].Height + 0.05;
+                double top = floors[v] + vol.Height;
+                double reach = vol.Turned || vol.Sides >= 3 ? Math.Sqrt(vol.Width * vol.Width + vol.Depth * vol.Depth) * 0.5 : 0.0;
+                double middle = tunnel.AlongX ? vol.CentreZ : vol.CentreX, half = (tunnel.AlongX ? vol.Depth : vol.Width) * 0.5;
+                double low = middle - (reach > 0.0 ? reach : half), high = middle + (reach > 0.0 ? reach : half);
+                if (high <= tunnel.From || low >= tunnel.To || top <= tunnel.Floor - 1.0 || floors[v] >= tunnel.Ceiling + 0.5)
+                {
+                    continue;   // beside the tunnel, under it or over it
+                }
+                if (reach > 0.0 || low > tunnel.From + 0.05 || high < tunnel.To - 0.05 || floors[v] > tunnel.Floor - 0.3 || top < tunnel.Ceiling + MonorailNetwork.OverATunnel * 0.5)
+                {
+                    return false;
+                }
+                through = true;
+            }
+            return through;
+        }
+
         public static bool InsideLot(List<MassVolume> volumes, double width, double depth)
         {
             const double slack = 0.02;

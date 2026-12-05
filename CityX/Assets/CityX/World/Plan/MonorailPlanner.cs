@@ -207,6 +207,7 @@ namespace CityX.World.Plan
             }
 
             Heights(data, line, stationS);
+            ThreadThroughTheBlocks(route, line, nodeS, junctions, through, stationS);
 
             // One beam through each end station, where a train turns back; two from just past its platforms.
             const double PastThePlatforms = 4.0;
@@ -229,6 +230,68 @@ namespace CityX.World.Plan
             TrimToItsEndStations(line, network.Stations, endInset);
             network.Lines.Add(line);
             return network;
+        }
+
+        /// <summary>
+        /// Through the buildings (MonorailLine.Inside), a block's face at a time: the share of the faces the line goes through, the
+        /// shortest face worth it, and how far from a station's middle a face must end.
+        /// </summary>
+        public const double InsideShare = 0.4, ShortestInside = 60.0, InsideOffAStation = StationLength * 0.5 + StationStairs + 30.0;
+
+        private const uint InsideSalt = 0x696E7369U;   // "insi"
+
+        /// <summary>
+        /// WHERE THE LINE GOES THROUGH THE BUILDINGS (the owner, 2026-12-05: "i want to make it go through the buildings we have"). A
+        /// block's face at a time, from one junction of the line's street to the next: the line keeps no strip there, the lots
+        /// stand whole to the pavement, and the line runs through the row of their buildings where its strip would have been. Only a
+        /// face the line runs straight along on its strip (not at a kerb, not through a station's wider ground, not on a curve
+        /// through a corner's block), long enough, clear of every station; and of those a share, by the street's own number.
+        /// </summary>
+        private static void ThreadThroughTheBlocks(List<RoadNode> route, MonorailLine line, double[] nodeS, List<(double S, double Half)> junctions, bool[] through,
+            List<(double S, int Centre)> stations)
+        {
+            var inside = new bool[line.P.Length];
+            bool any = false;
+            for (int k = 0; k + 1 < route.Count; k++)
+            {
+                if (through[k] || through[k + 1])
+                {
+                    continue;
+                }
+                double from = nodeS[k] + junctions[k].Half, to = nodeS[k + 1] - junctions[k + 1].Half;
+                if (to - from < ShortestInside)
+                {
+                    continue;
+                }
+                bool clear = true;
+                foreach ((double s, int _) in stations)
+                {
+                    clear &= s < from - InsideOffAStation || s > to + InsideOffAStation;
+                }
+                RoadEdge street = EdgeBetween(route[k], route[k + 1]);
+                if (!clear || street == null || PlanNoise.Mix(InsideSalt, unchecked((uint)street.Id)) / 4294967296.0 >= InsideShare)
+                {
+                    continue;
+                }
+                // On its strip all the way, to one side of the street, and straight.
+                int i0 = line.IndexAt(from), i1 = Math.Min(line.P.Length - 1, line.IndexAt(to) + 1);
+                Vec2 way = (line.P[i1] - line.P[i0]).Normalized;
+                for (int i = i0; i <= i1 && clear; i++)
+                {
+                    clear = Math.Abs(line.Half[i] - MonorailNetwork.StripHalf) < 0.01 && Math.Abs(line.Off[i] - line.Off[i0]) < 0.05
+                        && (i == i0 || Vec2.Dot((line.P[i] - line.P[i - 1]).Normalized, way) > 0.9995);
+                }
+                if (!clear)
+                {
+                    continue;
+                }
+                for (int i = i0; i <= i1; i++)
+                {
+                    inside[i] = true;
+                }
+                any = true;
+            }
+            line.Inside = any ? inside : null;
         }
 
         /// <summary>
@@ -260,6 +323,7 @@ namespace CityX.World.Plan
             line.Off = Cut(line.Off);
             line.RoadHalf = Cut(line.RoadHalf);
             line.Half = Cut(line.Half);
+            if (line.Inside != null) line.Inside = Cut(line.Inside);
             for (int i = 0; i < line.S.Length; i++) line.S[i] -= start;
             line.SingleUntil -= start;
             line.SingleFrom -= start;

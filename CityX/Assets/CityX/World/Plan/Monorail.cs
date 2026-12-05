@@ -36,6 +36,25 @@ namespace CityX.World.Plan
         public double[] Half;
 
         /// <summary>
+        /// At each point, whether the line runs THROUGH THE BUILDINGS of its street's side there and keeps no strip of its own (the
+        /// owner, 2026-12-05, of Chongqing's Liziba: "i want to make it go through the buildings we have"): the lots of that block's
+        /// face are not cut back, their buildings stand to the pavement, and the line goes in through one's end wall and out through
+        /// another's (MonorailPlanner.ThreadThroughTheBlocks says where). Null on a line with no such stretch.
+        /// </summary>
+        public bool[] Inside;
+
+        /// <summary>Whether the line runs through the buildings at a distance along it.</summary>
+        public bool IsInside(double s)
+        {
+            if (Inside == null)
+            {
+                return false;
+            }
+            int i = IndexAt(s);
+            return Inside[i] && Inside[Math.Min(Inside.Length - 1, i + 1)];
+        }
+
+        /// <summary>
         /// The corners of its route: how far along the line each is, how far back from it the line's curve begins, and whether the
         /// line takes it THROUGH the block inside the corner (leaving the street) or close round the junction.
         /// </summary>
@@ -49,7 +68,10 @@ namespace CityX.World.Plan
         /// <summary>The same line (its points are shared), with lists of its own: the plan's line as one world's, to which that world's arches are added.</summary>
         public MonorailLine Copy()
         {
-            var copy = new MonorailLine { Id = Id, P = P, S = S, Top = Top, Off = Off, RoadHalf = RoadHalf, Half = Half, SingleUntil = SingleUntil, SingleFrom = SingleFrom };
+            var copy = new MonorailLine
+            {
+                Id = Id, P = P, S = S, Top = Top, Off = Off, RoadHalf = RoadHalf, Half = Half, Inside = Inside, SingleUntil = SingleUntil, SingleFrom = SingleFrom,
+            };
             copy.Stations.AddRange(Stations);
             copy.Corners.AddRange(Corners);
             return copy;
@@ -328,7 +350,7 @@ namespace CityX.World.Plan
         /// <summary>The strip's stretches by where they lie, in squares this wide: each as its line and the point it starts at.</summary>
         private const double StripCell = 96.0;
 
-        private Dictionary<long, List<(int Line, int Index)>> _strips;
+        private Dictionary<long, List<(int Line, int Index)>> _strips, _inside;
         private readonly object _stripsLock = new object();
 
         private Dictionary<long, List<(int Line, int Index)>> Strips()
@@ -340,10 +362,13 @@ namespace CityX.World.Plan
                     return _strips;
                 }
                 var strips = new Dictionary<long, List<(int, int)>>();
+                var inside = new Dictionary<long, List<(int, int)>>();
                 foreach (MonorailLine line in Lines)
                 {
                     for (int i = 0; i + 1 < line.P.Length; i += StripStride)
                     {
+                        // (Where it runs through the buildings it keeps no strip: those stretches are kept apart, for GoesThrough.)
+                        Dictionary<long, List<(int, int)>> into = ThroughTheBuildings(line, i) ? inside : strips;
                         Vec2[] strip = StripUnder(line, i, out _, out _, out _);
                         double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
                         foreach (Vec2 p in strip)
@@ -358,12 +383,13 @@ namespace CityX.World.Plan
                             for (int cy = (int)Math.Floor(y0 / StripCell); cy <= (int)Math.Floor(y1 / StripCell); cy++)
                             {
                                 long key = Key(cx, cy);
-                                if (!strips.TryGetValue(key, out List<(int, int)> list)) strips[key] = list = new List<(int, int)>();
+                                if (!into.TryGetValue(key, out List<(int, int)> list)) into[key] = list = new List<(int, int)>();
                                 list.Add((line.Id, i));
                             }
                         }
                     }
                 }
+                _inside = inside;
                 return _strips = strips;
             }
         }
@@ -389,6 +415,169 @@ namespace CityX.World.Plan
                 if (near[i] == near[i - 1]) near.RemoveAt(i);
             }
             return near;
+        }
+
+        /// <summary>
+        /// Whether the line runs THROUGH THE BUILDINGS over this ground (a lot's outline; MonorailLine.Inside): the lot is then left
+        /// whole, not cut back at all, whatever of the line's strip touches it too (a strip's cut takes a lot's whole front, and a
+        /// corner's lot reaches past its block's face into the strip round the junction).
+        /// </summary>
+        public bool GoesThrough(IList<Vec2> poly) => GoesThrough(poly, out _, out _);
+
+        /// <summary>
+        /// A tunnel through a building is this high over the top of the beams (a car's roof is 5 m over them) and reaches this far
+        /// under the beams' undersides; and a building it goes through has this much of itself over the tunnel at the least.
+        /// </summary>
+        public const double TunnelOver = 6.0, TunnelUnder = 0.5, OverATunnel = 6.4;
+
+        /// <summary>A building the line goes OVER stands this far under the beams' undersides at the most, and is no lower than the second.</summary>
+        public const double UnderTheBeams = 1.6, LeastUnderTheLine = 5.0;
+
+        /// <summary>
+        /// Whether the line runs through the buildings over this ground, and between what heights its tunnel is there: the lowest of
+        /// its floor and the highest of its ceiling along the stretches that reach the ground.
+        /// </summary>
+        public bool GoesThrough(IList<Vec2> poly, out double tunnelFloor, out double tunnelCeiling)
+        {
+            tunnelFloor = double.MaxValue;
+            tunnelCeiling = double.MinValue;
+            Strips();
+            if (_inside.Count == 0)
+            {
+                return false;
+            }
+            bool through = false;
+            Bounds(poly, out double x0, out double y0, out double x1, out double y1);
+            for (int cx = (int)Math.Floor(x0 / StripCell); cx <= (int)Math.Floor(x1 / StripCell); cx++)
+            {
+                for (int cy = (int)Math.Floor(y0 / StripCell); cy <= (int)Math.Floor(y1 / StripCell); cy++)
+                {
+                    if (!_inside.TryGetValue(Key(cx, cy), out List<(int Line, int Index)> list))
+                    {
+                        continue;
+                    }
+                    foreach ((int l, int i) in list)
+                    {
+                        if (!PlanMath.PolygonsIntersect(poly, StripUnder(Lines[l], i, out _, out _, out _)))
+                        {
+                            continue;
+                        }
+                        through = true;
+                        MonorailLine line = Lines[l];
+                        for (int k = i; k <= Math.Min(line.P.Length - 1, i + StripStride); k++)
+                        {
+                            tunnelFloor = Math.Min(tunnelFloor, line.Top[k] - BeamDepth - TunnelUnder);
+                            tunnelCeiling = Math.Max(tunnelCeiling, line.Top[k] + TunnelOver);
+                        }
+                    }
+                }
+            }
+            return through;
+        }
+
+        /// <summary>
+        /// Half the width of the line's tunnel through a building: out to the cars' sides (a car is 3.6 m wide over its beam) and a
+        /// little more.
+        /// </summary>
+        public const double CarHalf = 1.8, TunnelSide = 0.4;
+
+        /// <summary>
+        /// THE LINE'S TUNNEL THROUGH A RECTANGLE OF GROUND (a lot's, a building's footprint), in the rectangle's own frame: its
+        /// middle at (<paramref name="cx"/>, <paramref name="cz"/>), its +X the world direction (<paramref name="axisX"/>,
+        /// <paramref name="axisZ"/>) and its +Z that turned a quarter counter-clockwise, as a building's. False where the line does
+        /// not run through the buildings over it.
+        /// </summary>
+        public bool TunnelThrough(double cx, double cz, double axisX, double axisZ, double halfWidth, double halfDepth, out Tunnel tunnel)
+        {
+            tunnel = default;
+            Strips();
+            if (_inside.Count == 0)
+            {
+                return false;
+            }
+            double reach = Math.Sqrt(halfWidth * halfWidth + halfDepth * halfDepth);
+            double from = double.MaxValue, to = double.MinValue, floor = double.MaxValue, ceiling = double.MinValue, alongX = 0.0, alongZ = 0.0;
+            int points = 0;
+            var seen = new HashSet<(int, int)>();
+            for (int gx = (int)Math.Floor((cx - reach) / StripCell); gx <= (int)Math.Floor((cx + reach) / StripCell); gx++)
+            {
+                for (int gy = (int)Math.Floor((cz - reach) / StripCell); gy <= (int)Math.Floor((cz + reach) / StripCell); gy++)
+                {
+                    if (!_inside.TryGetValue(Key(gx, gy), out List<(int Line, int Index)> list))
+                    {
+                        continue;
+                    }
+                    foreach ((int l, int i) in list)
+                    {
+                        if (!seen.Add((l, i)))
+                        {
+                            continue;
+                        }
+                        MonorailLine line = Lines[l];
+                        for (int k = i; k <= Math.Min(line.P.Length - 1, i + StripStride); k++)
+                        {
+                            double dx = line.P[k].X - cx, dz = line.P[k].Y - cz;
+                            double lx = dx * axisX + dz * axisZ, lz = -dx * axisZ + dz * axisX;
+                            double half = line.Out(line.S[k]) + CarHalf + TunnelSide;
+                            if (Math.Abs(lx) > halfWidth + half || Math.Abs(lz) > halfDepth + half)
+                            {
+                                continue;   // not over the rectangle, nor a tunnel's half width beside it
+                            }
+                            Vec2 way = (line.P[Math.Min(line.P.Length - 1, k + 1)] - line.P[Math.Max(0, k - 1)]).Normalized;
+                            double wx = Math.Abs(way.X * axisX + way.Y * axisZ), wz = Math.Abs(-way.X * axisZ + way.Y * axisX);
+                            alongX += wx;
+                            alongZ += wz;
+                            points++;
+                            // (Across the line: by z where it runs along the rectangle's X, by x where along its Z; settled below.)
+                            double across = wx >= wz ? lz : lx;
+                            from = Math.Min(from, across - half);
+                            to = Math.Max(to, across + half);
+                            floor = Math.Min(floor, line.Top[k] - BeamDepth - TunnelUnder);
+                            ceiling = Math.Max(ceiling, line.Top[k] + TunnelOver);
+                        }
+                    }
+                }
+            }
+            if (points == 0)
+            {
+                return false;
+            }
+            bool x = alongX >= alongZ;
+            double straight = (x ? alongX : alongZ) / points, halfAcross = x ? halfDepth : halfWidth;
+            if (to < -halfAcross || from > halfAcross)
+            {
+                return false;   // beside the rectangle, not through it
+            }
+            tunnel = new Tunnel { AlongX = x, From = from, To = to, Floor = floor, Ceiling = ceiling, Skew = straight < 0.9995 };
+            return true;
+        }
+
+        /// <summary>
+        /// The line's tunnel through a rectangle (<see cref="TunnelThrough"/>): which way it runs (along the rectangle's X, or its
+        /// Z), from where to where across that (its two sides, cars and all), and its floor and ceiling in the world's heights.
+        /// <see cref="Skew"/>: the line does not run square to the rectangle (no tunnel can be cut for it).
+        /// </summary>
+        public struct Tunnel
+        {
+            public bool AlongX, Skew;
+            public double From, To, Floor, Ceiling;
+        }
+
+        /// <summary>Whether all of one stretch of a line (from point <paramref name="i"/> on) runs through the buildings (MonorailLine.Inside).</summary>
+        private static bool ThroughTheBuildings(MonorailLine line, int i)
+        {
+            if (line.Inside == null)
+            {
+                return false;
+            }
+            for (int k = i; k <= Math.Min(line.P.Length - 1, i + StripStride); k++)
+            {
+                if (!line.Inside[k])
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /// <summary>
@@ -455,6 +644,10 @@ namespace CityX.World.Plan
             cutPoly = poly;
             cutFront = front;
             frontsTheStrip = false;
+            if (GoesThrough(poly))
+            {
+                return true;   // the line goes through what is built here: the lot is left whole
+            }
             Bounds(poly, out double x0, out double y0, out double x1, out double y1);
             foreach ((int l, int i) in StripsNear(x0, y0, x1, y1))
             {

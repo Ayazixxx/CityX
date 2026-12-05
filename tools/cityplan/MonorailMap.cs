@@ -150,6 +150,42 @@ public static class MonorailMap
             Console.WriteLine($"  trains: {timetable.Trains}, there and back in {timetable.Cycle / 60.0:F1} min, one every {timetable.Cycle / Math.Max(1, timetable.Trains):F0} s each way at a station; "
                 + $"two beams from {line.SingleUntil:F0} to {line.SingleFrom:F0} m along; its stairs have {mostFlights} flights of {mostRisers} steps at the most and stand {longestStair:F0} m past their platform's end at the most");
             Console.WriteLine($"  lifts: {lifts} of its {platforms} platforms have one; the steepest apron down from a lift's doorway at the street is {steepestApron * 100.0:F0} in 100 ({steepestAt})" + (noLift.Count > 0 ? $"; none (no room on the strip beyond that end) at station {string.Join(", ", noLift)}" : string.Empty));
+            // Through the buildings: each stretch, and what the line meets there: the buildings it goes through (their roofs over
+            // the cars), goes over (their roofs under the beams) and cannot do either with.
+            if (line.Inside != null)
+            {
+                double insideLength = 0.0;
+                int stretches = 0, pierced = 0, passedOver = 0, inTheWay = 0;
+                var seen = new HashSet<int>();
+                var said = new List<string>();
+                for (int i = 0; i < line.P.Length; i++)
+                {
+                    if (!line.Inside[i]) continue;
+                    int j = i;
+                    while (j + 1 < line.P.Length && line.Inside[j + 1]) j++;
+                    stretches++;
+                    insideLength += line.S[j] - line.S[i];
+                    var here = new List<string>();
+                    for (double s = line.S[i]; s <= line.S[j]; s += 1.0)
+                    {
+                        line.At(s, out Vec2 p, out Vec2 along, out double top);
+                        int id = plan.BuildingAt(p.X, p.Y);
+                        if (id < 0 || !seen.Add(id)) continue;
+                        BuildingSite b = plan.Buildings[id];
+                        double roof = b.BaseHeight + b.Params.Height, under = top - MonorailNetwork.BeamDepth, carRoof = top + 5.6;
+                        string what = roof > carRoof + 4.0 ? "through" : roof < under - 1.0 ? "over" : "IN THE WAY";
+                        pierced += what == "through" ? 1 : 0;
+                        passedOver += what == "over" ? 1 : 0;
+                        inTheWay += what == "IN THE WAY" ? 1 : 0;
+                        b.WorldToLocal(p.X, p.Y, out double lx, out double lz);
+                        here.Add($"b{id} {what} ({b.Params.Width:F0}x{b.Params.Depth:F0}x{b.Params.Height:F0}, roof {roof - top:+0;-0} m from the beams' top, line {b.Params.Depth * 0.5 - lz:F1} m behind its front{(b.OnRoof ? ", on a roof" : "")}{(b.Wing ? ", a wing" : "")}{(b.Shell ? ", sealed" : "")})");
+                    }
+                    said.Add($"    {line.S[i]:F0}..{line.S[j]:F0} m: {string.Join("; ", here)}");
+                    i = j;
+                }
+                Console.WriteLine($"  through the buildings: {stretches} stretches, {insideLength:F0} m of {line.Length:F0} m; goes through {pierced} buildings, over {passedOver}, {inTheWay} in its way");
+                foreach (string one in said) Console.WriteLine(one.Length > 900 ? one.Substring(0, 900) + " ..." : one);
+            }
             // Beside its streets: how much of it on each side, how much across or down the middle, and how sharply it moves sideways.
             double leftOf = 0.0, rightOf = 0.0, middle = 0.0, sideways = 0.0, sidewaysAt = 0.0;
             for (int i = 1; i < line.P.Length; i++)

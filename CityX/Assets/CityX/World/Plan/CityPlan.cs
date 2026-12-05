@@ -99,6 +99,14 @@ namespace CityX.World.Plan
 
         /// <summary>What stands on the lot. A mall is decided here (its block is one lot); parking is decided as the buildings are resolved (Amenities.ParkingPlanner).</summary>
         public LotUse Use;
+
+        /// <summary>
+        /// The monorail runs through the buildings over this lot (MonorailLine.Inside): it was not cut back for the line's strip, its
+        /// building stands to the pavement, and the line goes through that building between these heights (its tunnel's floor and
+        /// ceiling), or over it if it is low (PlanBuildings.Resolve decides).
+        /// </summary>
+        public bool UnderTheLine;
+        public double TunnelFloor, TunnelCeiling;
     }
 
     /// <summary>The whole generated plan for one region.</summary>
@@ -939,9 +947,12 @@ namespace CityX.World.Plan
             }
             if (!ReferenceEquals(cutV, lot.V)) KeepLeftover(lot.V, cutV);
             lot = new Piece { V = cutV, Front = cutFront, Alley = ReferenceEquals(cutV, lot.V) ? lot.Alley : null };
-            // The monorail likewise: the lot is cut back from the line's own strip of ground. What the strip takes through the inside
+            // The monorail likewise: the lot is cut back from the line's own strip of ground (but where the line runs through the
+            // buildings: there the lot is left whole and stands to the pavement). What the strip takes through the inside
             // of a block, or of a lot it leaves nothing of, is the block's planted ground under the line; what it takes between a
             // lot and its street is the paved ground the lot's door now opens onto.
+            double tunnelFloor = 0.0, tunnelCeiling = 0.0;
+            bool underTheLine = data.Monorail != null && data.Monorail.GoesThrough(lot.V, out tunnelFloor, out tunnelCeiling);
             if (data.Monorail != null)
             {
                 if (!data.Monorail.CutBack(lot.V, lot.Front, out List<Vec2> clearV, out List<bool> clearFront, out bool frontsTheStrip))
@@ -974,6 +985,10 @@ namespace CityX.World.Plan
                 distances[i] = streetWall
                     ? (lot.Front[i] ? StreetWallFrontSetback : 0.0) * Math.Sqrt(_s)
                     : (lot.Front[i] ? FrontSetback : SideSetback) * Math.Sqrt(_s);
+                if (underTheLine && lot.Front[i])
+                {
+                    distances[i] = 0.0;   // to the pavement: the line runs a car's width behind its front wall
+                }
                 if (lot.Front[i])
                 {
                     double len = (lot.V[(i + 1) % n] - lot.V[i]).Length;
@@ -1063,6 +1078,7 @@ namespace CityX.World.Plan
                 FrontClass = RoadClass.Street,
                 StreetWall = streetWall,
                 Edges = edges,
+                UnderTheLine = underTheLine, TunnelFloor = tunnelFloor, TunnelCeiling = tunnelCeiling,
             });
         }
     }
