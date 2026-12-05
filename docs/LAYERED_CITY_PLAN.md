@@ -713,7 +713,11 @@ corner after corner, the line is on its strip for half its way only.
   clearings and what the server lets through), `StationJoinPlayTests` (the game's player walks it from the platform through
   the opened door). Pictures: `MonorailCapture` 43 to 46.
 
-**Still to build of stage 2:** stations inside towers that stand on the ground across the strip.
+**Still to build of stage 2, and the owner's to decide:** a station inside a tower that stands on the ground across the
+strip (Chongqing's Liziba). A real one is a building whose lot takes in the station's strip, so the lots along the line change
+again (`CitySeed.PlanRevision` 2: saved homes set aside once more), and whose lower storeys leave a void the length of the
+station for the hall and the beams, which no floor plan here does (`InteriorPlan` lays out whole rectangles). A sealed block
+set over the hall would be quick and is what was rejected twice (2026-12-04: "a floating building"). Not begun.
 
 ### The new seed goes in (2026-12-04): what it took
 
