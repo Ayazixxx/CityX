@@ -713,11 +713,34 @@ corner after corner, the line is on its strip for half its way only.
   clearings and what the server lets through), `StationJoinPlayTests` (the game's player walks it from the platform through
   the opened door). Pictures: `MonorailCapture` 43 to 46.
 
-**Still to build of stage 2, and the owner's to decide:** a station inside a tower that stands on the ground across the
-strip (Chongqing's Liziba). A real one is a building whose lot takes in the station's strip, so the lots along the line change
-again (`CitySeed.PlanRevision` 2: saved homes set aside once more), and whose lower storeys leave a void the length of the
-station for the hall and the beams, which no floor plan here does (`InteriorPlan` lays out whole rectangles). A sealed block
-set over the hall would be quick and is what was rejected twice (2026-12-04: "a floating building"). Not begun.
+### Through the buildings we have (the owner, 2026-12-05)
+
+**Tried and turned down the same day:** a station inside a tower made for it: the hall's walls carried down to the street as a
+concrete base, open at street level, and a sealed block of storeys (a building of the plan, `Shell` and `OnRoof`, put after
+every lot's building so none changed its number) on the hall's roof, all on the station's own strip. The owner, on its
+picture: "this doesnt really look right imo, we should just place an extra building in the middle of the sidewalk i want to
+make it go through the buildings we have how can we achieve this" (read: we should NOT just place an extra building). Never
+committed. With the two blocks over the street of 2026-12-04 that is three made-up buildings turned down: **nothing is built
+for the line to go through. It goes through the city's own lot buildings.**
+
+**What that takes** (Chongqing's Liziba: the line runs lengthwise through a long block that stands on its lot, parallel to the
+street, in through one end wall and out through the other, the front along the street whole):
+
+1. **The plan.** On chosen stretches the lots are not cut back for the line's strip (`MonorailNetwork.CutBack` in
+   `CityPlan.EmitLot`): the buildings stand to the pavement and the line runs through the row of them some 5 m behind their
+   fronts (the strip's middle is `StripHalf` behind the pavement), in the open only in the gaps between them. No column of
+   the line stands inside a building. A building is pierced only if it is deep enough to keep a corridor behind the tunnel,
+   its stair core and its lift are clear of the tunnel's band, and its roof is well over the cars; one whose roof is under
+   the beams is passed over; otherwise the stretch keeps its strip. Building numbers change: `CitySeed.PlanRevision` goes
+   up and saved homes are set aside.
+2. **The walls.** A portal in each end wall (a party wall too, where two pierced buildings touch): an opening over several
+   window columns and rows (a corridor's mouth, `BalconyDoorKind.Opening`, is one row high today), and a tunnel of concrete
+   through the building at the cars' heights, about two storeys of it (a storey is 6.4 m; the beams' underside to a car's
+   roof is some 7.5 m, wherever that falls against the floors).
+3. **The rooms.** `InteriorPlan` has three plans (`Ground`, `Typical`, `Top`); the storeys the tunnel takes need a fourth,
+   the typical one with the rooms of the street side taken by the tunnel and the rest kept.
+4. **A station inside a building** after that: a long building, a wider tunnel for the platforms, in place of a district
+   centre's hall on its frames.
 
 ### The new seed goes in (2026-12-04): what it took
 
