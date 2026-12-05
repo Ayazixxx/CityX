@@ -272,8 +272,16 @@ namespace CityX.Tests
                 for (int beam = -1; beam <= 1; beam += 2)
                 {
                     Vector3 car = At(shape.At(at, beam * station.BeamOut), top + 2.0);
-                    Assert.IsFalse(Physics.CheckBox(car, new Vector3(1.7f, 1.85f, 0.05f), Quaternion.LookRotation(At(station.Along, 0.0)), ~0, QueryTriggerInteraction.Ignore),
-                        $"end {end}: something of the hall stands in a car's way on beam {beam}");
+                    // (A train may be coming through the portal at this moment: a car is not something in a car's way.)
+                    string inTheWay = null;
+                    foreach (Collider found in Physics.OverlapBox(car, new Vector3(1.7f, 1.85f, 0.05f), Quaternion.LookRotation(At(station.Along, 0.0)), ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        if (found.GetComponentInParent<MonorailTrains>() == null && found.transform.root.name != "Monorail trains")
+                        {
+                            inTheWay = found.name;
+                        }
+                    }
+                    Assert.IsNull(inTheWay, $"end {end}: something of the hall stands in a car's way on beam {beam}");
                 }
                 Assert.IsTrue(Physics.CheckSphere(At(shape.At(at, 0.0), top + (StationShape.HallPortal + StationShape.HallHeight) * 0.5), 0.15f, ~0, QueryTriggerInteraction.Ignore),
                     $"end {end}: no head over the portal");

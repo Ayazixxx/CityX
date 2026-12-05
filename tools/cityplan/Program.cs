@@ -3,6 +3,11 @@ public static class Program
     public static int Main(string[] args)
     {
         // dotnet run -c Release --project tools/cityplan -- [seed] [halfMetres] [pixels] [out.png] [centreX centreZ viewHalf]
+        if (args.Length > 1 && args[0] == "joins")
+        {
+            StationJoinSurvey.Run(int.Parse(args[1]));
+            return 0;
+        }
         if (args.Length > 0 && args[0] == "monorailat")
         {
             return MonorailCloseUp.Run(args);

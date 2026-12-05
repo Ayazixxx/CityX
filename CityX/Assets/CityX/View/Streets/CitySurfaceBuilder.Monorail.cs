@@ -21,7 +21,7 @@ namespace CityX.View
         private const double PierBrace = 0.3;
 
         /// <summary>A station's platform is drawn in panels this long (each the chunk's it is in), a parapet's height and thickness, a post's half side.</summary>
-        private const float PlatformPanel = 8.0f, StationParapet = 1.15f, StationParapetThickness = 0.12f, StationPost = 0.12f;
+        private const float PlatformPanel = (float)StationShape.PlatformPanel, StationParapet = 1.15f, StationParapetThickness = 0.12f, StationPost = 0.12f;
 
         /// <summary>How many chunks from its middle a station reaches (its gangway, the stair towers beyond its ends).</summary>
         private const int StationReachChunks = 3;
@@ -255,6 +255,18 @@ namespace CityX.View
             for (int side = 0; side < 2; side++)
             {
                 double sign = side == 0 ? 1.0 : -1.0;
+                // Where the platform's outside opens onto its join to the building beside it (StationJoins), if it has one.
+                StationJoin join = StationJoins.For(ctx.Plan, shape.Station.Id, side);
+                void Outside(double from, double to, System.Action<double, double> build)
+                {
+                    if (join == null || join.PlatformTo <= from || join.PlatformFrom >= to)
+                    {
+                        build(from, to);
+                        return;
+                    }
+                    if (join.PlatformFrom > from) build(from, join.PlatformFrom);
+                    if (join.PlatformTo < to) build(join.PlatformTo, to);
+                }
                 int panels = Mathf.CeilToInt(2.0f * half / PlatformPanel);
                 double each = 2.0 * half / panels;
                 for (int k = 0; k < panels; k++)
@@ -276,7 +288,7 @@ namespace CityX.View
                         {
                             continue;
                         }
-                        HallBox(shape, V, a0, a1, wall0, wall1, top - StationShape.PlatformThickness, top + StationShape.HallSill, structures);
+                        Outside(a0, a1, (from, to) => HallBox(shape, V, from, to, wall0, wall1, top - StationShape.PlatformThickness, top + StationShape.HallSill, structures));
                         HallBox(shape, V, a0, a0 + StationShape.HallPier * 0.5, wall0, wall1, top + StationShape.HallSill, top + StationShape.HallHead, structures);
                         HallBox(shape, V, a1 - StationShape.HallPier * 0.5, a1, wall0, wall1, top + StationShape.HallSill, top + StationShape.HallHead, structures);
                         continue;
@@ -288,7 +300,7 @@ namespace CityX.View
                     {
                         continue;
                     }
-                    Parapet(shape, V, a0, a1, sign * outer, -sign, top, structures);
+                    Outside(a0, a1, (from, to) => Parapet(shape, V, from, to, sign * outer, -sign, top, structures));
                     // A post at the panel's start (and the last panel's end), carrying the canopy.
                     Post(shape, V, a0, sign * (outer - 0.2), top, roof, structures);
                     if (k == panels - 1) Post(shape, V, a1, sign * (outer - 0.2), top, roof, structures);
@@ -423,6 +435,7 @@ namespace CityX.View
             for (int side = 0; side < 2; side++)
             {
                 BuildStationLift(ctx, shape, side, structures, far);
+                BuildStationJoin(ctx, shape, side, StationJoins.For(ctx.Plan, shape.Station.Id, side), structures, far);
             }
 
             // The stairs' corner posts, from the ground up to the landings they carry.
@@ -516,6 +529,64 @@ namespace CityX.View
             structures.AddBox(new Vector3(-outer - LiftEaves, top, -outer - LiftEaves), new Vector3(outer + LiftEaves, top + LiftRoof, outer + LiftEaves), includeBottom: true);
             structures.ClearFrame();
             structures.Look = MonorailConcrete;
+        }
+
+        /// <summary>
+        /// A platform's join to the building beside it (World.StationJoins): a landing before the building's doorway at its storey's
+        /// floor, a flight of steps along the wall up or down to the platform's level, and a landing there that the platform's outside
+        /// opens onto; railed along the side away from the wall and across its two ends. All of it between the platform's outside and
+        /// the wall, which carry it. The chunk's that has its middle.
+        /// </summary>
+        private static void BuildStationJoin(Context ctx, StationShape shape, int side, StationJoin join, MeshBuffer structures, bool far)
+        {
+            double sign = side == 0 ? 1.0 : -1.0;
+            if (join == null || !ctx.Contains(shape.At((join.From + join.To) * 0.5, sign * (join.Inner + join.Outer) * 0.5)))
+            {
+                return;
+            }
+            Vector3 V(Vec2 p, double y) => ctx.Local(p.X, y, p.Y);
+            double wall = join.Outer + StationJoins.IntoTheWall;
+            void Deck(double from, double to, double inner, double y)
+            {
+                Vec2 a = shape.At(from, sign * inner), b = shape.At(to, sign * inner), c = shape.At(to, sign * wall), d = shape.At(from, sign * wall);
+                CityMeshBuilder.AddSlopedSlab(structures, V(a, y), V(b, y), V(c, y), V(d, y), StationJoins.DeckThickness, MonorailFloor, MonorailSteel);
+            }
+            if (join.Risers == 0)
+            {
+                // Level with the platform: one landing, open to it, railed across its ends.
+                Deck(join.DoorFrom, join.DoorTo, shape.Outer, join.PlatformY);
+                if (!far)
+                {
+                    AcrossParapet(shape, V, join.DoorFrom, sign * shape.Outer, sign * join.Outer, join.PlatformY, structures);
+                    AcrossParapet(shape, V, join.DoorTo, sign * shape.Outer, sign * join.Outer, join.PlatformY, structures);
+                }
+                return;
+            }
+            Deck(join.DoorFrom, join.DoorTo, join.Inner, join.FloorY);
+            Deck(join.PlatformFrom, join.PlatformTo, shape.Outer, join.PlatformY);
+
+            // The flight, from the higher of the two landings down to the lower.
+            bool doorHigher = join.FloorY > join.PlatformY;
+            double high = doorHigher ? join.FlightFrom : join.FlightTo, low = doorHigher ? join.FlightTo : join.FlightFrom;
+            double highY = System.Math.Max(join.FloorY, join.PlatformY), lowY = System.Math.Min(join.FloorY, join.PlatformY);
+            Vector3 f0 = V(shape.At(high, sign * join.Inner), highY), f1 = V(shape.At(high, sign * wall), highY);
+            Vector3 f2 = V(shape.At(low, sign * wall), lowY), f3 = V(shape.At(low, sign * join.Inner), lowY);
+            if (far)
+            {
+                CityMeshBuilder.AddSlopedSlab(structures, f0, f1, f2, f3, 0.3f, MonorailFloor, MonorailSteel);
+                return;
+            }
+            Steps(structures, f0, f1, f2, f3, join.Risers);
+
+            // The rails: along the door's landing and the flight on the side away from the wall, and across the two far ends.
+            bool doorFirst = join.DoorTo <= join.PlatformFrom;
+            Parapet(shape, V, join.DoorFrom, join.DoorTo, sign * join.Inner, sign, join.FloorY, structures);
+            AcrossParapet(shape, V, doorFirst ? join.DoorFrom : join.DoorTo, sign * join.Inner, sign * join.Outer, join.FloorY, structures);
+            AcrossParapet(shape, V, doorFirst ? join.PlatformTo : join.PlatformFrom, sign * shape.Outer, sign * join.Outer, join.PlatformY, structures);
+            Vector3 up = Vector3.up * StationParapet, inward = f1 - f0;
+            inward.y = 0.0f;
+            inward = inward.normalized * StationParapetThickness;
+            CityMeshBuilder.AddSlopedSlab(structures, f0 + up, f0 + inward + up, f3 + inward + up, f3 + up, StationParapet + 0.3f, MonorailSteel, MonorailSteel);
         }
 
         /// <summary>A hall's roof reaches this far out past its walls.</summary>

@@ -56,6 +56,12 @@ namespace CityX.World.Plan
         /// <summary>The line's strip reaches this far past a station's outermost part (a stair's outer lane).</summary>
         public const double StripMargin = 0.35;
 
+        /// <summary>
+        /// A platform's outside is built in panels about this long (a canopy's post at each panel's start, a hall's pier at each end
+        /// of one): what opens onto a platform from outside it keeps clear of those (StationJoins).
+        /// </summary>
+        public const double PlatformPanel = 8.0;
+
         /// <summary>The frames under a station: the outermost this far in from the platforms' ends, the rest evenly between.</summary>
         public const double EndFrame = 2.0;
         public const int Frames = 5;

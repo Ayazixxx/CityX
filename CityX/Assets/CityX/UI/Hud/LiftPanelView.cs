@@ -65,9 +65,6 @@ namespace CityX.UI
         /// <summary>How many storeys a row of the board has, for a building of so many.</summary>
         public static int ColumnsFor(int floors) => floors <= 12 ? 4 : floors <= 30 ? 6 : MostColumns;
 
-        /// <summary>A storey's name on its button: the street's is G.</summary>
-        public static string NameOf(int floor) => floor == 0 ? "G" : floor.ToString();
-
         private void Awake()
         {
             _canvas = UiKit.OverlayCanvas(transform, "LiftPanel", 45);

@@ -189,11 +189,7 @@ namespace CityX.World
             {
                 BalconyDoors.For(site, plan, doors);
             }
-            Footbridge[] bridges = world != null ? Footbridges.For(world, site) : Footbridges.Cached(site);
-            if (bridges.Length > 0)
-            {
-                Footbridges.DoorsOf(site, plan, bridges, doors);
-            }
+            Footbridges.DoorsOf(site, plan, world != null ? Footbridges.For(world, site) : Footbridges.Cached(site), doors);
             return doors;
         }
 

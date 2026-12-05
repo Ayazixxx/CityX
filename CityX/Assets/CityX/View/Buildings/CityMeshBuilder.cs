@@ -2216,7 +2216,7 @@ namespace CityX.View
         /// </summary>
         private static bool InABridgeLanding(BuildingSite site, WindowGrid.Wall which, float u0, float u1, float y0, float y1)
         {
-            if (Footbridges.Cached(site).Length == 0 && RoofStairs.Cached(site) == null)
+            if (Footbridges.Cached(site).Length == 0 && RoofStairs.Cached(site) == null && StationJoins.Cached(site) == null)
             {
                 return false;
             }

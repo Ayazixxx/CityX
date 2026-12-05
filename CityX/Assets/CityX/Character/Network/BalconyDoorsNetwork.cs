@@ -171,7 +171,10 @@ namespace CityX.Character
                 return false;
             }
             BuildingSite site = world.Building(message.Building);
-            BalconyDoors.For(site, WindowPlan.For(site), scratch);
+            WindowPlan plan = WindowPlan.For(site);
+            BalconyDoors.For(site, plan, scratch);
+            // And its footbridges' doors and a monorail station's join's, which are doors like a balcony's.
+            Footbridges.DoorsOf(world, site, plan, scratch);
             int i = BalconyDoors.Find(scratch, message.Unit, message.Row);
             return i >= 0 && scratch[i].Opens;
         }

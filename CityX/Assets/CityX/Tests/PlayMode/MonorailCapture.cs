@@ -379,6 +379,45 @@ namespace CityX.Tests
                 }
             }
 
+            // A station joined to the building beside it (StationJoins): the platform's outside opened onto the join's landing, the
+            // flight along the wall to the building's doorway; from the platform, from the door's landing, and from the strip below.
+            StationJoin join = null;
+            foreach (StationJoin candidate in StationJoins.All(plan))
+            {
+                if (candidate.Risers > 0 && (join == null || candidate.Station < join.Station))
+                {
+                    join = candidate;
+                }
+            }
+            if (join != null)
+            {
+                StationShape joined = monorail.ShapeOf(plan, join.Station);
+                MonorailStation at = joined.Station;
+                double joinSign = join.Platform == 0 ? 1.0 : -1.0, joinLane = joinSign * (join.Inner + join.Outer) * 0.5;
+                double platformMiddle = (join.PlatformFrom + join.PlatformTo) * 0.5, doorMiddle = (join.DoorFrom + join.DoorTo) * 0.5, toDoor = doorMiddle > platformMiddle ? 1.0 : -1.0;
+                cycle.TimeOfDay = SkyCycle.DaySeconds * 0.45f;
+                cycle.Apply(SkyCycle.At(cycle.TimeOfDay));
+                DynamicGI.UpdateEnvironment();
+                Vector3 joinMiddle = V(joined.At((join.From + join.To) * 0.5, joinLane), join.PlatformY);
+                player.transform.position = V(joined.At(0.0, -joinSign * (joined.Outer + 30.0)), at.Ground + 0.3);
+                streamer.StreamAround(joinMiddle, int.MaxValue);
+                streamer.Rebuild();
+                streamer.StreamAround(joinMiddle, int.MaxValue);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 3; i++) yield return null;
+                CityHaze.Clear();
+                Debug.Log($"monorail capture: join of station {join.Station}, platform {join.Platform} to building {join.Site}: {join.Risers} steps, floor {join.FloorY - join.PlatformY:+0.0;-0.0} m from the platform, "
+                    + $"{join.Outer - join.Inner:F1} m wide");
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-43-join-from-the-platform",
+                    V(joined.At(platformMiddle - toDoor * 5.0, joinSign * (joined.Outer - 2.4)), join.PlatformY + 2.4), V(joined.At(doorMiddle, joinLane), (join.PlatformY + join.FloorY) * 0.5 + 1.2));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-44-join-from-its-platform-landing",
+                    V(joined.At(platformMiddle - toDoor * 0.6, joinLane), join.PlatformY + 2.3), V(joined.At(doorMiddle, joinLane + joinSign * 0.3), join.FloorY + 1.4));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-45-join-from-the-doors-landing",
+                    V(joined.At(doorMiddle + toDoor * 0.9, joinSign * (join.Inner + 0.5)), join.FloorY + 2.3), V(joined.At(platformMiddle, joinLane), join.PlatformY + 1.0));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-46-join-from-the-strip-below",
+                    V(joined.At((join.From + join.To) * 0.5 - toDoor * 14.0, joinLane - joinSign * 1.0), at.Ground + 2.2), V(joined.At((join.From + join.To) * 0.5, joinLane), (join.PlatformY + join.FloorY) * 0.5));
+            }
+
             Object.Destroy(camera.gameObject);
             CityScale.Active = before;
 #else

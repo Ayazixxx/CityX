@@ -682,12 +682,38 @@ corner after corner, the line is on its strip for half its way only.
   `StationLiftPlayTests` (the game's player walks in at the street, is carried up, walks out onto the platform, and back).
   Pictures: `MonorailCapture` 37 to 42.
 
-**Still to build of stage 2:** stations inside towers that stand on the ground across the strip; the join from a
-station to the buildings round it. What was found on the way to them (2026-12-05): a storey here is some 6 m (two window
-rows for the 2.6 m body), so a platform is up to 3 m off the nearest floor of the building beside it, and a join needs a stair
-of its own, for which there is 0.75 m between a platform's edge and the wall; and a footbridge's door opens into whatever room
-is behind it, which is somebody's flat as often as a corridor. `World/Footbridges.cs` already puts a doorway in a wall at a
-storey and runs an outside stair from it (`StreetStair`), which is where a join would begin.
+### A station joined to the building beside it (2026-12-05)
+
+- **What was measured first** (`tools/cityplan -- joins <seed>`): of the game's 26 platforms 8 have a building's wall along
+  them, 2.5 to 3.4 m beyond the platform's outside (the fronts stand back a little from the strip's edge); the other platform of
+  each station is the street's side. A storey is some 6.4 m and the platforms stand about 16.5 m up, half way between two
+  floors as a rule: the nearest floor is 2 to 3 m over or under the platform nearly everywhere. So a join is a stair, and the
+  gap is wide enough to hold one along the wall.
+- **The join** (`World/StationJoins.cs`, `StationJoin`; one for a platform at the most, one to a building): a doorway in the
+  building's wall on the storey nearest the platform's height, in the middle of a window column clear of the corners; a
+  landing before it (2.4 m) at that storey's floor; a flight along the wall up or down (steps of 0.19 m at the most, 0.36 m
+  treads, 3.6 m of rise at the most) to a landing at the platform's level, which the platform's parapet (a hall's wall under
+  its window) is opened onto. As wide as the gap. All of it beside the platform, clear of a canopy's posts and a hall's piers
+  (`StationShape.PlatformPanel`), nothing else in its air, the wall the same building's all along it. The building is one a
+  footbridge could land on (`Footbridges.Eligible`), the wall not blank nor a wall of balconies. 7 platforms have one in the
+  game's city, 7 in the tests'.
+- **The doorway is one of its building's doors** (`BalconyDoor`, unit `StationJoins.DoorUnit`), by the footbridges' own way:
+  noted when the building's bridges are worked out (`Footbridges.For` -> `StationJoins.Note`), then given with theirs to the
+  wall's builder, the door's glass and a hand at the door (`Footbridges.DoorsOf`), to the windows (`Footbridges.IsDoorCell`: no
+  window in its cell) and to the facade (`Footbridges.ClearingsOn`: nothing hung on the wall where the join stands). It opens
+  and shuts as a balcony door does, for everyone in a session (`BalconyDoorState`). No footbridge lands there: one from that
+  wall would go through the station (`ThroughTheMonorail`).
+- **Found on the way:** the session's server refused every footbridge's door (`BalconyDoorsNetwork.Acceptable` looked among
+  the flats' balcony doors only), so a bridge's door opened by one player in a session stayed shut for the others. It now
+  looks among the bridges' doors and the joins' too.
+- **Built** with the station (`CitySurfaceBuilder.BuildStationJoin`): the two landings and the steps between the platform's
+  outside and the wall, which carry them; railed along the door's landing and the flight on the side away from the wall and
+  across the two far ends.
+- Tests: `StationJoinTests` (where each stands in both cities, its steps, its doorway among its building's doors, windows,
+  clearings and what the server lets through), `StationJoinPlayTests` (the game's player walks it from the platform through
+  the opened door). Pictures: `MonorailCapture` 43 to 46.
+
+**Still to build of stage 2:** stations inside towers that stand on the ground across the strip.
 
 ### The new seed goes in (2026-12-04): what it took
 

@@ -37,16 +37,12 @@ namespace CityX.View
             {
                 BalconyDoors.For(site, plan, doors);
             }
-            Footbridge[] bridges = Footbridges.Cached(site);
-            if (bridges.Length > 0)
+            // The footbridges' doorways, and a monorail station's join's: only this wall's.
+            int before = doors.Count;
+            Footbridges.DoorsOf(site, plan, Footbridges.Cached(site), doors);
+            for (int i = doors.Count - 1; i >= before; i--)
             {
-                int before = doors.Count;
-                Footbridges.DoorsOf(site, plan, bridges, doors);
-                // Only this wall's.
-                for (int i = doors.Count - 1; i >= before; i--)
-                {
-                    if (doors[i].Wall != which) doors.RemoveAt(i);
-                }
+                if (doors[i].Wall != which) doors.RemoveAt(i);
             }
             return doors.Count > 0 ? doors : null;
         }
