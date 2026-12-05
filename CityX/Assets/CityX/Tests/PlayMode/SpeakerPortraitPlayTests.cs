@@ -126,6 +126,41 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// The talk's picture is taken again a moment after the talk opens, and again at the second (DialogueFrame.RetakeAfter): taken in the
+        /// opening frame alone it once showed a hobo's hair and nothing else of him, and was whole the next time (owner, 2026-12-04).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheTalksPictureIsTakenAgainAMomentAfterItOpens()
+        {
+#if UNITY_EDITOR
+            // (Somebody with no head to frame: what is counted is how often the picture is asked for, with a graphics device or without. A
+            // hobo here talked to nobody but stayed about for the next test's talk.)
+            var speaker = new GameObject("Speaker");
+            var frameObject = new GameObject("TalkFrame");
+            DialogueFrame frame = frameObject.AddComponent<DialogueFrame>();
+            try
+            {
+                yield return null;
+                frame.Show(speaker.transform, "Zayler");
+                Assert.AreEqual(1, frame.PicturesTaken, "no picture taken as the talk opened");
+                float until = Time.realtimeSinceStartup + DialogueFrame.RetakeAfter[DialogueFrame.RetakeAfter.Length - 1] + 0.5f;
+                while (Time.realtimeSinceStartup < until) yield return null;
+                Assert.AreEqual(1 + DialogueFrame.RetakeAfter.Length, frame.PicturesTaken, "the picture was not taken again");
+                // And no more than that: a picture a frame would cost a render each.
+                for (int i = 0; i < 10; i++) yield return null;
+                Assert.AreEqual(1 + DialogueFrame.RetakeAfter.Length, frame.PicturesTaken, "the picture is taken over and over");
+            }
+            finally
+            {
+                Object.Destroy(frameObject);
+                Object.Destroy(speaker);
+            }
+#else
+            yield break;
+#endif
+        }
+
         /// <summary>How many pixels of the picture something is drawn in.</summary>
         private static int Drawn(RenderTexture target, Texture2D picture)
         {

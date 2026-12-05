@@ -367,5 +367,49 @@ namespace CityX.Tests
             Assert.Greater(BuildingInterior.RunFor(0.5f, 0.5f), 0.0f,
                 "a tiny room produced a negative run, which inverts the stairs");
         }
+
+        /// <summary>
+        /// The corner room of a building with no floor plan meets the outer walls between their windows, never in one (owner, 2026-12-04:
+        /// "there is room dividers that are ending up mid window there shouldnt be walls mid window"): its inner walls stand on the lines the
+        /// window cells are laid on, counted from the corner it takes.
+        /// </summary>
+        [Test]
+        public void ACornerRoomsWallsMeetTheOuterWallsBetweenTheirWindows()
+        {
+            var world = new CityWorld(CitySeed.Default);
+            int rooms = 0;
+            foreach (BuildingSite site in TestSites.NearSpawn(world, 30))
+            {
+                if (!site.Exists || site.Sides >= 3 || site.Shell || InteriorPlan.For(site) != null) continue;
+                WindowPlan windows = WindowPlan.For(site);
+                float stepX = site.Params.Width / InteriorPlan.WallLines(windows, site.Params.Width);
+                float stepZ = site.Params.Depth / InteriorPlan.WallLines(windows, site.Params.Depth);
+                float halfX = site.Params.Width * 0.5f, halfZ = site.Params.Depth * 0.5f;
+                BuildingStairs.Layout stairs = BuildingStairs.PlanFor(site);
+                for (int floor = 0; floor < stairs.FloorCount; floor++)
+                {
+                    BuildingInterior.Room room = BuildingStairs.RoomFor(site, floor, stairs.Floors[floor], floor > 0 ? stairs.Floors[floor - 1] : stairs.Basement);
+                    if (!room.Exists) continue;
+                    rooms++;
+                    float across = (room.DoorWallX + halfX) / stepX, deep = (room.Plan.yMax + halfZ) / stepZ;
+                    Assert.Less(Mathf.Abs(across - Mathf.Round(across)) * stepX, 0.02f, $"building {site.Id} floor {floor}: the room's wall meets the back wall in a window");
+                    Assert.Less(Mathf.Abs(deep - Mathf.Round(deep)) * stepZ, 0.02f, $"building {site.Id} floor {floor}: the room's wall meets a side wall in a window");
+                }
+            }
+            Assert.Greater(rooms, 50, "no corner rooms near the spawn");
+        }
+
+        [Test]
+        public void ACornerRoomKeepsItsShareWhereTheWindowsGiveNoLineForIt()
+        {
+            // One window cell wider than the room may be: the room is sized as before rather than not at all.
+            BuildingInterior.Room room = BuildingInterior.RoomFor(0, 7.0f, 5.0f, 9.0f, 9.0f);
+            Assert.IsTrue(room.Exists);
+            Assert.AreEqual(2.0f * 7.0f * BuildingInterior.RoomWidthFraction, room.Plan.width, 1e-4f);
+            // Cells of 1.6 m: the nearest whole number of them to the share.
+            room = BuildingInterior.RoomFor(0, 7.0f, 5.0f, 1.6f, 1.6f);
+            Assert.AreEqual(6.4f, room.Plan.width, 1e-4f);
+            Assert.AreEqual(3.2f, room.Plan.height, 1e-4f);   // (three would reach past the middle of a floor 10 m deep)
+        }
     }
 }

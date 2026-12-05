@@ -1354,13 +1354,21 @@ namespace CityX.World
         /// <summary>
         /// The room a floor carves out of a back corner, in whichever corner the stairs leave free: the usual one, else the other, else none.
         /// </summary>
-        public static BuildingInterior.Room RoomFor(int floor, float halfX, float halfZ, StairPlan stair, StairPlan arriving)
+        public static BuildingInterior.Room RoomFor(BuildingSite site, int floor, StairPlan stair, StairPlan arriving)
+        {
+            WindowPlan windows = WindowPlan.For(site);
+            return RoomFor(floor, site.Params.Width * 0.5f, site.Params.Depth * 0.5f, stair, arriving,
+                site.Params.Width / InteriorPlan.WallLines(windows, site.Params.Width), site.Params.Depth / InteriorPlan.WallLines(windows, site.Params.Depth));
+        }
+
+        /// <summary>... from the floor's size alone; <paramref name="stepX"/> and <paramref name="stepZ"/>: BuildingInterior.RoomIn.</summary>
+        public static BuildingInterior.Room RoomFor(int floor, float halfX, float halfZ, StairPlan stair, StairPlan arriving, float stepX = 0.0f, float stepZ = 0.0f)
         {
             if (stair != null && stair.SuppressRoom)
             {
                 return default;
             }
-            BuildingInterior.Room room = BuildingInterior.RoomFor(floor, halfX, halfZ);
+            BuildingInterior.Room room = BuildingInterior.RoomFor(floor, halfX, halfZ, stepX, stepZ);
             if (!room.Exists)
             {
                 return room;
@@ -1369,7 +1377,7 @@ namespace CityX.World
             {
                 return room;
             }
-            BuildingInterior.Room other = BuildingInterior.RoomIn(room.Plan.center.x > 0.0f, halfX, halfZ);
+            BuildingInterior.Room other = BuildingInterior.RoomIn(room.Plan.center.x > 0.0f, halfX, halfZ, stepX, stepZ);
             return other.Exists && !Clashes(other, stair, arriving) ? other : default;
         }
 

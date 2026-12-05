@@ -564,7 +564,7 @@ namespace CityX.View
                 {
                     StairPlan arriving = floor > 0 ? stairs.Floors[floor - 1] : stairs.Basement;
                     concrete.Look = inside.Wall;
-                    AddRoomPartition(concrete, BuildingStairs.RoomFor(floor, halfX, halfZ, flight, arriving),
+                    AddRoomPartition(concrete, BuildingStairs.RoomFor(site, floor, flight, arriving),
                         centreX, centreZ, lobbyY + bottom, lobbyY + top, doorTop - lobbyY);
                 }
 
@@ -2042,7 +2042,8 @@ namespace CityX.View
                 if (looks.HasValue)
                 {
                     bool intact = glazing.Damage == null || glazing.Damage.StateOf(new PaneKey(site.Id, which, column, row)) == PaneState.Intact;
-                    AddWindowFrame(wallBuffer, Inward(wall, normal, BuildingInterior.GlassSetBack), u0, u1, y0, y1, normal, looks.Value, intact);
+                    AddWindowFrame(wallBuffer, Inward(wall, normal, BuildingInterior.GlassSetBack), u0, u1, y0, y1, normal, looks.Value, intact,
+                        cell.xMin, cell.xMax, InteriorPlan.LinesPerCell(plan, cell.width));
                     // Never on the first two rows: an air conditioner hangs a metre under its window, and that is a tall body's head height
                     // when the window is low in its row. Nor in a footbridge's landing (a corridor's mouth is nearly a row tall: one hung in it).
                     if (looks.Value.AcDensity > 0.0f && row > 1
@@ -2121,10 +2122,13 @@ namespace CityX.View
         /// <summary>
         /// The frame round a window and the bars across it: four thin faces, plus a mullion down a wide window and a transom across a
         /// tall one. They are in the WALL buffer, standing a hair proud of the glass, so a window that is cracked or shot out keeps its
-        /// frame. <paramref name="glassWall"/> is the wall at the glass plane.
+        /// frame. <paramref name="glassWall"/> is the wall at the glass plane. A cell from <paramref name="cellU0"/> to
+        /// <paramref name="cellU1"/> cut into <paramref name="lines"/> stretches (InteriorPlan.LinesPerCell: a wide pane of a glass wall,
+        /// where an inside wall may meet it) has its mullions on those lines; one wall of a 5 m pane stood in the glass a third of the way
+        /// across (owner, 2026-12-04: "there shouldnt be walls mid window").
         /// </summary>
         private static void AddWindowFrame(MeshBuffer buffer, in Wall glassWall, float u0, float u1, float y0, float y1,
-            Vector3 outward, SiteLooks looks, bool crossBars)
+            Vector3 outward, SiteLooks looks, bool crossBars, float cellU0 = 0.0f, float cellU1 = 0.0f, int lines = 1)
         {
             const float bar = 0.05f;
             const float lift = 0.012f;
@@ -2146,7 +2150,17 @@ namespace CityX.View
 
             // A wide window is two leaves; a tall one has a transom light above.
             // (Only while the window is whole: a broken one can be walked through, and the bars across it must not stop you.)
-            if (crossBars && width > 1.25f)
+            if (crossBars && lines >= 2)
+            {
+                for (int k = 1; k < lines; k++)
+                {
+                    float at = cellU0 + (cellU1 - cellU0) * k / lines;
+                    if (at <= u0 + bar || at >= u1 - bar) continue;
+                    AddFace(buffer, outward, glassWall.At(at - bar * 0.4f, y0 + bar) + raise, glassWall.At(at + bar * 0.4f, y0 + bar) + raise,
+                        glassWall.At(at + bar * 0.4f, y1 - bar) + raise, glassWall.At(at - bar * 0.4f, y1 - bar) + raise);
+                }
+            }
+            else if (crossBars && width > 1.25f)
             {
                 float mid = (u0 + u1) * 0.5f;
                 AddFace(buffer, outward, glassWall.At(mid - bar * 0.4f, y0 + bar) + raise, glassWall.At(mid + bar * 0.4f, y0 + bar) + raise,

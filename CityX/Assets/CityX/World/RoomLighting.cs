@@ -455,7 +455,7 @@ namespace CityX.World
                 float ceilingY = site.BaseHeight + BuildingInterior.FloorTop(floor, floors, height, storey) - BuildingInterior.SlabThickness;
                 StairPlan flight = stairs.Floors[floor];
                 StairPlan arriving = floor > 0 ? stairs.Floors[floor - 1] : stairs.Basement;
-                BuildingInterior.Room room = BuildingStairs.RoomFor(floor, halfX, halfZ, flight, arriving);
+                BuildingInterior.Room room = BuildingStairs.RoomFor(site, floor, flight, arriving);
 
                 // The hall: the whole floor inside the outer walls, round the corner room and the stair's hole.
                 bool shaft = flight != null && flight.Enclosed;

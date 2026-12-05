@@ -162,6 +162,10 @@ smaller than the image i showed you" and "make the chat boxes and dialogue boxes
   standing height whatever his pose (2026-12-03: one bent double or knocked down had the camera come right up to his face, and a pole held upright
   made him small). That was the only way found for a face to come out stretched, as the owner saw once at speed; thirty pictures taken in the built
   game while sprinting, dashing, jumping and strafing up to a hobo were all sound.
+  The picture is taken again 0.2 s and 0.8 s after the talk opens (`DialogueFrame.RetakeAfter`; owner, 2026-12-04: one hobo's picture showed
+  his hair and what he held and nothing of his body or face, and was whole when the talk was opened again). Why the first one missed every
+  skinned part of him was NOT found (nothing in the code switches them off, and it could not be made to happen): a later picture has always
+  been whole, so two more are taken. If it shows again, look at what `PlayerHud.StillCopy` bakes in that opening frame.
 - The text box and the answers slide in from the right, the speaker rises from the bottom (`DialogueSlide`: eased out, the answers a moment apart);
   an answer leading straight into more talk only turns them round, nothing slides out and back.
 - Talking holds nothing (`Conversation`): the pause menu and the chat ask it whether Escape or Enter was the conversation's. Old Guy's talk ends

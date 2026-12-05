@@ -395,7 +395,9 @@ namespace CityX.World
             return ((floorIndex % 2) + 2) % 2 == 0 ? 0 : 1;
         }
 
-        public static Room RoomFor(int floorIndex, float halfX, float halfZ)
+        /// <param name="stepX">The lines across the back wall an inside wall may meet it on are this far apart (0: anywhere).</param>
+        /// <param name="stepZ">... and across the side walls.</param>
+        public static Room RoomFor(int floorIndex, float halfX, float halfZ, float stepX = 0.0f, float stepZ = 0.0f)
         {
             if (halfX < MinRoomSize + 0.5f || halfZ < MinRoomSize + 0.5f)
             {
@@ -403,18 +405,22 @@ namespace CityX.World
             }
 
             // Capped at half the footprint (see RoomIn), so it can never reach the far corner.
-            return RoomIn(RoomCornerFor(floorIndex) == 0, halfX, halfZ);
+            return RoomIn(RoomCornerFor(floorIndex) == 0, halfX, halfZ, stepX, stepZ);
         }
 
-        /// <summary>The carved room in the back-left (<paramref name="left"/>) or back-right corner.</summary>
-        public static Room RoomIn(bool left, float halfX, float halfZ)
+        /// <summary>
+        /// The carved room in the back-left (<paramref name="left"/>) or back-right corner. Its two inner walls meet the outer walls on the
+        /// lines between their windows (<paramref name="stepX"/>, <paramref name="stepZ"/>, from the corner, as the window cells are laid):
+        /// sized as a share of the floor they ended in the middle of a window (owner, 2026-12-04: "there shouldnt be walls mid window").
+        /// </summary>
+        public static Room RoomIn(bool left, float halfX, float halfZ, float stepX = 0.0f, float stepZ = 0.0f)
         {
             if (halfX < MinRoomSize + 0.5f || halfZ < MinRoomSize + 0.5f)
             {
                 return default;
             }
-            float width = Mathf.Clamp(2.0f * halfX * RoomWidthFraction, MinRoomSize, halfX - 0.5f);
-            float depth = Mathf.Clamp(2.0f * halfZ * RoomDepthFraction, MinRoomSize, halfZ - 0.5f);
+            float width = OnALine(Mathf.Clamp(2.0f * halfX * RoomWidthFraction, MinRoomSize, halfX - 0.5f), stepX, MinRoomSize, halfX - 0.5f);
+            float depth = OnALine(Mathf.Clamp(2.0f * halfZ * RoomDepthFraction, MinRoomSize, halfZ - 0.5f), stepZ, MinRoomSize, halfZ - 0.5f);
             float x0 = left ? -halfX : halfX - width;
             float x1 = left ? -halfX + width : halfX;
             float z0 = -halfZ;
@@ -423,6 +429,24 @@ namespace CityX.World
             float doorZ0 = z0 + (depth - DoorWidth) * 0.5f;
             return new Room(true, Rect.MinMaxRect(x0, z0, x1, z1),
                 left ? x1 : x0, doorZ0, doorZ0 + DoorWidth);
+        }
+
+        /// <summary>
+        /// The whole number of <paramref name="step"/>s nearest <paramref name="wanted"/> that lies between <paramref name="least"/> and
+        /// <paramref name="most"/>; <paramref name="wanted"/> itself where there is no step, or no such number.
+        /// </summary>
+        private static float OnALine(float wanted, float step, float least, float most)
+        {
+            if (step <= 1e-3f)
+            {
+                return wanted;
+            }
+            int first = Mathf.CeilToInt(least / step - 1e-4f), last = Mathf.FloorToInt(most / step + 1e-4f);
+            if (first > last)
+            {
+                return wanted;
+            }
+            return Mathf.Clamp(Mathf.RoundToInt(wanted / step), first, last) * step;
         }
 
         /// <summary>

@@ -135,8 +135,18 @@ namespace CityX.World
         public static int WallLines(in WindowPlan windows, float span)
         {
             CellLayout columns = windows.ColumnsFor(span);
+            return columns.Count * LinesPerCell(windows, columns.Size);
+        }
+
+        /// <summary>
+        /// How many equal stretches one window cell <paramref name="cellSize"/> wide is cut into by the lines an inside wall may meet it on:
+        /// one, but where the wall is glass from end to end as many as keep them under <see cref="WidestGlassStep"/> apart. The window's frame
+        /// draws a bar on each line inside its pane (CityMeshBuilder.AddWindowFrame), so a wall that meets the glass meets it at a bar.
+        /// </summary>
+        public static int LinesPerCell(in WindowPlan windows, float cellSize)
+        {
             bool glass = windows.Style == FacadeStyle.Curtain || windows.Style == FacadeStyle.Ribbon;
-            return columns.Count * (glass ? Mathf.Max(1, Mathf.CeilToInt(columns.Size / WidestGlassStep - 0.01f)) : 1);
+            return glass ? Mathf.Max(1, Mathf.CeilToInt(cellSize / WidestGlassStep - 0.01f)) : 1;
         }
 
         public const float WidestGlassStep = 2.4f;

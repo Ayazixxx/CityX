@@ -306,6 +306,13 @@ Found through the balcony doors (a door that opened onto a floor with no way to 
 floors shut in on seed 52817364 (0 of 8262 on 83920571), from 17 near the spawn before. The checks cost about 40 % more planning time (once per building, on the streaming
 threads); the streaming cost tests still pass.
 
+**No wall ends in a window (2026-12-04).** The corner room was 40 % by 42 % of the floor wherever that fell, and in 377 of the 442 rooms
+near the game's spawn one of its two inner walls met the outer wall in the middle of a window (owner: "there is room dividers that are
+ending up mid window there shouldnt be walls mid window"). Its width and depth are now the whole number of window cells nearest that share
+(`BuildingInterior.RoomIn`'s steps, `BuildingStairs.RoomFor(site, ...)`), so both walls stand on the piers between windows, as a floor
+plan's do. And a glass wall's wide pane, which a floor plan may meet at a third of its width (`InteriorPlan.LinesPerCell`), has its frame's
+bars drawn on those lines instead of one down its middle. `BuildingInteriorTests.ACornerRoomsWallsMeetTheOuterWallsBetweenTheirWindows`.
+
 **And beside the opening (seed 70485213).** A narrow two-storey house's wrap cut its opening across most of the top floor, and the carved room's
 wall stood 82 cm from the opening's edge, too tight for a body: half the floor was out of reach of the stairs, every placement failed the
 half-the-floor rule and the planner fell back to the middle of the floor (47 % reached). A carved room's walls now keep a body's passage

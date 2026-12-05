@@ -67,6 +67,19 @@ namespace CityX.UI
         private int _painted = -1;
         private Transform _speaker;
 
+        /// <summary>
+        /// The picture is taken again this long after the talk opens, and again at the second, seconds (real time). Taken in the frame that opens
+        /// the talk alone, it once showed a hobo's hair and nothing of his body or face, and the next talk with him was whole (owner,
+        /// 2026-12-04): whatever he was in the middle of then, a second and a third picture are taken once it has passed.
+        /// </summary>
+        public static readonly float[] RetakeAfter = { 0.2f, 0.8f };
+
+        private float _takenAt;
+        private int _retakes;
+
+        /// <summary>How many times the speaker's picture has been taken since the talk opened: for tests.</summary>
+        public int PicturesTaken { get; private set; }
+
         /// <summary>The box's and the speaker's presence (<see cref="DialogueSlide"/>), 0 gone to 1 in place.</summary>
         public float BoxPresence { get; private set; }
         public float SpeakerPresence { get; private set; }
@@ -108,6 +121,9 @@ namespace CityX.UI
             {
                 _speaker = speaker;
                 _portrait.enabled = SpeakerPortrait.Take(speaker, _portraitTexture);
+                _takenAt = Time.unscaledTime;
+                _retakes = 0;
+                PicturesTaken = 1;
             }
             _showing = true;
             _canvasComponent.enabled = true;
@@ -211,6 +227,12 @@ namespace CityX.UI
             // At most a 30th of a second a frame: the frame that opens a talk is long (the speaker's picture is taken in it), and the slide is
             // still seen rather than skipped over.
             float dt = Mathf.Min(Time.deltaTime, 1.0f / 30.0f);
+            if (_showing && _speaker != null && _retakes < RetakeAfter.Length && Time.unscaledTime - _takenAt >= RetakeAfter[_retakes])
+            {
+                _retakes++;
+                PicturesTaken++;
+                _portrait.enabled = SpeakerPortrait.Take(_speaker, _portraitTexture) || _portrait.enabled;
+            }
             BoxPresence = DialogueSlide.Step(BoxPresence, _showing, dt, DialogueSlide.InSeconds);
             SpeakerPresence = DialogueSlide.Step(SpeakerPresence, _showing, dt, DialogueSlide.RiseSeconds);
             float across = _canvas.rect.width;
