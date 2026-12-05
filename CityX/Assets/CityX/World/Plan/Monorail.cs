@@ -6,9 +6,10 @@ namespace CityX.World.Plan
 {
     /// <summary>
     /// One monorail line: its middle as a row of points a few metres apart, how far along the line each is, and how high the top of its
-    /// beams is there. It follows the streets it was laid along, rounding their corners: not down their middle but along one side,
-    /// over the outer lanes, and across to the other side between two corners that turn opposite ways (owner, 2026-12-04, with
-    /// photos of Chongqing's: "supports almost never go into the street").
+    /// beams is there. It follows the streets it was laid along: not down their middle but on a strip of ground of its own behind the
+    /// pavement of one side (<see cref="Half"/>), through the block inside a corner that has room for it, and across to the other
+    /// side between two corners that turn opposite ways (owner, 2026-12-04, with photos of Chongqing's: "supports almost never go
+    /// into the street"). Where an expressway or another street has that ground it keeps to the kerb, over the outer lanes.
     ///
     /// TWO BEAMS, ONE FOR EACH WAY, side by side either side of that middle (a train keeps to the right); at the line's two end stations
     /// they come together into one, where a train stands, and goes back out along the other.
@@ -29,6 +30,12 @@ namespace CityX.World.Plan
         public double[] Off, RoadHalf;
 
         /// <summary>
+        /// Half the width of the strip of ground the line keeps for itself at each point (MonorailNetwork.StripHalf; wider through a
+        /// station, whose platforms and stairs stand on it): nothing is built on it, and its columns stand in its middle.
+        /// </summary>
+        public double[] Half;
+
+        /// <summary>
         /// The corners of its route: how far along the line each is, how far back from it the line's curve begins, and whether the
         /// line takes it THROUGH the block inside the corner (leaving the street) or close round the junction.
         /// </summary>
@@ -42,7 +49,7 @@ namespace CityX.World.Plan
         /// <summary>The same line (its points are shared), with lists of its own: the plan's line as one world's, to which that world's arches are added.</summary>
         public MonorailLine Copy()
         {
-            var copy = new MonorailLine { Id = Id, P = P, S = S, Top = Top, Off = Off, RoadHalf = RoadHalf, SingleUntil = SingleUntil, SingleFrom = SingleFrom };
+            var copy = new MonorailLine { Id = Id, P = P, S = S, Top = Top, Off = Off, RoadHalf = RoadHalf, Half = Half, SingleUntil = SingleUntil, SingleFrom = SingleFrom };
             copy.Stations.AddRange(Stations);
             copy.Corners.AddRange(Corners);
             return copy;
@@ -135,6 +142,14 @@ namespace CityX.World.Plan
             roadHalf = RoadHalf[i] + (RoadHalf[i + 1] - RoadHalf[i]) * f;
         }
 
+        /// <summary>Half the width of the line's own strip of ground at a distance along it.</summary>
+        public double HalfAt(double s)
+        {
+            int i = IndexAt(s);
+            double f = Math.Min(1.0, Math.Max(0.0, (s - S[i]) / Math.Max(1e-9, S[i + 1] - S[i])));
+            return Half[i] + (Half[i + 1] - Half[i]) * f;
+        }
+
         /// <summary>Where one of the two beams is at a distance along the line (<paramref name="side"/>: +1 the left of the way the line runs, -1 the right).</summary>
         public void BeamAt(double s, int side, out Vec2 p, out Vec2 along, out double top)
         {
@@ -154,7 +169,7 @@ namespace CityX.World.Plan
         }
     }
 
-    /// <summary>A station: platforms either side of the beams, level, with stairs down to the pavements.</summary>
+    /// <summary>A station: platforms either side of the beams, level, on the line's own strip, each with a stair down to it past one of its ends.</summary>
     public sealed class MonorailStation
     {
         public int Id, Line;
@@ -177,7 +192,7 @@ namespace CityX.World.Plan
 
         /// <summary>
         /// Its street: how far left of the street's middle the line runs through it (negative: right), and half the width of the
-        /// carriageway. It stands against the buildings of the side the line is on.
+        /// carriageway. It stands behind the pavement of the side the line is on.
         /// </summary>
         public double Off, RoadHalf;
 
@@ -186,9 +201,10 @@ namespace CityX.World.Plan
     }
 
     /// <summary>
-    /// A pier under the beams: never in a carriageway. One column on the pavement beside the line with a head reaching out under both
-    /// beams; or, where the line is too far from either pavement (crossing the street), a frame: a column on each pavement and a beam
-    /// across the street between them.
+    /// A pier under the beams: never in a carriageway. On the line's own strip, one column under its middle with a head either way
+    /// under the two beams. Where the line keeps to the kerb, one column on the pavement beside it with a head reaching out under both
+    /// beams; or, where it is too far from either pavement (crossing the street), a frame: a column on each pavement and a beam across
+    /// the street between them.
     /// </summary>
     public sealed class MonorailPier
     {
@@ -234,7 +250,7 @@ namespace CityX.World.Plan
         /// The two beams' middles are this far either side of the line's (two cars pass with a body's width between them), and they come
         /// together into one over this length.
         /// </summary>
-        public const double BeamOut = 2.2, Taper = 48.0;
+        public const double BeamOut = 2.2, Taper = 42.0;
 
         /// <summary>
         /// A span longer than this from pier to pier hangs from an arch between the beams; the arch's crown is this high over the
@@ -291,76 +307,115 @@ namespace CityX.World.Plan
             }
         }
 
-        // ---- the ground the line keeps clear where it leaves the streets ----
+        // ---- the line's own strip of ground ----
 
         /// <summary>
-        /// Half the width of the strip the line keeps clear of buildings where it goes through a block: the two beams, a car's
-        /// overhang and a little more. (Along a street the line is over the kerb and this strip is the pavement's: no lot is touched.)
+        /// Half the width of the strip of ground the line keeps for itself: the two beams, a car's overhang and a little more. The
+        /// line runs behind the pavement of one side of its street, on this strip, and through a block on it (owner, 2026-12-04: the
+        /// line on ground of its own, as Chongqing's Line 2; "supports almost never go into the street"). No lot reaches onto it.
         /// </summary>
         public const double StripHalf = 4.8;
+
+        /// <summary>A lot keeps this much further off the strip.</summary>
+        public const double OffTheStrip = 0.3;
+
+        /// <summary>The strip reaches this far past the line's ends, beyond half its own width.</summary>
+        public const double PastTheEnds = 2.0;
 
         /// <summary>The strip is cut out of the lots in stretches this many of the line's points long.</summary>
         private const int StripStride = 4;
 
-        /// <summary>The stretches of a line that are through a block: from which of its points to which.</summary>
-        private List<(int Line, int From, int To)> _through;
+        /// <summary>The strip's stretches by where they lie, in squares this wide: each as its line and the point it starts at.</summary>
+        private const double StripCell = 96.0;
 
-        private List<(int Line, int From, int To)> Through()
+        private Dictionary<long, List<(int Line, int Index)>> _strips;
+        private readonly object _stripsLock = new object();
+
+        private Dictionary<long, List<(int Line, int Index)>> Strips()
         {
-            if (_through != null)
+            lock (_stripsLock)
             {
-                return _through;
-            }
-            var through = new List<(int, int, int)>();
-            foreach (MonorailLine line in Lines)
-            {
-                foreach ((double s, double reach, bool inside) in line.Corners)
+                if (_strips != null)
                 {
-                    if (inside)
+                    return _strips;
+                }
+                var strips = new Dictionary<long, List<(int, int)>>();
+                foreach (MonorailLine line in Lines)
+                {
+                    for (int i = 0; i + 1 < line.P.Length; i += StripStride)
                     {
-                        through.Add((line.Id, line.IndexAt(Math.Max(0.0, s - reach - 12.0)), Math.Min(line.P.Length - 1, line.IndexAt(Math.Min(line.Length, s + reach + 12.0)) + 1)));
+                        Vec2[] strip = StripUnder(line, i, out _, out _, out _);
+                        double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+                        foreach (Vec2 p in strip)
+                        {
+                            x0 = Math.Min(x0, p.X);
+                            y0 = Math.Min(y0, p.Y);
+                            x1 = Math.Max(x1, p.X);
+                            y1 = Math.Max(y1, p.Y);
+                        }
+                        for (int cx = (int)Math.Floor(x0 / StripCell); cx <= (int)Math.Floor(x1 / StripCell); cx++)
+                        {
+                            for (int cy = (int)Math.Floor(y0 / StripCell); cy <= (int)Math.Floor(y1 / StripCell); cy++)
+                            {
+                                long key = Key(cx, cy);
+                                if (!strips.TryGetValue(key, out List<(int, int)> list)) strips[key] = list = new List<(int, int)>();
+                                list.Add((line.Id, i));
+                            }
+                        }
+                    }
+                }
+                return _strips = strips;
+            }
+        }
+
+        /// <summary>The strip's stretches that may reach into a rectangle of ground, in the line's order, each once.</summary>
+        private List<(int Line, int Index)> StripsNear(double x0, double y0, double x1, double y1)
+        {
+            Dictionary<long, List<(int Line, int Index)>> strips = Strips();
+            var near = new List<(int Line, int Index)>();
+            for (int cx = (int)Math.Floor(x0 / StripCell); cx <= (int)Math.Floor(x1 / StripCell); cx++)
+            {
+                for (int cy = (int)Math.Floor(y0 / StripCell); cy <= (int)Math.Floor(y1 / StripCell); cy++)
+                {
+                    if (strips.TryGetValue(Key(cx, cy), out List<(int, int)> list))
+                    {
+                        near.AddRange(list);
                     }
                 }
             }
-            return _through = through;
-        }
-
-        /// <summary>The strip under one stretch of a line (from point <paramref name="i"/> on), as a rectangle; and the stretch's two ends.</summary>
-        private Vec2[] StripUnder(MonorailLine line, int i, int to, out Vec2 a, out Vec2 b)
-        {
-            a = line.P[i];
-            b = line.P[Math.Min(to, i + StripStride)];
-            Vec2 along = (b - a).Normalized, across = along.Perp * (StripHalf + 0.3);
-            return new[] { a - along * 0.5 + across, a - along * 0.5 - across, b + along * 0.5 - across, b + along * 0.5 + across };
-        }
-
-        /// <summary>Whether the line goes through a block over this ground (a convex outline).</summary>
-        public bool CrossesOnItsStrip(IList<Vec2> poly)
-        {
-            foreach ((int l, int from, int to) in Through())
+            near.Sort((a, b) => a.Line != b.Line ? a.Line.CompareTo(b.Line) : a.Index.CompareTo(b.Index));
+            for (int i = near.Count - 1; i > 0; i--)
             {
-                for (int i = from; i < to; i += StripStride)
-                {
-                    if (PlanMath.PolygonsIntersect(poly, StripUnder(Lines[l], i, to, out _, out _)))
-                    {
-                        return true;
-                    }
-                }
+                if (near[i] == near[i - 1]) near.RemoveAt(i);
             }
-            return false;
+            return near;
         }
 
         /// <summary>
-        /// A lot cut back from the line where the line goes through its block, as a lot is from an expressway's deck
-        /// (ExpresswayNetwork.CutBack): wherever the strip reaches into the lot, the lot is cut along that stretch of the line and
-        /// keeps the side its middle is on; the edges the cuts make face the strip, not a street. False when nothing is left, or what
-        /// is left no longer fronts a street. An untouched lot comes back as the very lists given.
+        /// The strip under one stretch of a line (from point <paramref name="i"/> on), as a rectangle; the stretch's two ends; and
+        /// half its width there, with what a lot keeps off it.
         /// </summary>
-        public bool CutBack(List<Vec2> poly, List<bool> front, out List<Vec2> cutPoly, out List<bool> cutFront)
+        private static Vec2[] StripUnder(MonorailLine line, int i, out Vec2 a, out Vec2 b, out double half)
         {
-            cutPoly = poly;
-            cutFront = front;
-            double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            int to = Math.Min(line.P.Length - 1, i + StripStride);
+            a = line.P[i];
+            b = line.P[to];
+            half = 0.0;
+            for (int k = i; k <= to; k++)
+            {
+                half = Math.Max(half, line.Half != null ? line.Half[k] : StripHalf);
+            }
+            half += OffTheStrip;
+            Vec2 along = (b - a).Normalized, across = along.Perp * half;
+            // (Past the line's two ends the strip goes on a little: nothing is built up against the end of the track.)
+            double before = i == 0 ? half + PastTheEnds : 0.5, after = to == line.P.Length - 1 ? half + PastTheEnds : 0.5;
+            return new[] { a - along * before + across, a - along * before - across, b + along * after - across, b + along * after + across };
+        }
+
+        private static void Bounds(IList<Vec2> poly, out double x0, out double y0, out double x1, out double y1)
+        {
+            x0 = y0 = double.MaxValue;
+            x1 = y1 = double.MinValue;
             foreach (Vec2 p in poly)
             {
                 x0 = Math.Min(x0, p.X);
@@ -368,34 +423,74 @@ namespace CityX.World.Plan
                 x1 = Math.Max(x1, p.X);
                 y1 = Math.Max(y1, p.Y);
             }
-            double reach = StripHalf + StripStride * MonorailPlanner.Step + 2.0;
-            foreach ((int l, int from, int to) in Through())
+        }
+
+        /// <summary>Whether the line's strip reaches onto this ground (a convex outline).</summary>
+        public bool CrossesOnItsStrip(IList<Vec2> poly)
+        {
+            Bounds(poly, out double x0, out double y0, out double x1, out double y1);
+            foreach ((int l, int i) in StripsNear(x0, y0, x1, y1))
             {
-                MonorailLine line = Lines[l];
-                for (int i = from; i < to; i += StripStride)
+                if (PlanMath.PolygonsIntersect(poly, StripUnder(Lines[l], i, out _, out _, out _)))
                 {
-                    Vec2 at = line.P[i];
-                    if (at.X < x0 - reach || at.X > x1 + reach || at.Y < y0 - reach || at.Y > y1 + reach)
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>A cut takes nothing of a lot it reaches less than this far into, metres.</summary>
+        private const double LeastCut = 0.02;
+
+        /// <summary>
+        /// A lot cut back from the line's strip, as a lot is from an expressway's deck (ExpresswayNetwork.CutBack): wherever the strip
+        /// reaches into the lot, the lot is cut along that stretch of the line and keeps the side its middle is on. Where a cut takes
+        /// the lot's street side (the strip lies between its street's pavement and it), the edge the cut makes is its front now: its
+        /// door opens onto the strip (<paramref name="frontsTheStrip"/>); a cut through the back of a lot makes an edge that fronts
+        /// nothing. False when nothing is left, or what is left no longer has a front. An untouched lot comes back as the very lists
+        /// given.
+        /// </summary>
+        public bool CutBack(List<Vec2> poly, List<bool> front, out List<Vec2> cutPoly, out List<bool> cutFront, out bool frontsTheStrip)
+        {
+            cutPoly = poly;
+            cutFront = front;
+            frontsTheStrip = false;
+            Bounds(poly, out double x0, out double y0, out double x1, out double y1);
+            foreach ((int l, int i) in StripsNear(x0, y0, x1, y1))
+            {
+                Vec2[] strip = StripUnder(Lines[l], i, out Vec2 a, out Vec2 b, out double half);
+                if (!PlanMath.PolygonsIntersect(cutPoly, strip))
+                {
+                    continue;
+                }
+                Vec2 normal = (b - a).Normalized.Perp;
+                normal = Vec2.Dot(PlanMath.Centroid(cutPoly) - (a + b) * 0.5, normal) >= 0.0 ? normal : normal * -1.0;
+                // (What only touches the strip, as every lot already cut along this very line does, is left as it is.)
+                double deepest = 0.0;
+                bool takesAFront = false;
+                for (int k = 0; k < cutPoly.Count; k++)
+                {
+                    double h = Vec2.Dot(cutPoly[k] - a, normal) - half;
+                    deepest = Math.Min(deepest, h);
+                    if (h < -LeastCut && (cutFront[k] || cutFront[(k + cutPoly.Count - 1) % cutPoly.Count]))
                     {
-                        continue;
+                        takesAFront = true;
                     }
-                    Vec2[] strip = StripUnder(line, i, to, out Vec2 a, out Vec2 b);
-                    if (!PlanMath.PolygonsIntersect(cutPoly, strip))
-                    {
-                        continue;
-                    }
-                    Vec2 normal = (b - a).Normalized.Perp;
-                    double side = Vec2.Dot(PlanMath.Centroid(cutPoly) - (a + b) * 0.5, normal) >= 0.0 ? 1.0 : -1.0;
-                    if (ReferenceEquals(cutPoly, poly))
-                    {
-                        cutPoly = new List<Vec2>(poly);
-                        cutFront = new List<bool>(front);
-                    }
-                    ExpresswayNetwork.KeepBeyond(cutPoly, cutFront, a, normal * side, StripHalf + 0.3);
-                    if (cutPoly.Count < 3)
-                    {
-                        return false;
-                    }
+                }
+                if (deepest > -LeastCut)
+                {
+                    continue;
+                }
+                if (ReferenceEquals(cutPoly, poly))
+                {
+                    cutPoly = new List<Vec2>(poly);
+                    cutFront = new List<bool>(front);
+                }
+                ExpresswayNetwork.KeepBeyond(cutPoly, cutFront, a, normal, half, takesAFront);
+                frontsTheStrip |= takesAFront;
+                if (cutPoly.Count < 3)
+                {
+                    return false;
                 }
             }
             if (ReferenceEquals(cutPoly, poly))

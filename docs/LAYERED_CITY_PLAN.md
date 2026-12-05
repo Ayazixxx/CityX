@@ -571,8 +571,51 @@ crosshead and two beams, a station inside a tower that stands on the ground).
   11.7 km with 15 stations.
 - Tests: `MonorailTests.TheLineTakesACornerWithRoomThroughTheBlockOnGroundTheLotsKeepClear`. Pictures: `MonorailCapture` 27 to 30.
 
-**Still to build of stage 2:** the strip beside straight streets (the line is still over the kerb there), stations on the strip
-and inside towers that stand across it, the join from a station to the buildings round it.
+### Stage 2, second part built (2026-12-04/05): the strip beside the streets, stations on their own ground, stairs for running
+
+- **The line runs on a strip of ground of its own behind the pavement** of one side of its street (`MonorailPlanner.Beside.cs`:
+  its middle `roadHalf + pavement + Half` from the street's; `MonorailLine.Half`, 4.8 m either side, `MonorailNetwork.StripHalf`).
+  Every lot on that side is cut back to the strip's far edge (`MonorailNetwork.CutBack`, now along the whole line; the strip's
+  stretches are found by a 96 m grid). Where a cut takes a lot's street side, the edge it makes is the lot's front now
+  (`KeepBeyond`'s `cutFlag`): its door opens onto the strip, which is the block's ordinary paving there. What the line takes
+  through the inside of a block, and any lot it leaves nothing of, is planted (`PlanBlock.Strips`, a dead garden) as before.
+  In the game's city 376 of 416 piers are one column in the middle of the strip (`OwnGround`), a crosshead under both beams.
+- **Where the ground behind the pavement is taken, the line keeps to the kerb** as in stage 1 (outer beam over the kerb, columns
+  on the pavement): an expressway's deck, ramp or interchange land (`Expressways.Covers`), or another street beside this one (a
+  block too thin to hold the strip; `RoadGrid.OnAStreet`, the line's own streets left out). Held `KerbHold` 6 m either side, eased
+  back onto the strip over `KerbEase` 60 m and rounded; a free stretch shorter than 160 m between two taken ones is not left the
+  kerb for. About 1.8 km of 11.6 in the game's city (round the interchanges).
+- **A station stands wholly on its own ground** (`StationShape`): the strip is as wide as the station there
+  (`StationShape.StripHalf`: 8.6 m either side of the line, 6.4 at an end station with its one beam) from 20 m past either end of
+  the platforms (`StationStairs`), eased over 45 m. Frames of two columns, one under each platform. No gangways, no openings in
+  the platforms' floors, nothing of it on a pavement or over a carriageway.
+- **Which side of the street** (`StationSideCost`, used by `Slide` and by the laying): the side with less of its ground taken, the
+  beam lower over it, the ground nearer the street's own level, and no corner near that has the line on the other side. Where
+  one side is the better by more than a hair the station is fixed to it and the line comes across to it.
+- **Stairs for running** (owner, 2026-12-04: "some of those outdoor ones that lead up to the monorail are way too small and you
+  cant run up and down them properly"): each platform runs straight on past one of its ends onto its stair's head. Flights 2 m
+  wide (they were 1.4), steps 0.19 by 0.40 (0.20 by 0.36), landings 2.6 m long (1.4), and as few flights as rise no more than
+  5.8 m each: three for an ordinary 16 m station where there were five. The left platform's stair is past the station's back
+  end, the right one's past its front; past the other end where a street or a building is in its way.
+  `MonorailStairRunPlayTests`: the game's own player, by the keyboard, sprints both stairs of a station up to the platform and
+  back down (64 m of stair up in 8.3 s, 7.7 m/s), never limp, never climbing or vaulting, never off the stair.
+- **The line ends just past its end stations** (`TrimToItsEndStations`): an end station slid along to better ground leaves no
+  stub of dead track; nothing is built up against the end of the track (`PastTheEnds`).
+- `ThroughReach` 110 -> 135 m (the curve through a corner block is as wide as it was, the line being further into the block);
+  the beams come together over 42 m (`Taper`, 48).
+- Tool: `tools/cityplan -- monorail` (how much of the line is on its strip, each station's ground against its street's, every
+  stair that is off the strip, any building on the strip) and `-- monorailat <seed> <station | s<metres> | x y> [half] [png]`, a
+  close plan to scale of the line's strip, the lots, the decks, a station's platforms, frames and stairs.
+- Tests: `MonorailTests` (the strip, the stations' ground, the stairs' shape), `MonorailPlayTests` (the platform's end onto the
+  stair, the street's pavement clear all along a station), `MonorailStairRunPlayTests`. Pictures: `MonorailCapture` 4, 18 to 20,
+  25, 32.
+
+**Known and left:** two stations stand very high where the line has to clear an interchange's top deck and cannot come down in
+the distance (the western end station 48 m up, twelve flights; another 35 m): those want lifts, which is the station inside a
+building. In the tests' city, of short blocks and corner after corner, the line is on its strip for half its way only.
+
+**Still to build of stage 2:** stations inside towers that stand on the ground across the strip (with lifts), the join from a
+station to the buildings round it.
 
 ### The new seed goes in (2026-12-04): what it took
 

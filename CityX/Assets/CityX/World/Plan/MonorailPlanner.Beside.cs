@@ -11,13 +11,26 @@ namespace CityX.World.Plan
         // supports going down into the street like that", "supports almost never go into the street they always have an efficient
         // placement. like along side the road, into sidewalks not fully blocking walkways".
         //
-        // So the line runs along one side of each street, its outer beam over the kerb, on columns that stand on that side's pavement and
-        // reach out under it. Through a corner it is on the corner's outside (on the inside its curve would cut through the building on
-        // the corner); between two corners that turn opposite ways it crosses the street, on frames that stand astride it. At a
-        // station it comes in from the kerb far enough for the platform on that side to stand against the buildings' fronts.
+        // So the line runs along one side of each street on a strip of ground of its own, behind that side's pavement
+        // (MonorailNetwork.StripHalf either side of its middle; the lots are cut back to the strip's far edge), on columns that stand
+        // in the strip's middle. Through a corner it is on the corner's outside, or through the block inside it (MonorailLine.Corners);
+        // between two corners that turn opposite ways it crosses the street, on frames that stand astride it. At a station the strip
+        // is as wide as the platforms and the stairs beyond their ends, all of which stand on it.
 
-        /// <summary>A station's platform stands this far off the fronts of the buildings beside it.</summary>
-        public const double FrontGap = 0.3;
+        /// <summary>
+        /// The line is held at the kerb this far either side of where an expressway has the ground its strip would be on, and comes
+        /// back onto its strip over the second.
+        /// </summary>
+        public const double KerbHold = 6.0, KerbEase = 60.0;
+
+        /// <summary>The line does not leave the kerb for a stretch of free ground shorter than this between two an expressway has; its ease on and off the strip is rounded over the second.</summary>
+        private const double ShortestOnStrip = 160.0, KerbRound = 15.0;
+
+        /// <summary>A station's strip is as wide as its platforms from this far past their ends (its stairs stand there), metres.</summary>
+        public const double StationStairs = 20.0;
+
+        /// <summary>Held at the kerb beside a station, the line comes onto the station's strip over this far.</summary>
+        private const double StationOnto = 78.0;
 
         /// <summary>A column's middle stands this far in from the kerb, and it is this thick: a body passes behind it on a 3 m pavement.</summary>
         public const double ColumnIn = 1.2, ColumnSize = 1.2;
@@ -44,7 +57,7 @@ namespace CityX.World.Plan
         public const double OffThePlatforms = 4.0;
 
         /// <summary>Metres of line it takes to move half a street sideways; how far either side of a corner and of a station the line holds its side.</summary>
-        private const double SwitchPerSide = 50.0, SideEase = 50.0, StationSide = 70.0, StationHold = StationLength * 0.5 + 10.0, StationEase = 45.0;
+        private const double SwitchPerSide = 50.0, SideEase = 50.0, StationSide = 70.0, StationHold = StationLength * 0.5 + StationStairs + 4.0, StationEase = 45.0;
 
         /// <summary>A corner sharper than this (the cosine of its turn) decides the line's side.</summary>
         private const double TurnCosine = 0.975;
@@ -53,25 +66,25 @@ namespace CityX.World.Plan
         {
             public double From, To, Side;
             public bool Station;
+
+            /// <summary>A station that has free ground on this one side of its street only.</summary>
+            public bool Fixed;
         }
 
         /// <summary>
         /// Moves the line, laid down the middle of its streets, to their sides (see above). <paramref name="nodeS"/> and the stations
         /// are given back as distances along the moved line.
         /// </summary>
-        private static void RunBesideTheStreets(CityPlanData data, List<RoadNode> route, MonorailLine line, double[] nodeS,
-            List<(double S, int Centre)> stations, double[] reach, bool[] through)
+        /// <summary>Half the carriageway under each point of the line (laid down its streets' middle), smoothed where one road gives way to another.</summary>
+        private static double[] RoadHalves(CityPlanData data, List<RoadNode> route, MonorailLine line, double[] nodeS)
         {
             int n = line.P.Length;
-            PlanConfig config = data.Config;
-
-            // Half the carriageway under each point, smoothed where one road gives way to another.
             var raw = new double[n];
             int edge = 0;
             for (int i = 0; i < n; i++)
             {
                 while (edge + 2 < route.Count && line.S[i] > nodeS[edge + 1]) edge++;
-                raw[i] = CityPlan.HalfWidth(config, EdgeBetween(route[edge], route[edge + 1]).Class);
+                raw[i] = CityPlan.HalfWidth(data.Config, EdgeBetween(route[edge], route[edge + 1]).Class);
             }
             var roadHalf = new double[n];
             const int Smooth = 8;
@@ -86,9 +99,107 @@ namespace CityX.World.Plan
                 }
                 roadHalf[i] = sum / count;
             }
+            return roadHalf;
+        }
 
-            // Where the line's side is decided: each corner (its outside), each station (either side, the one that saves a crossing).
-            var keys = new List<SideKey>();
+        /// <summary>
+        /// The roads by where they lie, in squares, but those the line itself runs along: laid once for a plan, to ask what OTHER
+        /// street is near a point.
+        /// </summary>
+        private sealed class RoadGrid
+        {
+            private const double Cell = 96.0;
+            private readonly Dictionary<long, List<EdgeGeometry>> _cells = new Dictionary<long, List<EdgeGeometry>>();
+            private readonly double _pavement;
+
+            public RoadGrid(CityPlanData data, HashSet<int> own)
+            {
+                _pavement = data.Config.SidewalkWidth;
+                foreach (EdgeGeometry road in data.Geometry.Edges)
+                {
+                    if (road == null || own.Contains(road.Edge.Id))
+                    {
+                        continue;
+                    }
+                    double reach = road.HalfWidth + _pavement;
+                    for (int x = Of(Math.Min(road.A.X, road.B.X) - reach); x <= Of(Math.Max(road.A.X, road.B.X) + reach); x++)
+                    {
+                        for (int y = Of(Math.Min(road.A.Y, road.B.Y) - reach); y <= Of(Math.Max(road.A.Y, road.B.Y) + reach); y++)
+                        {
+                            long key = ((long)x << 32) ^ (uint)y;
+                            if (!_cells.TryGetValue(key, out List<EdgeGeometry> list)) _cells[key] = list = new List<EdgeGeometry>();
+                            list.Add(road);
+                        }
+                    }
+                }
+            }
+
+            private static int Of(double v) => (int)Math.Floor(v / Cell);
+
+            /// <summary>
+            /// Whether something <paramref name="radius"/> about a point has any of itself on a street: its carriageway or its
+            /// pavements. With <paramref name="along"/>, only a street that runs much the way that does (a street beside the line: one
+            /// that crosses it is passed over).
+            /// </summary>
+            public bool OnAStreet(Vec2 p, double radius, Vec2? along = null)
+            {
+                if (!_cells.TryGetValue(((long)Of(p.X) << 32) ^ (uint)Of(p.Y), out List<EdgeGeometry> near))
+                {
+                    return false;
+                }
+                foreach (EdgeGeometry road in near)
+                {
+                    if (along.HasValue && Math.Abs(Vec2.Dot(road.Dir, along.Value)) < BesideCosine)
+                    {
+                        continue;
+                    }
+                    if (PlanMath.DistanceToSegment(p, road.A, road.B, out _) < road.HalfWidth + _pavement + radius)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
+        /// <summary>A street within this (the cosine of 30 degrees) of the way the line runs is beside it; any other crosses it.</summary>
+        private const double BesideCosine = 0.866;
+
+        /// <summary>What stands on the line's strip keeps this far in from the strip's edges where it is asked whether a street has that ground.</summary>
+        private const double InFromTheEdge = 1.5;
+
+        /// <summary>
+        /// How much of the ground a station <paramref name="s"/> along the line would stand on, on one side of its street
+        /// (<paramref name="side"/>: +1 the left of the way the line runs), is taken: by an expressway (its decks over it, its ramps
+        /// down onto it, the land its interchanges enclose) or by another street. In places a few metres apart along the station and
+        /// its stairs.
+        /// </summary>
+        private static int StationGroundTaken(CityPlanData data, RoadGrid roads, MonorailLine line, double[] roadHalf, double s, double side, bool end,
+            double from = -(StationLength * 0.5 + StationStairs), double to = StationLength * 0.5 + StationStairs)
+        {
+            double half = StationShape.StripHalf(end ? 0.0 : MonorailNetwork.BeamOut);
+            int taken = 0;
+            for (double along = from; along <= to + 1e-6; along += 6.0)
+            {
+                double at = Math.Min(line.Length, Math.Max(0.0, s + along));
+                line.At(at, out Vec2 p, out Vec2 way, out _);
+                Vec2 middle = p + way.Perp * (side * (roadHalf[line.IndexAt(at)] + data.Config.SidewalkWidth + half));
+                if (data.Expressways.Covers(middle, half + OffARamp) || roads.OnAStreet(middle, half - InFromTheEdge))
+                {
+                    taken++;
+                }
+            }
+            return taken;
+        }
+
+        /// <summary>
+        /// The corners that decide which side of its streets the line is on: from where to where along the line each holds it, and
+        /// on which side (+1 the left of the way the line runs). Through the block inside a corner the line is on the corner's inside;
+        /// close round the junction, on its outside.
+        /// </summary>
+        private static List<(double From, double To, double Side)> CornerSides(List<RoadNode> route, double[] nodeS, double[] reach, bool[] through)
+        {
+            var corners = new List<(double, double, double)>();
             for (int i = 1; i + 1 < route.Count; i++)
             {
                 Vec2 into = (route[i].P - route[i - 1].P).Normalized, out_ = (route[i + 1].P - route[i].P).Normalized;
@@ -97,18 +208,66 @@ namespace CityX.World.Plan
                     continue;
                 }
                 double left = into.X * out_.Y - into.Y * out_.X;   // > 0: the line turns to its left
-                // (Through the block inside the corner, the line is on the corner's inside; close round the junction, on its outside.)
                 double hold = reach[i] + 8.0, outside = left > 0.0 ? -1.0 : 1.0;
-                keys.Add(new SideKey { From = nodeS[i] - hold, To = nodeS[i] + hold, Side = through[i] ? -outside : outside });
+                corners.Add((nodeS[i] - hold, nodeS[i] + hold, through[i] ? -outside : outside));
             }
-            foreach ((double s, int _) in stations)
+            return corners;
+        }
+
+        /// <summary>
+        /// How poor a place for a station one side of its street is, <paramref name="s"/> along the line: by how much of its ground
+        /// is taken (StationGroundTaken), by how high the beam is over that ground (its stairs are that long), by how far that ground
+        /// is from the street's own level (a bank: whoever comes from the street climbs it too), and by a corner near it that has
+        /// the line on the other side (it would have to come across in no distance).
+        /// </summary>
+        private static double StationSideCost(CityPlanData data, RoadGrid roads, List<(double From, double To, double Side)> corners, MonorailLine line,
+            double[] roadHalf, double s, double side, bool end)
+        {
+            line.At(s, out Vec2 here, out Vec2 way, out double beam);
+            double half = StationShape.StripHalf(end ? 0.0 : MonorailNetwork.BeamOut);
+            Vec2 middle = here + way.Perp * (side * (roadHalf[line.IndexAt(s)] + data.Config.SidewalkWidth + half));
+            double ground = data.Fields.Height(middle.X, middle.Y), street = data.Fields.Height(here.X, here.Y);
+            double cost = 30.0 * StationGroundTaken(data, roads, line, roadHalf, s, side, end) + 1.5 * Math.Max(0.0, beam - ground - RailHeight) + Math.Abs(ground - street);
+            // (Taken ground just past its stairs has the line at the kerb there: the further off, the gentler it comes onto the station's strip.)
+            double past = StationLength * 0.5 + StationStairs;
+            cost += 5.0 * (StationGroundTaken(data, roads, line, roadHalf, s, side, end, -past - StationOnto, -past - 6.0)
+                + StationGroundTaken(data, roads, line, roadHalf, s, side, end, past + 6.0, past + StationOnto));
+            foreach ((double from, double to, double held) in corners)
             {
-                keys.Add(new SideKey { From = s - StationHold, To = s + StationHold, Side = 0.0, Station = true });
+                double apart = Math.Max(from - (s + StationHold), (s - StationHold) - to);
+                if (held != side && apart < 2.0 * SwitchPerSide)
+                {
+                    cost += 40.0;
+                }
+            }
+            return cost;
+        }
+
+        private static void RunBesideTheStreets(CityPlanData data, List<RoadNode> route, MonorailLine line, double[] nodeS,
+            List<(double S, int Centre)> stations, double[] roadHalf, RoadGrid roads, List<(double From, double To, double Side)> corners)
+        {
+            int n = line.P.Length;
+            PlanConfig config = data.Config;
+
+            // Where the line's side is decided: each corner (its outside), each station (either side, the one that saves a crossing).
+            var keys = new List<SideKey>();
+            foreach ((double from, double to, double side) in corners)
+            {
+                keys.Add(new SideKey { From = from, To = to, Side = side });
+            }
+            for (int k = 0; k < stations.Count; k++)
+            {
+                // (Where one side of the street is the better ground for it, the station stands on that side.)
+                double s = stations[k].S;
+                bool end = k == 0 || k == stations.Count - 1;
+                double left = StationSideCost(data, roads, corners, line, roadHalf, s, 1.0, end), right = StationSideCost(data, roads, corners, line, roadHalf, s, -1.0, end);
+                bool oneSide = Math.Abs(left - right) > 1.0;
+                keys.Add(new SideKey { From = s - StationHold, To = s + StationHold, Side = oneSide ? (left < right ? 1.0 : -1.0) : 0.0, Station = true, Fixed = oneSide });
             }
             keys.Sort((a, b) => a.From != b.From ? a.From.CompareTo(b.From) : a.Station.CompareTo(b.Station));
             for (int k = 0; k < keys.Count; k++)
             {
-                if (!keys[k].Station)
+                if (!keys[k].Station || keys[k].Fixed)
                 {
                     continue;
                 }
@@ -128,12 +287,16 @@ namespace CityX.World.Plan
                 {
                     continue;
                 }
-                if (b.Station)
+                if (b.Station && !b.Fixed)
                 {
                     b.Side = a.Side != 0.0 ? a.Side : b.Side;
                     keys[k + 1] = b;
                 }
-                else if (a.Station && (k == 0 || Math.Abs(keys[k - 1].Side - b.Side) * SwitchPerSide <= a.From - keys[k - 1].To + 1e-6))
+                else if (b.Station)
+                {
+                    // (It has the one side to stand on: the line comes across to it as fast as it has to.)
+                }
+                else if (a.Station && !a.Fixed && (k == 0 || Math.Abs(keys[k - 1].Side - b.Side) * SwitchPerSide <= a.From - keys[k - 1].To + 1e-6))
                 {
                     a.Side = b.Side;
                     keys[k] = a;
@@ -181,7 +344,7 @@ namespace CityX.World.Plan
                 double whole = sideAt[line.IndexAt(s)] >= 0.0 ? 1.0 : -1.0;
                 for (int i = 0; i < n; i++)
                 {
-                    double away = Math.Abs(line.S[i] - s) - (StationLength * 0.5 + 6.0);
+                    double away = Math.Abs(line.S[i] - s) - (StationLength * 0.5 + StationStairs);
                     if (away >= StationSide)
                     {
                         continue;
@@ -191,33 +354,121 @@ namespace CityX.World.Plan
                 }
             }
 
-            // How far from the street's middle: the outer beam over the kerb; at a station, the platform against the fronts.
-            double OutAt(int i)
+            // Half the width of the line's own strip: wider through a station, eased in and out of it.
+            double HalfAt(int i)
             {
                 double s = line.S[i];
-                double beside = Math.Max(0.0, roadHalf[i] - MonorailNetwork.BeamOut);
                 for (int k = 0; k < stations.Count; k++)
                 {
-                    double away = Math.Abs(s - stations[k].S) - (StationLength * 0.5 + 6.0);
+                    double away = Math.Abs(s - stations[k].S) - (StationLength * 0.5 + StationStairs);
                     if (away >= StationEase)
                     {
                         continue;
                     }
-                    double beams = k == 0 || k == stations.Count - 1 ? 0.0 : MonorailNetwork.BeamOut;
-                    double against = Math.Max(0.0, roadHalf[i] + config.SidewalkWidth - FrontGap - (beams + StationShape.PlatformEdge + StationShape.PlatformWidth));
+                    double wide = StationShape.StripHalf(k == 0 || k == stations.Count - 1 ? 0.0 : MonorailNetwork.BeamOut);
                     double t = Math.Min(1.0, Math.Max(0.0, away / StationEase));
-                    return against + (beside - against) * (t * t * (3.0 - 2.0 * t));
+                    return wide + (MonorailNetwork.StripHalf - wide) * (t * t * (3.0 - 2.0 * t));
                 }
-                return beside;
+                return MonorailNetwork.StripHalf;
+            }
+
+            // Where an expressway has the ground behind the pavement (a deck over it, a ramp coming down beside the street), or another
+            // street runs there, the line
+            // keeps to the kerb for as long as that lasts: over the outer lanes, its columns on the pavement, as it was before it had
+            // a strip of its own. 1: on its strip; 0: over the kerb; eased from the one to the other.
+            var onStrip = new double[n];
+            var taken = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                Vec2 along = (line.P[Math.Min(n - 1, i + 1)] - line.P[Math.Max(0, i - 1)]).Normalized;
+                double wide = HalfAt(i);
+                Vec2 strip = line.P[i] + along.Perp * ((sideAt[i] >= 0.0 ? 1.0 : -1.0) * (roadHalf[i] + config.SidewalkWidth + wide));
+                // (Or another street has it: a block too thin to hold the strip, between this street and one beside it.)
+                taken[i] = data.Expressways.Covers(strip, wide + OffARamp) || roads.OnAStreet(strip, wide - InFromTheEdge, along);
+            }
+            // (A short stretch of free ground between two that are taken is not worth leaving the kerb for, unless a station stands on it.)
+            for (int i = 1; i < n; i++)
+            {
+                if (!taken[i - 1] || taken[i])
+                {
+                    continue;
+                }
+                int to = i;
+                while (to < n && !taken[to]) to++;
+                bool station = false;
+                foreach ((double s, int _) in stations)
+                {
+                    station |= s > line.S[i] - StationHold && s < line.S[Math.Min(n - 1, to)] + StationHold;
+                }
+                if (to < n && !station && line.S[to] - line.S[i] < ShortestOnStrip)
+                {
+                    for (int k = i; k < to; k++) taken[k] = true;
+                }
+                i = to;
+            }
+            // (How far along the line each point is from ground that is taken: held at the kerb so far, then eased onto the strip.)
+            var free = new double[n];
+            double last = double.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                last = taken[i] ? 0.0 : last == double.MaxValue ? last : last + (line.S[i] - line.S[Math.Max(0, i - 1)]);
+                free[i] = last;
+            }
+            last = double.MaxValue;
+            for (int i = n - 1; i >= 0; i--)
+            {
+                last = taken[i] ? 0.0 : last == double.MaxValue ? last : last + (line.S[Math.Min(n - 1, i + 1)] - line.S[i]);
+                free[i] = Math.Min(free[i], last);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                double t = Math.Min(1.0, Math.Max(0.0, (free[i] - KerbHold) / KerbEase));
+                onStrip[i] = t * t * (3.0 - 2.0 * t);
+            }
+            // (Halfway between two taken stretches that ease has a corner in it: rounded.)
+            int round = (int)Math.Ceiling(KerbRound / Step);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var eased = new double[n];
+                for (int i = 0; i < n; i++)
+                {
+                    double sum = 0.0;
+                    for (int k = i - round; k <= i + round; k++) sum += onStrip[Math.Min(n - 1, Math.Max(0, k))];
+                    eased[i] = sum / (2 * round + 1);
+                }
+                onStrip = eased;
+            }
+            // A station whose own ground is free stands wholly on it, however near the taken ground begins beyond its stairs.
+            foreach ((double s, int _) in stations)
+            {
+                bool freeGround = true;
+                for (int i = 0; i < n && freeGround; i++)
+                {
+                    freeGround &= Math.Abs(line.S[i] - s) > StationLength * 0.5 + StationStairs || !taken[i];
+                }
+                for (int i = 0; i < n && freeGround; i++)
+                {
+                    double away = Math.Abs(line.S[i] - s) - (StationLength * 0.5 + StationStairs);
+                    if (away < StationOnto)
+                    {
+                        double t = Math.Min(1.0, Math.Max(0.0, 1.0 - away / StationOnto));
+                        onStrip[i] = Math.Max(onStrip[i], t * t * (3.0 - 2.0 * t));
+                    }
+                }
             }
 
             var moved = new Vec2[n];
             var off = new double[n];
+            var half = new double[n];
             var movedS = new double[n];
             for (int i = 0; i < n; i++)
             {
                 Vec2 along = (line.P[Math.Min(n - 1, i + 1)] - line.P[Math.Max(0, i - 1)]).Normalized;
-                off[i] = sideAt[i] * OutAt(i);
+                // How far from the street's middle: behind the pavement, in the middle of its strip; or, held at the kerb, its
+                // outer beam over the kerb.
+                half[i] = HalfAt(i);
+                double strip = roadHalf[i] + config.SidewalkWidth + half[i], kerb = Math.Max(0.0, roadHalf[i] - MonorailNetwork.BeamOut);
+                off[i] = sideAt[i] * (kerb + (strip - kerb) * onStrip[i]);
                 moved[i] = line.P[i] + along.Perp * off[i];
                 movedS[i] = i == 0 ? 0.0 : movedS[i - 1] + (moved[i] - moved[i - 1]).Length;
             }
@@ -248,6 +499,7 @@ namespace CityX.World.Plan
             line.S = new double[count2];
             line.Top = new double[count2];
             line.Off = new double[count2];
+            line.Half = new double[count2];
             line.RoadHalf = new double[count2];
             int seg = 0;
             for (int i = 0; i < count2; i++)
@@ -258,6 +510,7 @@ namespace CityX.World.Plan
                 line.P[i] = moved[seg] + (moved[seg + 1] - moved[seg]) * f;
                 line.S[i] = i == 0 ? 0.0 : line.S[i - 1] + (line.P[i] - line.P[i - 1]).Length;
                 line.Off[i] = off[seg] + (off[seg + 1] - off[seg]) * f;
+                line.Half[i] = half[seg] + (half[seg + 1] - half[seg]) * f;
                 line.RoadHalf[i] = roadHalf[seg] + (roadHalf[seg + 1] - roadHalf[seg]) * f;
             }
             // (The step-apart points' own lengths differ from the fine ones by a hair: everything said in distances is scaled to them.)

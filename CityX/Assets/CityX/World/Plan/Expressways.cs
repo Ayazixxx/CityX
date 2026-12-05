@@ -503,9 +503,9 @@ namespace CityX.World.Plan
 
         /// <summary>
         /// Clips a polygon to the points at least <paramref name="distance"/> from the line through <paramref name="a"/> on the side of the unit
-        /// normal <paramref name="n"/> (Sutherland-Hodgman, one plane), carrying each edge's flag; the edge the cut makes is flagged false.
+        /// normal <paramref name="n"/> (Sutherland-Hodgman, one plane), carrying each edge's flag; the edge the cut makes is flagged <paramref name="cutFlag"/>.
         /// </summary>
-        internal static void KeepBeyond(List<Vec2> poly, List<bool> flags, Vec2 a, Vec2 n, double distance)
+        internal static void KeepBeyond(List<Vec2> poly, List<bool> flags, Vec2 a, Vec2 n, double distance, bool cutFlag = false)
         {
             int count = poly.Count;
             var outPoly = new List<Vec2>(count + 2);
@@ -520,7 +520,7 @@ namespace CityX.World.Plan
                 if (pIn == qIn) continue;
                 Vec2 x = p + (q - p) * (hp / (hp - hq));
                 outPoly.Add(x);
-                outFlags.Add(pIn ? false : flags[i]);   // leaving: along the cut to where it comes back in; entering: on along the old edge
+                outFlags.Add(pIn ? cutFlag : flags[i]);   // leaving: along the cut to where it comes back in; entering: on along the old edge
             }
             poly.Clear();
             poly.AddRange(outPoly);

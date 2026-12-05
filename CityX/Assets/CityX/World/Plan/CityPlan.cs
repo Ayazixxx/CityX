@@ -939,17 +939,19 @@ namespace CityX.World.Plan
             }
             if (!ReferenceEquals(cutV, lot.V)) KeepLeftover(lot.V, cutV);
             lot = new Piece { V = cutV, Front = cutFront, Alley = ReferenceEquals(cutV, lot.V) ? lot.Alley : null };
-            // The monorail likewise, where it goes through the block: the lot is cut back from the strip under the line.
+            // The monorail likewise: the lot is cut back from the line's own strip of ground. What the strip takes through the inside
+            // of a block, or of a lot it leaves nothing of, is the block's planted ground under the line; what it takes between a
+            // lot and its street is the paved ground the lot's door now opens onto.
             if (data.Monorail != null)
             {
-                if (!data.Monorail.CutBack(lot.V, lot.Front, out List<Vec2> clearV, out List<bool> clearFront))
+                if (!data.Monorail.CutBack(lot.V, lot.Front, out List<Vec2> clearV, out List<bool> clearFront, out bool frontsTheStrip))
                 {
                     KeepLeftover(lot.V, null, true);
                     return;
                 }
                 if (!ReferenceEquals(clearV, lot.V))
                 {
-                    KeepLeftover(lot.V, clearV, true);
+                    if (!frontsTheStrip) KeepLeftover(lot.V, clearV, true);
                     lot = new Piece { V = clearV, Front = clearFront };
                 }
             }

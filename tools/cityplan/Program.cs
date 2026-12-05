@@ -3,6 +3,10 @@ public static class Program
     public static int Main(string[] args)
     {
         // dotnet run -c Release --project tools/cityplan -- [seed] [halfMetres] [pixels] [out.png] [centreX centreZ viewHalf]
+        if (args.Length > 0 && args[0] == "monorailat")
+        {
+            return MonorailCloseUp.Run(args);
+        }
         if (args.Length > 0 && args[0] == "monorail")
         {
             // monorail [seed] [out.png]: the monorail measured and drawn over the streets (docs/LAYERED_CITY_PLAN.md).

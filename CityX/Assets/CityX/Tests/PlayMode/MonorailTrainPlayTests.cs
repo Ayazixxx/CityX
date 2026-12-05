@@ -231,7 +231,8 @@ namespace CityX.Tests
             {
                 Vector3 over = second.TransformPoint(0.0f, MonorailCarKit.RoofTop + 1.0f, along);
                 Assert.IsTrue(Physics.Raycast(over, -second.up, out RaycastHit roof, 3.0f, ~0, QueryTriggerInteraction.Ignore), $"nothing under a foot {along:F1} m along the roof");
-                Assert.AreEqual(1.0f, roof.distance, 0.06f, $"the roofs are not one level {along:F1} m along: a foot goes down between the cars");
+                // (On a grade the next car's roof stands a few centimetres off this one's: a step a foot takes.)
+                Assert.AreEqual(1.0f, roof.distance, 0.12f, $"the roofs are not one level {along:F1} m along: a foot goes down between the cars");
             }
 
             // A body standing on the beam ahead of it is hit, and does not ride.

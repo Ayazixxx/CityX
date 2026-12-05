@@ -41,10 +41,7 @@ namespace CityX.World.Plan
         /// curve has seven tenths of this for its radius). Only a corner this far from the corners before and after it (and from the
         /// line's ends) is taken so: between two such there is room for the line to cross its street and for a station on the straight.
         /// </summary>
-        public const double ThroughReach = 110.0, ThroughApart = 400.0;
-
-        /// <summary>A station is put where no expressway's deck or ramp is within this far of the street's middle.</summary>
-        public const double StationReach = 26.0;
+        public const double ThroughReach = 135.0, ThroughApart = 400.0;
 
         /// <summary>Only a corner that turns more than this (the cosine of its turn: 45 degrees) is taken through its block.</summary>
         public const double ThroughCosine = 0.7071;
@@ -169,16 +166,19 @@ namespace CityX.World.Plan
             {
                 if (through[i]) curves.Add((nodeS[i], reach[i] + StationLength * 0.5 + 20.0));
             }
+            double[] roadHalf = RoadHalves(data, route, line, nodeS);
+            List<(double From, double To, double Side)> corners = CornerSides(route, nodeS, reach, through);
+            var roads = new RoadGrid(data, used);
             for (int i = 0; i < stationS.Count; i++)
             {
                 bool end = i == 0 || i == stationS.Count - 1;
                 double lo = i == 0 ? endInset : stationS[i - 1].S + StationLength * 2.0, hi = i == stationS.Count - 1 ? line.Length - endInset : stationS[i + 1].S - StationLength * 2.0;
-                double s = Slide(data, line, junctions, curves, stationS[i].S, lo, hi);
+                double s = Slide(data, roads, corners, line, junctions, curves, roadHalf, end, stationS[i].S, lo, hi);
                 stationS[i] = (s, stationS[i].Centre);
             }
 
             // Laid down the middle of its streets so far: now to their sides (MonorailPlanner.Beside.cs).
-            RunBesideTheStreets(data, route, line, nodeS, stationS, reach, through);
+            RunBesideTheStreets(data, route, line, nodeS, stationS, roadHalf, roads, corners);
             for (int i = 1; i + 1 < route.Count; i++)
             {
                 if (Vec2.Dot((route[i].P - route[i - 1].P).Normalized, (route[i + 1].P - route[i].P).Normalized) < TurnCosine)
@@ -197,18 +197,66 @@ namespace CityX.World.Plan
             for (int i = 0; i < stationS.Count; i++)
             {
                 line.At(stationS[i].S, out Vec2 p, out Vec2 along, out double top);
-                line.StreetAt(stationS[i].S, out double off, out double roadHalf);
+                line.StreetAt(stationS[i].S, out double off, out double streetHalf);
                 var station = new MonorailStation
                 {
-                    Off = off, RoadHalf = roadHalf,
+                    Off = off, RoadHalf = streetHalf,
                     Id = network.Stations.Count, Line = 0, S = stationS[i].S, P = p, Along = along, Top = top, Ground = data.Fields.Height(p.X, p.Y),
                     Centre = stationS[i].Centre, End = i == 0 || i == stationS.Count - 1, BeamOut = line.Out(stationS[i].S),
                 };
                 line.Stations.Add(station.Id);
                 network.Stations.Add(station);
             }
+            TrimToItsEndStations(line, network.Stations, endInset);
             network.Lines.Add(line);
             return network;
+        }
+
+        /// <summary>
+        /// The line ends a little past each of its end stations: an end station that was slid along to better ground leaves no long
+        /// stub of track beyond it that no train runs on. Everything said in distances along the line is said again from its new start.
+        /// </summary>
+        private static void TrimToItsEndStations(MonorailLine line, List<MonorailStation> stations, double past)
+        {
+            if (line.Stations.Count < 2)
+            {
+                return;
+            }
+            double first = stations[line.Stations[0]].S - past, last = stations[line.Stations[line.Stations.Count - 1]].S + past;
+            int i0 = Math.Max(0, line.IndexAt(Math.Max(0.0, first))), i1 = Math.Min(line.P.Length - 1, line.IndexAt(Math.Min(line.Length, last)) + 1);
+            if (i0 == 0 && i1 == line.P.Length - 1)
+            {
+                return;
+            }
+            double start = line.S[i0];
+            T[] Cut<T>(T[] all)
+            {
+                var kept = new T[i1 - i0 + 1];
+                Array.Copy(all, i0, kept, 0, kept.Length);
+                return kept;
+            }
+            line.P = Cut(line.P);
+            line.S = Cut(line.S);
+            line.Top = Cut(line.Top);
+            line.Off = Cut(line.Off);
+            line.RoadHalf = Cut(line.RoadHalf);
+            line.Half = Cut(line.Half);
+            for (int i = 0; i < line.S.Length; i++) line.S[i] -= start;
+            line.SingleUntil -= start;
+            line.SingleFrom -= start;
+            foreach (int id in line.Stations) stations[id].S -= start;
+            for (int i = line.Corners.Count - 1; i >= 0; i--)
+            {
+                (double s, double reach, bool through) = line.Corners[i];
+                if (s - start < 0.0 || s - start > line.Length)
+                {
+                    line.Corners.RemoveAt(i);
+                }
+                else
+                {
+                    line.Corners[i] = (s - start, reach, through);
+                }
+            }
         }
 
         // ---- which centre after which ----
@@ -573,8 +621,8 @@ namespace CityX.World.Plan
         /// stairs are that long), off the junctions (the stairs come down onto the pavement) and clear of the expressways' decks; of
         /// places as good, the nearest.
         /// </summary>
-        private static double Slide(CityPlanData data, MonorailLine line, List<(double S, double Half)> junctions, List<(double S, double Half)> curves, double wanted,
-            double lo, double hi)
+        private static double Slide(CityPlanData data, RoadGrid roads, List<(double From, double To, double Side)> corners, MonorailLine line, List<(double S, double Half)> junctions, List<(double S, double Half)> curves, double[] roadHalf,
+            bool end, double wanted, double lo, double hi)
         {
             double best = wanted, bestScore = double.MaxValue;
             double half = StationLength * 0.5;
@@ -587,25 +635,18 @@ namespace CityX.World.Plan
                     {
                         continue;
                     }
-                    line.At(s, out Vec2 here, out _, out double beam);
-                    double score = d * 0.02 + Bend(line, s, half + 6.0) * 4000.0 + Math.Max(0.0, beam - data.Fields.Height(here.X, here.Y) - RailHeight) * 1.5;
+                    // (It stands on ground of its own behind one side's pavement: on whichever side is the better for it.)
+                    double score = d * 0.02 + Bend(line, s, half + 6.0) * 4000.0
+                        + Math.Min(StationSideCost(data, roads, corners, line, roadHalf, s, 1.0, end), StationSideCost(data, roads, corners, line, roadHalf, s, -1.0, end));
                     foreach ((double at, double width) in junctions)
                     {
-                        double clear = Math.Abs(at - s) - (half + width + 4.0);
+                        // (Its stairs come down past its platforms' ends, onto its own strip: not into a side street's mouth.)
+                        double clear = Math.Abs(at - s) - (half + StationStairs + width + 4.0);
                         if (clear < 0.0) score += 6.0 + -clear * 0.2;
-                        // (And better still with its frames off the junction's corners.)
-                        double corners = Math.Abs(at - s) - (half + width + CornerClear + 4.0);
-                        if (corners < 0.0) score += 1.5 + -corners * 0.1;
                     }
                     foreach ((double at, double width) in curves)
                     {
                         if (Math.Abs(at - s) < width) score += 60.0;
-                    }
-                    for (double along = -half - 20.0; along <= half + 20.0 + 1e-6; along += 8.0)
-                    {
-                        line.At(Math.Min(line.Length, Math.Max(0.0, s + along)), out Vec2 p, out _, out _);
-                        // (As far out as its platforms, its frames and its stairs on the pavements reach: a ramp comes down beside the street.)
-                        if (data.Expressways.Covers(p, StationReach)) score += 30.0;
                     }
                     if (score < bestScore - 1e-9)
                     {

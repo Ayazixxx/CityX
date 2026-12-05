@@ -89,25 +89,27 @@ namespace CityX.Tests
             // On the platform over the pavement, looking along it and across the beams.
             BuildingShapeCapture.Shoot(camera, folder, "monorail-3-on-the-platform",
                 V(shape.At(-StationShape.HalfLength + 3.0, nearSign * (shape.Edge + shape.Width * 0.7)), shape.PlatformTop + 2.4), V(shape.At(20.0, -nearSign), shape.PlatformTop + 0.6));
-            // The stair tower under that platform, from along its pavement; and from the road.
-            double towerEnd = shape.Way[near] > 0.0 ? shape.TowerTo[near] : shape.TowerFrom[near], towerOut = nearSign * shape.StairOut[near];
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-4-stair-tower-under-the-platform",
-                V(shape.At(towerEnd + shape.Way[near] * 9.0, towerOut + nearSign * 0.9), ground + 2.2), V(shape.At(towerEnd - shape.Way[near] * 4.0, towerOut), ground + 6.5));
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-18-stair-tower-from-the-road",
-                V(shape.At(towerEnd + shape.Way[near] * 6.0, streetMiddle), ground + 2.2), V(shape.At(towerEnd - shape.Way[near] * 5.0, towerOut), ground + 7.5));
-            // On the platform: the opening its stair comes up through.
-            double openStart = shape.Way[near] > 0.0 ? shape.OpenFrom[near] : shape.OpenTo[near];
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-25-stair-opening-in-the-platform",
-                V(shape.At(openStart - shape.Way[near] * 5.0, nearSign * (shape.Outer - 0.8)), shape.PlatformTop + 2.4),
-                V(shape.At(openStart + shape.Way[near] * 3.0, nearSign * (shape.OpenIn(near) + 0.7)), shape.PlatformTop - 0.6));
-            // The other platform's gangway across the road to its tower on the far pavement.
-            double gangway = shape.GangwayAt(farSide);
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-19-gangway-and-far-tower",
-                V(shape.At(gangway + shape.Way[farSide] * 20.0, streetMiddle + nearSign * 3.0), ground + 2.2), V(shape.At(gangway, -nearSign * (shape.StairOut[farSide] - 5.0)), shape.PlatformTop - 4.0));
-            // On the far pavement beside that tower: is there room to walk past it?
-            double farEnd = shape.Way[farSide] > 0.0 ? shape.TowerTo[farSide] : shape.TowerFrom[farSide];
-            BuildingShapeCapture.Shoot(camera, folder, "monorail-20-walking-past-the-far-tower",
-                V(shape.At(farEnd + shape.Way[farSide] * 7.0, -nearSign * (shape.StairOut[farSide] + 1.0)), ground + 2.2), V(shape.At(farEnd - shape.Way[farSide] * 6.0, -nearSign * (shape.StairOut[farSide] + 0.6)), ground + 2.6));
+            // That platform's stair, beyond the platform's end on the station's own ground: from the ground past its foot, and from the road.
+            double way = shape.Way[near], towerEnd = way > 0.0 ? shape.TowerTo[near] : shape.TowerFrom[near], towerOut = nearSign * shape.StairOut[near];
+            double towerMiddle = (shape.TowerFrom[near] + shape.TowerTo[near]) * 0.5;
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-4-stair-from-past-its-foot",
+                V(shape.At(towerEnd + way * 11.0, towerOut + nearSign * 0.6), ground + 2.2), V(shape.At(towerEnd - way * 8.0, towerOut), ground + 7.0));
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-18-stair-from-the-road",
+                V(shape.At(towerMiddle + way * 6.0, streetMiddle), ground + 2.2), V(shape.At(towerMiddle - way * 2.0, towerOut), ground + 8.0));
+            // On the platform: its end, running on onto the stair's head.
+            double platformEnd = shape.StairEnd(near) * StationShape.HalfLength, lane = nearSign * (shape.Edge + StationShape.StairWidth * 0.5);
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-25-platform-onto-the-stair",
+                V(shape.At(platformEnd - way * 7.0, lane + nearSign * 0.8), shape.PlatformTop + 2.4), V(shape.At(platformEnd + way * 7.0, lane), shape.PlatformTop - 2.0));
+            // Down the first flight from its head, and up it from the first turn.
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-19-down-the-first-flight",
+                V(shape.At(platformEnd + way * 1.2, lane), shape.PlatformTop + 2.4), V(shape.At(platformEnd + way * 10.0, lane), shape.PlatformTop - 4.0));
+            // From over the street: the station on its strip behind the pavement, the fronts cut back to it.
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-20-station-on-its-strip-from-above",
+                V(shape.At(-75.0, streetMiddle - nearSign * 6.0), ground + 42.0), V(shape.At(8.0, 0.0), ground + 6.0));
+            // Along the pavement beside the line's strip, away from the station: the columns in the strip's middle, the fronts behind it.
+            double pavementMiddle = streetMiddle + nearSign * (station.RoadHalf + plan.Data.Config.SidewalkWidth * 0.5);
+            BuildingShapeCapture.Shoot(camera, folder, "monorail-32-strip-beside-the-pavement",
+                V(shape.At(-StationShape.HalfLength - 150.0, pavementMiddle), ground + 2.2), V(shape.At(-StationShape.HalfLength - 70.0, 0.0), ground + 9.0));
 
             // A train standing at the station, its doors open: from the platform, from the street, and inside a car.
             MonorailTrains trains = MonorailTrains.Of(streamer);

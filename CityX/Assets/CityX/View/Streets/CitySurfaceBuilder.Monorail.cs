@@ -233,7 +233,7 @@ namespace CityX.View
                 {
                     continue;
                 }
-                // A frame: a column on each pavement, its beam across the street under the beams and both platforms.
+                // A frame: a column under each platform, its beam across under the beams and both platforms.
                 double[] feet = { -shape.ColumnOut[1], shape.ColumnOut[0] };
                 Vec2 right = shape.At(along, feet[0]), left = shape.At(along, feet[1]);
                 BuildPier(ctx, at, shape.Station.Along, beamUnder, feet, new[] { ctx.Plan.GroundHeight(right.X, right.Y), ctx.Plan.GroundHeight(left.X, left.Y) },
@@ -249,29 +249,10 @@ namespace CityX.View
                 }
             }
 
-            // The platforms, panel by panel: the floor (but the opening over a stair that comes up through it), a parapet along the
-            // outside (but where the gangway leaves), the canopy on posts.
+            // The platforms, panel by panel: the floor, a parapet along the outside, the canopy on posts.
             for (int side = 0; side < 2; side++)
             {
                 double sign = side == 0 ? 1.0 : -1.0;
-                double gangway = shape.GangwayAt(side);
-                double g0 = gangway - StationShape.GangwayLength * 0.5, g1 = gangway + StationShape.GangwayLength * 0.5;
-                if (!shape.Gangway[side])
-                {
-                    g0 = g1 = double.MaxValue;   // the stair is under the platform: its outside is closed all along
-                }
-                bool opening = !double.IsNaN(shape.OpenFrom[side]);
-                double o0 = opening ? shape.OpenFrom[side] : double.MaxValue, o1 = opening ? shape.OpenTo[side] : double.MaxValue;
-                double openIn = System.Math.Max(edge, shape.OpenIn(side)), openOut = System.Math.Min(outer, shape.OpenOut(side));
-                void Floor(double from, double to, double left0, double left1)
-                {
-                    if (to - from < 0.01 || left1 - left0 < 0.01)
-                    {
-                        return;
-                    }
-                    Vec2 p0 = shape.At(from, sign * left0), p1 = shape.At(to, sign * left0), q0 = shape.At(from, sign * left1), q1 = shape.At(to, sign * left1);
-                    CityMeshBuilder.AddSlopedSlab(structures, V(p0, top), V(p1, top), V(q1, top), V(q0, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
-                }
                 int panels = Mathf.CeilToInt(2.0f * half / PlatformPanel);
                 double each = 2.0 * half / panels;
                 for (int k = 0; k < panels; k++)
@@ -281,10 +262,8 @@ namespace CityX.View
                     {
                         continue;
                     }
-                    Floor(a0, System.Math.Min(a1, o0), edge, outer);
-                    Floor(System.Math.Max(a0, o1), a1, edge, outer);
-                    Floor(System.Math.Max(a0, o0), System.Math.Min(a1, o1), edge, openIn);
-                    Floor(System.Math.Max(a0, o0), System.Math.Min(a1, o1), openOut, outer);
+                    Vec2 p0 = shape.At(a0, sign * edge), p1 = shape.At(a1, sign * edge), q0 = shape.At(a0, sign * outer), q1 = shape.At(a1, sign * outer);
+                    CityMeshBuilder.AddSlopedSlab(structures, V(p0, top), V(p1, top), V(q1, top), V(q0, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
                     double roof = top + StationShape.CanopyHeight;
                     Vec2 r0 = shape.At(a0, sign * (edge - 0.6)), r1 = shape.At(a1, sign * (edge - 0.6)), s0 = shape.At(a0, sign * (outer + 0.3)), s1 = shape.At(a1, sign * (outer + 0.3));
                     CityMeshBuilder.AddSlopedSlab(structures, V(r0, roof), V(r1, roof), V(s1, roof), V(s0, roof), 0.18f, MonorailCanopy, MonorailSteel);
@@ -292,47 +271,25 @@ namespace CityX.View
                     {
                         continue;
                     }
-                    // The parapet, in the stretches of this panel the gangway does not open; and round the opening over the stair
-                    // (its two long sides, and across its far end: the first step is at the other).
-                    if (a0 < g0) Parapet(shape, V, a0, System.Math.Min(a1, g0), sign * outer, -sign, top, structures);
-                    if (a1 > g1) Parapet(shape, V, System.Math.Max(a0, g1), a1, sign * outer, -sign, top, structures);
-                    if (opening && a1 > o0 && a0 < o1)
-                    {
-                        double from = System.Math.Max(a0, o0), to = System.Math.Min(a1, o1);
-                        Parapet(shape, V, from, to, sign * openIn, -sign, top, structures);
-                        Parapet(shape, V, from, to, sign * openOut, sign, top, structures);
-                    }
-                    double openEnd = shape.Way[side] > 0.0 ? o1 : o0;
-                    if (opening && openEnd >= a0 && openEnd < a1)
-                    {
-                        AcrossParapet(shape, V, openEnd, sign * openIn, sign * openOut, top, structures);
-                    }
+                    Parapet(shape, V, a0, a1, sign * outer, -sign, top, structures);
                     // A post at the panel's start (and the last panel's end), carrying the canopy.
                     Post(shape, V, a0, sign * (outer - 0.2), top, roof, structures);
                     if (k == panels - 1) Post(shape, V, a1, sign * (outer - 0.2), top, roof, structures);
                 }
                 if (!far)
                 {
-                    // The platform's ends are closed.
+                    // The platform's ends are closed, but where it runs on onto its stair: there only beside the stair's first lane.
                     for (int end = -1; end <= 1; end += 2)
                     {
-                        if (ctx.Contains(shape.At(end * half, sign * (edge + outer) * 0.5)))
+                        if (!ctx.Contains(shape.At(end * half, sign * (edge + outer) * 0.5)))
                         {
-                            AcrossParapet(shape, V, end * half, sign * edge, sign * outer, top, structures);
+                            continue;
                         }
-                    }
-                }
-
-                // The gangway across the road to the stair's head, a parapet either side of it.
-                double stairInner = shape.StairOut[side] - StationShape.StairWidth;
-                if (shape.Gangway[side] && ctx.Contains(shape.At(gangway, sign * (outer + stairInner) * 0.5)))
-                {
-                    Vec2 a = shape.At(g0, sign * outer), b = shape.At(g1, sign * outer), c = shape.At(g1, sign * stairInner), d = shape.At(g0, sign * stairInner);
-                    CityMeshBuilder.AddSlopedSlab(structures, V(a, top), V(b, top), V(c, top), V(d, top), (float)StationShape.PlatformThickness, MonorailFloor, MonorailUnder);
-                    if (!far)
-                    {
-                        AcrossParapet(shape, V, g0, sign * outer, sign * stairInner, top, structures);
-                        AcrossParapet(shape, V, g1, sign * outer, sign * stairInner, top, structures);
+                        double from = end == shape.StairEnd(side) ? System.Math.Min(outer, shape.LaneEdge(side)) : edge;
+                        if (outer - from > 0.05)
+                        {
+                            AcrossParapet(shape, V, end * half, sign * from, sign * outer, top, structures);
+                        }
                     }
                 }
 

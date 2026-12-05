@@ -135,36 +135,41 @@ namespace CityX.Tests
                     float found = SolidUnder(on, 1.2f, 3.0f);
                     Assert.That(found, Is.EqualTo(expected).Within(part.IsLanding ? 0.3f : 0.45f), $"side {side}: nothing to stand on at part {k} of the stair");
                 }
-                // The gangway from the platform out over the road to its stair's head.
+                // The platform runs on onto its stair's head, in the lane by the cars: nothing shuts its end there, and the rest of
+                // that end is railed.
                 float sign = side == 0 ? 1.0f : -1.0f;
-                if (shape.Gangway[side])
+                int end = shape.StairEnd(side);
+                Vector3 onto = At(shape.At(end * StationShape.HalfLength, sign * (shape.Edge + StationShape.StairWidth * 0.5)));
+                onto.y = (float)shape.PlatformTop;
+                Assert.IsFalse(Physics.CheckCapsule(onto + Vector3.up * 0.6f, onto + Vector3.up * 2.2f, 0.4f, ~0, QueryTriggerInteraction.Ignore),
+                    $"side {side}: something shuts the way from the platform onto its stair");
+                if (shape.Outer - shape.LaneEdge(side) > 0.3)
                 {
-                    double gangway = shape.GangwayAt(side);
-                    Vector3 bridge = At(shape.At(gangway, sign * (shape.Outer + shape.StairOut[side] - StationShape.StairWidth) * 0.5));
-                    bridge.y = (float)shape.PlatformTop;
-                    Assert.That(SolidUnder(bridge, 1.0f, 2.0f), Is.EqualTo((float)shape.PlatformTop).Within(0.06f), $"side {side}: no gangway from the platform to its stair");
+                    Vector3 railed = At(shape.At(end * StationShape.HalfLength, sign * (shape.LaneEdge(side) + shape.Outer) * 0.5));
+                    railed.y = (float)shape.PlatformTop + 0.6f;
+                    Assert.IsTrue(Physics.CheckSphere(railed, 0.3f, ~0, QueryTriggerInteraction.Ignore), $"side {side}: the platform's end is open beside its stair, over the drop");
                 }
-                // A body (2.6 m) walks along the pavement past the tower, beside it or under its flights and its landings: at its
-                // middle and at either end.
-                foreach (double mid in new[] { shape.TowerFrom[side] + 0.7, (shape.TowerFrom[side] + shape.TowerTo[side]) * 0.5, shape.TowerTo[side] - 0.7 })
-                {
-                bool way = false;
-                for (double out_ = shape.StairOut[side] - StationShape.StairWidth; out_ <= shape.StairOut[side] + StationShape.StairWidth + 2.0 && !way; out_ += 0.2)
-                {
-                    Vec2 p = shape.At(mid, sign * out_);
-                    if (MonorailPlanner.OnACarriageway(plan, p, 0.0) || plan.BuildingAt(p.X, p.Y, 0.45) >= 0)
-                    {
-                        continue;
-                    }
-                    Vector3 feet = At(p);
-                    feet.y = (float)plan.GroundHeight(p.X, p.Y);
-                    way = !Physics.CheckCapsule(feet + Vector3.up * 1.0f, feet + Vector3.up * 2.2f, 0.4f, ~0, QueryTriggerInteraction.Ignore);
-                }
-                Assert.IsTrue(way, $"side {side}: the stair tower shuts its pavement {mid:F1} m along the station");
-                }
+                Vector3 shut = At(shape.At(-end * StationShape.HalfLength, sign * (shape.Edge + shape.Outer) * 0.5));
+                shut.y = (float)shape.PlatformTop + 0.6f;
+                Assert.IsTrue(Physics.CheckSphere(shut, 0.3f, ~0, QueryTriggerInteraction.Ignore), $"side {side}: the platform's other end is open over the drop");
             }
 
-            // Its frames stand on the pavements, and the carriageway under it is clear from kerb to kerb.
+            // The pavement of its street is clear all along it: the station stands behind it, on ground of its own.
+            double besideIt = station.Off >= 0.0 ? 1.0 : -1.0, pavement = plan.Data.Config.SidewalkWidth;
+            for (double along = -StationShape.HalfLength - MonorailPlanner.StationStairs; along <= StationShape.HalfLength + MonorailPlanner.StationStairs; along += 4.0)
+            {
+                Vec2 p = shape.At(along, -station.Off + besideIt * (station.RoadHalf + pavement * 0.5));
+                if (MonorailPlanner.OnACarriageway(plan, p, 0.5))
+                {
+                    continue;   // (a side street's mouth)
+                }
+                Vector3 feet = At(p);
+                feet.y = (float)plan.GroundHeight(p.X, p.Y);
+                Assert.IsFalse(Physics.CheckCapsule(feet + Vector3.up * 1.0f, feet + Vector3.up * 2.2f, 0.4f, ~0, QueryTriggerInteraction.Ignore),
+                    $"something of the station stands on its street's pavement {along:F0} m along it");
+            }
+
+            // Its frames stand under its platforms, and the carriageway beside it is clear from kerb to kerb.
             foreach (double along in shape.Columns)
             {
                 foreach (double left in new[] { shape.ColumnOut[0], -shape.ColumnOut[1] })
@@ -220,15 +225,8 @@ namespace CityX.Tests
                 Assert.That(System.Math.Abs(across), Is.InRange(shape.Edge, shape.Outer), "a lamp not over a platform");
                 Assert.That(p.y, Is.InRange((float)(shape.PlatformTop + 3.0), (float)(shape.PlatformTop + StationShape.CanopyHeight)), "a lamp not under the canopy");
                 Assert.Greater(Vector3.Dot(lamp.transform.forward, Vector3.down), 0.99f, "a lamp not shining down");
-                // (But over the opening where a stair comes up through the floor.)
-                int platform = across > 0.0 ? 0 : 1;
-                bool overTheStair = along > shape.OpenFrom[platform] - 0.3 && along < shape.OpenTo[platform] + 0.3
-                    && System.Math.Abs(across) > shape.OpenIn(platform) - 0.3 && System.Math.Abs(across) < shape.OpenOut(platform) + 0.3;
-                if (!overTheStair)
-                {
-                    Assert.IsTrue(Physics.Raycast(p, Vector3.down, out RaycastHit floor, 6.0f, ~0, QueryTriggerInteraction.Ignore), "nothing under a lamp");
-                    Assert.AreEqual((float)shape.PlatformTop, floor.point.y, 0.06f, "a lamp is not over its platform's floor");
-                }
+                Assert.IsTrue(Physics.Raycast(p, Vector3.down, out RaycastHit floor, 6.0f, ~0, QueryTriggerInteraction.Ignore), "nothing under a lamp");
+                Assert.AreEqual((float)shape.PlatformTop, floor.point.y, 0.06f, "a lamp is not over its platform's floor");
                 left += across > 0.0 ? 1 : 0;
             }
             Assert.AreEqual(each, left, "the lamps are not shared between the two platforms");
