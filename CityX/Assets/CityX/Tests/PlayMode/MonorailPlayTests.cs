@@ -150,9 +150,37 @@ namespace CityX.Tests
                     railed.y = (float)shape.PlatformTop + 0.6f;
                     Assert.IsTrue(Physics.CheckSphere(railed, 0.3f, ~0, QueryTriggerInteraction.Ignore), $"side {side}: the platform's end is open beside its stair, over the drop");
                 }
-                Vector3 shut = At(shape.At(-end * StationShape.HalfLength, sign * (shape.Edge + shape.Outer) * 0.5));
-                shut.y = (float)shape.PlatformTop + 0.6f;
-                Assert.IsTrue(Physics.CheckSphere(shut, 0.3f, ~0, QueryTriggerInteraction.Ignore), $"side {side}: the platform's other end is open over the drop");
+                if (!shape.HasLift[side])
+                {
+                    Vector3 shut = At(shape.At(-end * StationShape.HalfLength, sign * (shape.Edge + shape.Outer) * 0.5));
+                    shut.y = (float)shape.PlatformTop + 0.6f;
+                    Assert.IsTrue(Physics.CheckSphere(shut, 0.3f, ~0, QueryTriggerInteraction.Ignore), $"side {side}: the platform's other end is open over the drop");
+                    continue;
+                }
+                // The other end runs on over a gangway to its lift (StationShape.PlaceLift): as wide as the shaft, railed either side,
+                // the shaft's front across its end; what is left of the platform's end either side of it is railed.
+                double liftEnd = -end, column = shape.ColumnOut[side], reach = StationShape.LiftOuterHalf;
+                double gangway = liftEnd * (StationShape.HalfLength + StationShape.LiftGangway * 0.5);
+                Vector3 over = At(shape.At(gangway, sign * column));
+                over.y = (float)shape.PlatformTop;
+                Assert.That(SolidUnder(over, 1.0f, 2.0f), Is.EqualTo((float)shape.PlatformTop).Within(0.06f), $"side {side}: no gangway from the platform's end to its lift");
+                Assert.IsFalse(Physics.CheckCapsule(over + Vector3.up * 0.6f, over + Vector3.up * 2.2f, 0.4f, ~0, QueryTriggerInteraction.Ignore),
+                    $"side {side}: something stands in the gangway to the lift");
+                foreach (double edge in new[] { column - reach, column + reach })
+                {
+                    Vector3 rail = At(shape.At(gangway, sign * edge));
+                    rail.y = (float)shape.PlatformTop + 0.6f;
+                    Assert.IsTrue(Physics.CheckSphere(rail, 0.15f, ~0, QueryTriggerInteraction.Ignore), $"side {side}: the gangway to the lift is open over the drop, {edge - shape.Edge:F1} m from the cars");
+                }
+                foreach (double beside in new[] { (shape.Edge + column - reach) * 0.5, (column + reach + shape.Outer) * 0.5 })
+                {
+                    Vector3 shut = At(shape.At(liftEnd * StationShape.HalfLength, sign * beside));
+                    shut.y = (float)shape.PlatformTop + 0.6f;
+                    Assert.IsTrue(Physics.CheckSphere(shut, 0.15f, ~0, QueryTriggerInteraction.Ignore), $"side {side}: the platform's end is open over the drop beside its lift's gangway");
+                }
+                Vector3 front = At(shape.At(liftEnd * (StationShape.HalfLength + StationShape.LiftGangway + StationShape.LiftWall * 0.5), sign * (column + StationShape.LiftDoor * 0.5 + 0.35)));
+                front.y = (float)shape.PlatformTop + 1.0f;
+                Assert.IsTrue(Physics.CheckSphere(front, 0.15f, ~0, QueryTriggerInteraction.Ignore), $"side {side}: the lift's shaft does not close the gangway's end");
             }
 
             // The pavement of its street is clear all along it: the station stands behind it, on ground of its own.

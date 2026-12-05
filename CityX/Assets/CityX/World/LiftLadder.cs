@@ -23,14 +23,14 @@ namespace CityX.World
         /// <summary>Where a point of the building's frame at a height is in the world.</summary>
         private Vector3 InWorld(Vector2 local, float y)
         {
-            Site.LocalToWorld(local.x, local.y, out double x, out double z);
+            LocalToWorld(local.x, local.y, out double x, out double z);
             return new Vector3((float)x, y, (float)z);
         }
 
         /// <summary>A level direction of the building's frame, in the world.</summary>
         private Vector3 DirectionInWorld(Vector2 local)
         {
-            return new Vector3((float)(local.x * Site.AxisX - local.y * Site.AxisZ), 0.0f, (float)(local.x * Site.AxisZ + local.y * Site.AxisX));
+            return new Vector3((float)(local.x * AxisX - local.y * AxisZ), 0.0f, (float)(local.x * AxisZ + local.y * AxisX));
         }
 
         /// <summary>The middle of a rung, in the building's frame: in the room left for the ladder beside the cabin, near the door wall.</summary>
@@ -43,6 +43,10 @@ namespace CityX.World
         public bool TryLadder(out Ladder ladder)
         {
             ladder = default;
+            if (Station >= 0)
+            {
+                return false;   // a station's lift always runs: its shaft is never open
+            }
             float height = FloorY(Lifts.Shared.FloorOf(this)) - CabinSlab - FloorY(0);
             if (height < LeastLadder)
             {

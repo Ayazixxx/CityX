@@ -23,6 +23,7 @@ namespace CityX.View
     /// the cabin, the panel in the cabin shows the storeys to pick from (UI.LiftPanelView listens), and where the building has no power
     /// the landing's doors are forced apart instead, onto the shaft. One of these in the scene (on the CityStreamer): what the player's
     /// hand is at is found from the plan, named under the crosshair and worked with E like any other thing looked at (HoverTarget).
+    /// A monorail station's lift (LiftPlan.ForStation) has two storeys only, so its panel asks nothing: E sends it to the other one.
     /// </summary>
     public sealed class LiftInteractor : HoverTarget
     {
@@ -57,7 +58,8 @@ namespace CityX.View
             get
             {
                 if (_spot == LiftSpot.Doors) return "[E] Force them open";
-                if (_lift == null || !PowerGrid.IsOn(_lift.Site)) return "No power";
+                if (_lift == null || !_lift.Powered) return "No power";
+                if (_spot == LiftSpot.Panel && _lift.Floors == 2) return _floor == 0 ? "[E] Up" : "[E] Down";
                 return _spot == LiftSpot.Panel ? "[E] Pick a floor" : "[E] Call";
             }
         }
@@ -95,13 +97,17 @@ namespace CityX.View
         /// <summary>Does what pressing E at <paramref name="spot"/> does. Public for tests.</summary>
         public void Press(LiftPlan lift, int floor, LiftSpot spot, Vector3 at)
         {
-            bool power = PowerGrid.IsOn(lift.Site);
+            bool power = lift.Powered;
             LastSpot = spot;
             LastWorked = false;
             switch (spot)
             {
                 case LiftSpot.Panel:
-                    if (power)
+                    if (power && lift.Floors == 2)
+                    {
+                        LastWorked = Choose(lift, 1 - floor);   // two storeys: there is nothing to pick
+                    }
+                    else if (power)
                     {
                         LastWorked = true;
                         PanelOpened?.Invoke(lift, floor);
@@ -138,10 +144,10 @@ namespace CityX.View
             return Lifts.Shared.Use(lift, floor, floor == Lifts.Shared.FloorOf(lift) ? LiftAsk.Call : LiftAsk.Send, Time.time);
         }
 
-        /// <summary>Where a point of a lift's building frame is in the world.</summary>
+        /// <summary>Where a point of a lift's own frame (its building's) is in the world.</summary>
         public static Vector3 InWorld(LiftPlan lift, Vector3 local)
         {
-            lift.Site.LocalToWorld(local.x, local.z, out double x, out double z);
+            lift.LocalToWorld(local.x, local.z, out double x, out double z);
             return new Vector3((float)x, local.y, (float)z);
         }
 
@@ -157,25 +163,26 @@ namespace CityX.View
             floor = 0;
             spot = LiftSpot.CallButton;
             at = default;
-            if (!world.TryBuildingAt(feet + Vector3.up * 0.5f, out BuildingSite site, 0.5))
+            if (world.TryBuildingAt(feet + Vector3.up * 0.5f, out BuildingSite site, 0.5))
             {
-                return false;
+                lift = LiftPlan.For(site);
             }
-            lift = LiftPlan.For(site);
+            // (No building's lift here: a monorail station's, which stands on its own.)
+            lift ??= LiftPlan.StationLiftAt(world.Plan, feet);
             if (lift == null)
             {
                 return false;
             }
-            floor = RoomLighting.StoreyAt(site, lift.Interior, feet.y);
+            floor = lift.Station < 0 ? RoomLighting.StoreyAt(lift.Site, lift.Interior, feet.y) : lift.NearestFloor(feet.y);
             float best = float.MaxValue;
             bool found = false;
-            if (LiftView.IsRiding(site, lift, floor, feet) && Lifts.Shared.FloorOf(lift) == floor)
+            if (lift.IsRiding(floor, feet) && Lifts.Shared.FloorOf(lift) == floor)
             {
                 Consider(InWorld(lift, lift.Panel(floor)), LiftSpot.Panel, feet, eye, look, ref best, ref spot, ref at, ref found);
                 return found;
             }
             Consider(InWorld(lift, lift.CallButton(floor)), LiftSpot.CallButton, feet, eye, look, ref best, ref spot, ref at, ref found);
-            if (!PowerGrid.IsOn(site) && !Lifts.Shared.IsPried(site.Id, floor))
+            if (!lift.Powered && !Lifts.Shared.IsPried(lift.Id, floor))
             {
                 Vector2 middle = lift.OnDoorWall((lift.DoorFrom + lift.DoorTo) * 0.5f, 0.0f);
                 var doors = new Vector3(middle.x, lift.FloorY(floor) + DoorHoldHeight, middle.y);

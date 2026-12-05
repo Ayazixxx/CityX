@@ -608,6 +608,16 @@ namespace CityX.World.Plan
                         P = shape.At((shape.TowerFrom[side] + shape.TowerTo[side]) * 0.5, (side == 0 ? 1.0 : -1.0) * shape.StairOut[side]), Along = station.Along,
                         HalfAlong = (shape.TowerTo[side] - shape.TowerFrom[side]) * 0.5, HalfAcross = StationShape.StairWidth,
                     });
+                    if (shape.HasLift[side])
+                    {
+                        // The shaft, and the apron before its doorway at the street.
+                        double apron = shape.LiftApronLength[side] * 0.5;
+                        AddFooting(new Footing
+                        {
+                            P = shape.At(shape.LiftAlong[side] - shape.LiftEnd(side) * apron, (side == 0 ? 1.0 : -1.0) * shape.ColumnOut[side]), Along = station.Along,
+                            HalfAlong = StationShape.LiftOuterHalf + apron, HalfAcross = StationShape.LiftOuterHalf,
+                        });
+                    }
                 }
             }
         }

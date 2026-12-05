@@ -23,8 +23,12 @@ namespace CityX.World
         /// <summary>The buttons: how high, how far past the doorway's jamb, the plate's size and how far it stands out of the wall.</summary>
         public const float ButtonHeight = 1.45f, ButtonBesideDoor = 0.3f, ButtonSize = 0.18f, ButtonDepth = 0.04f;
 
+        /// <summary>The building it is in and that building's floor plan; neither for a monorail station's lift (<see cref="Station"/> is 0 or more), which stands on its own.</summary>
         public BuildingSite Site;
         public InteriorPlan Interior;
+
+        /// <summary>What the lifts' shared state knows it by (Lifts, LiftsNetwork): its building's number, or a station lift's own (<see cref="StationId"/>).</summary>
+        public int Id;
 
         /// <summary>The shaft, wall middle to wall middle, and the space between its walls' faces.</summary>
         public Rect Shaft, Inside;
@@ -35,9 +39,49 @@ namespace CityX.World
         /// <summary>The doorway, from where to where along its wall (z for sides 0 and 1, x for 2 and 3).</summary>
         public float DoorFrom, DoorTo;
 
-        public int Floors => Interior.FloorCount;
+        public int Floors => _levels != null ? _levels.Length : Interior.FloorCount;
 
-        public float FloorY(int floor) => Site.BaseHeight + floor * Interior.Storey;
+        public float FloorY(int floor) => _levels != null ? _levels[floor] : Site.BaseHeight + floor * Interior.Storey;
+
+        /// <summary>Whether it runs: its building's power, and a station's lift always (the trains just run and so do their stations).</summary>
+        public bool Powered => Station >= 0 || PowerGrid.IsOn(Site);
+
+        /// <summary>The world direction of the frame's +X (unit); its +Z is that turned a quarter counter-clockwise, as a building's is.</summary>
+        public double AxisX => Station < 0 ? Site.AxisX : _axisX;
+        public double AxisZ => Station < 0 ? Site.AxisZ : _axisZ;
+
+        /// <summary>A point of the lift's frame in the world.</summary>
+        public void LocalToWorld(double localX, double localZ, out double worldX, out double worldZ)
+        {
+            if (Station < 0)
+            {
+                Site.LocalToWorld(localX, localZ, out worldX, out worldZ);
+                return;
+            }
+            worldX = _originX + localX * _axisX - localZ * _axisZ;
+            worldZ = _originZ + localX * _axisZ + localZ * _axisX;
+        }
+
+        /// <summary>A place in the world as a point of the lift's frame.</summary>
+        public void WorldToLocal(double worldX, double worldZ, out double localX, out double localZ)
+        {
+            if (Station < 0)
+            {
+                Site.WorldToLocal(worldX, worldZ, out localX, out localZ);
+                return;
+            }
+            double dx = worldX - _originX, dz = worldZ - _originZ;
+            localX = dx * _axisX + dz * _axisZ;
+            localZ = -dx * _axisZ + dz * _axisX;
+        }
+
+        /// <summary>Whether a body with its feet at <paramref name="feet"/> stands in the cabin while it is at a storey.</summary>
+        public bool IsRiding(int floor, Vector3 feet)
+        {
+            WorldToLocal(feet.x, feet.z, out double x, out double z);
+            float over = feet.y - FloorY(floor);
+            return Holds(new Vector2((float)x, (float)z)) && over > -0.5f && over < CabinHeight;
+        }
 
         /// <summary>Out of the shaft through its doorway, level and one long.</summary>
         public Vector2 DoorOut => DoorSide == 0 ? Vector2.left : DoorSide == 1 ? Vector2.right : DoorSide == 2 ? Vector2.down : Vector2.up;
@@ -86,7 +130,7 @@ namespace CityX.World
         /// Where the cabin stands before anybody has moved it: at the street in a building with power; in a dead one it is stuck at
         /// the top, so the shaft under it is a way up from the street.
         /// </summary>
-        public int HomeFloor => PowerGrid.HasPowerFromTheStart(Site) ? 0 : Floors - 1;
+        public int HomeFloor => Station >= 0 || PowerGrid.HasPowerFromTheStart(Site) ? 0 : Floors - 1;
 
         private const int KeptLimit = 512;
 
@@ -117,7 +161,7 @@ namespace CityX.World
             Rect shaft = interior.Lift;
             var plan = new LiftPlan
             {
-                Site = site, Interior = interior, Shaft = shaft,
+                Site = site, Interior = interior, Id = site.Id, Shaft = shaft,
                 Inside = Rect.MinMaxRect(shaft.xMin + half, shaft.yMin + half, shaft.xMax - half, shaft.yMax - half),
                 DoorSide = interior.LiftDoorSide, DoorFrom = door.From, DoorTo = door.To,
             };
@@ -167,7 +211,8 @@ namespace CityX.World
     /// <summary>
     /// WHERE EVERY LIFT'S CABIN IS AND WHAT ITS DOORS ARE DOING, AND WHICH DEAD LIFTS' DOORS HAVE BEEN FORCED: shared by everyone in a
     /// session (each machine runs the same few rules on what it hears, so nothing but the button presses is sent), kept in memory like
-    /// the lights and the doors. A lift nobody has touched stands at <see cref="LiftPlan.HomeFloor"/> and is not kept at all.
+    /// the lights and the doors. A lift nobody has touched stands at <see cref="LiftPlan.HomeFloor"/> and is not kept at all. A lift is
+    /// known by its <see cref="LiftPlan.Id"/>: a building's number, or a station lift's own.
     ///
     /// THE CABIN DOES NOT TRAVEL. It shuts its doors, waits as long as the ride would take, and half way through is at the other storey:
     /// whoever stands in it is carried there in the same moment (<see cref="Carried"/>), with nothing to see from inside a shut cabin
@@ -211,15 +256,15 @@ namespace CityX.World
         public static float RideSeconds(int storeys) => RideBaseSeconds + Mathf.Min(Mathf.Abs(storeys) * SecondsAStorey, MostRideSeconds);
 
         /// <summary>The storey a lift's cabin is at.</summary>
-        public int FloorOf(LiftPlan plan) => _cars.TryGetValue(plan.Site.Id, out Car car) ? car.Floor : plan.HomeFloor;
+        public int FloorOf(LiftPlan plan) => _cars.TryGetValue(plan.Id, out Car car) ? car.Floor : plan.HomeFloor;
 
-        public LiftPhase PhaseOf(LiftPlan plan) => _cars.TryGetValue(plan.Site.Id, out Car car) ? car.Phase : LiftPhase.Shut;
+        public LiftPhase PhaseOf(LiftPlan plan) => _cars.TryGetValue(plan.Id, out Car car) ? car.Phase : LiftPhase.Shut;
 
         /// <summary>The storey a moving cabin is going to (its own when it is not moving).</summary>
-        public int TargetOf(LiftPlan plan) => _cars.TryGetValue(plan.Site.Id, out Car car) ? car.Target : plan.HomeFloor;
+        public int TargetOf(LiftPlan plan) => _cars.TryGetValue(plan.Id, out Car car) ? car.Target : plan.HomeFloor;
 
         /// <summary>Whether a lift is doing anything (so what shows it has something to move).</summary>
-        public bool IsBusy(LiftPlan plan) => _cars.TryGetValue(plan.Site.Id, out Car car) && car.Phase != LiftPhase.Shut;
+        public bool IsBusy(LiftPlan plan) => _cars.TryGetValue(plan.Id, out Car car) && car.Phase != LiftPhase.Shut;
 
         public bool IsPried(int building, int floor) => _pried.ContainsKey(DoorKey(building, floor));
 
@@ -227,11 +272,11 @@ namespace CityX.World
         public float DoorOpen(LiftPlan plan, int floor, float now)
         {
             float open = 0.0f;
-            if (_pried.TryGetValue(DoorKey(plan.Site.Id, floor), out float since))
+            if (_pried.TryGetValue(DoorKey(plan.Id, floor), out float since))
             {
                 open = Mathf.Clamp01((now - since) / PrySeconds);
             }
-            if (_cars.TryGetValue(plan.Site.Id, out Car car) && car.Floor == floor)
+            if (_cars.TryGetValue(plan.Id, out Car car) && car.Floor == floor)
             {
                 float u = Mathf.Clamp01((now - car.Since) / DoorSeconds);
                 float cabin = car.Phase == LiftPhase.Open ? 1.0f : car.Phase == LiftPhase.Opening ? u : car.Phase == LiftPhase.Closing ? 1.0f - u : 0.0f;
@@ -247,7 +292,7 @@ namespace CityX.World
             {
                 return false;
             }
-            Relay?.Send(plan.Site.Id, floor, ask);
+            Relay?.Send(plan.Id, floor, ask);
             return true;
         }
 
@@ -258,17 +303,17 @@ namespace CityX.World
             {
                 return false;
             }
-            bool power = PowerGrid.IsOn(plan.Site);
+            bool power = plan.Powered;
             if (ask == LiftAsk.Pry)
             {
                 // Only a dead lift's doors give: a live one holds them shut.
-                long key = DoorKey(plan.Site.Id, floor);
+                long key = DoorKey(plan.Id, floor);
                 if (power || _pried.ContainsKey(key))
                 {
                     return false;
                 }
                 _pried[key] = now;
-                Changed?.Invoke(plan.Site.Id);
+                Changed?.Invoke(plan.Id);
                 return true;
             }
             if (!power)
@@ -283,17 +328,17 @@ namespace CityX.World
                 {
                     _busy.Add(car);
                 }
-                Changed?.Invoke(plan.Site.Id);
+                Changed?.Invoke(plan.Id);
             }
             return done;
         }
 
         private Car CarOf(LiftPlan plan)
         {
-            if (!_cars.TryGetValue(plan.Site.Id, out Car car))
+            if (!_cars.TryGetValue(plan.Id, out Car car))
             {
                 car = new Car { Plan = plan, Floor = plan.HomeFloor, Target = plan.HomeFloor, Phase = LiftPhase.Shut };
-                _cars[plan.Site.Id] = car;
+                _cars[plan.Id] = car;
             }
             return car;
         }
@@ -399,7 +444,7 @@ namespace CityX.World
                 }
                 if (changed)
                 {
-                    Changed?.Invoke(car.Plan.Site.Id);
+                    Changed?.Invoke(car.Plan.Id);
                 }
             }
         }
@@ -444,7 +489,7 @@ namespace CityX.World
                         car.Arrived = true;
                         car.Ride = ride;
                         car.Floor = car.Target;
-                        Carried?.Invoke(car.Plan.Site.Id, from, car.Floor);
+                        Carried?.Invoke(car.Plan.Id, from, car.Floor);
                         return true;
                     }
                     if (now - car.Since < car.Ride) return false;
@@ -492,7 +537,7 @@ namespace CityX.World
             car.Waiting = -1;
             car.Phase = LiftPhase.Shut;
             _busy.Remove(car);
-            Changed?.Invoke(plan.Site.Id);
+            Changed?.Invoke(plan.Id);
         }
 
         /// <summary>A landing's doors stand forced (a joining player's copy): open at once.</summary>
@@ -500,8 +545,8 @@ namespace CityX.World
         {
             if (plan != null && floor >= 0 && floor < plan.Floors)
             {
-                _pried[DoorKey(plan.Site.Id, floor)] = float.NegativeInfinity;
-                Changed?.Invoke(plan.Site.Id);
+                _pried[DoorKey(plan.Id, floor)] = float.NegativeInfinity;
+                Changed?.Invoke(plan.Id);
             }
         }
 

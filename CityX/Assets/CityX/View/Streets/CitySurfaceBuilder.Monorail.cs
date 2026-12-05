@@ -310,6 +310,14 @@ namespace CityX.View
                             HallBox(shape, V, e0, e1, sign * edge, sign * lane, top + StationShape.HallDoor, ceiling, structures);
                             HallBox(shape, V, e0, e1, sign * lane, sign * out_, top - StationShape.PlatformThickness, ceiling, structures);
                         }
+                        else if (shape.HasLift[side])
+                        {
+                            // The lift's end: the shaft's front shows in an opening as wide as the shaft, the wall whole either side.
+                            double low = shape.ColumnOut[side] - StationShape.LiftOuterHalf, high = shape.ColumnOut[side] + StationShape.LiftOuterHalf;
+                            HallBox(shape, V, e0, e1, sign * edge, sign * low, top - StationShape.PlatformThickness, ceiling, structures);
+                            HallBox(shape, V, e0, e1, sign * high, sign * out_, top - StationShape.PlatformThickness, ceiling, structures);
+                            HallBox(shape, V, e0, e1, sign * low, sign * high, top + StationShape.HallDoor, ceiling, structures);
+                        }
                         else
                         {
                             HallBox(shape, V, e0, e1, sign * edge, sign * out_, top - StationShape.PlatformThickness, top + StationShape.HallSill, structures);
@@ -329,7 +337,14 @@ namespace CityX.View
                             continue;
                         }
                         double from = end == shape.StairEnd(side) ? System.Math.Min(outer, shape.LaneEdge(side)) : edge;
-                        if (outer - from > 0.05)
+                        if (end != shape.StairEnd(side) && shape.HasLift[side])
+                        {
+                            // The lift's end: open as wide as the shaft, whose front closes it.
+                            double low = shape.ColumnOut[side] - StationShape.LiftOuterHalf, high = shape.ColumnOut[side] + StationShape.LiftOuterHalf;
+                            AcrossParapet(shape, V, end * half, sign * edge, sign * low, top, structures);
+                            AcrossParapet(shape, V, end * half, sign * high, sign * outer, top, structures);
+                        }
+                        else if (outer - from > 0.05)
                         {
                             AcrossParapet(shape, V, end * half, sign * from, sign * outer, top, structures);
                         }
@@ -405,6 +420,11 @@ namespace CityX.View
                 }
             }
 
+            for (int side = 0; side < 2; side++)
+            {
+                BuildStationLift(ctx, shape, side, structures, far);
+            }
+
             // The stairs' corner posts, from the ground up to the landings they carry.
             if (!far)
             {
@@ -419,6 +439,83 @@ namespace CityX.View
                     structures.AddBox(new Vector3(foot.x - StationPost, foot.y, foot.z - StationPost), new Vector3(foot.x + StationPost, ctx.LocalY(height) - 0.3f, foot.z + StationPost));
                 }
             }
+        }
+
+        /// <summary>
+        /// A station lift's shaft: how far it goes on over the cabin standing at the platform, its roof's thickness and how far that
+        /// reaches out, the band in the line's red under it (how high, how far proud of the wall), and how deep its footing goes.
+        /// </summary>
+        private const float LiftOverrun = 0.45f, LiftRoof = 0.2f, LiftEaves = 0.15f, LiftBand = 0.5f, LiftBandProud = 0.02f, LiftFooting = 1.2f;
+
+        /// <summary>
+        /// A platform's lift (World.LiftPlan.ForStation, StationShape.PlaceLift): its shaft from a footing under the street up past the
+        /// platform, a doorway in its front on both levels with the call button beside each; the gangway from the platform's end to
+        /// its front; the apron sloping from its doorway at the street down to the ground. The cabin and the doors are LiftView's.
+        /// The chunk's that has the shaft's middle.
+        /// </summary>
+        private static void BuildStationLift(Context ctx, StationShape shape, int side, MeshBuffer structures, bool far)
+        {
+            if (!shape.HasLift[side])
+            {
+                return;
+            }
+            double sign = side == 0 ? 1.0 : -1.0, column = shape.ColumnOut[side], reach = StationShape.LiftOuterHalf;
+            Vec2 middle = shape.At(shape.LiftAlong[side], sign * column);
+            LiftPlan lift = ctx.Contains(middle) ? LiftPlan.ForStation(ctx.Plan, shape.Station.Id, side) : null;
+            if (lift == null)
+            {
+                return;
+            }
+            Vector3 V(Vec2 p, double y) => ctx.Local(p.X, y, p.Y);
+            float ground = lift.FloorY(0), platform = lift.FloorY(1), top = platform + LiftPlan.CabinHeight + LiftPlan.CabinSlab + LiftOverrun;
+            float outer = (float)reach;
+
+            // The gangway: the platform's floor on from its end to the shaft's front, railed either side (outside a hall's end wall too).
+            double end = shape.LiftEnd(side), h0 = end * StationShape.HalfLength, h1 = end * (StationShape.HalfLength + StationShape.LiftGangway);
+            double from = System.Math.Min(h0, h1), to = System.Math.Max(h0, h1);
+            Vec2 a = shape.At(from, sign * (column - reach)), b = shape.At(to, sign * (column - reach));
+            Vec2 c = shape.At(to, sign * (column + reach)), d = shape.At(from, sign * (column + reach));
+            CityMeshBuilder.AddSlopedSlab(structures, V(a, platform), V(b, platform), V(c, platform), V(d, platform), (float)StationShape.PlatformThickness, MonorailFloor,
+                MonorailUnder);
+            if (!far)
+            {
+                double wall = shape.Hall ? StationShape.HallWall : 0.0;
+                double railFrom = end > 0.0 ? from + wall : from, railTo = end > 0.0 ? to : to - wall;
+                Parapet(shape, V, railFrom, railTo, sign * (column - reach), sign, platform, structures);
+                Parapet(shape, V, railFrom, railTo, sign * (column + reach), -sign, platform, structures);
+
+                // The apron at the street: level with the lift's floor at its doorway, down to the ground at its foot's two corners.
+                double foot = h1 - end * shape.LiftApronLength[side];
+                Vec2 n0 = shape.At(h1, sign * (column - reach)), n1 = shape.At(h1, sign * (column + reach));
+                Vec2 f0 = shape.At(foot, sign * (column - reach)), f1 = shape.At(foot, sign * (column + reach));
+                CityMeshBuilder.AddSlopedSlab(structures, V(n0, ground), V(n1, ground), V(f1, shape.LiftApronFoot[side][1]), V(f0, shape.LiftApronFoot[side][0]), LiftFooting,
+                    MonorailFloor, MonorailConcrete);
+            }
+
+            // In the lift's own frame: its shaft's middle, +z on away from the platform. Heights as the world has them.
+            structures.SetFrame(ctx.Local(middle.X, 0.0, middle.Y), lift.AxisX, lift.AxisZ);
+            structures.Look = MonorailConcrete;
+            if (far)
+            {
+                structures.AddBox(new Vector3(-outer, ground - LiftFooting, -outer), new Vector3(outer, top, outer));
+            }
+            else
+            {
+                CityMeshBuilder.AddLiftShaft(structures, lift, 0.0f, 0.0f, ground, top, platform - ground, MonorailConcrete);
+                // (The footing stops short of the cabin's floor standing at the street.)
+                structures.AddBox(new Vector3(-outer, ground - LiftFooting, -outer), new Vector3(outer, ground - LiftPlan.CabinSlab - 0.03f, outer));
+                for (int floor = 0; floor < lift.Floors; floor++)
+                {
+                    CityMeshBuilder.AddLiftButton(structures, lift.CallButton(floor), lift.DoorOut, lift.DoorSide < 2);
+                }
+                structures.Look = MonorailCanopy;
+                structures.AddBox(new Vector3(-outer - LiftBandProud, top - LiftBand, -outer - LiftBandProud), new Vector3(outer + LiftBandProud, top, outer + LiftBandProud),
+                    includeBottom: true);
+            }
+            structures.Look = MonorailSteel;
+            structures.AddBox(new Vector3(-outer - LiftEaves, top, -outer - LiftEaves), new Vector3(outer + LiftEaves, top + LiftRoof, outer + LiftEaves), includeBottom: true);
+            structures.ClearFrame();
+            structures.Look = MonorailConcrete;
         }
 
         /// <summary>A hall's roof reaches this far out past its walls.</summary>

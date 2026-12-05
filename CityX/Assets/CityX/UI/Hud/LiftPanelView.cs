@@ -161,7 +161,7 @@ namespace CityX.UI
                 return;
             }
             // Gone from under the hand: the body is no longer in the cabin, or the cabin has left.
-            if (_body == null || !LiftView.IsRiding(_lift.Site, _lift, _here, _body.position) || Lifts.Shared.FloorOf(_lift) != _here)
+            if (_body == null || !_lift.IsRiding(_here, _body.position) || Lifts.Shared.FloorOf(_lift) != _here)
             {
                 Close();
                 return;
@@ -199,13 +199,13 @@ namespace CityX.UI
             int row = _picked / _columns;
             int firstRow = Mathf.Clamp(_first / _columns, row - _rows + 1, row);
             _first = Mathf.Max(0, Mathf.Min(firstRow, (_lift.Floors - 1) / _columns - _rows + 1)) * _columns;
-            _title.text = $"Lift     {NameOf(_here)} of {NameOf(_lift.Floors - 1)}";
+            _title.text = $"Lift     {_lift.NameOf(_here)} of {_lift.NameOf(_lift.Floors - 1)}";
             for (int i = 0; i < _columns * _rows; i++)
             {
                 int floor = _first + i;
                 bool there = floor < _lift.Floors;
                 _faces[i].enabled = there;
-                _names[i].text = there ? NameOf(floor) : string.Empty;
+                _names[i].text = there ? _lift.NameOf(floor) : string.Empty;
                 _faces[i].color = floor == _picked ? Picked : floor == _here ? Here : Face;
             }
         }

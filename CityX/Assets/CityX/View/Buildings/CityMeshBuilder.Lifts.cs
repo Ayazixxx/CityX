@@ -21,9 +21,10 @@ namespace CityX.View
         /// <summary>
         /// The shaft's walls from the ground floor to the underside of the roof, the doorway cut in its door wall on every storey. In
         /// the builder's frame (the building's, moved by its centre). A side along one of the building's outer walls is walled too, half
-        /// in that wall: a shaft has no windows.
+        /// in that wall: a shaft has no windows. A monorail station's lift is built with this too (CitySurfaceBuilder.BuildStationLift):
+        /// two storeys, the one as high over the other as the platform is over the street.
         /// </summary>
-        private static void AddLiftShaft(MeshBuffer buffer, LiftPlan lift, float centreX, float centreZ, float baseY, float topY,
+        internal static void AddLiftShaft(MeshBuffer buffer, LiftPlan lift, float centreX, float centreZ, float baseY, float topY,
             float storey, Color32 look)
         {
             float half = FloorPlan.WallThickness * 0.5f;
@@ -153,7 +154,7 @@ namespace CityX.View
             AddLiftButton(buffer, lift.CallButton(floor), lift.DoorOut, lift.DoorSide < 2);
         }
 
-        private static void AddLiftButton(MeshBuffer buffer, Vector3 centre, Vector2 facing, bool wallAlongZ)
+        internal static void AddLiftButton(MeshBuffer buffer, Vector3 centre, Vector2 facing, bool wallAlongZ)
         {
             float s = LiftPlan.ButtonSize * 0.5f, d = LiftPlan.ButtonDepth * 0.5f;
             Vector3 half = wallAlongZ ? new Vector3(d, s * 1.6f, s) : new Vector3(s, s * 1.6f, d);

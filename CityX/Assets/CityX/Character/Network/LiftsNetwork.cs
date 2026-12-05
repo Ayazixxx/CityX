@@ -12,6 +12,7 @@ namespace CityX.Character
     /// <summary>What somebody did at a lift (World.LiftAsk), on its way between machines.</summary>
     public struct LiftMessage : IBroadcast
     {
+        /// <summary>The lift's LiftPlan.Id: a building's number, or a monorail station lift's own.</summary>
         public int Building;
         public int Floor;
         public byte Ask;
@@ -170,11 +171,11 @@ namespace CityX.Character
         {
             lift = null;
             CityWorld world = CurrentWorld.Instance;
-            if (world == null || message.Building < 0 || message.Building >= world.BuildingCount || message.Floor < 0 || message.Ask > (byte)LiftAsk.Pry)
+            if (world == null || message.Floor < 0 || message.Ask > (byte)LiftAsk.Pry)
             {
                 return false;
             }
-            lift = LiftPlan.For(world.Building(message.Building));
+            lift = LiftPlan.ById(world, message.Building);
             return lift != null && message.Floor < lift.Floors;
         }
     }

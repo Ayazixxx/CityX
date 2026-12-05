@@ -652,12 +652,40 @@ corner after corner, the line is on its strip for half its way only.
   its head, lamps on by day). Pictures: `MonorailCapture` 33 to 36.
 - Not shown to the owner before it was built; `Hall => false` gives the open platforms back.
 
-**Still to build of stage 2:** stations inside towers that stand on the ground across the strip, with lifts; the join from a
-station to the buildings round it. What was found on the way to them (2026-12-05): a lift is a building's
-(`LiftPlan` is made from a `BuildingSite` and its `InteriorPlan`, and `LiftsNetwork` tells its state by building), so a
-station's lift wants either a lift of its own kind or the station to be a real building; a storey here is some 6 m (two window
+### A station's lifts (2026-12-05)
+
+- **Every platform has a lift as well as its stair** (`StationShape.PlaceLift`, `HasLift`, `LiftAlong`, `LiftGround`): a shaft of
+  its own on the strip beyond the end of the platform its stair does NOT leave from, under the platform's own width (2.96 m
+  outside, the platform 3.6 m), a railed gangway's length (1.6 m) beyond the platform's end: hard against the end, the frame
+  under that end (a 1.2 m column, 2 m in) stood 1.65 m before its doorway at the street. Its doorway is in the same wall on
+  both levels, toward the platform. Left out where that end's strip is not free; in this world all 26 platforms have one
+  (`tools/cityplan -- monorail` says how many, which have none, and the steepest apron).
+- **At the street its floor is over all the ground under its shaft** (ground showing through a cabin's floor is the worst of
+  it; nothing cuts a hole in the terrain), which on a strip that falls across leaves it up to 0.9 m over the ground before the
+  doorway. So an apron slopes from the doorway down to the ground: level with the floor at the door, at the ground's own height
+  at each corner of its foot (a twisted quad), 1.6 m long or as long as keeps it to 20 in 100, 2.8 m at the most (the frame
+  is 3 m off). The hilliest station of the game's city has 32 in 100; the body walks 50 degrees.
+- **It is a building's lift standing on its own** (`World/Interiors/StationLifts.cs`: `LiftPlan.ForStation`). A `LiftPlan` now
+  has its own number (`Id`: a building's, or `StationId(station, platform)` from `FirstStationId` up), its own levels (two: the
+  street and the platform), its own frame (the shaft's middle, +z on away from the platform) and `Powered` (a station's always:
+  the trains just run and so do their stations). So the shared state (`Lifts`), the cabin, the doors, the buttons, the music and
+  the session (`LiftsNetwork`, whose message carries the lift's number; `LiftPlan.ById`) are the ones the buildings have: a
+  lift sent up by one player is up for all, and a joining player is told. No ladder: its shaft is never open.
+- **Two storeys, so its panel asks nothing**: E in the cabin sends it to the other one ("[E] Up" / "[E] Down",
+  `LiftInteractor.Press`). `LiftInteractor.TryFind` looks for a station's lift (`LiftPlan.StationLiftAt`) where no building's
+  is at hand.
+- **Built**: the shaft, its footing, the apron, the threshold, the call buttons and a roof with a band in the line's red are the
+  chunk's (`CitySurfaceBuilder.BuildStationLift`, with the buildings' `AddLiftShaft`); the platform's end parapet is open as
+  wide as the shaft, a hall's end wall has an opening as wide instead of its window. The cabin and the three pairs of doors
+  are made as a station comes within 160 m and dropped beyond 210 m (`LiftView.Stations.cs`).
+- Tests: `StationLiftTests` (where each stands in both cities, the rules, the buttons found, what the server lets through),
+  `StationLiftPlayTests` (the game's player walks in at the street, is carried up, walks out onto the platform, and back).
+  Pictures: `MonorailCapture` 37 to 42.
+
+**Still to build of stage 2:** stations inside towers that stand on the ground across the strip; the join from a
+station to the buildings round it. What was found on the way to them (2026-12-05): a storey here is some 6 m (two window
 rows for the 2.6 m body), so a platform is up to 3 m off the nearest floor of the building beside it, and a join needs a stair
-of its own, for which there is 0.65 m between a platform's edge and the wall; and a footbridge's door opens into whatever room
+of its own, for which there is 0.75 m between a platform's edge and the wall; and a footbridge's door opens into whatever room
 is behind it, which is somebody's flat as often as a corridor. `World/Footbridges.cs` already puts a doorway in a wall at a
 storey and runs an outside stair from it (`StreetStair`), which is where a join would begin.
 

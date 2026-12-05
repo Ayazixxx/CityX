@@ -121,6 +121,39 @@ namespace CityX.World.Plan
         /// <summary>The end of a platform its stair leaves from (1: its front end, the way the line runs; -1: its back end).</summary>
         public int StairEnd(int side) => Way[side] > 0.0 ? 1 : -1;
 
+        /// <summary>
+        /// A PLATFORM'S LIFT (World.LiftPlan.ForStation): a shaft of its own on the strip beyond the end of the platform its stair
+        /// does not leave from, its doorway toward the platform on both levels (the street's opens toward the platform's end). The
+        /// shaft is so wide and long, wall middle to wall middle, its walls so thick (a building's: FloorPlan.WallThickness) and
+        /// its doorway so wide; its door wall's face stands a gangway's length beyond the platform's end, so the frame under that
+        /// end is not before its doorway at the street.
+        /// </summary>
+        public const double LiftShaft = 2.8, LiftWall = 0.16, LiftDoor = 1.4, LiftGangway = 1.6;
+
+        /// <summary>
+        /// At the street the lift's floor is the highest of the strip's paving under its shaft and before its doorway and this much
+        /// more (paving showing through a cabin's floor is the worst of it), which on a strip that falls across leaves it a step or
+        /// two over the paving on the low side:
+        /// an apron slopes from the doorway down to the ground, as long as keeps it no steeper than the grade, within these lengths.
+        /// </summary>
+        public const double LiftSill = 0.03, LiftApron = 1.6, LiftApronMost = 2.8, LiftApronGrade = 0.2;
+
+        /// <summary>
+        /// For each platform: whether it has a lift (the strip is free beyond that end), where along the station the middle of its
+        /// shaft is (it stands <see cref="ColumnOut"/> from the line, under the platform's middle), its floor at the street, how
+        /// long the apron before its doorway is, and the heights of the apron's foot at its two corners (the one nearer the line,
+        /// then the outer one): the ground's there.
+        /// </summary>
+        public readonly bool[] HasLift = new bool[2];
+        public readonly double[] LiftAlong = new double[2], LiftGround = new double[2], LiftApronLength = new double[2];
+        public readonly double[][] LiftApronFoot = { new double[2], new double[2] };
+
+        /// <summary>The end of a platform its lift stands beyond: the one its stair does not leave from.</summary>
+        public int LiftEnd(int side) => -StairEnd(side);
+
+        /// <summary>Half the shaft's outside, wall face to wall face.</summary>
+        public static double LiftOuterHalf => (LiftShaft + LiftWall) * 0.5;
+
         /// <summary>From the line's middle to where the lane a platform runs on into ends, and its outer lane begins.</summary>
         public double LaneEdge(int side) => StairOut[side];
 
@@ -176,8 +209,75 @@ namespace CityX.World.Plan
                 }
                 shape.BuildTower(world, side);
             }
+            for (int side = 0; side < 2; side++)
+            {
+                shape.PlaceLift(world, side);
+            }
             return shape;
         }
+
+        /// <summary>
+        /// A platform's lift, beyond the end its stair does not leave from: there where all of its shaft stands on the strip. Its
+        /// floor at the street is over all the ground under it, and an apron slopes from its doorway down to the ground.
+        /// </summary>
+        private void PlaceLift(PlanWorld world, int side)
+        {
+            double sign = side == 0 ? 1.0 : -1.0, end = LiftEnd(side), half = LiftOuterHalf;
+            double middle = end * (HalfLength + LiftGangway + half), left = sign * ColumnOut[side];
+            bool stands = true;
+            for (int a = -1; a <= 1 && stands; a++)
+            {
+                for (int b = -1; b <= 1 && stands; b++)
+                {
+                    stands = Stands(world, At(middle + a * half, left + b * half), 0.2);
+                }
+            }
+            HasLift[side] = stands;
+            LiftAlong[side] = middle;
+            if (!stands)
+            {
+                return;
+            }
+            // (From where the shortest apron's foot is to the shaft's back wall, across all its width: the doorway is never in a dip.)
+            double ground = double.MinValue, face = end * (HalfLength + LiftGangway);
+            for (int a = -2; a <= 4; a++)
+            {
+                for (int b = -2; b <= 2; b++)
+                {
+                    Vec2 p = At(face + end * (a < 0 ? a * LiftApron * 0.5 : a * half * 0.5), left + b * half * 0.5);
+                    ground = Math.Max(ground, Paving(world, p));
+                }
+            }
+            LiftGround[side] = ground + LiftSill;
+
+            // The apron: as long as its fall to the lower of its foot's two corners asks (how long decides where the foot is).
+            double length = LiftApron;
+            for (int again = 0; again < 4; again++)
+            {
+                double fall = 0.0;
+                for (int corner = 0; corner < 2; corner++)
+                {
+                    Vec2 p = At(face - end * length, left + sign * (corner == 0 ? -half : half));
+                    LiftApronFoot[side][corner] = Paving(world, p) + LiftSill;
+                    fall = Math.Max(fall, LiftGround[side] - LiftApronFoot[side][corner]);
+                }
+                double wanted = Math.Max(LiftApron, Math.Min(LiftApronMost, fall / LiftApronGrade));
+                if (Math.Abs(wanted - length) < 0.05)
+                {
+                    break;
+                }
+                length = wanted;
+            }
+            LiftApronLength[side] = length;
+            for (int corner = 0; corner < 2; corner++)
+            {
+                Vec2 p = At(face - end * length, left + sign * (corner == 0 ? -half : half));
+                LiftApronFoot[side][corner] = Paving(world, p) + LiftSill;
+            }
+        }
+
+        /// <summary>The top of the strip's paving at a point: the ground as built, and the kerb's rise the paving is laid at.</summary>
+        private static double Paving(PlanWorld world, Vec2 p) => world.GroundHeight(p.X, p.Y) + PlanBuildings.PavingRise;
 
         /// <summary>Whether something so thick about its middle stands on the line's own strip at a point: off every street and its pavements, in no building.</summary>
         private static bool Stands(PlanWorld world, Vec2 p, double radius) =>

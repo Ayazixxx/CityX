@@ -9,13 +9,14 @@ namespace CityX.View
     /// THE LIFTS NEAR THE VIEWER AS THEY ARE SEEN (World.Lifts, docs/BUILDING_TYPES.md "Elevators"): every storey whose walls are built
     /// (StoreyDetailStreamer) gets its landing's doors, and a building with any storey built gets its cabin, standing at the storey the
     /// lift is at. It also keeps the lifts' time (Lifts.Tick) and, when a cabin goes from one storey to another, takes this machine's
-    /// own player with it if they stand in it: every machine carries its own body, as every body is its owner's to move.
+    /// own player with it if they stand in it: every machine carries its own body, as every body is its owner's to move. A monorail
+    /// station's lifts are the same lifts standing on their own (LiftView.Stations.cs).
     ///
     /// On the city's streamer, which makes it as it wakes, with what a player presses (LiftInteractor) and what keeps a session's
     /// machines the same (Character.LiftsNetwork).
     /// </summary>
     [RequireComponent(typeof(CityStreamer))]
-    public sealed class LiftView : MonoBehaviour
+    public sealed partial class LiftView : MonoBehaviour
     {
         /// <summary>How bright a powered cabin's lamp is, and how far it reaches, metres.</summary>
         private const float LampIntensity = 1.6f, LampRange = 5.5f;
@@ -50,7 +51,7 @@ namespace CityX.View
             float loudest = 0.0f;
             foreach (LiftCabin cabin in _cabins.Values)
             {
-                if (cabin != null && PowerGrid.IsOn(cabin.Lift.Site))
+                if (cabin != null && cabin.Lift.Powered)
                 {
                     loudest = Mathf.Max(loudest, LiftMusic.Loudness(cabin.Lift, cabin.transform.InverseTransformPoint(ear), cabin.DoorsOpen));
                 }
@@ -58,8 +59,8 @@ namespace CityX.View
             return loudest;
         }
 
-        /// <summary>A building's cabin, where it is built; null where it is not.</summary>
-        public LiftCabin CabinOf(int building) => _cabins.TryGetValue(building, out LiftCabin cabin) ? cabin : null;
+        /// <summary>A lift's cabin (by LiftPlan.Id: a building's number, or a station lift's), where it is built; null where it is not.</summary>
+        public LiftCabin CabinOf(int lift) => _cabins.TryGetValue(lift, out LiftCabin cabin) ? cabin : null;
 
         private void Awake()
         {
@@ -79,6 +80,7 @@ namespace CityX.View
         private void Update()
         {
             Lifts.Shared.Tick(Time.time);
+            LookForStations();
         }
 
         /// <summary>A storey's walls were built: its landing's doors go in its doorway, and the building's cabin is made if it is not there.</summary>
@@ -96,7 +98,7 @@ namespace CityX.View
             LiftDoors.Make(storey, lift, floor, 0.0f, lift.FloorY(floor), LeafOf(lift), _city.StructureMaterial);
             if (!_cabins.TryGetValue(site.Id, out LiftCabin cabin) || cabin == null)
             {
-                _cabins[site.Id] = MakeCabin(site, lift, storey, root);
+                _cabins[site.Id] = MakeCabin(lift, storey, root);
             }
         }
 
@@ -126,12 +128,13 @@ namespace CityX.View
             return leaf;
         }
 
-        private LiftCabin MakeCabin(BuildingSite site, LiftPlan lift, Transform storey, Transform root)
+        /// <summary>A lift's cabin under <paramref name="root"/>, standing as <paramref name="frame"/> does: the lift's own frame (a building's storey stands in it).</summary>
+        private LiftCabin MakeCabin(LiftPlan lift, Transform frame, Transform root)
         {
-            var go = new GameObject($"Lift cabin of building {site.Id}");
+            var go = new GameObject(lift.Station < 0 ? $"Lift cabin of building {lift.Id}" : $"Lift cabin of station {lift.Station}, platform {lift.Platform}");
             go.layer = gameObject.layer;
             go.transform.SetParent(root, false);
-            go.transform.SetPositionAndRotation(storey.position, storey.rotation);   // the building's frame, as its storeys stand
+            go.transform.SetPositionAndRotation(frame.position, frame.rotation);
             _buffer.Clear();
             CityMeshBuilder.BuildLiftCabin(lift, _buffer);
             Mesh mesh = StoreyDetailStreamer.MeshOf(_buffer, go.name);
@@ -159,36 +162,22 @@ namespace CityX.View
         /// <summary>
         /// A cabin has gone from one storey to another: it is put there now, and this machine's own player, if they stand in it, with it.
         /// </summary>
-        private void OnCarried(int building, int from, int to)
+        private void OnCarried(int id, int from, int to)
         {
-            CityWorld world = _city != null ? _city.World : null;
-            if (world == null || building < 0 || building >= world.BuildingCount)
-            {
-                return;
-            }
-            BuildingSite site = world.Building(building);
-            LiftPlan lift = LiftPlan.For(site);
+            LiftPlan lift = LiftPlan.ById(_city != null ? _city.World : null, id);
             if (lift == null)
             {
                 return;
             }
-            if (_cabins.TryGetValue(building, out LiftCabin cabin) && cabin != null)
+            if (_cabins.TryGetValue(id, out LiftCabin cabin) && cabin != null)
             {
                 cabin.Stand();
             }
             GameObject player = LocalPlayerBody.Find();
-            if (player != null && IsRiding(site, lift, from, player.transform.position))
+            if (player != null && lift.IsRiding(from, player.transform.position))
             {
                 Carry(player, lift.FloorY(to) - lift.FloorY(from));
             }
-        }
-
-        /// <summary>Whether a body with its feet at <paramref name="feet"/> stands in the cabin while it is at a storey.</summary>
-        public static bool IsRiding(BuildingSite site, LiftPlan lift, int floor, Vector3 feet)
-        {
-            site.WorldToLocal(feet.x, feet.z, out double x, out double z);
-            float over = feet.y - lift.FloorY(floor);
-            return lift.Holds(new Vector2((float)x, (float)z)) && over > -0.5f && over < LiftPlan.CabinHeight;
         }
 
         private static void Carry(GameObject player, float up)
@@ -223,6 +212,11 @@ namespace CityX.View
                 Destroy(leaf);
             }
             _leaves.Clear();
+            foreach (GameObject station in _stationLifts.Values)
+            {
+                Destroy(station);
+            }
+            _stationLifts.Clear();
         }
     }
 
@@ -267,7 +261,7 @@ namespace CityX.View
                 return;
             }
             Stand();
-            bool power = PowerGrid.IsOn(_lift.Site);
+            bool power = _lift.Powered;
             if (_lamp.enabled != power)
             {
                 _lamp.enabled = power;

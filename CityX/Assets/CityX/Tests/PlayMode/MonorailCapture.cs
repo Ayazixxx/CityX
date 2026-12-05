@@ -103,6 +103,31 @@ namespace CityX.Tests
             // Down the first flight from its head, and up it from the first turn.
             BuildingShapeCapture.Shoot(camera, folder, "monorail-19-down-the-first-flight",
                 V(shape.At(platformEnd + way * 1.2, lane), shape.PlatformTop + 2.4), V(shape.At(platformEnd + way * 10.0, lane), shape.PlatformTop - 4.0));
+            // That platform's lift, beyond its other end: its doorway at the street under the platform, its front at the platform's end,
+            // the whole shaft from the strip beyond it, and the cabin called up with its doors open.
+            LiftPlan lift = LiftPlan.ForStation(plan, station.Id, near);
+            if (lift != null)
+            {
+                LiftView.Of(streamer).LookForStations(middle);
+                yield return null;
+                Vector3 L(float x, float z, float y)
+                {
+                    lift.LocalToWorld(x, z, out double wx, out double wz);
+                    return new Vector3((float)wx, y, (float)wz);
+                }
+                float street = lift.FloorY(0), liftTop = lift.FloorY(1), front = -(float)StationShape.LiftOuterHalf;
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-37-lift-at-the-street", L(2.6f, front - 6.5f, street + 2.2f), L(0.0f, front, street + 1.7f));
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-38-lift-at-the-platforms-end", L(-0.9f, front - 7.0f, liftTop + 2.3f), L(0.0f, front, liftTop + 1.6f));
+                // (From the strip beyond it, under the beams: across the street the other platform's stair stands before it.)
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-39-lift-shaft-from-the-strip-beyond",
+                    V(shape.At(shape.LiftAlong[near] + shape.LiftEnd(near) * 17.0, nearSign * (shape.ColumnOut[near] - 4.5)), street + 2.2), L(0.0f, 0.0f, (street + liftTop) * 0.5f + 1.5f));
+                Lifts.Shared.Do(lift, 1, LiftAsk.Call, Time.time);
+                for (int i = 0; i < 300 && Lifts.Shared.DoorOpen(lift, 1, Time.time) < 0.999f; i++) yield return null;
+                yield return null;
+                BuildingShapeCapture.Shoot(camera, folder, "monorail-40-lift-open-on-the-platform", L(0.4f, front - 3.4f, liftTop + 2.2f), L(0.0f, 0.0f, liftTop + 1.5f));
+                Lifts.Shared.Clear();
+            }
+
             // From over the street: the station on its strip behind the pavement, the fronts cut back to it.
             BuildingShapeCapture.Shoot(camera, folder, "monorail-20-station-on-its-strip-from-above",
                 V(shape.At(-75.0, streetMiddle - nearSign * 6.0), ground + 42.0), V(shape.At(8.0, 0.0), ground + 6.0));
@@ -333,6 +358,25 @@ namespace CityX.Tests
                     V(hall.At(-StationShape.HalfLength + 4.0, hallSign * (hall.Edge + hall.Width * 0.6)), hall.PlatformTop + 2.4), V(hall.At(22.0, -hallSign * 1.0), hall.PlatformTop + 1.2));
                 BuildingShapeCapture.Shoot(camera, folder, "monorail-36-hall-portal-from-the-beam",
                     V(hall.At(-StationShape.HalfLength - 26.0, 0.0), centre.Top + 3.2), V(hall.At(0.0, 0.0), centre.Top + 2.4));
+                // A hall's lift: the shaft's front in the opening of the hall's end wall, from the platform; and the hall's end from outside.
+                for (int hallSide = 0; hallSide < 2; hallSide++)
+                {
+                    LiftPlan hallLift = LiftPlan.ForStation(plan, centre.Id, hallSide);
+                    if (hallLift == null)
+                    {
+                        continue;
+                    }
+                    LiftView.Of(streamer).LookForStations(hallMiddle);
+                    yield return null;
+                    double liftSign = hallSide == 0 ? 1.0 : -1.0, liftEnd = hall.LiftEnd(hallSide);
+                    BuildingShapeCapture.Shoot(camera, folder, "monorail-41-hall-lift-from-the-platform",
+                        V(hall.At(liftEnd * (StationShape.HalfLength - 8.0), liftSign * (hall.Edge + 0.9)), hall.PlatformTop + 2.3),
+                        V(hall.At(liftEnd * StationShape.HalfLength, liftSign * hall.ColumnOut[hallSide]), hall.PlatformTop + 1.7));
+                    BuildingShapeCapture.Shoot(camera, folder, "monorail-42-hall-lift-from-outside",
+                        V(hall.At(liftEnd * (StationShape.HalfLength + 20.0), liftSign * (hall.Outer + 9.0)), hallGround + 2.2),
+                        V(hall.At(liftEnd * (StationShape.HalfLength + 1.5), liftSign * hall.ColumnOut[hallSide]), (hallGround + hall.PlatformTop) * 0.5 + 2.0));
+                    break;
+                }
             }
 
             Object.Destroy(camera.gameObject);

@@ -116,13 +116,32 @@ public static class MonorailMap
             }
             // Its trains, and its platforms (narrower where the street is).
             MonorailTimetable timetable = MonorailTimetable.For(monorail, line.Id);
-            int mostFlights = 0, mostRisers = 0;
+            int mostFlights = 0, mostRisers = 0, lifts = 0, platforms = 0;
             double longestStair = 0.0;
+            var noLift = new List<string>();
+            double steepestApron = 0.0;
+            string steepestAt = "none";
             foreach (int id in line.Stations)
             {
                 StationShape shape = monorail.ShapeOf(plan, id);
                 for (int side = 0; side < 2; side++)
                 {
+                    platforms++;
+                    lifts += shape.HasLift[side] ? 1 : 0;
+                    if (!shape.HasLift[side])
+                    {
+                        noLift.Add($"{id} {(side == 0 ? "left" : "right")}");
+                    }
+                    else
+                    {
+                        // The apron before its doorway at the street: how far it falls to the ground, in how long.
+                        double fall = shape.LiftGround[side] - Math.Min(shape.LiftApronFoot[side][0], shape.LiftApronFoot[side][1]);
+                        if (fall / shape.LiftApronLength[side] > steepestApron)
+                        {
+                            steepestApron = fall / shape.LiftApronLength[side];
+                            steepestAt = $"station {id}'s {(side == 0 ? "left" : "right")}: {fall:F2} m in {shape.LiftApronLength[side]:F1} m";
+                        }
+                    }
                     mostFlights = Math.Max(mostFlights, shape.Flights[side]);
                     mostRisers = Math.Max(mostRisers, shape.Risers[side]);
                     longestStair = Math.Max(longestStair, shape.TowerTo[side] - shape.TowerFrom[side]);
@@ -130,6 +149,7 @@ public static class MonorailMap
             }
             Console.WriteLine($"  trains: {timetable.Trains}, there and back in {timetable.Cycle / 60.0:F1} min, one every {timetable.Cycle / Math.Max(1, timetable.Trains):F0} s each way at a station; "
                 + $"two beams from {line.SingleUntil:F0} to {line.SingleFrom:F0} m along; its stairs have {mostFlights} flights of {mostRisers} steps at the most and stand {longestStair:F0} m past their platform's end at the most");
+            Console.WriteLine($"  lifts: {lifts} of its {platforms} platforms have one; the steepest apron down from a lift's doorway at the street is {steepestApron * 100.0:F0} in 100 ({steepestAt})" + (noLift.Count > 0 ? $"; none (no room on the strip beyond that end) at station {string.Join(", ", noLift)}" : string.Empty));
             // Beside its streets: how much of it on each side, how much across or down the middle, and how sharply it moves sideways.
             double leftOf = 0.0, rightOf = 0.0, middle = 0.0, sideways = 0.0, sidewaysAt = 0.0;
             for (int i = 1; i < line.P.Length; i++)
