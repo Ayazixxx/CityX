@@ -742,6 +742,45 @@ street, in through one end wall and out through the other, the front along the s
 4. **A station inside a building** after that: a long building, a wider tunnel for the platforms, in place of a district
    centre's hall on its frames.
 
+**Built so far (2026-12-05/06, branch `through-buildings`; `CitySeed.PlanRevision` 2):**
+
+- **Where** (`MonorailPlanner.ThreadThroughTheBlocks`, `MonorailLine.Inside`): a block's face at a time, from one junction of the
+  line's street to the next: a face the line runs straight along on its strip, 40 m long or more, clear of every station, no
+  curve through a corner's block at either end; of those 4 in 10, by the street's own number. In the game's city 6 faces, 760 m
+  of the 10.6 km; in the tests' city of short blocks one, with nothing on it to go through (so the tunnels' tests run on the
+  game's city).
+- **The lots** (`CityPlan.EmitLot`, `MonorailNetwork.GoesThrough`): a lot such a stretch reaches is left whole (a strip's cut
+  takes a lot's whole front, so the rule is the lot's, not the stretch's), its street edges with no setback, and its building
+  FACES the edge the line runs along (`RunsInsideAlong`): the line is 4.6 m behind its front wall, a car's side 0.6 m. A lot none
+  of whose street edges the line runs along (its building would stand askew) and one on ground so high the line would be in its
+  ground floor (a hillside) is cut back like any lot beside the strip, and the line is in the open before it.
+- **The building** (`PlanBuildings.Resolve`): the shape it would have had anyway where the tunnel's band lies well inside one of
+  its blocks and clear of the rest (`TakesTheTunnel`, `TunnelIn`): a block 34 m or more across the tunnel
+  (`LeastAcrossATunnel`: a floor plan keeps its stair and lift about its middle, and a block 25 m deep had its lift shaft in the
+  cars' way), a whole storey under the tunnel and one over. Where its own shape does not take it, one plain block that does
+  (60 m at the most before the height scale, not the lot's 400 m as one slab); where no block can (too shallow, too low), a
+  building kept under the beams with a plain parapet roof, and the line goes over it. No set piece (mall, car park) there.
+- **The tunnel is the building's own** (`BuildingSite.Tunnel`, a `SiteTunnel`: which way, its two sides, its first and last
+  storey), so every system sees the same one with no cache to be ahead of: whole storeys (`MonorailNetwork.TunnelStoreys`),
+  its floor the storey's the beams' undersides are in, or the next up where they are within 0.7 m under it (the beams lie in
+  that floor); two storeys as a rule, 12.8 m.
+- **The walls** (`World/MonorailTunnels.cs`): each mouth is rows of openings in the wall (`BalconyDoor`, kind `Opening`, unit
+  `MouthUnit`, the whole row high, given with the footbridges' doorways by `Footbridges.DoorsOf`), so the near wall is cut on
+  both faces by the builder that cuts every doorway, no window is hung in a mouth (`IsMouthCell`) and the facade is kept clear
+  before it. The distant building and a tall one's upper part are one panel a wall: four round a mouth
+  (`AddWallPanelRoundAMouth`). The floors inside the tunnel are cut to either side of it; a lining wall stands along each side
+  that is not the building's own outer wall (`AddTunnelLining`; the distant shell gets a floor and a ceiling too). The street
+  front stays whole: its windows on those storeys look into the tunnel.
+- **The rooms** (`World/Interiors/FloorPlanCut.cs`, `InteriorPlan.Tunnelled`): the storeys a tunnel takes have the typical plan
+  without what the tunnel's band reaches: those rooms gone, and the rest of a flat that loses one; a doorway into a room that
+  is gone walled up; no wall left standing in the band. What the band leaves of a room that is gone is dead space.
+- Tests: `MonorailTunnelTests` (every building on the line's way has it through a tunnel that holds the cars or stands under
+  it; a tunnel's storeys, sides, stair and lift; its mouths; the storeys laid out round it), `MonorailTunnelPlayTests` (a car's
+  body swept along both beams through a building meets nothing; the walls round the mouths; the floor and the lining).
+  Pictures: `MonorailTunnelCapture` (`tunnel-*.png`). `tools/cityplan -- monorail` lists each stretch and what the line meets.
+- **Not built yet:** a station inside a building; anything holding the beams up inside a tunnel (they span it); the line's
+  columns next to a mouth are wherever the open-air rule put them.
+
 ### The new seed goes in (2026-12-04): what it took
 
 Cutting the lots under the line changes which building has which number, so the seed had to be rerolled (a home is kept by seed and

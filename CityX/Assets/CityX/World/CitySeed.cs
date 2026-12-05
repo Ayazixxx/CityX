@@ -16,7 +16,7 @@ namespace CityX.World
         /// the laying-out before is set aside, exactly as another seed's is.
         /// 1 (2026-12-05): the monorail on a strip of its own, the lots along it cut back (docs/LAYERED_CITY_PLAN.md).
         /// </summary>
-        public const int PlanRevision = 1;
+        public const int PlanRevision = 2;
 
         /// <summary>
         /// The number a thing saved in a seed's city is kept under: the seed itself for the first laying-out (what was saved before

@@ -395,7 +395,7 @@ namespace CityX.World.Plan
         }
 
         /// <summary>The strip's stretches that may reach into a rectangle of ground, in the line's order, each once.</summary>
-        private List<(int Line, int Index)> StripsNear(double x0, double y0, double x1, double y1)
+        private List<(int Line, int Index)> StripsNear(double x0, double y0, double x1, double y1, bool throughTheBuildingsToo = false)
         {
             Dictionary<long, List<(int Line, int Index)>> strips = Strips();
             var near = new List<(int Line, int Index)>();
@@ -404,6 +404,10 @@ namespace CityX.World.Plan
                 for (int cy = (int)Math.Floor(y0 / StripCell); cy <= (int)Math.Floor(y1 / StripCell); cy++)
                 {
                     if (strips.TryGetValue(Key(cx, cy), out List<(int, int)> list))
+                    {
+                        near.AddRange(list);
+                    }
+                    if (throughTheBuildingsToo && _inside.TryGetValue(Key(cx, cy), out list))
                     {
                         near.AddRange(list);
                     }
@@ -478,6 +482,13 @@ namespace CityX.World.Plan
             first = (int)Math.Floor((tunnelFloor + BeamsInTheFloor - baseHeight) / storey + 1e-6);
             last = (int)Math.Ceiling((tunnelCeiling - baseHeight) / storey - 1e-6) - 1;
         }
+
+        /// <summary>
+        /// A block a tunnel is cut through is this wide across the tunnel at the least: a floor plan keeps its stair and its lift
+        /// about the middle of the block (ApartmentLayout's spine), and in a shallower block the tunnel's band reached them
+        /// (a block 25 m deep had its lift shaft in the cars' way; MonorailTunnelTests holds that none has).
+        /// </summary>
+        public const double LeastAcrossATunnel = 34.0;
 
         /// <summary>A building the line goes OVER stands this far under the beams' undersides at the most, and is no lower than the second.</summary>
         public const double UnderTheBeams = 1.6, LeastUnderTheLine = 5.0;
@@ -688,17 +699,18 @@ namespace CityX.World.Plan
         /// nothing. False when nothing is left, or what is left no longer has a front. An untouched lot comes back as the very lists
         /// given.
         /// </summary>
-        public bool CutBack(List<Vec2> poly, List<bool> front, out List<Vec2> cutPoly, out List<bool> cutFront, out bool frontsTheStrip)
+        /// <param name="evenThrough">Cut the lot back where the line runs through the buildings too (a lot whose building cannot take the line: CityPlan.EmitLot).</param>
+        public bool CutBack(List<Vec2> poly, List<bool> front, out List<Vec2> cutPoly, out List<bool> cutFront, out bool frontsTheStrip, bool evenThrough = false)
         {
             cutPoly = poly;
             cutFront = front;
             frontsTheStrip = false;
-            if (GoesThrough(poly))
+            if (!evenThrough && GoesThrough(poly))
             {
                 return true;   // the line goes through what is built here: the lot is left whole
             }
             Bounds(poly, out double x0, out double y0, out double x1, out double y1);
-            foreach ((int l, int i) in StripsNear(x0, y0, x1, y1))
+            foreach ((int l, int i) in StripsNear(x0, y0, x1, y1, evenThrough))
             {
                 Vec2[] strip = StripUnder(Lines[l], i, out Vec2 a, out Vec2 b, out double half);
                 if (!PlanMath.PolygonsIntersect(cutPoly, strip))

@@ -936,6 +936,9 @@ namespace CityX.World.Plan
             return p + (q - p) * t;
         }
 
+        /// <summary>Under the monorail's tunnel a building has a storey at the least: so much of it, metres, from its floor to the tunnel's.</summary>
+        private const double LeastStoreyUnderATunnel = 6.0;
+
         private static void EmitLot(CityPlanData data, Piece lot, uint seed, int blockIndex)
         {
             // An expressway beside the lot cuts it back to a margin from its decks and ramps (the lot keeps its own side); the land an interchange
@@ -953,9 +956,25 @@ namespace CityX.World.Plan
             // lot and its street is the paved ground the lot's door now opens onto.
             double tunnelFloor = 0.0, tunnelCeiling = 0.0;
             bool underTheLine = data.Monorail != null && data.Monorail.GoesThrough(lot.V, out tunnelFloor, out tunnelCeiling);
+            bool cannotTakeIt = false;
+            if (underTheLine)
+            {
+                // A lot whose building could not take the line is cut back from it like any lot beside the strip, and the line is
+                // in the open before it: one none of whose street edges the line runs along (its building would stand askew to the
+                // line), and one on ground so high that the line would be in its ground floor or under it (a hillside).
+                bool along = false;
+                double highest = double.MinValue;
+                for (int i = 0; i < lot.V.Count; i++)
+                {
+                    along |= lot.Front[i] && data.Monorail.RunsInsideAlong(lot.V[i], lot.V[(i + 1) % lot.V.Count]);
+                    highest = Math.Max(highest, data.Fields.Height(lot.V[i].X, lot.V[i].Y));
+                }
+                cannotTakeIt = !along || highest + PlanBuildings.PavingRise + LeastStoreyUnderATunnel > tunnelFloor + MonorailNetwork.BeamsInTheFloor;
+                underTheLine = !cannotTakeIt;
+            }
             if (data.Monorail != null)
             {
-                if (!data.Monorail.CutBack(lot.V, lot.Front, out List<Vec2> clearV, out List<bool> clearFront, out bool frontsTheStrip))
+                if (!data.Monorail.CutBack(lot.V, lot.Front, out List<Vec2> clearV, out List<bool> clearFront, out bool frontsTheStrip, cannotTakeIt))
                 {
                     KeepLeftover(lot.V, null, true);
                     return;

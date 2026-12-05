@@ -236,7 +236,7 @@ namespace CityX.World.Plan
         /// Through the buildings (MonorailLine.Inside), a block's face at a time: the share of the faces the line goes through, the
         /// shortest face worth it, and how far from a station's middle a face must end.
         /// </summary>
-        public const double InsideShare = 0.4, ShortestInside = 60.0, InsideOffAStation = StationLength * 0.5 + StationStairs + 30.0;
+        public const double InsideShare = 0.4, ShortestInside = 40.0, InsideOffAStation = StationLength * 0.5 + StationStairs + 30.0;
 
         private const uint InsideSalt = 0x696E7369U;   // "insi"
 

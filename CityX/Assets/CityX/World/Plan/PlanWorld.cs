@@ -871,7 +871,8 @@ namespace CityX.World.Plan
                     double floor = Math.Ceiling((fit.High + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
                     MonorailNetwork.TunnelStoreys(tunnel.Floor, tunnel.Ceiling, floor, StoreyOf(height), out int firstStorey, out _);
                     // A tunnel wants the building square to the line, a whole storey of it under the tunnel, and a storey over.
-                    if (!tunnel.Skew && firstStorey >= 1 && height >= tunnel.Ceiling - floor + MonorailNetwork.OverATunnel)
+                    if (!tunnel.Skew && firstStorey >= 1 && height >= tunnel.Ceiling - floor + MonorailNetwork.OverATunnel
+                        && (tunnel.AlongX ? depth : width) >= MonorailNetwork.LeastAcrossATunnel)
                     {
                         tunnelled = true;
                     }
@@ -1362,7 +1363,7 @@ namespace CityX.World.Plan
         /// </summary>
         private static SiteTunnel TunnelIn(MassVolume vol, MonorailNetwork.Tunnel tunnel, double floor)
         {
-            if (vol.Turned || vol.Sides >= 3 || vol.Shell)
+            if (vol.Turned || vol.Sides >= 3 || vol.Shell || (tunnel.AlongX ? vol.Depth : vol.Width) < MonorailNetwork.LeastAcrossATunnel)
             {
                 return default;
             }
