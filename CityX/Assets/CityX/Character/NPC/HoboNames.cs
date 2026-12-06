@@ -56,7 +56,7 @@ namespace CityX.Character
         {
             "Chingus", "Chingy", "Yao", "Fei", "Bing", "Fujiyoshi", "Shinji", "Ishida", "Issei", "Wan-Li", "Lee", "Hanate", "Hyundai", "Bang",
             "Kisuke", "Ichimaru", "Teruichi", "Jong", "Ming", "Xing", "Xao", "Lao", "Ling", "Lingy", "Han", "Ching", "Kaiza", "Kaizen", "Ryusuke",
-            "Takeshi", "Sato", "Yoshida", "Kenji", "Huang", "Cho", "Seung", "Zhao", "Kazuma", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Liang", "Chen", "Kazuto", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru", "Zaru", "Izaya", "Toyoda", "Mizuki", "Shao", "Sheng", "Wang", "Kaku", "Wu-Sheng", "Ching-Lao", "Kiro", "Xi", "Ibiki", "Masashi", "Zhang", "Kazutora", "Donggyu", "Benjiro",
+            "Takeshi", "Sato", "Yoshida", "Kenji", "Huang", "Cho", "Seung", "Zhao", "Kazuma", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Liang", "Chen", "Kazuto", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru", "Zaru", "Izaya", "Toyoda", "Mizuki", "Shao", "Sheng", "Wang", "Kaku", "Wu-Sheng", "Ching-Lao", "Kiro", "Xi", "Ibiki", "Masashi", "Zhang", "Kazutora", "Donggyu",
         };
 
         public static readonly string[] AsianLast =
