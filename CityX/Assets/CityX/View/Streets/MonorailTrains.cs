@@ -177,6 +177,7 @@ namespace CityX.View
                     }
                     _gone.Remove((l, t));
                     Place(line, train, state, clock);
+                    HoldForWhoIsInTheWay(player, line, train, timetable, t, clock);
                     if (train.Lit != away < LampsWithin)
                     {
                         train.Lit = !train.Lit;
@@ -389,6 +390,68 @@ namespace CityX.View
             train = _riddenTrain.Number;
             number = System.Array.IndexOf(_riddenTrain.Cars, _ridden);
             return number >= 0;
+        }
+
+        /// <summary>
+        /// How far either side of a car's wall a body still stands in its doorway, metres (a doorway's sill is the wall's thickness; a body
+        /// is wider), and how far before the doors would start to shut the hold is renewed, seconds: longer than released doors take to slide open, so doors at a platform are held fully open before they would
+        /// begin to shut.
+        /// </summary>
+        public const float InTheDoorway = 0.55f;
+
+        public const double HoldAhead = MonorailTimetable.DoorSeconds + 0.5;
+
+        /// <summary>
+        /// DOORS DO NOT SHUT ON SOMEBODY (owner, 2026-12-06: "if im standing in the way blocking the monorail doors from closing then they
+        /// wont close until i have moved out the way"): while this machine's player stands in a doorway of a car whose doors there are
+        /// open, they are held open, at the platform or released from inside; held as a release is (World.Plan.MonorailDoors), so every
+        /// machine of the session sees the same, and only renewed when they would otherwise begin to shut within <see cref="HoldAhead"/>.
+        /// A train that leaves its platform does so on time with the doors held open; they shut once the doorway is clear.
+        /// </summary>
+        private static void HoldForWhoIsInTheWay(GameObject player, MonorailLine line, Train train, MonorailTimetable timetable, int t, double clock)
+        {
+            if (player == null)
+            {
+                return;
+            }
+            Vector3 feet = player.transform.position;
+            int beam = MonorailLine.SideOf(train.State.Direction);
+            for (int c = 0; c < train.Cars.Length; c++)
+            {
+                if (!InADoorway(train.Cars[c].InverseTransformPoint(feet), out int side))
+                {
+                    continue;
+                }
+                // Open now (or opening), at the platform or released.
+                double released = MonorailDoors.Shared.Open(train.Line, train.Number, c, side, clock);
+                // (As Place shows them: the platform's side, both at an end station on the one beam.)
+                bool platformSide = line.Out(train.State.S) < 0.01 || side == -beam;
+                double atPlatform = platformSide ? train.State.Doors : 0.0;
+                if (System.Math.Max(released, atPlatform) <= 0.02)
+                {
+                    return;   // shut: standing against shut doors holds nothing
+                }
+                double soonReleased = MonorailDoors.Shared.Open(train.Line, train.Number, c, side, clock + HoldAhead);
+                double soonAtPlatform = platformSide ? timetable.At(t, clock + HoldAhead).Doors : 0.0;
+                if (System.Math.Max(soonReleased, soonAtPlatform) < 1.0)
+                {
+                    MonorailDoors.Shared.Release(train.Line, train.Number, c, side, clock);
+                }
+                return;
+            }
+        }
+
+        /// <summary>
+        /// Whether a point of a car's own frame stands in one of its doorways (across its wall there, within <see cref="InTheDoorway"/>
+        /// of it, between the jambs, on its floor), and which side's. Public for tests.
+        /// </summary>
+        public static bool InADoorway(Vector3 local, out int side)
+        {
+            side = local.x >= 0.0f ? 1 : -1;
+            bool across = Mathf.Abs(Mathf.Abs(local.x) - MonorailCarKit.HalfWidth) < InTheDoorway;
+            bool between = Mathf.Abs(Mathf.Abs(local.z) - MonorailCarKit.DoorAt) < MonorailCarKit.DoorHalf;
+            bool onTheFloor = local.y > MonorailCarKit.Floor - 0.6f && local.y < MonorailCarKit.Floor + 1.2f;
+            return across && between && onTheFloor;
         }
 
         /// <summary>How far open (0 to 1) a car's doors on one side are now: at its platform, or released from inside (for tests).</summary>

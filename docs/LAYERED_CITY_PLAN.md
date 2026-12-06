@@ -446,6 +446,12 @@ section says: see "The monorail beside its streets" below. The route, the height
   open (`Character/Network/MonorailDoorsNetwork`: client -> server -> every client, the server checking the train, car, side and time;
   a joining player is told nothing, the doors being shut again within seconds). Whoever steps out falls. Tests: `MonorailDoorsTests`,
   `MonorailTrainPlayTests`, `NetworkedMonorailDoorsPlayTests`; picture: `MonorailCapture` 31.
+- **Doors do not shut on whoever stands in the doorway** (owner, 2026-12-06: "if im standing in the way blocking the monorail doors
+  from closing then they wont close until i have moved out the way"): while a player stands in a car's doorway (within 0.55 m either
+  side of its wall, between the jambs) and the doors there are open, at the platform or released, they are held open
+  (`MonorailTrains.HoldForWhoIsInTheWay`): released again as E does, so every machine sees it, renewed 2 s before they would begin to
+  shut. The train still leaves on time (the timetable is everyone's clock), with those doors open; once the doorway is clear they shut
+  6 s later. Test: `MonorailDoorHoldPlayTests`.
 - Tests: `MonorailTimetableTests` (stops at every station there and back, never jumps, doors only standing, no two trains ever on one
   stretch of beam), `MonorailTrainPlayTests` (stands at a station level with the platform, platform doors open and the others shut,
   carries a rider out of the station, hits a body on the beam, leaves a body on a deck over the line and one a step behind its
