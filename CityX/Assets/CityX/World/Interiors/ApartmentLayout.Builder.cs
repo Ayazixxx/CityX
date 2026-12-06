@@ -86,6 +86,9 @@ namespace CityX.World
             private int _stairBand = -1, _stairC0, _stairC1;
             private bool _stairDeep, _stairFlushLow;
 
+            /// <summary>The stairwell lies along the outer wall at its band's far side, not along the corridor (out from under what stands on the roof).</summary>
+            private bool _stairFar;
+
             // The lift: in a band, or across the end of a corridor.
             private bool _lift, _liftAtEnd, _liftEndHigh, _liftFlushLow;
             private int _liftBand, _liftC0, _liftC1, _liftSpine;
@@ -520,16 +523,41 @@ namespace CityX.World
                             }
                             else if (pick < cursor)
                             {
-                                _stairBand = b;
-                                _stairC0 = c0;
-                                _stairC1 = c1;
-                                _stairDeep = endOn;
-                                _stairFlushLow = flushLow;
-                                for (int c = c0; c < c1; c++)
-                                {
-                                    _slots[b][c] = Slot.Stair;
-                                }
+                                TakeStairSlot(b, c0, c1, endOn, flushLow, false);
                                 return true;
+                            }
+                        }
+                        // Under a volume on the roof (a tower on its podium) the open roof is the strip round it: the stairwell along the
+                        // outer wall there, with the way to it from the corridor across the band, comes out on it.
+                        if (!CanStandAtTheFarSide(b))
+                        {
+                            continue;
+                        }
+                        for (int c0 = 0; c0 < _nu; c0++)
+                        {
+                            int c1 = ColumnsFor(c0, deep + StairRecess);
+                            if (c1 < 0 || !AllFree(b, c0, c1))
+                            {
+                                continue;
+                            }
+                            for (int flush = 0; flush < 2; flush++)
+                            {
+                                bool flushLow = flush == 0;
+                                if (UnderTheRoofVolume(b, c0, c1, false, flushLow, true))
+                                {
+                                    continue;
+                                }
+                                float weight = FarSideWeight * (OnBalconies(b, c0) ? 0.1f : 1.0f) * (LeavesTooLittle(b, c0, c1) ? 0.15f : 1.0f);
+                                cursor += weight;
+                                if (pass == 0)
+                                {
+                                    total += weight;
+                                }
+                                else if (pick < cursor)
+                                {
+                                    TakeStairSlot(b, c0, c1, false, flushLow, true);
+                                    return true;
+                                }
                             }
                         }
                     }
@@ -541,6 +569,38 @@ namespace CityX.World
                 return false;
             }
 
+            /// <summary>
+            /// How likely the stairwell is to stand along the outer wall where it may, beside one place along the corridor: seldom
+            /// where the corridor will do, and nearly always where every place along the corridor is under the volume on the roof.
+            /// </summary>
+            private const float FarSideWeight = 0.05f;
+
+            private void TakeStairSlot(int b, int c0, int c1, bool endOn, bool flushLow, bool far)
+            {
+                _stairBand = b;
+                _stairC0 = c0;
+                _stairC1 = c1;
+                _stairDeep = endOn;
+                _stairFlushLow = flushLow;
+                _stairFar = far;
+                for (int c = c0; c < c1; c++)
+                {
+                    _slots[b][c] = Slot.Stair;
+                }
+            }
+
+            /// <summary>
+            /// Whether the stairwell may lie along the far side of a band: under a volume on the roof only (elsewhere the corridor's
+            /// side is where a stair belongs), in a band whose far side is an outer wall, deep enough for it and not the balconies'.
+            /// </summary>
+            private bool CanStandAtTheFarSide(int b)
+            {
+                Band band = _bands[b];
+                float across = _in.StairWidth + 2.0f * BuildingStairs.CoreWall;
+                bool outer = Mathf.Abs(band.At(band.Depth)) >= _hv - 0.01f;
+                return _in.RoofObstacle.width > 0.0f && outer && band.Depth >= across && !(_in.Balconies && _alongX && band.At(band.Depth) < 0.0f);
+            }
+
             /// <summary>The stairwell's own length of its slot: from its low side, or up to its high one.</summary>
             private void StairAlong(int c0, int c1, bool endOn, bool flushLow, out float s0, out float s1)
             {
@@ -550,7 +610,7 @@ namespace CityX.World
             }
 
             /// <summary>Whether a stairwell so placed would stand under the volume on the building's roof.</summary>
-            private bool UnderTheRoofVolume(int band, int c0, int c1, bool endOn, bool flushLow)
+            private bool UnderTheRoofVolume(int band, int c0, int c1, bool endOn, bool flushLow, bool far = false)
             {
                 if (_in.RoofObstacle.width <= 0.0f)
                 {
@@ -558,7 +618,10 @@ namespace CityX.World
                 }
                 StairAlong(c0, c1, endOn, flushLow, out float s0, out float s1);
                 float into = (endOn ? _in.StairLength : _in.StairWidth) + 2.0f * BuildingStairs.CoreWall;
-                return Box(s0, s1, _bands[band].At(0.0f), _bands[band].At(into)).Overlaps(_in.RoofObstacle);
+                float depth = _bands[band].Depth;
+                return far
+                    ? Box(s0, s1, _bands[band].At(depth - into), _bands[band].At(depth)).Overlaps(_in.RoofObstacle)
+                    : Box(s0, s1, _bands[band].At(0.0f), _bands[band].At(into)).Overlaps(_in.RoofObstacle);
             }
 
             /// <summary>
@@ -1024,6 +1087,31 @@ namespace CityX.World
                     Rect at = Box((s0 + s1) * 0.5f, (s0 + s1) * 0.5f, band.At(-0.6f), band.At(-0.6f));
                     outsideDoor = at.center;
                     _remainders.Add(new Remainder { Band = _stairBand, A0 = a0, A1 = a1, Back = Mathf.Min(OnLine(length), band.Depth) });
+                }
+                else if (_stairFar)
+                {
+                    // Along the outer wall, its doorway in the end that faces the way across the band from the corridor.
+                    float r0 = _stairFlushLow ? s1 : a0, r1 = _stairFlushLow ? a1 : s0;
+                    float inner = band.Depth - width;
+                    room = AddRoom(plan, RoomType.Stairwell, -1, s0, s1, band.At(inner), band.At(band.Depth));
+                    _result.Stair = Box(s0 + t, s1 - t, band.At(inner + t), band.At(band.Depth - t));
+                    _result.StairDoorSide = Side(false, _stairFlushLow);
+                    AddRoom(plan, RoomType.Corridor, -1, r0, r1, band.At(0.0f), band.At(band.Depth));
+                    NoWall(AlongSpine(band.At(0.0f), r0, r1));
+                    float doorU = _stairFlushLow ? s1 + 0.6f : s0 - 0.6f;
+                    outsideDoor = Box(doorU, doorU, band.At(inner + width * 0.5f), band.At(inner + width * 0.5f)).center;
+                    // Between the corridor and the stair: a store off the corridor, or where it is shallow a nook of the corridor.
+                    if (inner >= MinStoreDepth)
+                    {
+                        AddRoom(plan, RoomType.Storage, -1, s0, s1, band.At(0.0f), band.At(inner));
+                        CorridorDoor(band, s0, s1, band.At(0.0f), RoomDoor);
+                    }
+                    else if (inner >= MinNook)
+                    {
+                        AddRoom(plan, RoomType.Corridor, -1, s0, s1, band.At(0.0f), band.At(inner));
+                        NoWall(AlongSpine(band.At(0.0f), s0, s1));
+                        NoWall(AcrossSpine(_stairFlushLow ? s1 : s0, band.At(0.0f), band.At(inner)));
+                    }
                 }
                 else
                 {

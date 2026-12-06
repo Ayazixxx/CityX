@@ -62,6 +62,55 @@ namespace CityX.Tests
             Assert.Greater(planned, blocks * 0.77f, "too many blocks of flats go without a plan");
         }
 
+        /// <summary>
+        /// A building with another volume on its roof (a tower's podium, a set-back top) and a strip of open roof beside the volume
+        /// wide enough for a stairwell has a plan like any other: its stairwell lies along the outer wall in that strip where the
+        /// corridor's side is under the volume, so its top flight comes out on the roof, which is the way into the volume.
+        /// </summary>
+        [Test]
+        public void ABuildingWithAVolumeOnItsRoofHasItsStairwellInTheStripOfRoofBesideIt()
+        {
+            // A stairwell and its walls are 3.8 m across, the volume is kept 0.4 m clear of; a strip this wide takes one wherever
+            // the columns of the wall fall.
+            const float wideEnough = 5.5f;
+            int withRoom = 0, planned = 0, alongTheOuterWall = 0;
+            for (int id = 0; id < World.BuildingCount; id++)
+            {
+                BuildingSite site = World.Building(id);
+                if (!site.Exists || site.Shell || site.Sides >= 3 || site.Params.IsSpecial || !site.HasRoofObstacle || site.RoofSealed
+                    || !InteriorPlan.HasProgramme(BuildingTypes.For(site), out _))
+                {
+                    continue;
+                }
+                float hx = site.Params.Width * 0.5f, hz = site.Params.Depth * 0.5f;
+                // The strips of roof along the building's long walls.
+                bool alongX = site.Params.Width >= site.Params.Depth;
+                float strip = alongX ? Mathf.Max(site.ObstacleZ0 + hz, hz - site.ObstacleZ1) : Mathf.Max(site.ObstacleX0 + hx, hx - site.ObstacleX1);
+                InteriorPlan plan = InteriorPlan.For(site);
+                if (strip >= wideEnough && Mathf.Min(site.Params.Width, site.Params.Depth) >= 14.0f && Mathf.Max(site.Params.Width, site.Params.Depth) >= 24.0f)
+                {
+                    withRoom++;
+                    if (plan != null) planned++;
+                }
+                if (plan == null || plan.Stairs.Floors[0] == null)
+                {
+                    continue;
+                }
+                Assert.IsFalse(plan.Stairs.RoofCovered, $"building {site.Id}: its stairs do not come out on the roof another volume stands on");
+                Rect stair = plan.Stairs.Floors[0].Bounds;
+                var volume = Rect.MinMaxRect(site.ObstacleX0, site.ObstacleZ0, site.ObstacleX1, site.ObstacleZ1);
+                Assert.IsFalse(stair.Overlaps(volume), $"building {site.Id}: its stairwell stands under the volume on its roof");
+                if (stair.xMin < -hx + 1.0f || stair.xMax > hx - 1.0f || stair.yMin < -hz + 1.0f || stair.yMax > hz - 1.0f)
+                {
+                    alongTheOuterWall++;
+                }
+            }
+            TestContext.WriteLine($"{withRoom} buildings with a volume on their roof and room beside it, {planned} with a plan; {alongTheOuterWall} stairwells at an outer wall");
+            Assert.Greater(withRoom, 20, "hardly a building with a volume on its roof to try");
+            Assert.Greater(planned, withRoom * 0.85f, "buildings with room on their roof for a stairwell go without a plan");
+            Assert.Greater(alongTheOuterWall, 10, "no stairwell stands in the strip of roof beside a volume");
+        }
+
         [Test]
         public void EveryStoreyIsFittedOutAndClimbedTo()
         {

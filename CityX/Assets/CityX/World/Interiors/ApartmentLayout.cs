@@ -121,20 +121,38 @@ namespace CityX.World
         /// </summary>
         public static Result Plan(in Input input)
         {
+            // A stairwell under the volume that stands on the roof cannot come out on it (InteriorPlan gives such a building no plan):
+            // a throw that puts it there is passed over while another may not, and taken only if none does better.
+            Result underTheRoofVolume = null;
             for (int attempt = 0; attempt < Attempts; attempt++)
             {
                 var builder = new Builder(input, attempt);
                 Result result = builder.Build();
                 if (result != null && Sound(input, result))
                 {
-                    return result;
+                    if (!StairIsUnderTheRoofVolume(input, result))
+                    {
+                        return result;
+                    }
+                    underTheRoofVolume = underTheRoofVolume ?? result;
                 }
                 if (builder.TooSmall)
                 {
                     return null;
                 }
             }
-            return null;
+            return underTheRoofVolume;
+        }
+
+        private static bool StairIsUnderTheRoofVolume(in Input input, Result result)
+        {
+            if (!result.HasStair || input.RoofObstacle.width <= 0.0f)
+            {
+                return false;
+            }
+            Rect shaft = result.Stair;
+            float t = BuildingStairs.CoreWall;
+            return Rect.MinMaxRect(shaft.xMin - t, shaft.yMin - t, shaft.xMax + t, shaft.yMax + t).Overlaps(input.RoofObstacle);
         }
 
         /// <summary>The narrowest a room is (a closet, a corridor and a piece of a room of several pieces may be the second).</summary>

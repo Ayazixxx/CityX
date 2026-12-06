@@ -204,7 +204,9 @@ namespace CityX.Tests
                     Assert.Less(layout.RiseOf(layout.FloorCount - 1, height), layout.Storey * 2.0f, "the top floor swallows less than a storey");
                 }
             }
-            Assert.Greater(sealedCount, 100, "tall buildings exist");
+            // (Fewer with every kind of building that gets a floor plan, which fits every storey out: under a hundred of every other
+            // building since the podiums under towers got theirs, 2026-12-05.)
+            Assert.Greater(sealedCount, 50, "tall buildings exist");
         }
 
         /// <summary>

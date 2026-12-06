@@ -552,9 +552,10 @@ with one open room a floor, the two ordinary ones left:
   `Pallet`, `Lathe`; an `OilDrum` can be carried off now too. What a room is for goes in first (`Fitter.Rows`): what stands in a
   way is taken out last put in first, and a workshop that lost its machines to a badly placed crate was an empty floor.
 - **Lit** by rows of tubes.
-- **Measured** (`tools/floorplan -- survey` and `furnish`, the game's city): 1,387 of 1,410 warehouses and 1,322 of 1,379
-  workshops have a plan (26,990 buildings in all); a hall has 11 racks on average, a workshop floor 4 lathes and 3 benches;
-  nothing wrong with any plan, nothing off its floor or in another thing.
+- **Measured** (`tools/floorplan -- survey`, the game's city, seed 33294469): 1,226 of 1,247 warehouses and 1,171 of 1,211
+  workshops have a plan; nothing wrong with any plan. (`furnish`, run on the seed before: a hall has 11 racks on average, a
+  workshop floor 4 lathes and 3 benches, nothing off its floor or in another thing.)
+
 - **The tool**: `tools/floorplan` built again (it had not since the monorail's tunnels: `MonorailTunnels.cs` linked, two more
   stand-ins in `Stubs.cs`), reads the game's own seed (`CitySeed.Default`; it still had the one before), and
   `sheet [seed] [count] [type]` draws one type of building alone.
@@ -562,3 +563,24 @@ with one open room a floor, the two ordinary ones left:
 
 **Not done:** a small room in a deep band is as deep as the band (a washroom 4 m by 14); the hall is a storey high like every
 room (no double-height hall, no gallery, no roller door: the street door is a door); only one kind of machine.
+
+## Step 7: a building with another volume on its roof (2026-12-05)
+
+The largest group of buildings still with one open room a floor was not a type but a shape: 2,005 of the game's city's buildings
+that have another volume standing on their roof (a tower on its podium, a set-back top), most with a strip of open roof 4 to 6 m
+wide round it. Their one stairwell stood along the corridor, under the volume, so its top flight could not come out on the roof,
+which is the way into the volume: such a building was given no plan (`InteriorPlan.Make`).
+
+- **The stairwell along the outer wall** (`ApartmentLayout.Builder`: `_stairFar`, `CanStandAtTheFarSide`, `LayStair`): where a
+  volume stands on the roof, the stairwell may lie along the far side of an outer band, in the strip of roof beside the volume. The
+  way to it is a piece of corridor across the band from the main corridor, its doorway in the end that faces that way; between the
+  corridor and the stair is a store off the corridor (a nook of it where shallow). Elsewhere a stair stays at the corridor's side.
+- **A throw that puts the stairwell under the volume is passed over** while another throw may not (`ApartmentLayout.Plan`), and
+  taken only if none of the twelve does better.
+- **Measured** (`tools/floorplan -- survey`): 30,619 of 33,765 buildings have a plan (was 29,610); of those with a volume on
+  their roof and no plan, 996 are left (was 2,005): the strip beside the volume is under 4.2 m (a stair's own width and its
+  walls), or is at the ends of the floor only. Nothing wrong with any plan.
+
+**Not done:** those 996; a stair's end wall along the outer wall meets it wherever the stair ends, not on a window column line (a
+stair's own walls are the stair's, `BuildingStairs`); the windows along a stairwell there have its wall behind them, as a lift's
+shaft against an outer wall has.
