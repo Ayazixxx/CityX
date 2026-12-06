@@ -20,6 +20,8 @@ namespace CityX.View
         private static readonly Color Dark = new Color(0.12f, 0.12f, 0.13f);
         private static readonly Color Paper = new Color(0.95f, 0.94f, 0.90f);
         private static readonly Color Chrome = new Color(0.70f, 0.72f, 0.74f);
+        private static readonly Color PalletWood = new Color(0.66f, 0.53f, 0.36f);
+        private static readonly Color Cardboard = new Color(0.62f, 0.50f, 0.34f);
 
         /// <summary>Adds <paramref name="piece"/> to <paramref name="buffer"/>, turned and moved into the house's frame.</summary>
         /// <summary>The fuse box's lever in the box's own frame: a red handle proud of the face, hinged at its middle (FuseLeverHinge), pointing up.</summary>
@@ -153,6 +155,48 @@ namespace CityX.View
                     B(b, -0.7f, 0, 0, 0.7f, 0.7f, 0.6f, new Color(0.40f, 0.27f, 0.16f));
                     B(b, -0.6f, 0.7f, 0.02f, 0.6f, 1.55f, 0.55f, c);
                     B(b, -0.48f, 0.8f, 0.55f, 0.48f, 1.45f, 0.57f, new Color(0.20f, 0.24f, 0.26f));   // the screen
+                    break;
+                case Kind.PalletRack:   // a warehouse's racking: two frames, beams at three heights, a pallet of boxes in every bay
+                {
+                    var beam = new Color(0.85f, 0.45f, 0.12f);
+                    foreach (float x in new[] { -1.5f, 1.42f })
+                    {
+                        B(b, x, 0, 0, x + 0.08f, 4.6f, 0.08f, c, Metal);
+                        B(b, x, 0, 1.02f, x + 0.08f, 4.6f, 1.1f, c, Metal);
+                        B(b, x, 2.2f, 0.08f, x + 0.08f, 2.28f, 1.02f, c, Metal);
+                    }
+                    for (int level = 0; level < 3; level++)
+                    {
+                        float y = 0.1f + level * 1.5f;
+                        if (level > 0)
+                        {
+                            B(b, -1.42f, y - 0.12f, 0, 1.42f, y, 0.08f, beam, Metal);
+                            B(b, -1.42f, y - 0.12f, 1.02f, 1.42f, y, 1.1f, beam, Metal);
+                        }
+                        for (int bay = 0; bay < 2; bay++)
+                        {
+                            float x = bay == 0 ? -1.36f : 0.06f;
+                            float load = 0.55f + 0.3f * ((level * 2 + bay) % 3);
+                            B(b, x, y, 0.04f, x + 1.3f, y + 0.12f, 1.06f, PalletWood);
+                            B(b, x + 0.06f, y + 0.12f, 0.1f, x + 1.24f, y + 0.12f + load, 1.0f, (level + bay) % 2 == 0 ? Cardboard : Shade(Cardboard, 0.12f));
+                        }
+                    }
+                    break;
+                }
+                case Kind.Pallet:   // a pallet set down with what came on it
+                    B(b, -0.65f, 0, -0.55f, 0.65f, 0.14f, 0.55f, PalletWood);
+                    B(b, -0.58f, 0.14f, -0.48f, 0.58f, 0.78f, 0.48f, Cardboard);
+                    B(b, -0.58f, 0.78f, -0.48f, 0.08f, 1.35f, 0.48f, Shade(Cardboard, 0.12f));
+                    break;
+                case Kind.Lathe:   // a machine tool: a bed on two pedestals, the headstock and its chuck, the tailstock, the slide between
+                    B(b, -1.2f, 0, 0.02f, -0.55f, 0.95f, 0.72f, c, Metal);
+                    B(b, 0.75f, 0, 0.1f, 1.2f, 0.95f, 0.68f, c, Metal);
+                    B(b, -1.2f, 0.95f, 0.14f, 1.2f, 1.12f, 0.66f, Shade(c, 0.2f), Metal);
+                    B(b, -1.2f, 1.12f, 0.1f, -0.55f, 1.65f, 0.7f, c, Metal);
+                    B(b, -0.55f, 1.22f, 0.28f, -0.38f, 1.52f, 0.52f, Chrome, Metal);
+                    B(b, -0.38f, 1.32f, 0.36f, 0.72f, 1.42f, 0.44f, Chrome, Metal);
+                    B(b, 0.72f, 1.12f, 0.24f, 1.05f, 1.5f, 0.56f, c, Metal);
+                    B(b, -0.1f, 1.12f, 0.16f, 0.3f, 1.3f, 0.78f, Dark, Metal);
                     break;
                 case Kind.Mailbox:   // one box on the wall: its flap, its slot, its lock
                     B(b, -0.25f, 0, 0, 0.25f, 0.4f, 0.16f, c, Metal);

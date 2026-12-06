@@ -11,12 +11,12 @@ using Rect = UnityEngine.Rect;
 /// The floor plans of the city's buildings (World/Interiors), outside Unity.
 ///   survey [seed]            every building with a plan: how many, their flats and rooms, and anything wrong with one
 ///   draw [id] [seed]         one building's ground, typical and top floors, to floorplan-[id].png
-///   sheet [seed] [count]     the typical floors of [count] buildings from small to large, to floorplan-sheet.png
+///   sheet [seed] [count] [type]   the typical floors of [count] buildings from small to large (of one BuildingType, if given), to floorplan-sheet.png
 ///   furnish [seed]           what stands in every room and how it is lit: counted, and anything wrong with it
 /// </summary>
 public static partial class Program
 {
-    private const int DefaultSeed = 88522927;
+    private const int DefaultSeed = CitySeed.Default;
 
     public static int Main(string[] args)
     {
@@ -29,7 +29,8 @@ public static partial class Program
         }
         if (command == "sheet")
         {
-            return Sheet(PlanWorld.For(args.Length > 1 ? int.Parse(args[1]) : DefaultSeed), args.Length > 2 ? int.Parse(args[2]) : 12);
+            return Sheet(PlanWorld.For(args.Length > 1 ? int.Parse(args[1]) : DefaultSeed), args.Length > 2 ? int.Parse(args[2]) : 12,
+                args.Length > 3 ? (BuildingType?)Enum.Parse(typeof(BuildingType), args[3], true) : null);
         }
         if (command == "furnish")
         {
@@ -169,6 +170,9 @@ public static partial class Program
         { RoomType.MeetingRoom, Color.FromArgb(214, 204, 236) },
         { RoomType.BreakRoom, Color.FromArgb(250, 206, 160) },
         { RoomType.Washroom, Color.FromArgb(160, 226, 214) },
+        { RoomType.WarehouseHall, Color.FromArgb(226, 214, 190) },
+        { RoomType.WorkshopFloor, Color.FromArgb(214, 222, 196) },
+        { RoomType.LockerRoom, Color.FromArgb(190, 200, 214) },
     };
 
     private static readonly Dictionary<RoomType, string> Labels = new Dictionary<RoomType, string>
@@ -177,7 +181,7 @@ public static partial class Program
         { RoomType.Storage, "store" }, { RoomType.MailRoom, "mail" }, { RoomType.FlatHall, "" }, { RoomType.LivingRoom, "living" },
         { RoomType.Kitchen, "kitchen" }, { RoomType.Bedroom, "bed" }, { RoomType.Bathroom, "bath" }, { RoomType.Closet, "" },
         { RoomType.Office, "office" }, { RoomType.OpenOffice, "desks" }, { RoomType.MeetingRoom, "meeting" }, { RoomType.BreakRoom, "break" },
-        { RoomType.Washroom, "wc" },
+        { RoomType.Washroom, "wc" }, { RoomType.WarehouseHall, "racks" }, { RoomType.WorkshopFloor, "workshop" }, { RoomType.LockerRoom, "lockers" },
     };
 
     private static int Draw(BuildingSite site, string file)
@@ -210,12 +214,12 @@ public static partial class Program
         return 0;
     }
 
-    private static int Sheet(PlanWorld world, int count)
+    private static int Sheet(PlanWorld world, int count, BuildingType? only)
     {
         var sites = new List<BuildingSite>();
         foreach (BuildingSite site in world.Buildings)
         {
-            if (site.Exists && InteriorPlan.For(site) != null) sites.Add(site);
+            if (site.Exists && InteriorPlan.For(site) != null && (only == null || BuildingTypes.For(site) == only)) sites.Add(site);
         }
         sites.Sort((a, b) => (a.Params.Width * a.Params.Depth).CompareTo(b.Params.Width * b.Params.Depth));
         var picked = new List<BuildingSite>();

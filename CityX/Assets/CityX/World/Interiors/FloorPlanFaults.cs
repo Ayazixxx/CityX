@@ -99,7 +99,7 @@ namespace CityX.World
             else
             {
                 if (floor.Flats.Count > 0) yield return "a flat on an office floor";
-                if (!ground && !floor.Rooms.Exists(room => room.Type == RoomType.Office || room.Type == RoomType.OpenOffice)) yield return "no office";
+                if (!ground && !floor.Rooms.Exists(room => FloorProgrammes.IsWorkRoom(plan.Programme, room.Type))) yield return "no office, or no hall";
             }
 
             // A doorway is wide enough for a body and joins two rooms.

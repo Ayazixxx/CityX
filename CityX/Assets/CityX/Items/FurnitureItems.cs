@@ -62,6 +62,10 @@ namespace CityX.Items
             new Entry("furniture_workbench", "Workbench", 6),
             new Entry("furniture_mailbox", "Mailbox"),
             new Entry("furniture_mailboxbank", "Mailboxes"),
+            new Entry("furniture_palletrack", "Pallet Rack"),
+            new Entry("furniture_pallet", "Pallet"),
+            new Entry("furniture_lathe", "Lathe"),
+            new Entry("furniture_oildrum", "Oil Drum"),
         };
 
         private static readonly Dictionary<string, Entry> ById = Index();

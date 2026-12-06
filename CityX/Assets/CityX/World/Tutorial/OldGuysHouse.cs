@@ -221,6 +221,7 @@ namespace CityX.World
             CeilingLamp,
             Locker, FilingCabinet, Footlocker,
             Mailbox, MailboxBank,
+            PalletRack, Pallet, Lathe,
         }
 
         public readonly struct Furniture

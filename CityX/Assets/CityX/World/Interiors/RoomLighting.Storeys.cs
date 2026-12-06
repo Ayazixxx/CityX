@@ -33,6 +33,9 @@ namespace CityX.World
                     return shared < 0.4 ? LightPattern.Downlights : shared < 0.7 ? LightPattern.FluorescentRows
                         : shared < 0.85 ? LightPattern.PanelGrid : LightPattern.CentreFitting;
                 case RoomType.Storage:
+                case RoomType.WarehouseHall:
+                case RoomType.WorkshopFloor:
+                case RoomType.LockerRoom:
                     return LightPattern.FluorescentRows;
                 case RoomType.Office:
                 case RoomType.OpenOffice:

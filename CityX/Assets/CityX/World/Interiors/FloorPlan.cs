@@ -45,8 +45,17 @@ namespace CityX.World
         /// <summary>Where an office floor eats: a kitchen run, tables.</summary>
         BreakRoom = 15,
 
-        /// <summary>An office floor's toilets.</summary>
+        /// <summary>An office floor's toilets, a shed's.</summary>
         Washroom = 16,
+
+        /// <summary>A warehouse's hall of racks, with no wall between it and the aisle.</summary>
+        WarehouseHall = 17,
+
+        /// <summary>A workshop's floor of benches and machines, with no wall between it and the aisle.</summary>
+        WorkshopFloor = 18,
+
+        /// <summary>Where a warehouse's hands change: lockers.</summary>
+        LockerRoom = 19,
     }
 
     /// <summary>How a building takes its post, which is how its entrance differs from the next one's (the mailboxes themselves are furniture).</summary>

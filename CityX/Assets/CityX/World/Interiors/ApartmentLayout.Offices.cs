@@ -22,13 +22,34 @@ namespace CityX.World
 
         /// <summary>Guest rooms off a corridor, each a bedroom with its own bathroom; a reception in the entrance hall (a hotel).</summary>
         Hotel = 5,
+
+        /// <summary>A hall of racks either side of an aisle; an office, a locker room and a washroom walled off it (a warehouse).</summary>
+        Warehouse = 6,
+
+        /// <summary>A floor of benches and machines either side of an aisle; an office, a tool store and a washroom walled off it (a workshop).</summary>
+        Workshop = 7,
     }
 
     /// <summary>What follows from a building's programme.</summary>
     public static class FloorProgrammes
     {
         /// <summary>Its floors are homes off a corridor (flats of some kind, or a hotel's rooms), not places of work.</summary>
-        public static bool IsHomes(FloorProgramme programme) => programme != FloorProgramme.Offices && programme != FloorProgramme.OpenOffices;
+        public static bool IsHomes(FloorProgramme programme) => programme == FloorProgramme.Flats || programme == FloorProgramme.SmallFlats
+            || programme == FloorProgramme.WalkUp || programme == FloorProgramme.Hotel;
+
+        /// <summary>Its floors are a shed's: one hall, with a few rooms walled off it (a warehouse, a workshop).</summary>
+        public static bool IsSheds(FloorProgramme programme) => programme == FloorProgramme.Warehouse || programme == FloorProgramme.Workshop;
+
+        /// <summary>
+        /// Whether a room is what a place of work's floor is for: a hall in a shed, an office or an open floor of desks in an office
+        /// building. A floor with none is no floor of it.
+        /// </summary>
+        public static bool IsWorkRoom(FloorProgramme programme, RoomType type)
+        {
+            return IsSheds(programme)
+                ? type == RoomType.WarehouseHall || type == RoomType.WorkshopFloor
+                : type == RoomType.Office || type == RoomType.OpenOffice;
+        }
 
         /// <summary>Its post comes to mailboxes at the entrance (a hotel's and an office's goes to the reception).</summary>
         public static bool HasMailboxes(FloorProgramme programme) => IsHomes(programme) && programme != FloorProgramme.Hotel;

@@ -85,8 +85,12 @@ namespace CityX.World
                 case RoomType.MailRoom: MailRoom(fitter); break;
                 case RoomType.EntranceHall:
                     if (FloorProgrammes.HasMailboxes(interior.Programme)) Entrance(fitter, interior.Entrance);
+                    else if (FloorProgrammes.IsSheds(interior.Programme)) Dock(fitter);
                     else Reception(fitter);
                     break;
+                case RoomType.WarehouseHall: WarehouseHall(fitter); break;
+                case RoomType.WorkshopFloor: WorkshopFloor(fitter); break;
+                case RoomType.LockerRoom: LockerRoom(fitter); break;
                 case RoomType.Office: Office(fitter); break;
                 case RoomType.OpenOffice: OpenOffice(fitter); break;
                 case RoomType.MeetingRoom: MeetingRoom(fitter); break;
@@ -369,6 +373,101 @@ namespace CityX.World
             f.Wall(Kind.Plant, corner: true);
             if (f.Roll() < 0.6) f.Wall(Kind.Plant, corner: true);
             if (f.Roll() < 0.5) f.Wall(Kind.CoatRack);
+        }
+
+        // ---- a shed's rooms ----
+
+        /// <summary>The most racks one warehouse hall is given, and the most machines one workshop floor (each is a thing that can be carried off).</summary>
+        private const int MostRacks = 16, MostMachines = 8;
+
+        /// <summary>What a warehouse's hall has set down along its walls, and a workshop's floor.</summary>
+        private static readonly Kind[] WarehouseExtras = { Kind.Pallet, Kind.Crate, Kind.Pallet, Kind.OilDrum, Kind.Crate, Kind.Pallet },
+            WorkshopExtras = { Kind.OilDrum, Kind.Crate, Kind.Locker, Kind.Shelves, Kind.OilDrum, Kind.Pallet };
+
+        /// <summary>A warehouse's hall: rows of racks down it with a way between them, pallets and crates set down along its walls.</summary>
+        private static void WarehouseHall(Fitter f)
+        {
+            f.Rows(Kind.PalletRack, MostRacks, beside: 0.12f, aisle: 2.6f, offWalls: 1.2f);
+            f.More(WarehouseExtras, 8);
+        }
+
+        /// <summary>A workshop's floor: benches along its walls, machines out on the floor, shelves of parts, drums.</summary>
+        private static void WorkshopFloor(Fitter f)
+        {
+            // (The machines first: what is found to stand in a way is taken out last put in first, and they are what the floor is for.)
+            f.Rows(Kind.Lathe, MostMachines, beside: 1.8f, aisle: 2.6f, offWalls: 2.4f);
+            int benches = 2 + f.Below(3);
+            for (int i = 0; i < benches; i++)
+            {
+                f.Wall(Kind.Workbench);
+            }
+            f.Wall(Kind.Shelves, tall: true);
+            f.More(WorkshopExtras, 6);
+        }
+
+        /// <summary>A locker room: banks of lockers along its walls, somewhere to put a bag down.</summary>
+        private static void LockerRoom(Fitter f)
+        {
+            int lockers = 5 + f.Below(6);
+            lockers -= LockerBank(f, lockers);
+            if (lockers > 1)
+            {
+                LockerBank(f, lockers);
+            }
+            if (f.Roll() < 0.7) f.Wall(Kind.Footlocker);
+            if (f.Roll() < 0.4) f.Wall(Kind.CoatRack, corner: true);
+        }
+
+        /// <summary>
+        /// Lockers side by side along one wall from a corner of it, up to <paramref name="count"/>: a bank of them, with no slots of
+        /// floor between two that nobody could walk into. How many went in.
+        /// </summary>
+        private static int LockerBank(Fitter f, int count)
+        {
+            float step = 2.0f * f.HalfWidth(Kind.Locker) + Gap;
+            // (A bank in the corner by the door stands in the way in; what stands in a way takes everything put in after it out
+            // with it, so a bank is tried, and tried in another corner if the room is not walked freely with it.)
+            for (int tries = 0; tries < BankTries && count >= 1; tries++)
+            {
+                int mark = f.Mark();
+                if (!f.Wall(Kind.Locker, out int side, out float along, tall: true, corner: true))
+                {
+                    return 0;
+                }
+                int put = 1;
+                // Away from the corner the first one stands in, whichever way that is.
+                for (int way = -1; way <= 1; way += 2)
+                {
+                    for (int i = 1; put < count && f.Beside(Kind.Locker, side, along + way * i * step); i++)
+                    {
+                        put++;
+                    }
+                }
+                if (f.WalksFreely())
+                {
+                    return put;
+                }
+                f.BackTo(mark);
+            }
+            return 0;
+        }
+
+        private const int BankTries = 6;
+
+        /// <summary>A shed's way in from the street is its dock: what came in and has not been put away, a desk to sign for it at.</summary>
+        private static void Dock(Fitter f)
+        {
+            if (f.Wall(Kind.Desk, out int side, out float along))
+            {
+                f.InFront(Kind.Chair, side, along, f.Depth(Kind.Desk), 0.1f, facing: false);
+            }
+            int pallets = 1 + f.Below(3);
+            for (int i = 0; i < pallets; i++)
+            {
+                f.Wall(Kind.Pallet, corner: i == 0);
+            }
+            if (f.Roll() < 0.6) f.Wall(Kind.Crate);
+            if (f.Roll() < 0.4) f.Wall(Kind.OilDrum, corner: true);
         }
 
         // ---- fitting things in ----
@@ -751,6 +850,45 @@ namespace CityX.World
             }
 
             /// <summary>
+            /// Rows of one kind of thing down the room (a kind that stands with its back to something): each row end to end along the
+            /// room's longer side with <paramref name="beside"/> between two of them, a way <paramref name="aisle"/> wide between one
+            /// row and the next, all of it <paramref name="offWalls"/> clear of the walls. As many as stand clear, up to
+            /// <paramref name="most"/>; how many went in.
+            /// </summary>
+            public int Rows(Kind kind, int most, float beside, float aisle, float offWalls)
+            {
+                HomeFurniture what = What(kind);
+                Rect inside = Shell.Inside;
+                bool alongX = inside.width >= inside.height;
+                float length = alongX ? inside.width : inside.height, across = alongX ? inside.height : inside.width;
+                float low = alongX ? inside.xMin : inside.yMin, back = alongX ? inside.yMin : inside.xMin;
+                float step = what.Foot.width + beside, row = what.Foot.height + aisle;
+                int inARow = Mathf.FloorToInt((length - 2.0f * offWalls + beside) / step), rows = Mathf.FloorToInt((across - 2.0f * offWalls + aisle) / row);
+                if (inARow < 1 || rows < 1)
+                {
+                    return 0;
+                }
+                // No more to a row than gives every row its share.
+                inARow = Mathf.Min(inARow, Mathf.Max(1, Mathf.CeilToInt(most / (float)rows)));
+                float first = low + (length - (inARow * step - beside)) * 0.5f + what.Foot.width * 0.5f;
+                float firstRow = back + (across - (rows * row - aisle)) * 0.5f;
+                float yaw = alongX ? 0.0f : 90.0f;
+                int put = 0;
+                for (int r = 0; r < rows && put < most; r++)
+                {
+                    for (int i = 0; i < inARow && put < most; i++)
+                    {
+                        float a = first + i * step, b = firstRow + r * row;
+                        if (Put(new PlacedFurniture(what, alongX ? new Vector2(a, b) : new Vector2(b, a), yaw)))
+                        {
+                            put++;
+                        }
+                    }
+                }
+                return put;
+            }
+
+            /// <summary>
             /// A desk out in the middle of the room, whoever sits at it looking down the room's length; its chair behind it and two
             /// more before it, facing it.
             /// </summary>
@@ -819,6 +957,9 @@ namespace CityX.World
                 Placed.Add(piece);
                 return true;
             }
+
+            /// <summary>Whether the room is walked freely with what is in it now (as <see cref="KeepTheWaysOpen"/> asks).</summary>
+            public bool WalksFreely() => WaysOpen(WalkRadius, OffTheWall, FloorReached);
 
             /// <summary>
             /// Takes out, last first, whatever stands in the way of walking the room: a body walks from every doorway to every other, to

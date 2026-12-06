@@ -526,9 +526,39 @@ Three more types laid out by the same strips-and-slots builder (`FloorProgramme.
 - Tests: `HousingKindsLayoutTests`. Pictures: `HousingKindsInteriorCapture` (hotel-*, housing-*, walkup-*.png);
   `OfficeInteriorCapture.Render` is the shared routine.
 
-**Not laid out yet:** warehouses and workshops (one hall: racks, a dock, an office), car parks, malls, round and many-sided
-buildings, sealed blocks. A walk-up's shared bathroom a floor (its flats have their own).
+**Not laid out yet:** car parks, malls, round and many-sided buildings, sealed blocks. A walk-up's shared bathroom a floor (its
+flats have their own). (Warehouses and workshops: step 6 below.)
+
 
 **Balconies** (found by the full EditMode run, 27015692): the housing blocks, walk-ups and hotels that `ApartmentFront` draws with
 balconies plan them as the flats do (`InteriorPlan`: `FloorProgrammes.IsHomes`); and no layout is taken whose balcony wall has only
 stairs and store rooms behind it (`ApartmentLayout.Builder`: tried again, and failing every try the block keeps its old fit-out).
+
+## Step 6: warehouses and workshops (2026-12-05)
+
+Owner, 2026-12-05, of what was left for interiors: "dont worry about police station, hospital, or bank also dont worry about any
+stores. we can implement all of that later", and of power: "dont worry about powering buildings yet either". So of the building types
+with one open room a floor, the two ordinary ones left:
+
+- **Laid out by the same strips-and-slots builder** (`FloorProgramme.Warehouse`, `Workshop`; `ApartmentLayout.Sheds.cs`,
+  `LayShedRun`): the band either side of the aisle is the HALL, left open to the aisle as one room (`RoomType.WarehouseHall`,
+  `WorkshopFloor`), as an office tower's open floor is. Walled off its end: a washroom on every storey, and on the ground floor an
+  office and a locker room (a warehouse, `RoomType.LockerRoom`) or a tool store (a workshop: a `Storage`). The floors above are the
+  hall and the washroom alone. A stretch under 6 m is a store room. No lift (`BuildingTypes.HasLift`), a plain entrance.
+- **Furniture** (`RoomFurnishing`): a warehouse's hall has rows of pallet racks down it with a way between the rows (at most 16:
+  each can be carried off), pallets, crates and drums set down along its walls; a workshop's floor has lathes out on the floor (at
+  most 8) and benches along its walls, shelves, drums, lockers; a locker room lockers and a basin; inside the street door is the
+  dock: a desk to sign at, pallets not yet put away. New pieces, boxes like the rest of the kit (`FurnitureKit`): `PalletRack`,
+  `Pallet`, `Lathe`; an `OilDrum` can be carried off now too. What a room is for goes in first (`Fitter.Rows`): what stands in a
+  way is taken out last put in first, and a workshop that lost its machines to a badly placed crate was an empty floor.
+- **Lit** by rows of tubes.
+- **Measured** (`tools/floorplan -- survey` and `furnish`, the game's city): 1,387 of 1,410 warehouses and 1,322 of 1,379
+  workshops have a plan (26,990 buildings in all); a hall has 11 racks on average, a workshop floor 4 lathes and 3 benches;
+  nothing wrong with any plan, nothing off its floor or in another thing.
+- **The tool**: `tools/floorplan` built again (it had not since the monorail's tunnels: `MonorailTunnels.cs` linked, two more
+  stand-ins in `Stubs.cs`), reads the game's own seed (`CitySeed.Default`; it still had the one before), and
+  `sheet [seed] [count] [type]` draws one type of building alone.
+- Tests: `ShedLayoutTests`. Pictures: `ShedInteriorCapture` (warehouse-*, workshop-*.png).
+
+**Not done:** a small room in a deep band is as deep as the band (a washroom 4 m by 14); the hall is a storey high like every
+room (no double-height hall, no gallery, no roller door: the street door is a door); only one kind of machine.

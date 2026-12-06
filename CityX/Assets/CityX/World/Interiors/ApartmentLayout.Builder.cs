@@ -185,10 +185,10 @@ namespace CityX.World
                 PickEntranceKind();
 
                 _result.Typical = Lay(Storey.Typical);
-                // A floor with nothing on it to go to (no flat; on an office floor, no room to work in) is no plan.
+                // A floor with nothing on it to go to (no flat; on an office floor, no room to work in; in a shed, no hall) is no plan.
                 bool used = FloorProgrammes.IsHomes(_in.Programme)
                     ? _result.Typical.Flats.Count > 0
-                    : _result.Typical.Rooms.Exists(room => room.Type == RoomType.Office || room.Type == RoomType.OpenOffice);
+                    : _result.Typical.Rooms.Exists(room => FloorProgrammes.IsWorkRoom(_in.Programme, room.Type));
                 // A block drawn with balconies has a home against that wall on its floors: one with only its stairs and store rooms there
                 // would have balconies nobody walks out onto.
                 used &= !_in.Balconies || _result.Typical.Balconies.Count > 0;
@@ -697,7 +697,7 @@ namespace CityX.World
                 _open.Clear();
                 _selfWalled.Clear();
                 _remainders.Clear();
-                _washroomLaid = _breakRoomLaid = false;
+                _washroomLaid = _breakRoomLaid = _shedOfficeLaid = _shedSideRoomLaid = false;
                 bool ground = storey == Storey.Ground;
                 float lobbyFrom = ground && _lobbyColumns > 0 ? U(_nu - _lobbyColumns) : _hu;
 
@@ -1168,6 +1168,11 @@ namespace CityX.World
                 {
                     return;   // too narrow for a door: closed off, a duct
                 }
+                if (FloorProgrammes.IsSheds(_in.Programme))
+                {
+                    LayShedRun(plan, b, c0, c1, storey);
+                    return;
+                }
                 if (!FloorProgrammes.IsHomes(_in.Programme))
                 {
                     LayOfficeRun(plan, b, c0, c1, storey);
@@ -1253,7 +1258,8 @@ namespace CityX.World
                         PlannedRoom beside = plan.Rooms[next];
                         // (On an office floor a room next door has it as its store.)
                         bool store = beside.Flat < 0 && (beside.Type == RoomType.Storage || beside.Type == RoomType.Office || beside.Type == RoomType.OpenOffice
-                            || beside.Type == RoomType.MeetingRoom || beside.Type == RoomType.BreakRoom);
+                            || beside.Type == RoomType.MeetingRoom || beside.Type == RoomType.BreakRoom || beside.Type == RoomType.WarehouseHall
+                            || beside.Type == RoomType.WorkshopFloor);
                         bool lived = beside.Flat >= 0
                             && (beside.Type == RoomType.LivingRoom || beside.Type == RoomType.Bedroom || beside.Type == RoomType.Kitchen);
                         if (!store && !lived)

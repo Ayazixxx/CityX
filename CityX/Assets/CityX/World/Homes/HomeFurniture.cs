@@ -75,6 +75,10 @@ namespace CityX.World
             Against(Kind.Workbench, Oak, 1.2f, 0.9f, 2.4f),
             OnWall(Kind.Mailbox, Steel, 0.25f, 0.18f, 0.4f, 1.3f),
             OnWall(Kind.MailboxBank, Steel, 0.8f, 0.22f, 1.2f, 1.0f),
+            Against(Kind.PalletRack, Blue, 1.5f, 1.1f, 4.6f),
+            Free(Kind.Pallet, Oak, 0.65f, 0.55f, 1.35f),
+            Against(Kind.Lathe, Green, 1.2f, 0.8f, 1.65f),
+            Free(Kind.OilDrum, Red, 0.4f, 0.4f, 1.2f),
         };
 
         private static readonly Dictionary<string, HomeFurniture> ById = Index();

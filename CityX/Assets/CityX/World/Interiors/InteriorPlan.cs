@@ -5,8 +5,9 @@ namespace CityX.World
 {
     /// <summary>
     /// THE INSIDE OF A BUILDING THAT HAS A FLOOR PLAN (docs/BUILDING_TYPES.md): every storey fitted out, a stairwell (and where the building
-    /// is tall enough, a lift) in the same place on each, and each storey's rooms by type. Blocks of flats so far (ApartmentLayout); a building
-    /// with none keeps one open room a floor up to ten storeys (BuildingInterior, BuildingStairs).
+    /// is tall enough, a lift) in the same place on each, and each storey's rooms by type (ApartmentLayout: flats of every kind, hotels,
+    /// offices, warehouses and workshops); a building with none keeps one open room a floor up to ten storeys (BuildingInterior,
+    /// BuildingStairs).
     ///
     /// Pure: from the building alone, the same on every machine, worked out once and kept.
     /// </summary>
@@ -94,7 +95,7 @@ namespace CityX.World
 
         /// <summary>
         /// Whether a type of building is laid out by a floor plan, and as what: blocks of flats, old walk-ups, housing blocks, hotels,
-        /// office blocks and office towers so far (not the sheds, the car parks or the malls).
+        /// office blocks, office towers, warehouses and workshops so far (not the car parks or the malls).
         /// </summary>
         public static bool HasProgramme(BuildingType type, out FloorProgramme programme)
         {
@@ -106,6 +107,8 @@ namespace CityX.World
                 case BuildingType.Hotel: programme = FloorProgramme.Hotel; return true;
                 case BuildingType.OfficeTower: programme = FloorProgramme.OpenOffices; return true;
                 case BuildingType.OfficeBlock: programme = FloorProgramme.Offices; return true;
+                case BuildingType.Warehouse: programme = FloorProgramme.Warehouse; return true;
+                case BuildingType.Workshop: programme = FloorProgramme.Workshop; return true;
                 default: programme = FloorProgramme.Flats; return false;
             }
         }
