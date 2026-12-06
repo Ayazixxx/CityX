@@ -91,15 +91,25 @@ namespace CityX.Tests
             const float dt = 1.0f / 60.0f;
             // (Sideways and forward at once, 17 m/s: the wall leaves the body both ways.)
             Vector3 speed = new Vector3(12.0f, 0.0f, 12.0f);
+            // What crosses the wall is the body's legs, wherever the vault's own move has them (the bones as the last frame left them,
+            // the floor where it was then).
+            var legs = new System.Collections.Generic.List<Transform>();
+            foreach (string bone in new[] { "hips", "shin_l", "foot_l", "shin_r", "foot_r" })
+            {
+                legs.Add(CityX.Core.TransformSearch.FindDeep(_player.transform, bone));
+            }
             float nearest = float.MaxValue;
             for (float t = 0.0f; t < 2.0f && vaulting.IsVaulting; t += dt)
             {
+                foreach (Transform bone in legs)
+                {
+                    Vector3 was = floor.transform.InverseTransformPoint(bone.position);
+                    if (t > 0.0f && was.z > 1.0f && was.z < 1.4f) nearest = Mathf.Min(nearest, was.y);
+                }
                 floor.transform.position += speed * dt;
                 Physics.SyncTransforms();
                 locomotion.CarriedBy(speed * dt);
                 vaulting.Tick(dt);
-                Vector3 at = floor.transform.InverseTransformPoint(_player.transform.position);
-                if (at.z > 1.0f && at.z < 1.4f) nearest = Mathf.Min(nearest, at.y);
                 yield return null;
             }
             Assert.IsFalse(vaulting.IsVaulting, "the vault never finished");
@@ -108,7 +118,7 @@ namespace CityX.Tests
             Assert.Less(landed.z, 4.0f, $"the wall went on without the body, or the body without the wall: {landed} of the floor");
             Assert.AreEqual(0.0f, landed.x, 0.2f, $"the vault drifted along the wall as the floor went: {landed} of the floor");
             Assert.AreEqual(0.0f, landed.y, 0.15f, "not on the floor");
-            Assert.Greater(nearest, 1.0f, "the body went through the wall, not over it: how high its feet were as they crossed it, metres");
+            Assert.Greater(nearest, 1.4f, "the body went through the wall, not over it: how high its legs were as they crossed it, metres");
 #else
             yield break;
 #endif

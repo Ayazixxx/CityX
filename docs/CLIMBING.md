@@ -249,7 +249,7 @@ the far edge, and a window's lintel is 1.4 to 1.9 m over its sill, so every wind
   body's collider is off.
 - Tests: `VaultProbeTests` (a shattered punched window is vaulted and the dive fits under its lintel; the whole pane is not; a 0.7 m letterbox is not;
   a fence is no dive), `RealCityWindowVaultPlayTests` (the real facades near spawn: a sill-high ground-floor window is refused whole and vaulted once
-  shattered; a step-high one is walked into once shattered and not before), `VaultCapture` renders `vault-window-*.png`.
+  shattered; a step-high one is walked into once shattered and not before), `VaultCapture` renders `vault-dive-*.png` (the dive) and `vault-window-*.png` (since 2026-12-06 a window this tall is gone through on both hands: the last section).
 - The vault band now starts just over the controller's 0.4 m step (`VaultProbe.BandLowFraction` 0.16, was 0.22): a 0.4 to 0.57 m sill could be neither stepped nor vaulted.
 - Not done (an upper-floor window reached by climbing is entered since 2026-10-14, see below; `LedgeProbe` still wants an open path a whole body tall over the
   lip); a tucked legs clip for the dive; vaulting a window when only walking at it (the vault is still run + forward).
@@ -421,20 +421,64 @@ the clip's last strides fade into the run over the next 0.13 s. The hand alterna
   or slower so the body is over the real one then, never more than 1.5 times its speed, and a drop past the fence takes as long as the
   fall does), in HEIGHT (the body is carried higher by however much the real top is over 1 m while it is over it, and down to the
   landing's ground), and the HAND (`PlayerLocomotion.SetVaultHand`: the wrist held on the real top from `plant` to `release`).
+  A clip's numbers are now an object's (`VaultClip.Speed`), not the class's constants.
 - `PlayerVaulting.Clip.cs` carries the body, plays the clip (`SetBakedPose`), chooses the hand (`VaultProbe.TopIsAt`: the top has to be
   there under it, or it comes down in the body's line; `VaultProbe.HasRoomToSwingOver`: 1.25 m of air for the legs on one side and
   0.95 m for the shoulders on the other).
 - Other players: `PlayerVaulting` is an `IReplicatedAbility` ("vault"). The owner says once, as the vault begins, which hand, where its
   wrist goes and the two times; the copy plays the same clip from that. Where the body goes comes with its transform, as before.
 
-**What is still the old path vault** (`VaultClip.Fits`): a top lower than 0.7 m or higher than 1.3 m, one more than 0.9 m through, a
-landing more than 1 m below the start or 0.3 m above it, a dive through a window, and anywhere without room to swing the legs (between
-two posts, a window's jambs). These are the next steps, one at a time, each its own clip: a step-over or hurdle for low things (no
-hand), a two-handed climb-over for chest-high walls, the dive.
+**What was still the old path vault after that first clip** (a low top, a high one, a deep one, a long drop, a window, a gap with no
+room to swing the legs) has its own move now: the next section.
 
-**Tests.** `VaultClipTests` (the clip's numbers against the exported file, the two clips mirrored, the hips over the body, the timing,
-the height, what it fits), `VaultClipPlayTests` (real rig: the planted hand within 8 cm of its spot, no leg bone lower than the top
-while over it, never slower than 2 m/s, the clip gone after the landing; the hand where the top is; no swing between posts; a copy
-plays the same with its hand on the same spot and says nothing itself; a head-high wall is still both hands),
-`NetworkedAbilitySyncPlayTests.AVaultOnePlayerMakesIsPlayedByAnothersCopyOfThem`, `VaultCapture.RenderTheClipVault`
-(`vault-clip-side-*.png`, `vault-clip-behind-*.png`).
+**Tests.** As the next section lists them.
+
+## Update: every vault has its own move (2026-12-06)
+
+Owner, of the first clip: "ok do the other vaults too". Four more clips, in the same file and made the same way, and one rule for
+long drops. `VaultClip` is no longer one clip's numbers but one object per clip (`VaultClip.Speed`, `Hurdle`, `Kong`, `High`, `Step`),
+and `VaultClip.For` picks by the obstacle's shape:
+
+| The obstacle | The move | What it looks like |
+| --- | --- | --- |
+| a fence or low wall, 0.7 to 1.3 m, room either side | `Speed` (`speed_l/r`) | the first clip: over on one hand, the legs thrown out to the side |
+| something lower than 0.7 m | `Hurdle` (`hurdle_l/r`) | cleared in the run's own stride, one leg out ahead and the other folded through after it, no hand on it |
+| 0.55 to 2.1 m with no room to throw the legs out (between two posts), or through a window with 1.65 m or more of opening over the sill | `Kong` (`kong`) | a dive onto both hands, the knees tucked up to the chest and through, the elbows kept in |
+| a wall 1.3 to 2.1 m, room either side | `High` (`high_l/r`) | a jump with both hands on the top, the body rising in front of the wall, one hand let go as the legs swing up and over past it, the body laid over the other, a deeper landing |
+| a top more than 0.5 m through, up to 1.3 m high | `Step` (`step_l/r`) | up onto it with one foot, across on that one footfall, off the far side |
+| any of them with the landing more than 1 m below the start | the same clip | the vault ends in the air past the obstacle and the body falls the rest, as it falls from anything |
+
+**Still the path-only vault:** an opening lower than 1.65 m over its sill (the dive), a top that is both higher than 1.3 m and more
+than 0.5 m through, a top standing less than 0.5 m over the ground past it (a step up onto something), and a vault begun from a climb
+(the body hangs on the wall under the window: there is no run to carry over it).
+
+**How, beyond the first clip.**
+- `vault_pose.py` has one `Move` per clip (its reference obstacle, travel, events) and `Keys` that know their move. `vault_checks` no
+  longer tries a clip only over its own reference: the body is put where the GAME would carry it (`carried`: one pace to the middle of
+  the top, another to the landing) over the reference landed where the clip comes down by itself, landed as near as the game lands
+  (0.65 m past the far edge), over the thinnest and the deepest tops the clip is given, and begun from further off and from close
+  up. That is what found a trailing foot coming down into the far edge of a high wall and of a deep block. Begun pressed against the
+  obstacle a knee or the hips still graze its face for the first tenth of a second: known, left.
+- **Headroom.** A clip is not refused under any lintel (the path's "dive" measure), only under one too low for it: each clip has the
+  free height it needs over the top (`RoomOverTheTop`) and how tall the body is as it comes to the opening (`EntryHeight`). So a
+  shop front with its glass gone is vaulted on one hand, and a punched window (1.86 m) is gone through on both.
+- **Hands and a foot.** `PlayerLocomotion.SetVaultHand(left, weight, wrist)` holds either wrist, `SetVaultFoot` an ankle
+  (PlayerLocomotion.VaultLimbs.cs); the elbow or the knee bends the way the clip has it bent (`BendOf`), so the kong's elbows stay
+  in between a window's jambs. The second of two hands lets go at `let_go` where the clip has that event (`High`).
+- **The landing further on.** The probe's landing is the nearest ground past the obstacle, nearer than most clips come down by
+  themselves, which hurried their last part to 1.5 times its speed. Where the ground goes on level with room to stand and nothing
+  between (`VaultProbe.LandFurtherOn`), the body is brought down where the clip's own flight takes it (`VaultClip.OwnLanding`).
+- **A long drop** (`VaultClip.MostDrop`, 1 m below the start): the vault carries the body past the obstacle, lets it go with the clip
+  on its way down (`AirSeconds`), the controller takes it and it falls; the clip fades out into the fall.
+- **Other players** are told the clip, the side and whether it ends in the air in the event's count, the first contact as its origin
+  and the second hand as an offset from it.
+
+**Tests.** `VaultClipTests` (every clip's numbers against the exported file, the mirrored sides, the hips near the body, which
+obstacle gets which move, the timing, the height, the long drop, the hands and the foot), `VaultClipPlayTests` (real rig, each move
+over its own obstacle: a fence, a kerb, between two posts, through a window with its head under the lintel and its elbows between
+the jambs, a 1.8 m wall, a deep block, a fence over a drop; what is on the top within 8 cm of its spot, no bone lower than the top
+while over it, never stopped; a copy plays the same with its hands on the same spots; a low opening is still the path's dive),
+`NetworkedAbilitySyncPlayTests.AVaultOnePlayerMakesIsPlayedByAnothersCopyOfThem`, `VaultCapture` (`RenderTheClipVaults`:
+`vault-NAME-side-*.png` and `vault-NAME-behind-*.png` for speed, hurdle, kong, window, high, step, drop; `RenderThePathDive`:
+`vault-dive-*.png`).
+

@@ -932,8 +932,8 @@ namespace CityX.Character
             ApplyClimbLimbs();
             ApplyClimbWallLimbs();
             ApplyLedgeHands();
-            // A vault's hand on the top of what it goes over (PlayerLocomotion.VaultHand.cs): over the clip that brought it down there.
-            ApplyVaultHand();
+            // A vault's hands or its foot on the top of what it goes over (PlayerLocomotion.VaultLimbs.cs): over the clip that brought them there.
+            ApplyVaultLimbs();
             ApplyStraightWrists();
             // On a ladder, every hand on its rung and every foot on its own (PlayerLocomotion.Ladder.cs): after the straight wrists, which a grip bends.
             ApplyLadderLimbs();

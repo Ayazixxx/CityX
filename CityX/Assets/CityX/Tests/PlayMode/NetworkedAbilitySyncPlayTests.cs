@@ -453,8 +453,9 @@ namespace CityX.Tests
             owner.Begin(fence);
             Assert.IsTrue(owner.PlaysTheClip, "setup: the fence is not vaulted with the body's own move");
             yield return WaitUntil(() => remote.ClipIsOn, "B's copy of A to play the vault");
-            Assert.AreEqual(owner.ClipHandIsLeft, remote.ClipHandIsLeft, "B's copy of A goes over on the other hand");
-            Assert.Less(Vector3.Distance(owner.ClipWrist, remote.ClipWrist), 0.01f, "B's copy of A puts its hand down somewhere else");
+            Assert.AreSame(owner.Clip, remote.Clip, "B's copy of A plays another vault");
+            Assert.AreEqual(owner.ClipSideIsLeft, remote.ClipSideIsLeft, "B's copy of A goes over on the other hand");
+            Assert.Less(Vector3.Distance(owner.ClipContact, remote.ClipContact), 0.01f, "B's copy of A puts its hand down somewhere else");
             Assert.IsFalse(remote.IsVaulting, "B's copy of A took the body over itself: where it goes comes with its transform");
             for (int i = 0; i < 300 && owner.IsVaulting; i++)
             {

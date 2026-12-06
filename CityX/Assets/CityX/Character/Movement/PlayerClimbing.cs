@@ -399,7 +399,7 @@ namespace CityX.Character
                         out VaultProbe.Vault window) && VaultProbe.IsThroughAnOpening(window, standingHeight))
                 {
                     EndClimb(false, deltaTime);
-                    _vaulting.Begin(window);
+                    _vaulting.Begin(window, fromTheGround: false);
                     return;
                 }
                 // Neither a ledge nor wall left at head height: there is nothing to climb into. Hold the grip rather than climb up into thin air.

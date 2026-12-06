@@ -600,6 +600,44 @@ namespace CityX.Character
             return true;
         }
 
+        /// <summary>The ground a landing is moved on over (<see cref="LandFurtherOn"/>) is level with the landing found to within this, metres.</summary>
+        public const float LevelLandingMetres = 0.2f;
+
+        /// <summary>
+        /// A landing further on than the one found, which is the nearest (a body's width past the far edge): up to
+        /// <paramref name="further"/> metres on along <paramref name="way"/>, where the ground goes on level, there is room to stand,
+        /// and nothing stands between. The vault's own landing if there is none.
+        /// </summary>
+        public static Vector3 LandFurtherOn(in Vault vault, Vector3 way, float further, float standingHeight, float radius, Transform self)
+        {
+            for (int tried = 0; tried < 3 && further > 0.1f; tried++, further *= 0.6f)
+            {
+                Vector3 at = vault.Land + way * further;
+                if (!LedgeProbe.SolidHit(at + Vector3.up * 0.6f, Vector3.down, 0.6f + LevelLandingMetres, self, out RaycastHit ground)
+                    || ground.normal.y < 0.7f || Mathf.Abs(ground.point.y - vault.Land.y) > LevelLandingMetres)
+                {
+                    continue;
+                }
+                at.y = ground.point.y;
+                if (!LedgeProbe.HasRoom(at, standingHeight, radius, self))
+                {
+                    continue;
+                }
+                // Nothing between the two: a body's width swept from the one to the other, at three heights of it.
+                bool clear = true;
+                for (int k = 0; k < 3 && clear; k++)
+                {
+                    Vector3 from = vault.Land + Vector3.up * (radius + 0.4f + k * 0.6f);
+                    clear = !SolidSphereHit(from, radius, way, further, self, out _);
+                }
+                if (clear)
+                {
+                    return at;
+                }
+            }
+            return vault.Land;
+        }
+
         /// <summary>
         /// The room a body takes going over on one hand with its legs thrown out to the side (VaultClip): its legs out this far to one side
         /// of its line, its shoulders and head leant this far to the other, up to this far over the top, metres.

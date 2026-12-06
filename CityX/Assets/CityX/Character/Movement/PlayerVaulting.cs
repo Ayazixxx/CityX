@@ -7,9 +7,11 @@ namespace CityX.Character
     /// the top, and lands them on the far side. Like <see cref="PlayerClimbing"/>'s mantle it is MOTION-WARPED: the body follows a path
     /// computed from the real obstacle (<see cref="VaultProbe"/>) rather than playing a canned clip that only fits one height.
     ///
-    /// Over a fence or a low wall the body's own move is a clip fitted to the obstacle (<see cref="VaultClip"/>, PlayerVaulting.Clip.cs): one
-    /// hand on the top, the legs thrown over, down on one foot and running on. What the clip does not fit (a dive through a window, a
-    /// low or a high or a thick top, a long drop) is still the path below, leant over with both hands on the top.
+    /// The body's own move over it is a clip fitted to the obstacle (<see cref="VaultClip"/>, PlayerVaulting.Clip.cs): over a fence on one
+    /// hand with the legs thrown out to the side, something low in the run's stride, between posts or through a window on both hands
+    /// with the knees tucked, a chest-high wall on both hands, something deep by a foot on its top. What no clip fits (a low opening
+    /// that has to be dived through, a high top that is deep as well, a vault begun from a climb) is still the path below, leant over
+    /// with both hands on the top.
     ///
     /// Only automatic for a RUNNING player facing the obstacle (the Assassin's Creed rule): walking into a fence is just walking into a fence,
     /// and holding Space is still the way to ask for a climb.
@@ -112,7 +114,8 @@ namespace CityX.Character
             _vault.FarEdge += moved;
             _vault.Land += moved;
             _vault.Height += moved.y;
-            _wrist += moved;
+            _contact += moved;
+            _otherContact += moved;
         }
 
         /// <summary>Checked every frame the player is on foot and free: starts a vault when running at a vaultable obstacle.</summary>
@@ -150,8 +153,11 @@ namespace CityX.Character
             return true;
         }
 
-        /// <summary>Starts a vault over a known obstacle (public so a test can drive it directly).</summary>
-        public void Begin(VaultProbe.Vault vault)
+        /// <summary>
+        /// Starts a vault over a known obstacle (public so a test can drive it directly). <paramref name="fromTheGround"/> false: begun
+        /// hanging on the wall under it (PlayerClimbing), with no run to carry over it.
+        /// </summary>
+        public void Begin(VaultProbe.Vault vault, bool fromTheGround = true)
         {
             IsVaulting = true;
             _vault = vault;
@@ -170,7 +176,7 @@ namespace CityX.Character
                 _controller.enabled = false;   // the path is driven directly; the validated landing spot keeps it out of the geometry
             }
             KnockCrackedPanes(vault, standingHeight);
-            BeginClip();
+            BeginClip(fromTheGround);
         }
 
         /// <summary>
