@@ -62,7 +62,7 @@ namespace CityX.Character
         public static readonly string[] AsianLast =
         {
             "Chingus", "Chingy", "Chung", "Choi", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Chong", "Wong", "Dong", "Ichimaru", "Jong", "Ling",
-            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kazuto", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya", "Jiang", "Liang",
+            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kazuto", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya", "Jiang", "Liang", "Chow",
         };
 
         /// <summary>First and last names never given together: someone else's character (owner, 2026-12-02: "Block the pair").</summary>
