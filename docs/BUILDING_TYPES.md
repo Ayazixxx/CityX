@@ -584,3 +584,12 @@ which is the way into the volume: such a building was given no plan (`InteriorPl
 **Not done:** those 996; a stair's end wall along the outer wall meets it wherever the stair ends, not on a window column line (a
 stair's own walls are the stair's, `BuildingStairs`); the windows along a stairwell there have its wall behind them, as a lift's
 shaft against an outer wall has.
+
+**What still has no plan, and why (measured 2026-12-05, 3,146 of 33,765; a diagnostic that named the step that failed):** 996
+with a volume on their roof and too narrow a strip beside it; about 820 where no stairwell fits (a stair core for a 6.4 m storey
+is 8.3 by 3.8 m with its walls, and with the way to its door it needs 10.4 m of free band: a floor 9 m across and 18 long has
+its entrance hall in the way), about 590 where the lift then finds no 3.1 m, about 360 where nothing is left for a flat, about
+210 too narrow for a corridor and a band, about 140 whose balconies would have no home behind them. Tried and dropped: the
+stairwell across the END of a corridor that runs along an outer wall (only four buildings took it: at 8.3 m it is half a small
+floor, and the hall is at the other half). These are small buildings, and one open room a floor with a stair in it suits them:
+left so on purpose.
