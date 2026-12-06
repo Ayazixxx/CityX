@@ -86,6 +86,63 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// The vault that is the body's own move (VaultClip), over a fence a metre high: vault-clip-side-*.png from beside it and
+        /// vault-clip-behind-*.png from where the game's camera follows, a picture every twentieth of a second, through the landing and
+        /// the strides after it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RenderTheClipVault()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            Time.captureFramerate = 60;
+            string directory = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "CityShots");
+            Directory.CreateDirectory(directory);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0, -0.5f, 0); ground.transform.localScale = new Vector3(60, 1, 60);
+            var fence = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fence.transform.position = new Vector3(0, 0.5f, 1.5f); fence.transform.localScale = new Vector3(6, 1.0f, 0.2f);
+            var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.Euler(50, -30, 0);
+            Physics.SyncTransforms();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab");
+            var player = Object.Instantiate(prefab, new Vector3(0, 0.05f, 0.2f), Quaternion.identity);
+            var vaulting = player.GetComponent<PlayerVaulting>() ?? player.AddComponent<PlayerVaulting>();
+            yield return null; yield return null;
+            Assert.IsTrue(vaulting.TryStart(true, true, true, 7.5f, 1.0f / 60.0f));
+            Assert.IsTrue(vaulting.PlaysTheClip, "the fence is not vaulted with the clip");
+
+            var cameraObject = new GameObject("Cam");
+            Camera camera = cameraObject.AddComponent<Camera>();
+            int shot = 0;
+            for (int i = 0; i < 300 && vaulting.ClipIsOn; i++)
+            {
+                if (vaulting.IsVaulting)
+                {
+                    vaulting.Tick(1.0f / 60.0f);
+                }
+                else
+                {
+                    player.transform.position += Vector3.forward * (VaultClip.PaceMetresPerSecond / 60.0f);   // the run, taking the body on
+                }
+                yield return null;   // the pose is laid in LateUpdate: the picture is of the frame just gone
+                if (i % 3 == 0)
+                {
+                    Vector3 at = player.transform.position;
+                    camera.orthographic = true; camera.orthographicSize = 1.9f;
+                    Shoot(camera, directory, $"vault-clip-side-{shot:00}", new Vector3(9, 1.3f, at.z), new Vector3(0, 1.3f, at.z));
+                    camera.orthographic = false; camera.fieldOfView = 50.0f;
+                    Shoot(camera, directory, $"vault-clip-behind-{shot:00}", new Vector3(0.87f, 2.5f, at.z - 5.0f), new Vector3(0.4f, 1.5f, at.z));
+                    shot++;
+                }
+            }
+            Object.Destroy(cameraObject);
+            Object.Destroy(player); Object.Destroy(ground); Object.Destroy(fence); Object.Destroy(sun.gameObject);
+#else
+            yield break;
+#endif
+        }
+
         private static void Shoot(Camera camera, string directory, string name, Vector3 position, Vector3 lookAt)
         {
             camera.transform.position = position;

@@ -397,3 +397,44 @@ upper steps from its second step. Two causes, two fixes:
 An earlier attempt (2026-11-19, never committed) also refused any vault with two risers in the ground round the run-up, a metre either side: it
 refused 156 street windows beside entrance steps and did not catch the landings, and was dropped. The real-facade survey after the fix:
 363 shattered sill-high windows vaulted straight on, 22 of 22 high ones dived into from a climb, none refused as `NotAnObstacle`.
+
+## Update: the vault is the body's own move (2026-12-06)
+
+Owner, 2026-11-19: the vaults "could use a lot of improvement"; 2026-12-06: "work on improving the vaulting". The vault was a path with a
+lean: the body tipped over the top with both hands on it, its legs hanging, and it started and stopped (a smoothstep along the path, 0.7 s
+whatever the distance). Step 1 of the rework is the common case, a fence or a low wall run at:
+
+**What it is now.** One hand comes down on the top, the body tips over that arm onto its side, the far leg is thrown up and over with the
+other tucked after it, the hand pushes off behind, the body lands on the leading foot and runs on. The body is carried at a steady
+4.4 m/s from where the vault starts to where it lands (it used to ease in and out), the run has it again the moment the foot is down, and
+the clip's last strides fade into the run over the next 0.13 s. The hand alternates, left then right, an empty hand before a full one.
+
+**How.**
+- The clip is made in Blender for this body, headless: `CityX/SourceArt/Vault/vault_pose.py` (the keys, over a REFERENCE fence 1 m high,
+  1 m ahead) and `vault_build.py` (`--render <dir>` for check pictures, `--export <json>`); the game's copy is
+  `Character/Resources/Vault/VaultMotion.json` (`speed_l`, `speed_r`, events `plant`, `release`, `land`). The body's legs are 0.77 m and
+  its torso 1 m, so a fence a metre high is over its hips: to keep a hand on it the torso has to lie 50 degrees over, which is the look.
+  The script prints what it checks: no part of the legs or hips inside the fence, no knee turned backward, no hand or foot out of reach.
+- The clip is baked with the body's steady travel taken out, and its keys are curved as part of a run either side (`in_the_run`), so the
+  hips stay over a body the game carries at one pace.
+- `VaultClip` (pure) fits it to the real obstacle: in TIME (the clip is over its fence at 0.27 s; either side of that it is played faster
+  or slower so the body is over the real one then, never more than 1.5 times its speed, and a drop past the fence takes as long as the
+  fall does), in HEIGHT (the body is carried higher by however much the real top is over 1 m while it is over it, and down to the
+  landing's ground), and the HAND (`PlayerLocomotion.SetVaultHand`: the wrist held on the real top from `plant` to `release`).
+- `PlayerVaulting.Clip.cs` carries the body, plays the clip (`SetBakedPose`), chooses the hand (`VaultProbe.TopIsAt`: the top has to be
+  there under it, or it comes down in the body's line; `VaultProbe.HasRoomToSwingOver`: 1.25 m of air for the legs on one side and
+  0.95 m for the shoulders on the other).
+- Other players: `PlayerVaulting` is an `IReplicatedAbility` ("vault"). The owner says once, as the vault begins, which hand, where its
+  wrist goes and the two times; the copy plays the same clip from that. Where the body goes comes with its transform, as before.
+
+**What is still the old path vault** (`VaultClip.Fits`): a top lower than 0.7 m or higher than 1.3 m, one more than 0.9 m through, a
+landing more than 1 m below the start or 0.3 m above it, a dive through a window, and anywhere without room to swing the legs (between
+two posts, a window's jambs). These are the next steps, one at a time, each its own clip: a step-over or hurdle for low things (no
+hand), a two-handed climb-over for chest-high walls, the dive.
+
+**Tests.** `VaultClipTests` (the clip's numbers against the exported file, the two clips mirrored, the hips over the body, the timing,
+the height, what it fits), `VaultClipPlayTests` (real rig: the planted hand within 8 cm of its spot, no leg bone lower than the top
+while over it, never slower than 2 m/s, the clip gone after the landing; the hand where the top is; no swing between posts; a copy
+plays the same with its hand on the same spot and says nothing itself; a head-high wall is still both hands),
+`NetworkedAbilitySyncPlayTests.AVaultOnePlayerMakesIsPlayedByAnothersCopyOfThem`, `VaultCapture.RenderTheClipVault`
+(`vault-clip-side-*.png`, `vault-clip-behind-*.png`).

@@ -526,6 +526,26 @@ namespace CityX.Character
         /// True when something stands over the top within reach (a window lintel, a ceiling): the vault goes THROUGH an opening rather than over a
         /// wall top under open sky (FreeHeightAbove reads open sky as its whole sweep).
         /// </summary>
+        /// <summary>A top found beside the way over is the same top within this of the vault's own height, metres; further off it is a step in it, or something standing on it.</summary>
+        public const float SameTopMetres = 0.12f;
+
+        /// <summary>
+        /// Whether the obstacle's top is also there at <paramref name="at"/> (a hand's reach to one side of the way over), and how high: a
+        /// post or a crate is narrower than that reach.
+        /// </summary>
+        public static bool TopIsAt(in Vault vault, Vector3 at, Transform self, out float height)
+        {
+            height = vault.Height;
+            const float above = 0.4f;
+            var from = new Vector3(at.x, vault.Height + above, at.z);
+            if (!LedgeProbe.SolidHit(from, Vector3.down, above + SameTopMetres, self, out RaycastHit hit) || hit.point.y > vault.Height + SameTopMetres)
+            {
+                return false;
+            }
+            height = hit.point.y;
+            return true;
+        }
+
         public static bool IsThroughAnOpening(in Vault vault, float standingHeight)
         {
             return vault.Headroom < standingHeight + OpenSkyExtraMetres - 0.01f;
@@ -561,7 +581,12 @@ namespace CityX.Character
             float depth = Mathf.Max(Vector3.Distance(start, end), 0.06f);
             Vector3 centre = Vector3.Lerp(start, end, 0.5f) + Vector3.up * OpeningMiddleHeight;
             var half = new Vector3(PassageHalfWidthMetres, (MinHeadroomMetres - 0.16f) * 0.5f, depth * 0.5f);
-            Quaternion frame = Quaternion.LookRotation(into, Vector3.up);
+            return NothingSolidIn(centre, half, Quaternion.LookRotation(into, Vector3.up), self);
+        }
+
+        /// <summary>Whether a box holds nothing solid, this body and people aside.</summary>
+        private static bool NothingSolidIn(Vector3 centre, Vector3 half, Quaternion frame, Transform self)
+        {
             int count = Physics.OverlapBoxNonAlloc(centre, half, OpeningOverlaps, frame, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
@@ -573,6 +598,32 @@ namespace CityX.Character
                 return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// The room a body takes going over on one hand with its legs thrown out to the side (VaultClip): its legs out this far to one side
+        /// of its line, its shoulders and head leant this far to the other, up to this far over the top, metres.
+        /// </summary>
+        public const float SwingLegsMetres = 1.25f;
+
+        public const float SwingShouldersMetres = 0.95f;
+
+        public const float SwingHeightMetres = 1.7f;
+
+        /// <summary>
+        /// Whether there is that room over the top round <paramref name="onTheLine"/> (on the top, in the body's line) going
+        /// <paramref name="way"/>: a gap between two posts or a window's jambs has none, and is gone through straight.
+        /// </summary>
+        public static bool HasRoomToSwingOver(in Vault vault, Vector3 onTheLine, Vector3 way, bool legsToTheRight, Transform self)
+        {
+            const float overTheTop = 0.12f, eitherSide = 0.35f;
+            Vector3 through = vault.FarEdge - vault.NearEdge;
+            through.y = 0.0f;
+            Vector3 right = Vector3.Cross(Vector3.up, way);
+            float aside = (SwingLegsMetres - SwingShouldersMetres) * 0.5f * (legsToTheRight ? 1.0f : -1.0f);
+            Vector3 centre = new Vector3(onTheLine.x, vault.Height + (overTheTop + SwingHeightMetres) * 0.5f, onTheLine.z) + right * aside;
+            var half = new Vector3((SwingLegsMetres + SwingShouldersMetres) * 0.5f, (SwingHeightMetres - overTheTop) * 0.5f, through.magnitude * 0.5f + eitherSide);
+            return NothingSolidIn(centre, half, Quaternion.LookRotation(way, Vector3.up), self);
         }
     }
 }

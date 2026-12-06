@@ -425,6 +425,49 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// The vault (2026-12-06, docs/CLIMBING.md): player A goes over a fence with the body's own move; player B is told, and B's copy of
+        /// A plays the same clip, the same hand held on the top.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AVaultOnePlayerMakesIsPlayedByAnothersCopyOfThem()
+        {
+#if UNITY_EDITOR
+            yield return BringUpTwoPlayers();
+            var owner = _ownerBody.GetComponent<PlayerVaulting>();
+            Assert.IsNotNull(owner, "the joining player cannot vault: rebuild the scene");
+            var remote = _remoteBody.GetComponent<PlayerVaulting>();
+            Vector3 feet = _ownerBody.transform.position;
+            Vector3 ahead = _ownerBody.transform.forward;
+            ahead.y = 0.0f;
+            ahead.Normalize();
+            // A fence a metre high, 1.2 m ahead and 0.2 m through, told to the vault as the probe would have found it.
+            var fence = new VaultProbe.Vault
+            {
+                NearEdge = feet + ahead * 1.2f + Vector3.up * 1.0f,
+                FarEdge = feet + ahead * 1.4f + Vector3.up * 1.0f,
+                Land = feet + ahead * 2.1f,
+                Height = feet.y + 1.0f,
+                Normal = -ahead,
+            };
+            owner.Begin(fence);
+            Assert.IsTrue(owner.PlaysTheClip, "setup: the fence is not vaulted with the body's own move");
+            yield return WaitUntil(() => remote.ClipIsOn, "B's copy of A to play the vault");
+            Assert.AreEqual(owner.ClipHandIsLeft, remote.ClipHandIsLeft, "B's copy of A goes over on the other hand");
+            Assert.Less(Vector3.Distance(owner.ClipWrist, remote.ClipWrist), 0.01f, "B's copy of A puts its hand down somewhere else");
+            Assert.IsFalse(remote.IsVaulting, "B's copy of A took the body over itself: where it goes comes with its transform");
+            for (int i = 0; i < 300 && owner.IsVaulting; i++)
+            {
+                owner.Tick(1.0f / 60.0f);
+                yield return null;
+            }
+            yield return WaitUntil(() => !remote.ClipIsOn, "B's copy of A to finish the vault");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         // --- helpers ---
 
         private static IEnumerator WaitUntil(System.Func<bool> condition, string what)

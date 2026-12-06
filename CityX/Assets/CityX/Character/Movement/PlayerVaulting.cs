@@ -7,11 +7,15 @@ namespace CityX.Character
     /// the top, and lands them on the far side. Like <see cref="PlayerClimbing"/>'s mantle it is MOTION-WARPED: the body follows a path
     /// computed from the real obstacle (<see cref="VaultProbe"/>) rather than playing a canned clip that only fits one height.
     ///
+    /// Over a fence or a low wall the body's own move is a clip fitted to the obstacle (<see cref="VaultClip"/>, PlayerVaulting.Clip.cs): one
+    /// hand on the top, the legs thrown over, down on one foot and running on. What the clip does not fit (a dive through a window, a
+    /// low or a high or a thick top, a long drop) is still the path below, leant over with both hands on the top.
+    ///
     /// Only automatic for a RUNNING player facing the obstacle (the Assassin's Creed rule): walking into a fence is just walking into a fence,
     /// and holding Space is still the way to ask for a climb.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
-    public sealed class PlayerVaulting : MonoBehaviour
+    public sealed partial class PlayerVaulting : MonoBehaviour
     {
         /// <summary>The whole vault takes this long, in seconds.</summary>
         public const float VaultSeconds = 0.7f;
@@ -108,6 +112,7 @@ namespace CityX.Character
             _vault.FarEdge += moved;
             _vault.Land += moved;
             _vault.Height += moved.y;
+            _wrist += moved;
         }
 
         /// <summary>Checked every frame the player is on foot and free: starts a vault when running at a vaultable obstacle.</summary>
@@ -165,6 +170,7 @@ namespace CityX.Character
                 _controller.enabled = false;   // the path is driven directly; the validated landing spot keeps it out of the geometry
             }
             KnockCrackedPanes(vault, standingHeight);
+            BeginClip();
         }
 
         /// <summary>
@@ -213,6 +219,11 @@ namespace CityX.Character
         {
             if (!IsVaulting)
             {
+                return;
+            }
+            if (PlaysTheClip)
+            {
+                TickClip(deltaTime);
                 return;
             }
             _elapsed += deltaTime;
