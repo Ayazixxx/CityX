@@ -38,7 +38,7 @@ namespace CityX.UI
         public static readonly Vector2 BarSize = new Vector2(90.0f, 8.0f);
         private const float BarBelowName = 14.0f;
         public const int LevelSize = 17;
-        private static readonly Vector2 SkullSize = new Vector2(18.0f, 20.0f);
+        private static readonly Vector2 SkullSize = new Vector2(22.0f, 24.0f);
 
         /// <summary>
         /// An enemy's level in a colour for how it stands to the player's (mine): white about the same, green well below, orange a few above,

@@ -48,7 +48,11 @@ namespace CityX.UI
 
         private static Sprite _skull;
 
-        /// <summary>An enemy far above your level, in place of its number (owner, 2026-12-06, as World of Warcraft's): a pixel skull, bone with a black edge.</summary>
+        /// <summary>
+        /// An enemy far above your level, in place of its number (owner, 2026-12-06, as World of Warcraft's): the owner's horned skull with
+        /// slanted eyes and fangs, drawn by them (2026-12-07: "copy the design and make it symmetrical and a small white pixelated icon"),
+        /// white pixels with a black edge.
+        /// </summary>
         public static Sprite Skull => _skull != null ? _skull : (_skull = MakeSkull());
 
         /// <summary>The "more to read" mark at a conversation box's corner: a white triangle pointing down.</summary>
@@ -100,20 +104,28 @@ namespace CityX.UI
             image.fillCenter = true;
         }
 
-        /// <summary>The skull's bone, top row first ('#' bone, '.' clear); a black edge is drawn round it.</summary>
+        /// <summary>The skull's bone, top row first ('#' bone, '.' not): a black edge is drawn round it, and the holes in it (eyes, nose) are black.</summary>
         private static readonly string[] SkullRows =
         {
-            "..#####..",
-            ".#######.",
-            "#########",
-            "#########",
-            "#..###..#",
-            "#..###..#",
-            "####.####",
-            ".###.###.",
-            "..#####..",
-            "..#.#.#..",
-            "..#####..",
+            ".#.............#.",
+            ".##...........##.",
+            ".###.........###.",
+            "#####.......#####",
+            "######.....######",
+            "#################",
+            "#################",
+            ".###############.",
+            "..#..#######..#..",
+            "..#...#####...#..",
+            "..##...###...##..",
+            "..#####.#.#####..",
+            "..#####.#.#####..",
+            "..#############..",
+            ".###############.",
+            ".##.##.###.##.##.",
+            ".#..#..###..#..#.",
+            "....#...#...#....",
+            "........#........",
         };
 
         private static Sprite MakeSkull()
@@ -126,16 +138,32 @@ namespace CityX.UI
                 int column = x - 1;
                 return row >= 0 && row < SkullRows.Length && column >= 0 && column < SkullRows[row].Length && SkullRows[row][column] == '#';
             }
+            // What is outside: everything not bone that can be reached from the border. The rest (eyes, nose) is a hole, filled black.
+            var outside = new bool[width * height];
+            var open = new System.Collections.Generic.Stack<Vector2Int>();
+            open.Push(Vector2Int.zero);
+            while (open.Count > 0)
+            {
+                Vector2Int at = open.Pop();
+                if (at.x < 0 || at.y < 0 || at.x >= width || at.y >= height || outside[at.y * width + at.x] || Bone(at.x, at.y))
+                {
+                    continue;
+                }
+                outside[at.y * width + at.x] = true;
+                open.Push(at + Vector2Int.left);
+                open.Push(at + Vector2Int.right);
+                open.Push(at + Vector2Int.up);
+                open.Push(at + Vector2Int.down);
+            }
             Texture2D texture = NewTexture(width, height, false);
             texture.filterMode = FilterMode.Point;
             var pixels = new Color[width * height];
-            var bone = new Color(0.93f, 0.9f, 0.82f, 1.0f);
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
-                    bool edge = !Bone(x, y) && (Bone(x - 1, y) || Bone(x + 1, y) || Bone(x, y - 1) || Bone(x, y + 1));
-                    pixels[y * width + x] = Bone(x, y) ? bone : edge ? Color.black : Color.clear;
+                    bool edge = Bone(x - 1, y) || Bone(x + 1, y) || Bone(x, y - 1) || Bone(x, y + 1);
+                    pixels[y * width + x] = Bone(x, y) ? Color.white : !outside[y * width + x] || edge ? Color.black : Color.clear;
                 }
             }
             return Finish(texture, pixels, Vector4.zero, "HudSkull");
