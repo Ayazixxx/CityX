@@ -333,6 +333,10 @@ namespace CityX.View
 
         private float Roll() => (float)_dice.NextDouble();
 
+        /// <summary>The level an enemy appearing at <paramref name="position"/> is given: its place's, rolled in the place's band (docs/ENEMY_LEVELS.md).</summary>
+        private int LevelAt(Vector3 position) =>
+            Streamer != null && Streamer.World != null ? AreaLevels.Roll(AreaLevels.At(Streamer.World.Plan, position.x, position.z), Roll()) : 1;
+
         /// <summary>Rolls one spot round the player; if it is <paramref name="habitat"/>, built here and sound, an enemy appears on it.</summary>
         private bool TryPutDownAtRandom(PlanWorld plan, Vector3 viewer, MobHabitat habitat)
         {
@@ -429,6 +433,7 @@ namespace CityX.View
                 return true;
             }
             GameObject body = Instantiate(prefab, position, facing);
+            EnemyLevel.Give(body, LevelAt(position));
             // The city's, not whichever scene happens to be the active one: it leaves the world with the city.
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(body, gameObject.scene);
             _held.Add(new Held { Body = body, Life = body.GetComponent<IDamageable>(), Habitat = habitat, Building = building });
@@ -468,6 +473,7 @@ namespace CityX.View
             _asked.Remove(ticket);
             if (body != null)   // (null: the budget near here is full, with enemies other players' machines run)
             {
+                EnemyLevel.Give(body, LevelAt(body.transform.position));
                 _held.Add(new Held { Body = body, Life = body.GetComponent<IDamageable>(), Habitat = ask.Habitat, Ticket = ticket, Building = ask.Building });
             }
         }

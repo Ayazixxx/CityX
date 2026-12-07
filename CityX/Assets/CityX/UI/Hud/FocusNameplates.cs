@@ -13,6 +13,10 @@ namespace CityX.UI
     /// leaving its reach or dying, fades theirs out. Only on this screen: nothing is sent (another player's health and name already reach
     /// their copy here).
     ///
+    /// An enemy's plate shows its level at the left of its bar (owner, 2026-12-07: "make the level visible when you lock onto an enemy"), in a
+    /// colour for how it stands to yours (<see cref="LevelColour"/>), or a skull when it is far above you (owner, 2026-12-06, as World of
+    /// Warcraft does: EnemyLevels.ShowsSkull). Bodies with no level (people, players, /spawn's) show none.
+    ///
     /// Its own overlay canvas under the HUD, scaled like it, as the damage numbers are (DamageNumbers).
     /// </summary>
     [DefaultExecutionOrder(1000)]   // after the follow camera's LateUpdate has put the camera where this frame is drawn from
@@ -33,6 +37,21 @@ namespace CityX.UI
         public const int NameSize = 15;
         public static readonly Vector2 BarSize = new Vector2(90.0f, 8.0f);
         private const float BarBelowName = 14.0f;
+        public const int LevelSize = 17;
+        private static readonly Vector2 SkullSize = new Vector2(18.0f, 20.0f);
+
+        /// <summary>
+        /// An enemy's level in a colour for how it stands to the player's (mine): white about the same, green well below, orange a few above,
+        /// red many above (a skull past that, EnemyLevels.SkullLevelsAbove).
+        /// </summary>
+        public static Color LevelColour(int level, int playerLevel)
+        {
+            int above = level - playerLevel;
+            return above >= 5 ? new Color(1.0f, 0.25f, 0.2f)
+                : above >= 3 ? new Color(1.0f, 0.6f, 0.15f)
+                : above <= -3 ? new Color(0.45f, 0.9f, 0.4f)
+                : Color.white;
+        }
 
         /// <summary>The bar's fill by health left: green full, through yellow, red low.</summary>
         public static Color BarColour(float share) =>
@@ -55,6 +74,11 @@ namespace CityX.UI
             public Text Name;
             public Image Bar;
             public Image Fill;
+            public Text Level;
+            public Image Skull;
+            public int ShownLevel = -1;
+            public int ShownAgainst = -1;
+            public int LevelNow;
             public float Alpha;
             public float Share;
             public bool Wanted;
@@ -67,6 +91,7 @@ namespace CityX.UI
         private RectTransform _root;
         private Canvas _canvas;
         private float _sinceLook = LookAroundSeconds;
+        private int _playerLevel = 1;
 
         /// <summary>Whether focus mode is on for this screen's player now.</summary>
         public static bool Focused => ThirdPersonCamera.Local != null && ThirdPersonCamera.Local.IsLockedOn && ThirdPersonCamera.Local.Target != null;
@@ -81,6 +106,20 @@ namespace CityX.UI
                     yield return (plate.Body, plate.Name.text, plate.Share, plate.Alpha);
                 }
             }
+        }
+
+        /// <summary>What an enemy's plate shows of its level: the number ("" with a skull), and whether it is a skull. False with no plate or no level. For tests and pictures.</summary>
+        public bool TryLevelShown(Component body, out string level, out bool skull)
+        {
+            level = string.Empty;
+            skull = false;
+            if (body == null || !_plates.TryGetValue(body, out Plate plate) || plate.LevelNow <= 0)
+            {
+                return false;
+            }
+            skull = plate.Skull.gameObject.activeSelf;
+            level = plate.Level.gameObject.activeSelf ? plate.Level.text : string.Empty;
+            return true;
         }
 
         private void Awake()
@@ -144,6 +183,8 @@ namespace CityX.UI
                 return;
             }
             Transform player = ThirdPersonCamera.Local.Target;
+            PlayerVitals own = player.GetComponentInParent<PlayerVitals>();
+            _playerLevel = own != null ? own.Level : 1;
             _seen.Clear();
             int count = Physics.OverlapSphereNonAlloc(player.position, LockOn.Range, Around, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -165,6 +206,7 @@ namespace CityX.UI
                     _plates[body] = plate;
                 }
                 plate.Wanted = true;
+                plate.LevelNow = EnemyLevel.Of(body);   // (a copy is told its level a moment after it arrives)
             }
         }
 
@@ -175,6 +217,8 @@ namespace CityX.UI
             plate.Hittable = hittable;
             plate.Health = health;
             plate.Alpha = 0.0f;
+            plate.LevelNow = EnemyLevel.Of(body);
+            plate.ShownLevel = -1;
             plate.Name.text = BodyNames.Of(body);
             plate.Bar.gameObject.SetActive(health != null);
             plate.Root.gameObject.SetActive(true);
@@ -223,7 +267,25 @@ namespace CityX.UI
             fillRect.anchorMax = Vector2.one;
             fillRect.offsetMin = new Vector2(1.0f, 1.0f);
             fillRect.offsetMax = new Vector2(-1.0f, -1.0f);
-            return new Plate { Root = root, Group = group, Name = name, Bar = back, Fill = fill };
+            // The level at the bar's left end, as World of Warcraft's frames have it; the skull in its place.
+            var levelAt = new Vector2(-BarSize.x * 0.5f - 14.0f, -BarBelowName * 0.5f);
+            Text level = UiKit.MakeText(root, "Level", string.Empty, LevelSize, Color.white);
+            level.fontStyle = FontStyle.Bold;
+            level.alignment = TextAnchor.MiddleCenter;
+            level.horizontalOverflow = HorizontalWrapMode.Overflow;
+            level.verticalOverflow = VerticalWrapMode.Overflow;
+            level.raycastTarget = false;
+            Outline levelOutline = level.gameObject.AddComponent<Outline>();
+            levelOutline.effectColor = new Color(0.0f, 0.0f, 0.0f, 0.85f);
+            levelOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            UiKit.Place(level.rectTransform, levelAt, new Vector2(30.0f, 18.0f));
+            Image skull = UiKit.MakeImage("Skull", root, Color.white);
+            skull.sprite = HudArt.Skull;
+            skull.raycastTarget = false;
+            UiKit.Place(skull.rectTransform, levelAt, SkullSize);
+            level.gameObject.SetActive(false);
+            skull.gameObject.SetActive(false);
+            return new Plate { Root = root, Group = group, Name = name, Bar = back, Fill = fill, Level = level, Skull = skull };
         }
 
         /// <summary>The camera the canvas is drawn by: none for the overlay the game uses; a render test draws it through its own camera.</summary>
@@ -243,6 +305,7 @@ namespace CityX.UI
             // Further off, a little smaller, as the damage numbers shrink (never under three quarters: it must still read).
             plate.Root.localScale = Vector3.one * Mathf.Lerp(1.0f, 0.75f, Mathf.InverseLerp(5.0f, LockOn.Range, screen.z));
             plate.Group.alpha = plate.Alpha;
+            ShowLevel(plate);
             if (plate.Health == null)
             {
                 return;
@@ -252,6 +315,23 @@ namespace CityX.UI
             plate.Share = share;
             plate.Fill.rectTransform.anchorMax = new Vector2(share, 1.0f);   // the bar's length is the health left, as the HUD's own bars
             plate.Fill.color = BarColour(share);
+        }
+
+        /// <summary>The level's number or skull, redrawn when it or the player's level changes.</summary>
+        private void ShowLevel(Plate plate)
+        {
+            if (plate.LevelNow == plate.ShownLevel && _playerLevel == plate.ShownAgainst)
+            {
+                return;
+            }
+            plate.ShownLevel = plate.LevelNow;
+            plate.ShownAgainst = _playerLevel;
+            bool levelled = plate.LevelNow > 0;
+            bool skull = levelled && EnemyLevels.ShowsSkull(plate.LevelNow, _playerLevel);
+            plate.Skull.gameObject.SetActive(skull);
+            plate.Level.gameObject.SetActive(levelled && !skull);
+            plate.Level.text = levelled ? plate.LevelNow.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+            plate.Level.color = LevelColour(plate.LevelNow, _playerLevel);
         }
 
         /// <summary>The top of a body (its controller's, or else its colliders'), and the plate's height over it, scaled with the body.</summary>

@@ -84,6 +84,29 @@ namespace CityX.Character
             Despawn();
         }
 
+        // ---- its level, shown on every copy (docs/ENEMY_LEVELS.md) ----
+
+        /// <summary>Its owner tells every copy its level (EnemyLevel.Give); a player arriving later is told it too.</summary>
+        public void ShareLevel(int level)
+        {
+            if (NetworkObject != null && IsSpawned && IsOwner)
+            {
+                SendLevelToServer(level);
+            }
+        }
+
+        [ServerRpc(RequireOwnership = true)]
+        private void SendLevelToServer(int level)
+        {
+            BroadcastLevel(EnemyLevels.Sane(level));
+        }
+
+        [ObserversRpc(ExcludeOwner = true, BufferLast = true)]
+        private void BroadcastLevel(int level)
+        {
+            EnemyLevel.Show(gameObject, level);
+        }
+
         // ---- its death, shown on every copy ----
 
         private void OnDied()

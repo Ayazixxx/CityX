@@ -145,8 +145,7 @@ crimsonclaw` is shared too.
 
 ## Not in this slice
 
-- **Levels.** Asked on 2026-11-13 whether a mob's level should come from the place (my recommendation) or scale to the player, the
-  owner has not said. Every enemy is as strong as `/spawn` makes it.
+- **Levels** came on 2026-12-07, from the place (docs/ENEMY_LEVELS.md): the spawner gives each enemy its level as it appears.
 - **Noticing and chasing.** Nothing is new about how an enemy notices the player or gives up a chase: the swordsman comes for anyone
   within 40 m, through walls; the Shoota shoots on sight, so one indoors will shoot from a window.
 - **Minecraft's other rules**: nothing depends on light or the time of day, and nothing despawns on its own while the player is near.

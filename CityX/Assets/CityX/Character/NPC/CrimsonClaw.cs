@@ -52,7 +52,7 @@ namespace CityX.Character
     /// directly with an explicit deltaTime, without needing a real Unity
     /// Update loop pumping.
     /// </summary>
-    public sealed partial class CrimsonClaw : MonoBehaviour, IDamageable, IHealthBar, IHostile
+    public sealed partial class CrimsonClaw : MonoBehaviour, IDamageable, IHealthBar, IHostile, ILevelledBody
     {
         public const float MaxHealth = 150.0f;
         public const float DetectionRange = 16.0f;
@@ -217,7 +217,7 @@ namespace CityX.Character
             {
                 return;
             }
-            _health = Mathf.Clamp(health, 0.0f, MaxHealth);
+            _health = Mathf.Clamp(health, 0.0f, MaxHealthNow);
             if (_health <= 0.0f)
             {
                 Die();
@@ -276,7 +276,21 @@ namespace CityX.Character
         public bool IsAlive => !_isDead;
         public float Health => _health;
 
-        float IHealthBar.MaxHealth => MaxHealth;
+        float IHealthBar.MaxHealth => MaxHealthNow;
+
+        private int _level = 1;
+
+        private float MaxHealthNow => MaxHealth * EnemyLevels.BodyHealthTimes(_level);
+
+        /// <summary>A blow of its own, at its level (its swipes and throws hit their target directly, not through DamageContext.Strike).</summary>
+        private float AtLevel(float damage) => damage * EnemyLevels.DamageTimes(_level);
+
+        void ILevelledBody.TakeLevel(int level)
+        {
+            float share = _health / MaxHealthNow;
+            _level = level;
+            _health = share * MaxHealthNow;
+        }
 
         /// <summary>Exposed for tests -- which hand the NEXT attack swings.</summary>
         public bool NextAttackHandIsLeft => _nextAttackHandIsLeft;
@@ -805,7 +819,7 @@ namespace CityX.Character
             if (InFront(toTarget, ClawHitRadius, ClawHitHalfAngleDegrees))
             {
                 _attackHitLanded = true;
-                _target.ApplyHit(AttackDamage, transform.position, CombatTuning.HitstunSeconds);
+                _target.ApplyHit(AtLevel(AttackDamage), transform.position, CombatTuning.HitstunSeconds);
             }
         }
 

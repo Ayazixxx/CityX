@@ -72,6 +72,18 @@ namespace CityX.Tests
             found(onA, onB);
         }
 
+        private static CrimsonClaw ClawOn(NetworkManager client)
+        {
+            foreach (NetworkObject nob in client.ClientManager.Objects.Spawned.Values)
+            {
+                if (nob != null && nob.TryGetComponent(out CrimsonClaw claw))
+                {
+                    return claw;
+                }
+            }
+            return null;
+        }
+
         private static NetworkObject EnemyOn(NetworkManager client)
         {
             foreach (NetworkObject nob in client.ClientManager.Objects.Spawned.Values)
@@ -536,6 +548,39 @@ namespace CityX.Tests
                 for (int i = 0; i < 20; i++) yield return null;
             }
             yield return WaitUntil(() => !real.IsAlive && !copy.IsAlive, "the Claw to die on both machines");
+#else
+            Assert.Ignore("needs the editor to load the networked prefabs.");
+            yield break;
+#endif
+        }
+
+        /// <summary>
+        /// An enemy's level (docs/ENEMY_LEVELS.md), given by the machine that runs it, is shown on the other player's copy, with the health it
+        /// brings: a body with stats (the Shoota) and one without (the Crimson Claw).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AnEnemysLevelIsShownOnTheOtherPlayersCopyWithItsHealth()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            yield return StartEnemyNetworks();
+            NetworkObject shootaA = null, shootaB = null;
+            yield return SpawnFromA("shoota", new Vector3(0.0f, 0.0f, 30.0f), (a, b) => { shootaA = a; shootaB = b; });
+            EnemyLevel.Give(shootaA.gameObject, 7);
+            yield return WaitUntil(() => EnemyLevel.Of(shootaB) == 7, "B's copy of the Shoota to be told its level");
+            var real = shootaA.GetComponent<PlayerVitals>();
+            var copy = shootaB.GetComponent<PlayerVitals>();
+            Assert.Greater(real.MaxHealth, PlayerVitals.BaseMaxHealth + 1.0f, "the Shoota's health did not grow with its level");
+            yield return WaitUntil(() => Mathf.Abs(copy.MaxHealth - real.MaxHealth) < 0.01f, "B's copy to show the Shoota's health at its level");
+
+            // (SpawnFromA finds the first enemy on each machine, the Shoota: the Claw is looked for by itself.)
+            Assert.IsTrue(_enemyNetworks[1].TrySpawn("crimsonclaw", _aOnA.transform.position + new Vector3(6.0f, CrimsonClaw.HoverHeightAboveGround, 30.0f),
+                Quaternion.identity));
+            CrimsonClaw clawA = null, clawB = null;
+            yield return WaitUntil(() => (clawA = ClawOn(_clients[0])) != null && (clawB = ClawOn(_clients[1])) != null, "the Claw to appear on both machines");
+            EnemyLevel.Give(clawA.gameObject, 4);
+            yield return WaitUntil(() => EnemyLevel.Of(clawB) == 4, "B's copy of the Claw to be told its level");
+            Assert.AreEqual(((IHealthBar)clawA).MaxHealth, ((IHealthBar)clawB).MaxHealth, 0.01f, "B's copy of the Claw has a different health bar");
 #else
             Assert.Ignore("needs the editor to load the networked prefabs.");
             yield break;

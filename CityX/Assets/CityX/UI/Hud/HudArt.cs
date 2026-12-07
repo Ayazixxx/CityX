@@ -46,6 +46,11 @@ namespace CityX.UI
         /// </summary>
         public static Sprite RoundedBox => _roundedBox != null ? _roundedBox : (_roundedBox = MakeRoundedBox(64, BoxCorner));
 
+        private static Sprite _skull;
+
+        /// <summary>An enemy far above your level, in place of its number (owner, 2026-12-06, as World of Warcraft's): a pixel skull, bone with a black edge.</summary>
+        public static Sprite Skull => _skull != null ? _skull : (_skull = MakeSkull());
+
         /// <summary>The "more to read" mark at a conversation box's corner: a white triangle pointing down.</summary>
         public static Sprite MoreMark => _moreMark != null ? _moreMark : (_moreMark = MakeDownTriangle(32));
 
@@ -93,6 +98,47 @@ namespace CityX.UI
             image.sprite = sprite;
             image.type = type;
             image.fillCenter = true;
+        }
+
+        /// <summary>The skull's bone, top row first ('#' bone, '.' clear); a black edge is drawn round it.</summary>
+        private static readonly string[] SkullRows =
+        {
+            "..#####..",
+            ".#######.",
+            "#########",
+            "#########",
+            "#..###..#",
+            "#..###..#",
+            "####.####",
+            ".###.###.",
+            "..#####..",
+            "..#.#.#..",
+            "..#####..",
+        };
+
+        private static Sprite MakeSkull()
+        {
+            int width = SkullRows[0].Length + 2;
+            int height = SkullRows.Length + 2;
+            bool Bone(int x, int y)
+            {
+                int row = SkullRows.Length - y;   // texture rows count up from the bottom; the drawing has a clear pixel round it
+                int column = x - 1;
+                return row >= 0 && row < SkullRows.Length && column >= 0 && column < SkullRows[row].Length && SkullRows[row][column] == '#';
+            }
+            Texture2D texture = NewTexture(width, height, false);
+            texture.filterMode = FilterMode.Point;
+            var pixels = new Color[width * height];
+            var bone = new Color(0.93f, 0.9f, 0.82f, 1.0f);
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    bool edge = !Bone(x, y) && (Bone(x - 1, y) || Bone(x + 1, y) || Bone(x, y - 1) || Bone(x, y + 1));
+                    pixels[y * width + x] = Bone(x, y) ? bone : edge ? Color.black : Color.clear;
+                }
+            }
+            return Finish(texture, pixels, Vector4.zero, "HudSkull");
         }
 
         private static Texture2D NewTexture(int width, int height, bool mips)

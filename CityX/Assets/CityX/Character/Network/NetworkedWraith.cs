@@ -164,7 +164,7 @@ namespace CityX.Character
             ((IDamageable)_wraith).ApplyHit(amount, fromPosition, 0.0f);
             if (!_wraith.IsAlive)
             {
-                EnemyNetwork.CreditKill(NetworkManager, attackerClientId, Wraith.XpForKill);
+                EnemyNetwork.CreditKill(NetworkManager, attackerClientId, ((IXpReward)_wraith).XpReward);
             }
         }
 

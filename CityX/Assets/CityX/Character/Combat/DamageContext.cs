@@ -273,6 +273,7 @@ namespace CityX.Character
             {
                 return HitResponse.Ignored;   // a player's blow on a summon on their side (Opponents)
             }
+            amount *= EnemyLevel.DamageTimesOf(striker);   // an enemy's blow, at its level (docs/ENEMY_LEVELS.md)
             bool wasAlive = target.IsAlive;
             HitResponse response;
             using (new Scope(kind, penetration, contactPoint))

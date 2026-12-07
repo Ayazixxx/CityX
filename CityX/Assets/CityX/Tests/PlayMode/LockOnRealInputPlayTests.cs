@@ -517,6 +517,44 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// An enemy's level on its plate when you lock on (owner, 2026-12-07: "make the level visible when you lock onto an enemy"): the number,
+        /// or a skull for one ten or more levels above you (owner, 2026-12-06); none on a body with no level. Levelling up turns a skull back
+        /// into its number.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LockedOnAnEnemyShowsItsLevelOrASkullWhenItIsFarAboveYou()
+        {
+#if UNITY_EDITOR
+            yield return LoadScene();
+            var plates = Object.FindFirstObjectByType<CityX.UI.FocusNameplates>();
+            _vitals.Level = 4;
+            SparringDummy even = PlaceDummy(6.0f, 0.0f);
+            SparringDummy deadly = PlaceDummy(8.0f, 40.0f);
+            SparringDummy nobody = PlaceDummy(8.0f, -40.0f);
+            EnemyLevel.Give(even.gameObject, 5);
+            EnemyLevel.Give(deadly.gameObject, 4 + EnemyLevels.SkullLevelsAbove);
+            yield return TapTab();
+            yield return Wait(CityX.UI.FocusNameplates.FadeSeconds + 0.2f);
+
+            Assert.IsTrue(plates.TryLevelShown(even, out string level, out bool skull), "the enemy's plate shows no level");
+            Assert.AreEqual("5", level);
+            Assert.IsFalse(skull);
+            Assert.IsTrue(plates.TryLevelShown(deadly, out level, out skull));
+            Assert.IsTrue(skull, "an enemy ten levels above shows no skull");
+            Assert.AreEqual(string.Empty, level, "the skull's enemy shows its number too");
+            Assert.IsFalse(plates.TryLevelShown(nobody, out _, out _), "a body with no level shows one");
+
+            _vitals.Level = 5;
+            yield return Wait(0.3f);
+            Assert.IsTrue(plates.TryLevelShown(deadly, out level, out skull));
+            Assert.IsFalse(skull, "levelling up did not turn the skull back into a number");
+            Assert.AreEqual((4 + EnemyLevels.SkullLevelsAbove).ToString(), level);
+#else
+            yield break;
+#endif
+        }
+
         private static int CountShown(CityX.UI.FocusNameplates plates)
         {
             int count = 0;
@@ -536,7 +574,9 @@ namespace CityX.Tests
             yield return LoadScene();
             SparringDummy near = PlaceDummy(6.0f, 0.0f);
             DamageContext.Strike(PlaceDummy(8.0f, -25.0f), 85.0f, _vitals.transform.position, 0.0f, DamageKind.Physical, 0.0f);
-            PlaceDummy(11.0f, 22.0f);
+            _vitals.Level = 4;
+            EnemyLevel.Give(PlaceDummy(11.0f, 22.0f).gameObject, 4 + EnemyLevels.SkullLevelsAbove);
+            EnemyLevel.Give(near.gameObject, 6);
             DamageContext.Strike(near, 30.0f, _vitals.transform.position, 0.0f, DamageKind.Physical, 0.0f);
             yield return TapTab();
             yield return Wait(1.0f);

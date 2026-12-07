@@ -18,7 +18,7 @@ namespace CityX.Character
     ///
     /// Tick is public and separate from Update, so a test drives it with its own time step.
     /// </summary>
-    public sealed partial class Wraith : MonoBehaviour, IDamageable, IHealthBar, IXpReward, IBloodless, IHostile, ICameraPassesThrough
+    public sealed partial class Wraith : MonoBehaviour, IDamageable, IHealthBar, IXpReward, IBloodless, IHostile, ICameraPassesThrough, ILevelledBody
     {
         /// <summary>Owner: "dies very quickly". One pistol round (20), two punches (10 each).</summary>
         public const float MaxHealth = 18.0f;
@@ -121,7 +121,17 @@ namespace CityX.Character
 
         /// <summary>Every Wraith in the world here, wild or summoned (a summon looks for its prey among them).</summary>
         public static IReadOnlyList<Wraith> All => _all;
-        int IXpReward.XpReward => XpForKill;
+        int IXpReward.XpReward => EnemyLevels.XpFor(XpForKill, _level);
+
+        private int _level = 1;
+
+        /// <summary>Its health grows with its level (EnemyLevels.BodyHealthTimes); a summon's does not.</summary>
+        void ILevelledBody.TakeLevel(int level)
+        {
+            float share = _health / MaxHealthNow;
+            _level = level;
+            _health = share * MaxHealthNow;
+        }
 
         /// <summary>How far it has faded after dying, 0 to 1; at 1 it is gone.</summary>
         public float FadeProgress => _fade;

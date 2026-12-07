@@ -69,7 +69,7 @@ namespace CityX.Character
             JoinIfSummoned();
         }
 
-        private float MaxHealthNow => IsSummoned ? SummonedMaxHealth : MaxHealth;
+        private float MaxHealthNow => IsSummoned ? SummonedMaxHealth : MaxHealth * EnemyLevels.BodyHealthTimes(_level);
 
         private void JoinIfSummoned()
         {
