@@ -68,7 +68,7 @@ namespace CityX.Tests
             foreach (string name in new[] { "Kayden", "Todd", "Luke" }) CollectionAssert.Contains(HoboNames.WhiteFirst, name);
             foreach (string name in new[] { "Westfall", "Bergeron", "Way" }) CollectionAssert.Contains(HoboNames.WhiteLast, name);
             foreach (string name in new[] { "Sheck", "Tafari" }) CollectionAssert.Contains(HoboNames.BlackFirst, name);
-            CollectionAssert.Contains(HoboNames.BlackLast, "Williams");
+            foreach (string name in new[] { "Williams", "Lavelle" }) CollectionAssert.Contains(HoboNames.BlackLast, name);
             CollectionAssert.DoesNotContain(HoboNames.BlackLast, "Deshawn");   // (owner: De’Shawn stays, Deshawn does not)
             foreach (string name in new[] { "Yapoji", "Ichiro" }) CollectionAssert.Contains(HoboNames.AsianFirst, name);
         }
