@@ -1,3 +1,5 @@
+using CityX.Character;
+using CityX.Items;
 using CityX.Weapons;
 using NUnit.Framework;
 using UnityEngine;
@@ -78,6 +80,41 @@ namespace CityX.Tests
             Vector3 velocity = ArrowFlight.Through(Vector3.zero, new Vector3(0.0f, 0.0f, 5000.0f), 30.0f);
             Assert.AreEqual(45.0f, Vector3.Angle(velocity, Vector3.forward), 0.01f);
             Assert.AreEqual(Vector3.up * 30.0f, ArrowFlight.Through(Vector3.zero, Vector3.up * 0.2f, 30.0f), "an arm's length away it is shot at straight");
+        }
+
+        /// <summary>
+        /// The bow on the back (owner, 2026-12-06: "make it so the bow is on his back and he grabs it"), by the body's own measures: flat
+        /// behind the trunk, its grip where the left hand reaches it behind the waist, its limbs clear of the head, its string straight
+        /// between the tips of its one curve.
+        /// </summary>
+        [Test]
+        public void TheBowOnTheBackLiesBehindTheTrunkWithItsGripInTheLeftHandsReachAndClearOfTheHead()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/Bow.prefab");
+            Assert.IsNotNull(prefab, "no Bow.prefab -- rebuild the scene");
+            var bow = prefab.GetComponent<BowWeapon>();
+            Assert.AreEqual(BowWeapon.StringRest.z, bow.TopTip.localPosition.z, 1e-4f, "the string does not run straight between the tips");
+            Assert.AreEqual(BowWeapon.StringRest.z, bow.BottomTip.localPosition.z, 1e-4f);
+            Assert.Less(BowWeapon.StringRest.z, -0.2f, "the bow has no depth to its curve: the grip is all but on the string");
+
+            BackCarry carry = BowWeapon.OnTheBack;
+            var spine = new Vector3(0.0f, Mathf.Lerp(BodyRig.HipY, BodyRig.ShoulderY, BodyRig.SpineT), 0.0f);
+            Vector3 On(Vector3 local) => spine + carry.Grip + carry.Turn * local;
+            Vector3 grip = On(Vector3.zero);
+            var leftShoulder = new Vector3(-BodyRig.ShoulderX, BodyRig.ShoulderY, 0.0f);
+            Assert.Less(Vector3.Distance(grip, leftShoulder), BodyRig.ArmLength * BodyRig.WristT, "the grip on the back is out of the left hand's reach");
+            Assert.Less(grip.x, 0.0f, "the grip is not on the left hand's side of the back");
+            var head = new Vector3(0.0f, BodyRig.HeadCentreY, 0.0f);
+            foreach ((string what, Vector3 point) in new[]
+            {
+                ("grip", grip), ("top tip", On(bow.TopTip.localPosition)), ("bottom tip", On(bow.BottomTip.localPosition)), ("string", On(BowWeapon.StringRest)),
+            })
+            {
+                Assert.Less(point.z, -FusedBodyShape.TorsoRadius - 0.03f, $"the bow's {what} is in the back");
+                Assert.Greater(Vector3.Distance(point, head), FusedBodyShape.HeadRadius + 0.1f, $"the bow's {what} is in the head");
+                Assert.Greater(point.y, 0.5f, $"the bow's {what} drags by the feet");
+            }
+            Assert.Less(On(bow.TopTip.localPosition).x, 0.0f, "the top limb is not over the left shoulder");
         }
 
         [Test]

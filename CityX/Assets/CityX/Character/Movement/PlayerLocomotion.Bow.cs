@@ -9,22 +9,48 @@ namespace CityX.Character
     /// to the cheek from a square-on chest went into the face, with the bow and the whole draw hidden behind the head from the camera over the
     /// right shoulder. So the line is laid from an anchor outside the right jaw along the aim, and the body is put round it as an archer's:
     /// turned side-on, the left shoulder leading and the head turned back along the aim; the bow arm across to the line with the bow canted
-    /// in the fist; the string hand's fingers hooked on the string under the arrow's nock, its forearm behind the arrow. AIMED, the arrow is
+    /// in the fist; the string hand's fingers hooked on the string under the arrow's nock, its forearm behind the arrow. NOT WANTED, the bow
+    /// rides the back (owner, 2026-12-06: "make it so the bow is on his back and he grabs it"): the bow hand reaches behind the waist for
+    /// its grip and brings it round to the aim while the string hand fetches an arrow (<see cref="BowTakeSeconds"/>). AIMED, the arrow is
     /// on the string already and the bow is held in close. THE DRAW is all pull, quick at first and settling to the anchor, the bow pushed
     /// out as the string comes back and the shoulders opening with it. THE LOOSE: the fingers open and the hand flicks back along the line,
     /// carries on over the shoulder to the quiver, and brings the next arrow to the string (<see cref="BowRenockSeconds"/>), while the bow
-    /// arm and the shoulders ease back in. Posed after the Animator by two-bone IK, the bow itself placed in the fist from here (it is
-    /// parented to the hand only to follow it), on this body and on other players' copies alike: whoever has the bow calls
+    /// arm and the shoulders ease back in. Posed after the Animator by two-bone IK, the bow itself placed in the fist from here (it hangs
+    /// from the bone it is kept on: the spine, a slingshot the hand), on this body and on other players' copies alike: whoever has the bow calls
     /// <see cref="HoldBow"/> every frame it is up and <see cref="LooseBow"/> when it shoots. A slingshot is held and drawn in its own
     /// <see cref="DrawStyle"/> (PlayerLocomotion.Slingshot.cs).
     /// </summary>
     public sealed partial class PlayerLocomotion
     {
-        /// <summary>How long the arms take to come up to the aim (and down), seconds.</summary>
+        /// <summary>How long the arms take to come up to the aim (and down) with a weapon already in the hand (the slingshot), seconds.</summary>
         public const float BowRaiseSeconds = 0.18f;
 
         /// <summary>A weapon with its own lowered hold (the slingshot) is upright at the aim by this share of the raise: 1 / this.</summary>
         public const float BowUprightByRaise = 2.0f;
+
+        /// <summary>
+        /// A BOW RIDES THE BACK until it is wanted (owner, 2026-12-06: "make it so the bow is on his back and he grabs it when you hold right
+        /// click or hold click, or just press click"): taking it off the back and up to the aim, an arrow brought to its string from the
+        /// quiver meanwhile, takes this long, seconds, and putting it back the same.
+        /// </summary>
+        public const float BowTakeSeconds = 0.3f;
+
+        /// <summary>The share of it by which the bow hand has reached back to the grip on the back; the rest brings the bow round to the aim.</summary>
+        public const float BowReachBy = 0.4f;
+
+        /// <summary>
+        /// The share of it by which the string arm is wholly on its own way: from the quiver, where it goes at once, forward to the string
+        /// with an arrow (the last leg of <see cref="BowRenockSeconds"/>, so the arrow is there a moment before the bow is).
+        /// </summary>
+        public const float BowStringArmBy = 0.6f;
+
+        /// <summary>The bow is off the back and in the fist by this share of the way round to the aim: 1 / this.</summary>
+        public const float BowInFistByRaise = 4.0f;
+
+        /// <summary>Which way the bow arm's elbow points as its hand reaches behind the waist: out to the left, this much back and down.</summary>
+        public const float BowReachElbowBack = 0.7f;
+
+        public const float BowReachElbowDown = 0.2f;
 
         /// <summary>How long one <see cref="HoldBow"/> keeps the bow up, seconds.</summary>
         public const float BowHoldSeconds = 0.1f;
@@ -41,8 +67,11 @@ namespace CityX.Character
         /// <summary>...and aimed with the string not drawn: the bow held in closer, pushed out as the string comes back.</summary>
         public const float BowAimedLength = 0.62f;
 
-        /// <summary>How far behind the grip the string rests, metres: where the string hand holds the nock with the bow undrawn (BowWeapon.StringRest).</summary>
-        public const float BowNockBehind = 0.08f;
+        /// <summary>
+        /// How far behind the grip the string rests, metres: the depth of the bow's one curve from its grip to the line between its tips, and
+        /// where the string hand holds the nock with the bow undrawn (BowWeapon.StringRest).
+        /// </summary>
+        public const float BowNockBehind = 0.26f;
 
         /// <summary>How far above the grip's middle the arrow lies, metres: on top of the bow hand's fist.</summary>
         public const float BowArrowAbove = 0.07f;
@@ -141,7 +170,7 @@ namespace CityX.Character
         private float _bowSinceLoose = float.MaxValue;
         private float _bowLoosedPull;
         private Vector3 _bowAim = Vector3.forward;
-        private bool _bowLoweredInHand;
+        private bool _bowOnBack;
         private bool _bowLoweredSettled;
         private Vector3 _bowLoweredPosition;
         private Quaternion _bowLoweredRotation = Quaternion.identity;
@@ -161,6 +190,12 @@ namespace CityX.Character
         /// <summary>The string hand's fingers are hooked on a bow's string (or round the arrow it is fetching): open only as they let it go.</summary>
         private bool BowHooking => _bow != null && !_bowStyle.Slingshot && _bowRaise > 0.5f && _bowSinceLoose >= BowRenockSeconds * BowFollowThroughBy;
 
+        /// <summary>A bow kept on the back is in the bow hand's fist: from the moment the hand has reached it there until it is put back.</summary>
+        private bool BowInFist => _bow != null && _bowOnBack && _bowRaise >= BowReachBy;
+
+        /// <summary>The bow is up and can be drawn: one kept on the back has been taken off it and brought round, an arrow on its string.</summary>
+        public bool BowTaken => _bow != null && (!_bowOnBack || _bowRaise >= 1.0f);
+
         /// <summary>
         /// Where the string hand holds the string now (world): the nock, where the arrow sits, in the hook of a bow's string hand; a
         /// slingshot's pouch, between the pinching fingertips.
@@ -169,17 +204,17 @@ namespace CityX.Character
             : _bowStyle.Slingshot ? SlingshotPinchPoint : _handR.TransformPoint(BowHookInHand * HandScale);
 
         /// <summary>
-        /// A bow (or a slingshot, drawn in its own <paramref name="style"/>) is now in the left hand. <paramref name="loweredInHand"/>: lowered,
-        /// it stays still in the hand where it was put (its own hold, which the owner tunes on the live Transform in the editor), rather than
-        /// set upright at the side every frame.
+        /// A bow (or a slingshot, drawn in its own <paramref name="style"/>) is now this body's. Lowered, it stays where it was put on the bone
+        /// it hangs from: a slingshot in the left hand (its own hold, which the owner tunes on the live Transform in the editor), a bow
+        /// <paramref name="onTheBack"/>, which the left hand reaches back for and takes when it is wanted.
         /// </summary>
-        public void SetBow(Transform bow, DrawStyle style, bool loweredInHand = false)
+        public void SetBow(Transform bow, DrawStyle style, bool onTheBack)
         {
             _bow = bow;
             _bowStyle = style;
-            _bowLoweredInHand = loweredInHand && bow != null;
+            _bowOnBack = onTheBack && bow != null;
             _bowLoweredSettled = true;
-            if (_bowLoweredInHand)
+            if (bow != null)
             {
                 _bowLoweredPosition = bow.localPosition;
                 _bowLoweredRotation = bow.localRotation;
@@ -233,15 +268,19 @@ namespace CityX.Character
             bool wanted = _bowHold > 0.0f;
             _bowHold = Mathf.Max(0.0f, _bowHold - deltaTime);
             _bowRelease = Mathf.Max(0.0f, _bowRelease - deltaTime);
-            _bowRaise = Mathf.MoveTowards(_bowRaise, wanted ? 1.0f : 0.0f, deltaTime / BowRaiseSeconds);
+            if (wanted && _bowOnBack && _bowRaise <= 0.0f)
+            {
+                // Taken off the back: the string hand goes by the quiver, as it does after a loose, and has an arrow on the string as the bow comes up.
+                _bowSinceLoose = BowRenockSeconds * BowQuiverBy;
+            }
+            _bowRaise = Mathf.MoveTowards(_bowRaise, wanted ? 1.0f : 0.0f, deltaTime / (_bowOnBack ? BowTakeSeconds : BowRaiseSeconds));
             _bowDraw = Mathf.MoveTowards(_bowDraw, wanted ? _bowDrawWanted : 0.0f, BowDrawFollowPerSecond * deltaTime);
             _bowSinceLoose = Mathf.Min(_bowSinceLoose + deltaTime, BowRenockSeconds * 2.0f);
             _bowOpen = Mathf.Max(BowPull, Mathf.MoveTowards(_bowOpen, 0.0f, BowCloseInPerSecond * deltaTime));
-            float raise = _bowRaise * _bowRaise * (3.0f - 2.0f * _bowRaise);
             float scale = WorldHeight / BodyRig.StandingHeight;
-            if (_bowLoweredInHand && raise <= 0.0f)
+            if (_bowRaise <= 0.0f)
             {
-                // Down: left where it is in the hand, so an edit to its Transform holds; back down from an aim, put back where it was.
+                // Down: left where it is on its bone, so an edit to its Transform holds; back down from an aim, put back where it was.
                 if (_bowLoweredSettled)
                 {
                     _bowLoweredPosition = _bow.localPosition;
@@ -257,45 +296,72 @@ namespace CityX.Character
             }
             _bowLoweredSettled = false;
 
+            // From the hand, up in one move. From the back, the bow hand first reaches for the grip there and then brings the bow round to the
+            // aim, while the string hand goes to the quiver and comes to the string with an arrow.
+            float reach = _bowOnBack ? Mathf.SmoothStep(0.0f, 1.0f, _bowRaise / BowReachBy) : 1.0f;
+            float raise = Mathf.SmoothStep(0.0f, 1.0f, _bowOnBack ? (_bowRaise - BowReachBy) / (1.0f - BowReachBy) : _bowRaise);
+            float stringArm = _bowOnBack ? Mathf.SmoothStep(0.0f, 1.0f, _bowRaise / BowStringArmBy) : raise;
+
             Vector3 aim = _bowAim;
             Vector3 up = Vector3.ProjectOnPlane(Vector3.up, aim);
             up = up.sqrMagnitude > 1e-6f ? up.normalized : transform.up;
             Vector3 right = Vector3.Cross(up, aim).normalized;
             Vector3 weaponUp = up;
 
-            if (raise > 0.0f && _bowStyle.Slingshot)
+            if (_bowOnBack && raise < 1.0f)
             {
-                weaponUp = PoseSlingshotArms(raise, aim, up, right, scale);
+                BowWhereKept(out Vector3 grip, out Quaternion slung);
+                ReachForTheBowOnTheBack(grip, slung * Vector3.up, reach, scale);
             }
-            else if (raise > 0.0f)
+            if (_bowStyle.Slingshot)
             {
-                weaponUp = PoseBowArms(raise, aim, up, right, scale);
+                if (raise > 0.0f)
+                {
+                    weaponUp = PoseSlingshotArms(raise, aim, up, right, scale);
+                }
+            }
+            else
+            {
+                weaponUp = PoseBowArms(raise, stringArm, aim, up, right, scale);
             }
 
-            // The bow in the left fist (its origin the grip's middle, +Y up its limbs, +Z the way it shoots): raised, upright along the aim;
-            // lowered, upright at the side facing the way the body does.
+            // The bow in the left fist (its origin the grip's middle, +Y up its limbs, +Z the way it shoots), upright along the aim. A slingshot
+            // is turned out of its own hold upright to the aim in the first part of the raise, so even a quick shot leaves it straight (owner,
+            // 2026-11-16: "make him hold it straight when firing"). A bow comes off the back into the fist as the hand leaves with it, and turns
+            // to the aim as it is brought round.
             Vector3 palm = _handL.position + _handL.rotation * new Vector3(-PalmOffsetMetres * scale, 0.0f, 0.0f);
-            Vector3 bodyForward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
-            Quaternion lowered = Quaternion.LookRotation(bodyForward.sqrMagnitude > 1e-6f ? bodyForward.normalized : Vector3.forward, Vector3.up);
             Quaternion raised = Quaternion.LookRotation(aim, weaponUp);
-            Vector3 loweredAt = palm;
-            float turn = raise;
-            if (_bowLoweredInHand && _bow.parent != null)
-            {
-                loweredAt = _bow.parent.TransformPoint(_bowLoweredPosition);
-                lowered = _bow.parent.rotation * _bowLoweredRotation;
-                // Turned out of its own hold upright to the aim in the first part of the raise, so even a quick shot leaves it straight (owner,
-                // 2026-11-16: "make him hold it straight when firing").
-                turn = Mathf.Clamp01(raise * BowUprightByRaise);
-            }
-            _bow.SetPositionAndRotation(Vector3.Lerp(loweredAt, palm, turn), Quaternion.Slerp(lowered, raised, turn));
+            BowWhereKept(out Vector3 loweredAt, out Quaternion lowered);
+            float place = Mathf.Clamp01(raise * (_bowOnBack ? BowInFistByRaise : BowUprightByRaise));
+            _bow.SetPositionAndRotation(Vector3.Lerp(loweredAt, palm, place), Quaternion.Slerp(lowered, raised, _bowOnBack ? raise : place));
+        }
+
+        /// <summary>Where the bow is kept while it is down, now (world): in its own hold on the bone it hangs from.</summary>
+        private void BowWhereKept(out Vector3 position, out Quaternion rotation)
+        {
+            Transform bone = _bow.parent;
+            position = bone != null ? bone.TransformPoint(_bowLoweredPosition) : _bowLoweredPosition;
+            rotation = bone != null ? bone.rotation * _bowLoweredRotation : _bowLoweredRotation;
+        }
+
+        /// <summary>
+        /// The bow hand reaches behind the waist to the <paramref name="grip"/> of the bow on the back, <paramref name="weight"/> of the way,
+        /// its thumb up the bow's limbs (<paramref name="limbs"/>) as it will hold it.
+        /// </summary>
+        private void ReachForTheBowOnTheBack(Vector3 grip, Vector3 limbs, float weight, float scale)
+        {
+            Vector3 alongArm = (grip - _leftUpperArm.position).normalized;
+            Vector3 elbow = -transform.right - transform.forward * BowReachElbowBack + Vector3.down * BowReachElbowDown;
+            TwoBoneIK.Solve(_leftUpperArm, _leftLowerArm, _handL, grip - alongArm * (PalmOffsetMetres * scale), elbow, weight);
+            _handL.rotation = Quaternion.Slerp(_handL.rotation, StraightWrist(_handL, _leftLowerArm, limbs), weight);
         }
 
         /// <summary>
         /// Poses the body for an aimed bow <paramref name="raise"/> of the way up -- side-on round the arrow's line, the bow arm across to it,
-        /// the string hand on the string, drawing, or off it fetching the next arrow -- and gives back the way the bow's limbs point (canted).
+        /// the string hand on the string (<paramref name="stringArm"/> of the way: ahead of the bow arm while the bow comes off the back),
+        /// drawing, or off it fetching the next arrow -- and gives back the way the bow's limbs point (canted).
         /// </summary>
-        private Vector3 PoseBowArms(float raise, Vector3 aim, Vector3 up, Vector3 right, float scale)
+        private Vector3 PoseBowArms(float raise, float stringArm, Vector3 aim, Vector3 up, Vector3 right, float scale)
         {
             // Side-on: the torso turned so the left shoulder leads, more as the draw opens the shoulders; the head turned back along the aim.
             if (_spine != null)
@@ -321,8 +387,10 @@ namespace CityX.Character
             TwoBoneIK.Solve(_leftUpperArm, _leftLowerArm, _handL, grip - alongArm * (PalmOffsetMetres * scale), -right + Vector3.down * 0.3f, raise);
             _handL.rotation = Quaternion.Slerp(_handL.rotation, StraightWrist(_handL, _leftLowerArm, limbs), raise);
 
-            // The arrow's line as the fist has it (the arm may not reach all the way): from on top of the fist straight back.
-            Vector3 rest = _handL.position + _handL.rotation * new Vector3(-PalmOffsetMetres * scale, 0.0f, 0.0f) + limbs * (_bowStyle.NockAbove * scale);
+            // The arrow's line as the fist has it (the arm may not reach all the way): from on top of the fist straight back. While the fist is
+            // still on its way up, the line is where it is going.
+            Vector3 fist = Vector3.Lerp(grip, _handL.position + _handL.rotation * new Vector3(-PalmOffsetMetres * scale, 0.0f, 0.0f), raise);
+            Vector3 rest = fist + limbs * (_bowStyle.NockAbove * scale);
             Vector3 OnLine(float pull) => rest - aim * (Mathf.Lerp(BowNockBehind, _bowStyle.DrawLength, pull) * scale);
 
             // The string hand: on the string at the nock, drawn back along the line to the anchor; after a loose, off the string and back along
@@ -361,8 +429,8 @@ namespace CityX.Character
             Quaternion reaching = Quaternion.LookRotation(Vector3.Cross(aim, up), aim);
             Quaternion hand = Quaternion.Slerp(hooked, reaching, reach * 0.6f);
             Vector3 wrist = nock - hand * (BowHookInHand * HandScale * _handR.lossyScale.x);
-            TwoBoneIK.Solve(_rightUpperArm, _rightLowerArm, _handR, wrist, right * 0.5f - aim + Vector3.up * 0.3f, raise);
-            _handR.rotation = Quaternion.Slerp(_handR.rotation, hand, raise);
+            TwoBoneIK.Solve(_rightUpperArm, _rightLowerArm, _handR, wrist, right * 0.5f - aim + Vector3.up * 0.3f, stringArm);
+            _handR.rotation = Quaternion.Slerp(_handR.rotation, hand, stringArm);
             return limbs;
         }
     }

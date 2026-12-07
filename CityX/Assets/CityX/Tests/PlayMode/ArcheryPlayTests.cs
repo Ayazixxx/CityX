@@ -10,7 +10,8 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The bow and the crossbow on the real body (docs/ARCHERY.md): a full arrow takes its time and hits what the crosshair is on when it
+    /// The bow and the crossbow on the real body (docs/ARCHERY.md): the bow rides the back until the left hand takes it, and a click
+    /// with it there is remembered until it is up; a full arrow takes its time and hits what the crosshair is on when it
     /// lands, a tap is a weak lob that still comes down on the crosshair within its reach, and past its flat range an arrow falls short;
     /// the hit is confirmed when the arrow lands; the next arrow is fetched before the next draw; letting go of the aim lets the string
     /// down; the archer stands side-on and draws beside the jaw, clear of the head all the way and seen past it from the aiming camera;
@@ -147,7 +148,7 @@ namespace CityX.Tests
             bow.OnEquip(player, ItemInstanceData.None);
             Dummy far = Target(new Vector3(0.0f, 1.6f, 40.0f));
             Vector3 stood = player.transform.position;
-            yield return Hold(player, bow, false, true, 0.3f);
+            yield return Hold(player, bow, false, true, 0.5f);
             yield return Hold(player, bow, true, true, ArcheryRules.FullDrawSeconds + 0.1f);
             Assert.AreEqual(1.0f, bow.DrawShare, 1e-3f, "not fully drawn after three quarters of a second");
             Vector3 mark = Origin(player) + player.transform.forward * 39.3f;
@@ -178,7 +179,7 @@ namespace CityX.Tests
             BowWeapon bow = Weapon<BowWeapon>(ArcheryBuilderPaths.Bow);
             bow.OnEquip(player, ItemInstanceData.None);
             Dummy near = Target(new Vector3(0.0f, 1.6f, 10.0f));
-            yield return Hold(player, bow, false, true, 0.3f);
+            yield return Hold(player, bow, false, true, 0.5f);
             yield return Hold(player, bow, true, true, 0.03f);
             yield return Hold(player, bow, false, true, Step);
             ArrowProjectile arrow = Flying();
@@ -195,6 +196,113 @@ namespace CityX.Tests
             Assert.AreEqual(1.6f, head.y, 0.45f, "the lob did not come down at the crosshair's height");
         }
 
+        /// <summary>
+        /// The bow rides the back until it is wanted (owner, 2026-12-06: "make it so the bow is on his back and he grabs it when you hold
+        /// right click or hold click, or just press click"): behind the trunk, the hand empty and open. The aim has the left hand reach
+        /// back to its grip before it leaves the back, close on it and bring it round, an arrow on its string by then; the aim let go, it
+        /// goes back where it rode.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheBowRidesTheBackUntilTheLeftHandTakesItForTheAim()
+        {
+            GameObject player = Body(Vector3.zero);
+            BowWeapon bow = Weapon<BowWeapon>(ArcheryBuilderPaths.Bow);
+            bow.OnEquip(player, ItemInstanceData.None);
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            Animator animator = player.GetComponentInChildren<Animator>();
+            Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine), leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            yield return Hold(player, bow, false, false, 0.4f);
+            Assert.AreEqual(spine, bow.transform.parent, "the bow does not hang from the spine");
+            Vector3 rodeAt = bow.transform.localPosition;
+            Quaternion rode = bow.transform.localRotation;
+            float torso = FusedBodyShape.TorsoRadius * locomotion.WorldHeight / BodyRig.StandingHeight;
+            foreach ((string what, Vector3 point) in new[] { ("grip", bow.transform.position), ("top tip", bow.TopTip.position), ("bottom tip", bow.BottomTip.position) })
+            {
+                Assert.Greater(Vector3.Dot(spine.position - point, player.transform.forward), torso, $"the bow's {what} is not behind the back");
+            }
+            Assert.Greater(Vector3.Distance(leftHand.position, bow.transform.position), 0.3f, "the hand is on the bow with nothing held");
+            Assert.Less(locomotion.LeftGrip, 0.1f, "the empty bow hand is a fist");
+            Assert.IsFalse(bow.NockedArrow.gameObject.activeSelf, "an arrow is on the string of the bow on the back");
+
+            float reached = float.MaxValue;
+            float took = 0.0f;
+            for (; took < 1.0f && !locomotion.BowTaken; took += Step)
+            {
+                yield return Hold(player, bow, false, true, Step);
+                if (Vector3.Distance(bow.transform.localPosition, rodeAt) < 0.005f)
+                {
+                    reached = Mathf.Min(reached, Vector3.Distance(leftHand.position, bow.transform.position));
+                }
+            }
+            Assert.IsTrue(locomotion.BowTaken, "aiming did not take the bow off the back");
+            Assert.That(took, Is.InRange(PlayerLocomotion.BowTakeSeconds - 0.05f, PlayerLocomotion.BowTakeSeconds + 0.1f), $"taking the bow took {took:F2} s");
+            Assert.Less(reached, 0.2f, $"the bow left the back with the hand {reached:F2} m from its grip");
+            yield return Hold(player, bow, false, true, 0.2f);
+            Assert.Less(Vector3.Distance(leftHand.position, bow.transform.position), 0.15f, "the bow is not in the bow hand");
+            Assert.Greater(locomotion.LeftGrip, 0.9f, "the bow hand is not closed on the grip");
+            Assert.IsTrue(bow.NockedArrow.gameObject.activeSelf, "taken, the bow has no arrow on its string");
+            Assert.Less(Vector3.Distance(bow.NockedArrow.position, locomotion.BowNock), 0.02f, "the arrow is not in the string hand");
+
+            yield return Hold(player, bow, false, false, PlayerLocomotion.BowTakeSeconds + 0.4f);
+            Assert.Less(locomotion.BowRaise, 0.01f, "the bow stayed up with nothing held");
+            Assert.Less(Vector3.Distance(bow.transform.localPosition, rodeAt), 1e-3f, "the bow was not put back where it rides");
+            Assert.Less(Quaternion.Angle(bow.transform.localRotation, rode), 0.5f, "the bow was put back askew");
+            Assert.Less(locomotion.LeftGrip, 0.1f, "the hand stayed a fist after putting the bow back");
+        }
+
+        /// <summary>
+        /// A click with the bow on the back takes it: held, the draw starts once it is up; a tap let go before then is remembered, and
+        /// looses the least draw from the string the moment the bow is up, never from the back.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AClickWithTheBowOnTheBackTakesItAndATapIsLoosedOnceItIsUp()
+        {
+            GameObject player = Body(Vector3.zero);
+            BowWeapon bow = Weapon<BowWeapon>(ArcheryBuilderPaths.Bow);
+            bow.OnEquip(player, ItemInstanceData.None);
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            int loosed = 0;
+            bool upAtTheLoose = true;
+            bow.ShotResolved += shot =>
+            {
+                if (shot.Fired)
+                {
+                    loosed++;
+                    upAtTheLoose &= locomotion.BowTaken;
+                }
+            };
+            yield return Hold(player, bow, false, false, 0.3f);
+
+            yield return Hold(player, bow, true, false, PlayerLocomotion.BowTakeSeconds * 0.5f);
+            Assert.IsTrue(bow.Raised, "the click did not bring the bow off the back");
+            Assert.IsFalse(bow.IsDrawing, "the bow is drawn while it is still coming off the back");
+            for (float t = 0.0f; t < 0.6f && !bow.IsDrawing; t += Step)
+            {
+                yield return Hold(player, bow, true, false, Step);
+            }
+            Assert.IsTrue(bow.IsDrawing && locomotion.BowTaken, "the held click did not start the draw once the bow was up");
+            yield return Hold(player, bow, false, false, Step);
+            Assert.AreEqual(1, loosed, "letting go did not loose");
+
+            yield return Hold(player, bow, false, false, BowWeapon.AfterLooseSeconds + PlayerLocomotion.BowTakeSeconds + 0.4f);
+            Assert.Less(locomotion.BowRaise, 0.01f, "the bow did not go back on the back after the shot");
+            foreach (ArrowProjectile old in Object.FindObjectsByType<ArrowProjectile>(FindObjectsSortMode.None)) Object.Destroy(old.gameObject);
+            yield return Hold(player, bow, true, false, 2.0f * Step);
+            yield return Hold(player, bow, false, false, Step);
+            Assert.AreEqual(1, loosed, "an arrow left the bow while it was on the back");
+            float waited = 0.0f;
+            for (; waited < 1.0f && loosed < 2; waited += Step)
+            {
+                yield return Hold(player, bow, false, false, Step);
+            }
+            Assert.AreEqual(2, loosed, "a tap with the bow on the back was forgotten");
+            Assert.IsTrue(upAtTheLoose, "an arrow was loosed before the bow was up");
+            Assert.Less(waited, PlayerLocomotion.BowTakeSeconds + 0.1f, $"the tap's arrow went {waited:F2} s after the bow could have been up");
+            ArrowProjectile arrow = Flying();
+            Assert.IsNotNull(arrow, "the tap's arrow is not in the air");
+            Assert.Greater(Vector3.Dot(arrow.transform.position - player.transform.position, player.transform.forward), 0.2f, "the tap's arrow did not leave from in front of the archer");
+        }
+
         [UnityTest]
         public IEnumerator PastItsFlatRangeTheArrowFallsShortAndLandsInTheGround()
         {
@@ -202,7 +310,7 @@ namespace CityX.Tests
             BowWeapon bow = Weapon<BowWeapon>(ArcheryBuilderPaths.Bow);
             bow.OnEquip(player, ItemInstanceData.None);
             Dummy far = Target(new Vector3(0.0f, 1.6f, 40.0f));
-            yield return Hold(player, bow, false, true, 0.2f);
+            yield return Hold(player, bow, false, true, 0.5f);
             // A tap at it: loosed for 12 m, the arrow comes down well short of 40.
             yield return Hold(player, bow, true, true, 0.03f);
             yield return Hold(player, bow, false, true, Step);
@@ -227,7 +335,7 @@ namespace CityX.Tests
             Target(new Vector3(0.0f, 1.6f, 30.0f));
             var shots = new List<GunShot>();
             bow.ShotResolved += shots.Add;
-            yield return Hold(player, bow, false, true, 0.3f);
+            yield return Hold(player, bow, false, true, 0.5f);
             yield return Hold(player, bow, true, true, ArcheryRules.FullDrawSeconds + 0.1f);
             yield return Hold(player, bow, false, true, Step);
             Assert.AreEqual(1, shots.Count, "the loose was not told");
@@ -251,7 +359,7 @@ namespace CityX.Tests
             BowWeapon bow = Weapon<BowWeapon>(ArcheryBuilderPaths.Bow);
             bow.OnEquip(player, ItemInstanceData.None);
             var locomotion = player.GetComponent<PlayerLocomotion>();
-            yield return Hold(player, bow, false, true, 0.4f);
+            yield return Hold(player, bow, false, true, 0.5f);
             Assert.IsTrue(bow.NockedArrow.gameObject.activeSelf, "aimed, there is no arrow on the string");
             yield return Hold(player, bow, true, true, 0.1f);
             Assert.Greater(locomotion.BowPull, 0.2f, "a tenth of a second into the draw the string has hardly moved: the draw is not all pull");
@@ -279,7 +387,7 @@ namespace CityX.Tests
             bow.OnEquip(player, ItemInstanceData.None);
             int loosed = 0;
             bow.ShotResolved += shot => loosed += shot.Fired ? 1 : 0;
-            yield return Hold(player, bow, false, true, 0.3f);
+            yield return Hold(player, bow, false, true, 0.5f);
             yield return Hold(player, bow, true, true, 0.5f);
             yield return Hold(player, bow, true, false, BowWeapon.LetDownSeconds + 0.1f);
             Assert.IsFalse(bow.IsDrawing, "the string was not let down");
@@ -290,7 +398,7 @@ namespace CityX.Tests
             Assert.IsTrue(bow.NockedArrow == null || Flying() == null, "an arrow is in the air");
 
             // Both buttons let go together (the aim a few frames first): the shot goes.
-            yield return Hold(player, bow, false, true, 0.3f);
+            yield return Hold(player, bow, false, true, 0.5f);
             yield return Hold(player, bow, true, true, 0.5f);
             yield return Hold(player, bow, true, false, 0.05f);
             yield return Hold(player, bow, false, false, Step);
@@ -508,8 +616,15 @@ namespace CityX.Tests
             archery.Fired += copyArchery.PlayRemote;
             var copyLocomotion = copy.GetComponent<PlayerLocomotion>();
 
-            yield return Hold(archer, bow, true, true, 0.6f);
+            Transform copySpine = copy.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Spine);
+            Transform copyLeftHand = copy.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.LeftHand);
+            yield return Hold(archer, bow, false, false, 0.2f);
+            Assert.AreEqual(copySpine, copyBow.transform.parent, "the copy's bow does not ride its back");
+            Assert.Greater(Vector3.Dot(copySpine.position - copyBow.transform.position, copy.transform.forward), 0.2f, "the copy's bow is not behind its back");
+
+            yield return Hold(archer, bow, true, true, 0.8f);
             Assert.Greater(copyLocomotion.BowRaise, 0.9f, "the copy's bow is not up");
+            Assert.Less(Vector3.Distance(copyLeftHand.position, copyBow.transform.position), 0.15f, "the copy has not taken its bow off its back");
             Assert.Greater(copyLocomotion.BowDraw, 0.3f, "the copy is not drawing with the archer");
             Assert.IsTrue(copyBow.NockedArrow.gameObject.activeSelf, "the copy's bow has no arrow on its string");
             yield return Hold(archer, bow, false, true, 0.1f);
@@ -520,6 +635,7 @@ namespace CityX.Tests
             // The archer's bow stays up while the next arrow is fetched, then comes down; the copy's with it.
             yield return Hold(archer, bow, false, false, BowWeapon.AfterLooseSeconds + Archery.RemoteGraceSeconds + 0.5f);
             Assert.Less(copyLocomotion.BowRaise, 0.1f, "the copy's bow did not come down with the archer's");
+            Assert.Greater(Vector3.Dot(copySpine.position - copyBow.transform.position, copy.transform.forward), 0.2f, "the copy's bow did not go back on its back");
             archery.Fired -= copyArchery.PlayRemote;
         }
     }

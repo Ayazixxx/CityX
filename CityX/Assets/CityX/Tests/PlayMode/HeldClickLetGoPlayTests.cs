@@ -77,9 +77,9 @@ namespace CityX.Tests
             }
             Assert.Less(Vector3.Dot(player.transform.forward, Vector3.forward), 0.0f, "setup: the archer already faces the camera's way");
 
-            // The click alone, no right-click: the bow is drawn, and the archer turns to where the camera looks.
+            // The click alone, no right-click: the bow is taken off the back and drawn, and the archer turns to where the camera looks.
             Press(_mouse.leftButton);
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 70; i++)
             {
                 yield return null;
             }

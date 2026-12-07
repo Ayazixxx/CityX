@@ -168,7 +168,8 @@ namespace CityX.Character
             _rightPinches = pinching || (_rightPinches && _rightGrip > 0.0f && !(RightHandHolds || LadderHandsGrip || fists || hooking));
             _rightHooks = hooking || (_rightHooks && _rightGrip > 0.0f && !(RightHandHolds || LadderHandsGrip || fists || pinching));
             // The support hand is on the weapon once its reach has blended in (a sword's second hand, the pistol's once it is aimed).
-            bool leftHolds = LeftHandHolds || LadderHandsGrip || (fists && !castLeft)
+            // A bow taken off the back is in the left fist though it still hangs from the spine (PlayerLocomotion.Bow.cs).
+            bool leftHolds = LeftHandHolds || BowInFist || LadderHandsGrip || (fists && !castLeft)
                 || (!castLeft && _supportAnchor != null && _supportBlend > 0.5f && (!_supportOnlyWhenAiming || EasedGunAimBlend > 0.5f));
             _rightGrip = Mathf.MoveTowards(_rightGrip, rightHolds ? 1.0f : 0.0f, GripBlendPerSecond * deltaTime);
             _leftGrip = Mathf.MoveTowards(_leftGrip, leftHolds ? 1.0f : 0.0f, GripBlendPerSecond * deltaTime);

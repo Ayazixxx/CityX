@@ -5,9 +5,9 @@ using UnityEngine;
 namespace CityX.Weapons
 {
     /// <summary>
-    /// THE BOW (owner, 2026-10-28, and 2026-12-06: "make it feel like hanzo from overwatch or like red dead bows"; docs/ARCHERY.md): held in the
-    /// left hand, an arrow on its string. Right-click aims it (the gun's aim camera; PlayerInputReader treats it as a gun), left-click held
-    /// draws it, aimed or not (<see cref="ArcheryRules.FullDrawSeconds"/> to full, all of it the pull), and letting go looses the arrow: a
+    /// THE BOW (owner, 2026-10-28, and 2026-12-06: "make it feel like hanzo from overwatch or like red dead bows"; docs/ARCHERY.md): carried on
+    /// the back, and taken into the left hand with an arrow on its string the moment it is wanted. Right-click aims it (the gun's aim
+    /// camera; PlayerInputReader treats it as a gun), left-click held draws it, aimed or not (<see cref="ArcheryRules.FullDrawSeconds"/> to full, all of it the pull), and letting go looses the arrow: a
     /// real thing that flies to what the crosshair is on, faster, further and harder the fuller the draw (<see cref="ArrowFlight"/>,
     /// <see cref="ArrowProjectile"/>), the hit confirmed when it lands. A tap is a weak lob. The archer then fetches the next arrow to the
     /// string by himself (<see cref="ArcheryRules.RenockSeconds"/>); a click held through that starts the next draw the moment it is there.
@@ -48,15 +48,38 @@ namespace CityX.Weapons
 
         public Transform BottomTip;
 
-        /// <summary>Where the bow's string rests, in its frame: just behind the grip.</summary>
-        public static readonly Vector3 StringRest = new Vector3(0.0f, 0.0f, -0.08f);
+        /// <summary>Where the bow's string rests, in its frame: behind the grip, on the line between the tips of its one curve.</summary>
+        public static readonly Vector3 StringRest = new Vector3(0.0f, 0.0f, -PlayerLocomotion.BowNockBehind);
+
+        /// <summary>How far the bow on the back is slanted from upright, degrees: its top limb over the left shoulder, its bottom by the right hip.</summary>
+        public const float BackSlantDegrees = 30.0f;
+
+        /// <summary>The middle of the string of the bow on the back, from the spine bone: on the spine a little above it, clear of the back and a coat on it, metres.</summary>
+        public static readonly Vector3 BackStringMiddle = new Vector3(0.0f, 0.05f, -0.34f);
+
+        /// <summary>
+        /// A BOW RIDES THE BACK until it is wanted (owner, 2026-12-06: "make it so the bow is on his back and he grabs it when you hold right
+        /// click or hold click, or just press click"): flat against it and slanted, the belly of its curve toward the left hip, so its grip
+        /// lies behind the left of the waist where the left hand reaches it (PlayerLocomotion.Bow.cs). A bow's +z, which a
+        /// <see cref="BackCarry"/> runs along the back, is the way it shoots (its belly); its +y, the carry's face, runs up its limbs.
+        /// </summary>
+        public static BackCarry OnTheBack
+        {
+            get
+            {
+                float slant = BackSlantDegrees * Mathf.Deg2Rad;
+                var limbs = new Vector3(-Mathf.Sin(slant), Mathf.Cos(slant), 0.0f);
+                var belly = new Vector3(-Mathf.Cos(slant), -Mathf.Sin(slant), 0.0f);
+                return new BackCarry(BackStringMiddle + belly * PlayerLocomotion.BowNockBehind, belly, limbs);
+            }
+        }
 
         [Tooltip("Where the string (a slingshot's pouch) rests, in the weapon's frame.")]
         public Vector3 RestPoint = StringRest;
 
         /// <summary>
         /// Lowered (not aimed), a slingshot sits still in the left hand, so its Transform can be tuned live in the editor (owner, 2026-11-16: "i
-        /// want to adjust the hold on the slingshot ... just when idle"); a bow is set upright at the side every frame.
+        /// want to adjust the hold on the slingshot ... just when idle"); a bow rides the back (<see cref="OnTheBack"/>).
         /// </summary>
         public bool LoweredInHand => _kind == DrawnKind.Slingshot;
 
@@ -100,6 +123,7 @@ namespace CityX.Weapons
         private float _aimGoneFor;
         private bool _letDownTillReleased;
         private bool _toldFull;
+        private bool _clickWaits;
         private Vector3 _aim = Vector3.forward;
 
         public bool IsAutomatic => false;
@@ -134,6 +158,7 @@ namespace CityX.Weapons
 
         public void LetDown()
         {
+            _clickWaits = false;
             if (_drawing)
             {
                 _drawing = false;
@@ -175,29 +200,36 @@ namespace CityX.Weapons
 
         public ItemInstanceData GetInstanceData() => ItemInstanceData.None;
 
-        /// <summary>Into the left hand (the body places it from there every frame: PlayerLocomotion.Bow.cs), the body told it holds a bow.</summary>
+        /// <summary>
+        /// Onto the body where it is kept while down -- a slingshot in the left hand, a bow on the back -- and the body told it has it (it
+        /// takes it up to the aim and puts it back from there: PlayerLocomotion.Bow.cs).
+        /// </summary>
         private void Hold(GameObject body)
         {
             var animator = body != null ? body.GetComponentInChildren<Animator>() : null;
             Transform hand = animator != null && animator.avatar != null ? animator.GetBoneTransform(HumanBodyBones.LeftHand) : null;
-            if (hand != null)
+            bool sling = LoweredInHand;
+            if (hand != null && sling)
             {
                 transform.SetParent(hand, false);
-                bool sling = LoweredInHand;
-                transform.localPosition = sling ? SlingshotRules.LoweredHoldPosition : Vector3.zero;
-                transform.localRotation = sling ? Quaternion.Euler(SlingshotRules.LoweredHoldEuler) : Quaternion.identity;
-                transform.localScale = Vector3.one * (sling ? SlingshotRules.HeldScale : 1.0f);
-                if (sling && NockedArrow != null)
+                transform.localPosition = SlingshotRules.LoweredHoldPosition;
+                transform.localRotation = Quaternion.Euler(SlingshotRules.LoweredHoldEuler);
+                transform.localScale = Vector3.one * SlingshotRules.HeldScale;
+                if (NockedArrow != null)
                 {
                     NockedArrow.localScale = Vector3.one / SlingshotRules.HeldScale;   // the pebble in the pouch the size of the one loosed
                 }
+            }
+            else if (hand != null)
+            {
+                OnTheBack.Hang(transform, body);
             }
             foreach (Collider c in GetComponentsInChildren<Collider>())
             {
                 c.enabled = false;
             }
             _locomotion = body != null ? body.GetComponent<PlayerLocomotion>() : null;
-            _locomotion?.SetBow(transform, Profile.Style, LoweredInHand && hand != null);
+            _locomotion?.SetBow(transform, Profile.Style, onTheBack: !sling && hand != null);
         }
 
         private void Release()
@@ -223,19 +255,23 @@ namespace CityX.Weapons
             // A draw that was let down waits for the click to be let go before the next can start.
             _letDownTillReleased &= held;
             held &= !_letDownTillReleased;
+            // A bow still on the back, or on its way off it, is taken first: a click meanwhile, even one let go again, is remembered.
+            bool taken = _locomotion == null || _locomotion.BowTaken;
+            bool clicked = _clickWaits && taken;
+            _clickWaits = !_drawing && !taken && (_clickWaits || held);
             // A draw starts only once the next shot is in hand (the next arrow on the string, a pebble in the pouch); held till then, it starts then.
-            if (held && (_drawing || _reload <= 0.0f))
+            if (!_drawing && taken && _reload <= 0.0f && (held || clicked))
             {
-                if (!_drawing)
-                {
-                    _drawing = true;
-                    _draw = 0.0f;
-                    _sendIn = 0.0f;
-                    _aimedThisDraw = false;
-                    _aimGoneFor = 0.0f;
-                    _toldFull = false;
-                    StartCreak();
-                }
+                _drawing = true;
+                _draw = 0.0f;
+                _sendIn = 0.0f;
+                _aimedThisDraw = false;
+                _aimGoneFor = 0.0f;
+                _toldFull = false;
+                StartCreak();
+            }
+            if (held && _drawing)
+            {
                 _draw = Mathf.Min(1.0f, _draw + deltaTime / Profile.FullDrawSeconds);
                 if (_draw >= 1.0f && !_toldFull)
                 {
@@ -263,7 +299,7 @@ namespace CityX.Weapons
                 StopCreak();
             }
 
-            bool up = aiming || _drawing || _afterLoose > 0.0f;
+            bool up = aiming || _drawing || _afterLoose > 0.0f || _clickWaits;
             if (up)
             {
                 _locomotion?.HoldBow(_aim, DrawShare);

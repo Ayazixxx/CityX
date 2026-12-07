@@ -29,9 +29,16 @@ namespace CityX.WeaponsEditor
         private static readonly Color ShaftColour = new Color(0.72f, 0.6f, 0.4f);
 
         /// <summary>The bow's limbs: from the grip's end up to the tip, curving forward then recurving back behind the string's line.</summary>
-        private const float GripHalf = 0.12f;
+        // The bow (owner, 2026-12-06, with a picture of a plain longbow: "make the basic bow look like this instead of having that divot in
+        // the middle"): one even curve of pale wood from tip to tip, deepest at the grip, a leather wrap round its middle and a dark string.
+        private static readonly Color BowWoodColour = new Color(0.8f, 0.52f, 0.24f);
+        private static readonly Color BowLeatherColour = new Color(0.5f, 0.25f, 0.13f);
+        private static readonly Color BowStringColour = new Color(0.08f, 0.08f, 0.09f);
+        private const float GripHalf = 0.11f;
         private const float LimbTip = 0.85f;
-        private const float StringBehind = 0.08f;
+        private const float GripRadius = 0.032f;
+        private const float LimbRadius = 0.026f;
+        private const float TipRadius = 0.012f;
 
         /// <summary>The crossbow, in its gun frame: the stock from the butt to the front, the bow across it near the front, the string back at the latch.</summary>
         private const float StockBack = -0.45f;
@@ -238,17 +245,18 @@ namespace CityX.WeaponsEditor
         public static GameObject BuildBow(GameObject arrowPrefab)
         {
             EnsureFolder();
-            Material wood = HeldModelBaker.LitMaterial($"{Folder}/BowWood.mat", WoodColour, 0.0f, 0.35f);
-            Material wrap = HeldModelBaker.LitMaterial($"{Folder}/BowWrap.mat", DarkWoodColour, 0.0f, 0.2f);
+            Material wood = HeldModelBaker.LitMaterial($"{Folder}/BowWood.mat", BowWoodColour, 0.0f, 0.35f);
+            Material leather = HeldModelBaker.LitMaterial($"{Folder}/BowLeather.mat", BowLeatherColour, 0.0f, 0.2f);
+            Material dark = HeldModelBaker.LitMaterial($"{Folder}/BowStringDark.mat", BowStringColour, 0.0f, 0.3f);
             var root = new GameObject("Bow");
             try
             {
-                Part(root.transform, "Grip", Lathe(GripProfile(), "BowGrip", 12), wrap, Quaternion.identity);
-                Part(root.transform, "UpperLimb", LimbMesh("BowUpperLimb", 1.0f), wood, Quaternion.identity);
-                Part(root.transform, "LowerLimb", LimbMesh("BowLowerLimb", -1.0f), wood, Quaternion.identity);
-                Transform top = Point(root.transform, "TopTip", new Vector3(0.0f, LimbTip, -StringBehind));
-                Transform bottom = Point(root.transform, "BottomTip", new Vector3(0.0f, -LimbTip, -StringBehind));
-                LineRenderer line = StringLine(root.transform, new[] { top.localPosition, BowWeapon.StringRest, bottom.localPosition });
+                Part(root.transform, "Grip", StaveMesh("BowGrip", -GripHalf, GripHalf, GripRadius, GripRadius), leather, Quaternion.identity);
+                Part(root.transform, "UpperLimb", StaveMesh("BowUpperLimb", GripHalf, LimbTip, LimbRadius, TipRadius), wood, Quaternion.identity);
+                Part(root.transform, "LowerLimb", StaveMesh("BowLowerLimb", -GripHalf, -LimbTip, LimbRadius, TipRadius), wood, Quaternion.identity);
+                Transform top = Point(root.transform, "TopTip", OnTheStave(LimbTip));
+                Transform bottom = Point(root.transform, "BottomTip", OnTheStave(-LimbTip));
+                LineRenderer line = StringLine(root.transform, new[] { top.localPosition, BowWeapon.StringRest, bottom.localPosition }, dark);
 
                 var nocked = new GameObject("NockedArrow");
                 nocked.transform.SetParent(root.transform, false);
@@ -338,23 +346,27 @@ namespace CityX.WeaponsEditor
 
         // --- meshes ---
 
-        private static Vector2[] GripProfile() => new[]
+        /// <summary>
+        /// The bow's stave at <paramref name="height"/> up it from the grip's middle: one even curve, furthest forward at the grip and back on
+        /// the string's line (BowWeapon.StringRest) at the tips.
+        /// </summary>
+        private static Vector3 OnTheStave(float height)
         {
-            new Vector2(0.0f, -GripHalf), new Vector2(0.02f, -GripHalf), new Vector2(0.024f, 0.0f), new Vector2(0.02f, GripHalf), new Vector2(0.0f, GripHalf),
-        };
+            float along = height / LimbTip;
+            return new Vector3(0.0f, height, BowWeapon.StringRest.z * along * along);
+        }
 
-        /// <summary>A limb from the grip's end to the tip, bowing forward and recurving back to the string line, tapering; <paramref name="sign"/> up or down.</summary>
-        private static Mesh LimbMesh(string name, float sign)
+        /// <summary>A length of the stave from one height to another, its thickness running from <paramref name="radiusFrom"/> to <paramref name="radiusTo"/>.</summary>
+        private static Mesh StaveMesh(string name, float from, float to, float radiusFrom, float radiusTo)
         {
             var points = new List<Vector3>();
             var radii = new List<float>();
             const int segments = 12;
-            Vector3 p0 = new Vector3(0.0f, sign * GripHalf, 0.0f), p1 = new Vector3(0.0f, sign * 0.5f, 0.2f), p2 = new Vector3(0.0f, sign * LimbTip, -StringBehind);
             for (int i = 0; i <= segments; i++)
             {
                 float t = i / (float)segments;
-                points.Add(Bezier(p0, p1, p2, t));
-                radii.Add(Mathf.Lerp(0.02f, 0.008f, t));
+                points.Add(OnTheStave(Mathf.Lerp(from, to, t)));
+                radii.Add(Mathf.Lerp(radiusFrom, radiusTo, t));
             }
             return Tube(name, points, radii, 8);
         }
@@ -488,7 +500,7 @@ namespace CityX.WeaponsEditor
             return point.transform;
         }
 
-        private static LineRenderer StringLine(Transform parent, Vector3[] localPoints)
+        private static LineRenderer StringLine(Transform parent, Vector3[] localPoints, Material material = null)
         {
             var go = new GameObject("String");
             go.transform.SetParent(parent, false);
@@ -498,7 +510,7 @@ namespace CityX.WeaponsEditor
             line.SetPositions(localPoints);
             line.widthMultiplier = 0.006f;
             line.numCornerVertices = 2;
-            line.sharedMaterial = HeldModelBaker.LitMaterial($"{Folder}/BowString.mat", StringColour, 0.0f, 0.3f);
+            line.sharedMaterial = material != null ? material : HeldModelBaker.LitMaterial($"{Folder}/BowString.mat", StringColour, 0.0f, 0.3f);
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             line.receiveShadows = false;
             return line;

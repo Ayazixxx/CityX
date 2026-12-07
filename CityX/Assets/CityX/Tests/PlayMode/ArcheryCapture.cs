@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: renders the bow and the crossbow (docs/ARCHERY.md) to Logs/CityShots/archery-*.png -- the bow carried, aimed, through its
+    /// Not a test: renders the bow and the crossbow (docs/ARCHERY.md) to Logs/CityShots/archery-*.png -- the bow carried on the back, taken off it, aimed, through its
     /// draw and at full draw (from the side, the front, above and the game's own aiming camera), drawn from the hip, aimed up and down,
     /// through the loose and the fetching of the next arrow, an arrow stuck in someone, and the crossbow carried and aimed. Explicit; run by name with
     /// -Graphics: ./tools/unity_tests.ps1 -Platform PlayMode -Graphics -Filter CityX.Tests.ArcheryCapture
@@ -63,6 +63,36 @@ namespace CityX.Tests
 
             yield return Hold(archer, bow, false, false, 0.5f);
             CrouchCapture.Views(camera, archer, "archery-bow-carried");
+            yield return ArcaneOrbCapture.ShootFacing(camera, "archery-bow-carried-back", body + new Vector3(-0.6f, 0.2f, -4.2f), body - Vector3.up * 0.4f);
+            yield return ArcaneOrbCapture.ShootFacing(camera, "archery-bow-carried-backleft", body + new Vector3(-3.2f, 0.4f, -2.8f), body - Vector3.up * 0.4f);
+            // On the run: the arms swing past it.
+            var runner = archer.GetComponent<PlayerLocomotion>();
+            foreach (float after in new[] { 0.5f, 0.2f })
+            {
+                for (float t = 0.0f; t < after; t += Step)
+                {
+                    runner.Tick(new LocomotionInput { YawDegrees = 0.0f, Move = Vector2.up, Sprint = true }, Step);
+                    yield return null;
+                }
+                Vector3 ran = archer.transform.position + Vector3.up * 1.5f;
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"archery-bow-carried-run-{Mathf.RoundToInt(after * 10.0f)}-back", ran + new Vector3(-0.6f, 0.2f, -4.2f), ran);
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"archery-bow-carried-run-{Mathf.RoundToInt(after * 10.0f)}-side", ran + new Vector3(-4.2f, 0.2f, -0.4f), ran);
+            }
+            archer.GetComponent<CharacterController>().enabled = false;
+            archer.transform.position = new Vector3(0.0f, 0.05f, 0.0f);
+            archer.GetComponent<CharacterController>().enabled = true;
+            yield return Hold(archer, bow, false, false, 0.6f);
+            // Taken off the back: the reach behind the waist, the bow brought round, the arrow from the quiver.
+            float taken = 0.0f;
+            foreach (float at in new[] { 0.06f, 0.12f, 0.16f, 0.2f, 0.25f, 0.3f })
+            {
+                yield return Hold(archer, bow, false, true, at - taken);
+                taken = at;
+                string frame = $"archery-bow-0-take-{Mathf.RoundToInt(at * 100.0f):00}";
+                yield return ArcaneOrbCapture.ShootFacing(camera, frame + "-backleft", body + new Vector3(-3.2f, 0.4f, -2.8f), body - Vector3.up * 0.3f);
+                yield return ArcaneOrbCapture.ShootFacing(camera, frame + "-front", body + new Vector3(1.3f, 0.4f, 3.8f), body - Vector3.up * 0.3f);
+                Shoot(followCamera, frame + "-pov");
+            }
             yield return Hold(archer, bow, false, true, 0.6f);
             yield return Four(camera, followCamera, "archery-bow-1-aimed", body);
             yield return Hold(archer, bow, true, true, 0.2f);
