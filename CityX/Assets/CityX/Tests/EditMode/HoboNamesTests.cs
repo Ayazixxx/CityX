@@ -61,6 +61,17 @@ namespace CityX.Tests
             CollectionAssert.Contains(lasts, "Calrissian");
         }
 
+        /// <summary>The names the owner added on 2026-12-07 are in their lists (several were first put after a comment, where the game never saw them).</summary>
+        [Test]
+        public void TheNamesAddedOnTheSeventhOfDecemberAreInTheirLists()
+        {
+            foreach (string name in new[] { "Kayden", "Todd", "Luke" }) CollectionAssert.Contains(HoboNames.WhiteFirst, name);
+            foreach (string name in new[] { "Westfall", "Bergeron", "Way" }) CollectionAssert.Contains(HoboNames.WhiteLast, name);
+            foreach (string name in new[] { "Sheck", "Tafari" }) CollectionAssert.Contains(HoboNames.BlackFirst, name);
+            CollectionAssert.Contains(HoboNames.BlackLast, "Deshawn");
+            foreach (string name in new[] { "Yapoji", "Ichiro" }) CollectionAssert.Contains(HoboNames.AsianFirst, name);
+        }
+
         /// <summary>The Asian names as the owner marked them (2026-12-01): F a first name, L a last, both in either.</summary>
         [Test]
         public void TheAsianNamesAreFirstAndLastAsMarked()
