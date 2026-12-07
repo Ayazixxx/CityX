@@ -43,7 +43,7 @@ namespace CityX.WearablesEditor
         public static Texture2D Bake(ShirtPrint print, Mesh shirt, Color cloth) => Write(Print(print, shirt, cloth), TexturePathFor(print));
 
         /// <summary>Writes a shirt texture's texels (TextureSize square) to <paramref name="texturePath"/> as a PNG, and imports it.</summary>
-        public static Texture2D Write(Color32[] texels, string texturePath)
+        public static Texture2D Write(Color32[] texels, string texturePath, bool seeThrough = false)
         {
             var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
             try
@@ -57,7 +57,7 @@ namespace CityX.WearablesEditor
                 Object.DestroyImmediate(texture);
             }
             AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
-            SetImport(texturePath);
+            SetImport(texturePath, seeThrough);
             return AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
         }
 
@@ -210,16 +210,25 @@ namespace CityX.WearablesEditor
             return neck;
         }
 
-        private static void SetImport(string texturePath)
+        /// <summary>
+        /// A shirt texture's import. A see-through one (the Mesh Shirt's netting) keeps its transparency, and its smaller copies keep as much
+        /// of the cloth solid as the full one has, so thin lines do not fade out with distance.
+        /// </summary>
+        private static void SetImport(string texturePath, bool seeThrough)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
-            if (importer.maxTextureSize == TextureSize && importer.wrapMode == TextureWrapMode.Clamp && importer.alphaSource == TextureImporterAlphaSource.None)
+            TextureImporterAlphaSource alpha = seeThrough ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+            if (importer.maxTextureSize == TextureSize && importer.wrapMode == TextureWrapMode.Clamp && importer.alphaSource == alpha
+                && importer.mipMapsPreserveCoverage == seeThrough)
             {
                 return;
             }
             importer.maxTextureSize = TextureSize;
             importer.wrapMode = TextureWrapMode.Clamp;
-            importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.alphaSource = alpha;
+            importer.alphaIsTransparency = seeThrough;
+            importer.mipMapsPreserveCoverage = seeThrough;
+            importer.alphaTestReferenceValue = BlenderGarmentMesh.CutoutThreshold;
             importer.textureCompression = TextureImporterCompression.Compressed;
             importer.SaveAndReimport();
         }

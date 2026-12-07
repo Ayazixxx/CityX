@@ -88,6 +88,7 @@ namespace CityX.CharacterEditor
             (ItemRegistry.BlackTShirt, "Assets/CityX/Wearables/BlackTShirt.prefab"),
             (ItemRegistry.CityXShirt, "Assets/CityX/Wearables/CityXTShirt.prefab"),
             (ItemRegistry.RedStripedTShirt, "Assets/CityX/Wearables/RedStripedTShirt.prefab"),
+            (ItemRegistry.MeshShirt, "Assets/CityX/Wearables/MeshShirt.prefab"),
             (ItemRegistry.LongSleeveTShirt, "Assets/CityX/Wearables/LongSleeveTShirt.prefab"),
             (ItemRegistry.BlackLongSleeveTShirt, "Assets/CityX/Wearables/BlackLongSleeveTShirt.prefab"),
             (ItemRegistry.BlackJeans, "Assets/CityX/Wearables/BlackJeans.prefab"),

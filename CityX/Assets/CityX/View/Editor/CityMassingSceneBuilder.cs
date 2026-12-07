@@ -270,6 +270,7 @@ namespace CityX.ViewEditor
             GameObject blackTShirtPrefab = CityX.WearablesEditor.TShirtBuilder.BuildBlack();
             GameObject cityXShirtPrefab = CityX.WearablesEditor.TShirtBuilder.BuildCityX();
             GameObject redStripedTShirtPrefab = CityX.WearablesEditor.TShirtBuilder.BuildRedStriped();
+            GameObject meshShirtPrefab = CityX.WearablesEditor.MeshShirtBuilder.Build();
             GameObject longSleeveTShirtPrefab = CityX.WearablesEditor.TShirtBuilder.BuildLongSleeve();
             GameObject blackLongSleeveTShirtPrefab = CityX.WearablesEditor.TShirtBuilder.BuildBlackLongSleeve();
             GameObject grapplingHookPrefab = CityX.WeaponsEditor.GrapplingHookBuilder.Build();
@@ -595,6 +596,8 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.CityXShirt, Prefab = cityXShirtPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.RedStripedTShirt, Prefab = redStripedTShirtPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.MeshShirt, Prefab = meshShirtPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.LongSleeveTShirt, Prefab = longSleeveTShirtPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

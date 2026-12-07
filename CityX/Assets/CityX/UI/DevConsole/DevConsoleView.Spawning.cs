@@ -453,6 +453,10 @@ namespace CityX.UI
                 case "striped":
                 case "redstriped":
                 case "red_striped_t_shirt": return ItemRegistry.RedStripedTShirt;
+                case "mesh":
+                case "meshshirt":
+                case "fishnet":
+                case "mesh_shirt": return ItemRegistry.MeshShirt;
                 case "longsleeve":
                 case "long_sleeve":
                 case "longsleeveshirt":

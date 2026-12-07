@@ -19,6 +19,9 @@ namespace CityX.WearablesEditor
         /// <summary>Each opening's rim (its points) and area vector.</summary>
         public readonly List<(List<Vector3> Rim, Vector3 Area)> Rims = new List<(List<Vector3>, Vector3)>();
 
+        /// <summary>Each opening's rim as its open edges, in <see cref="Rims"/>' order.</summary>
+        public readonly List<List<(Vector3 From, Vector3 To)>> RimEdges = new List<List<(Vector3, Vector3)>>();
+
         public static MeshOpenings Of(Mesh mesh)
         {
             var openings = new MeshOpenings();
@@ -58,14 +61,24 @@ namespace CityX.WearablesEditor
                 }
             }
             var rims = new Dictionary<int, (List<Vector3> rim, Vector3 area)>();
+            var rimEdges = new Dictionary<int, List<(Vector3, Vector3)>>();
             foreach ((int from, int to) in open)
             {
                 int root = Root(opening, from);
                 (List<Vector3> rim, Vector3 area) = rims.TryGetValue(root, out var found) ? found : (new List<Vector3>(), Vector3.zero);
                 rim.Add(openings.Points[from]);
                 rims[root] = (rim, area + Vector3.Cross(openings.Points[from], openings.Points[to]));
+                if (!rimEdges.TryGetValue(root, out List<(Vector3, Vector3)> edgesOfRim))
+                {
+                    rimEdges[root] = edgesOfRim = new List<(Vector3, Vector3)>();
+                }
+                edgesOfRim.Add((openings.Points[from], openings.Points[to]));
             }
-            openings.Rims.AddRange(rims.Values);
+            foreach (int root in rims.Keys)
+            {
+                openings.Rims.Add(rims[root]);
+                openings.RimEdges.Add(rimEdges[root]);
+            }
             return openings;
         }
 

@@ -16,7 +16,7 @@ namespace CityX.WearablesEditor
     {
         public const string PrefabPath = "Assets/CityX/Wearables/TShirt.prefab";
         private const string SourcePath = "Assets/CityX/Wearables/Models/TShirt.json";
-        private const string MeshPath = "Assets/CityX/Wearables/TShirtMesh.asset";
+        public const string MeshPath = "Assets/CityX/Wearables/TShirtMesh.asset";
         private const string MaterialPath = "Assets/CityX/Wearables/TShirt.mat";
 
         private const string WearablesFolder = "Assets/CityX/Wearables";
@@ -39,7 +39,7 @@ namespace CityX.WearablesEditor
 
         /// <summary>The shirt as it lies on the ground before it is picked up, folded (it is shown worn once equipped).</summary>
         private const string FoldedSourcePath = "Assets/CityX/Wearables/Models/TShirtFolded.glb";
-        private const string FoldedMeshPath = "Assets/CityX/Wearables/TShirtFoldedMesh.asset";
+        public const string FoldedMeshPath = "Assets/CityX/Wearables/TShirtFoldedMesh.asset";
 
         /// <summary>Cotton, white and black, matte.</summary>
         private static readonly Color Cotton = ShirtPrint.WhiteCotton;

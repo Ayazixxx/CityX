@@ -113,7 +113,7 @@ namespace CityX.WearablesEditor
         internal static GameObject BuildPrefabFromMesh<T>(Mesh bakedMesh, Material material,
             string prefabPath, string rootName,
             float groundScale, float groundPitchDegrees, float groundLift,
-            System.Action<T> configure = null, Mesh groundMesh = null) where T : SkinnedGarment
+            System.Action<T> configure = null, Mesh groundMesh = null, Material groundMaterial = null) where T : SkinnedGarment
         {
             var root = new GameObject(rootName);
             try
@@ -137,7 +137,7 @@ namespace CityX.WearablesEditor
                 var filter = preview.AddComponent<MeshFilter>();
                 filter.sharedMesh = groundMesh != null ? groundMesh : bakedMesh;
                 var previewRenderer = preview.AddComponent<MeshRenderer>();
-                previewRenderer.sharedMaterial = material;
+                previewRenderer.sharedMaterial = groundMaterial != null ? groundMaterial : material;   // (a see-through shirt lies folded as solid cloth)
                 garment.GroundPreview = preview;
 
                 var pickupTrigger = root.AddComponent<SphereCollider>();

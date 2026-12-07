@@ -127,6 +127,50 @@ namespace CityX.WearablesEditor
             return Fabric(materialPath, AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath), colour, smoothness);
         }
 
+        /// <summary>Cloth is there where a see-through garment's texture is at least this solid (<see cref="CutoutMaterial"/>).</summary>
+        public const float CutoutThreshold = 0.5f;
+
+        /// <summary>
+        /// A see-through garment's material (the Mesh Shirt's netting): the cloth is drawn only where its texture is solid, so the body shows
+        /// between the threads. Cut out, not blended: it is lit, shadowed and outlined as any cloth. Its outer face only: with both drawn, the
+        /// far side's threads showed through the near side's wherever the shirt hangs off the body, a dark tangle down each flank.
+        /// </summary>
+        public static Material CutoutMaterial(string materialPath, string texturePath, float smoothness)
+        {
+            Material material = Fabric(materialPath, AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath), Color.white, smoothness);
+            material.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+            material.SetFloat("_AlphaClip", 1.0f);
+            material.SetFloat("_Cutoff", CutoutThreshold);
+            material.EnableKeyword("_ALPHATEST_ON");
+            material.SetOverrideTag("RenderType", "TransparentCutout");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>
+        /// A sheer cloth's material (between the Mesh Shirt's threads): <paramref name="colour"/> blended over what is behind it by its alpha,
+        /// lit as cloth, its outer face only. It writes no depth and casts no shadow: it is a tint over the body, drawn after the solid world.
+        /// </summary>
+        public static Material SheerMaterial(string materialPath, Color colour, float smoothness)
+        {
+            Material material = Fabric(materialPath, null, colour, smoothness);
+            material.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+            material.SetFloat("_Surface", 1.0f);
+            material.SetFloat("_Blend", 0.0f);
+            material.SetFloat("_ZWrite", 0.0f);
+            material.SetFloat("_AlphaClip", 0.0f);
+            material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.SetShaderPassEnabled("ShadowCaster", false);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         /// <summary>The garment's own URP material in one colour and no texture (a design's texture goes in its base map), both faces drawn.</summary>
         public static Material PlainMaterial(string materialPath, Color colour, float smoothness)
         {

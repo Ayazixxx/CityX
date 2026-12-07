@@ -174,6 +174,10 @@ namespace CityX.Wearables
                 Combiner = player.AddComponent<SkinnedGarmentCombiner>();
             }
             Combiner.Register(ItemId, GarmentMesh, WornMaterial);
+            if (OverlayMaterial != null)
+            {
+                Combiner.Register(OverlayId, GarmentMesh, OverlayMaterial);
+            }
             CoverBody(player);
             if (TucksHairUnderCollar && GarmentCollar.TuckHairUnder(animator, GarmentMesh, CollarRimHalfWidth))
             {
@@ -211,6 +215,7 @@ namespace CityX.Wearables
             if (Combiner != null)
             {
                 Combiner.Unregister(ItemId);
+                Combiner.Unregister(OverlayId);
             }
             Combiner = null;
         }
@@ -255,6 +260,7 @@ namespace CityX.Wearables
             if (Combiner != null)
             {
                 Combiner.SetVisible(ItemId, visible);
+                Combiner.SetVisible(OverlayId, visible);
             }
         }
 
@@ -265,8 +271,21 @@ namespace CityX.Wearables
             {
                 Combiner.Unregister(ItemId);
                 Combiner.Register(ItemId, mesh, material != null ? material : GarmentMaterial);
+                if (OverlayMaterial != null)
+                {
+                    Combiner.Unregister(OverlayId);
+                    Combiner.Register(OverlayId, mesh, OverlayMaterial);
+                }
             }
         }
+
+        /// <summary>
+        /// A second layer of the worn skin, drawn over it in a material of its own; null for none. The Mesh Shirt's sheer cloth between its
+        /// threads: one material cannot both cut the threads out solid and blend the cloth between them.
+        /// </summary>
+        protected virtual Material OverlayMaterial => null;
+
+        private string OverlayId => ItemId + "+overlay";
 
         /// <summary>Plain clothing carries no per-instance state.</summary>
         public virtual ItemInstanceData GetInstanceData() => ItemInstanceData.None;
