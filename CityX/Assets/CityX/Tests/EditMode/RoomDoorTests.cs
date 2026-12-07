@@ -140,6 +140,124 @@ namespace CityX.Tests
             Assert.Greater(tried, 2000);
         }
 
+        /// <summary>
+        /// Owner, 2026-12-07, of a table and chair standing in a doorway: "make it so furniture doesnt spawn right in front of a door like
+        /// this". On both sides of every doorway of a storey, the floor a step deep and as wide as the doorway holds nothing a body walks into.
+        /// </summary>
+        [Test]
+        public void NothingStandsRightInFrontOfADoorwayOnEitherSideOfIt()
+        {
+            const float Step = 0.9f;
+            int tried = 0;
+            var found = new SortedDictionary<string, int>();
+            string first = null;
+            foreach (BuildingSite site in Planned(7))
+            {
+                InteriorPlan plan = InteriorPlan.For(site);
+                foreach (int floor in Storeys(plan))
+                {
+                    FloorPlan rooms = plan.Floor(floor);
+                    var furnished = new Dictionary<int, List<PlacedFurniture>>();
+                    foreach (PlannedSpan door in rooms.Doors)
+                    {
+                        float middle = 0.5f * (door.From + door.To);
+                        for (int way = -1; way <= 1; way += 2)
+                        {
+                            Vector2 inside = door.AlongX ? new Vector2(middle, door.At + way * 0.3f) : new Vector2(door.At + way * 0.3f, middle);
+                            int index = rooms.RoomAt(inside);
+                            if (index < 0 || !HomeRoom.Furnished(rooms.Rooms[index].Type))
+                            {
+                                continue;
+                            }
+                            tried++;
+                            if (!furnished.TryGetValue(index, out List<PlacedFurniture> pieces))
+                            {
+                                furnished[index] = pieces = RoomFurnishing.In(RoomShell.Of(site, plan, floor, index), plan);
+                            }
+                            float near = door.At, far = door.At + way * Step;
+                            Rect front = door.AlongX
+                                ? Rect.MinMaxRect(door.From, Mathf.Min(near, far), door.To, Mathf.Max(near, far))
+                                : Rect.MinMaxRect(Mathf.Min(near, far), door.From, Mathf.Max(near, far), door.To);
+                            foreach (PlacedFurniture piece in pieces)
+                            {
+                                if (piece.What.Flat || piece.What.Hung)
+                                {
+                                    continue;
+                                }
+                                Vector2 at = piece.Middle, reach = piece.Reach;
+                                if (at.x + reach.x > front.xMin + 0.02f && at.x - reach.x < front.xMax - 0.02f
+                                    && at.y + reach.y > front.yMin + 0.02f && at.y - reach.y < front.yMax - 0.02f)
+                                {
+                                    string what = $"{piece.What.Kind} in a {rooms.Rooms[index].Type}";
+                                    found[what] = found.TryGetValue(what, out int count) ? count + 1 : 1;
+                                    first ??= $"building {site.Id} floor {floor}, the doorway at {door.At:0.00} ({door.From:0.00}..{door.To:0.00}, along x: {door.AlongX})";
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Assert.Greater(tried, 3000);
+            Assert.IsEmpty(found, "things standing right in front of a doorway (first: " + first + "): "
+                + string.Join(", ", System.Linq.Enumerable.Select(found, pair => $"{pair.Value} x {pair.Key}")));
+        }
+
+        /// <summary>The same inside every door onto a balcony (the door in the owner's picture): the floor a step in from it holds nothing a body walks into.</summary>
+        [Test]
+        public void NothingStandsRightInsideADoorOntoABalcony()
+        {
+            const float Step = 0.9f;
+            int tried = 0;
+            var found = new SortedDictionary<string, int>();
+            string first = null;
+            var doors = new List<BalconyDoor>();
+            foreach (BuildingSite site in Planned(3))
+            {
+                InteriorPlan plan = InteriorPlan.For(site);
+                doors.Clear();
+                BalconyDoors.For(site, WindowPlan.For(site), doors);
+                foreach (BalconyDoor door in doors)
+                {
+                    int floor = door.Row / BuildingInterior.StoreyHeightRows;
+                    if (door.Row % BuildingInterior.StoreyHeightRows != 0 || floor >= plan.FloorCount)
+                    {
+                        continue;
+                    }
+                    FloorPlan rooms = plan.Floor(floor);
+                    float back = float.MaxValue;
+                    foreach (PlannedRoom room in rooms.Rooms)
+                    {
+                        back = Mathf.Min(back, room.Area.yMin);
+                    }
+                    int index = rooms.RoomAt(new Vector2(0.5f * (door.U0 + door.U1), back + 0.4f));
+                    if (index < 0 || !HomeRoom.Furnished(rooms.Rooms[index].Type))
+                    {
+                        continue;
+                    }
+                    tried++;
+                    Rect front = Rect.MinMaxRect(door.U0, back, door.U1, back + Step);
+                    foreach (PlacedFurniture piece in RoomFurnishing.In(RoomShell.Of(site, plan, floor, index), plan))
+                    {
+                        if (piece.What.Flat || piece.What.Hung)
+                        {
+                            continue;
+                        }
+                        Vector2 at = piece.Middle, reach = piece.Reach;
+                        if (at.x + reach.x > front.xMin + 0.02f && at.x - reach.x < front.xMax - 0.02f
+                            && at.y + reach.y > front.yMin + 0.02f && at.y - reach.y < front.yMax - 0.02f)
+                        {
+                            string what = $"{piece.What.Kind} in a {rooms.Rooms[index].Type}";
+                            found[what] = found.TryGetValue(what, out int count) ? count + 1 : 1;
+                            first ??= $"building {site.Id} floor {floor}, the balcony door at {door.U0:0.00}..{door.U1:0.00} ({door.Kind})";
+                        }
+                    }
+                }
+            }
+            Assert.Greater(tried, 300);
+            Assert.IsEmpty(found, "things standing right inside a balcony door (first: " + first + "): "
+                + string.Join(", ", System.Linq.Enumerable.Select(found, pair => $"{pair.Value} x {pair.Key}")));
+        }
+
         [Test]
         public void ADoorIsAsItWasLeftUntilSomebodyMovesItAndItsStoreyIsBuiltWithIt()
         {
