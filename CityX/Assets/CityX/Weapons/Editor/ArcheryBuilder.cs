@@ -18,6 +18,7 @@ namespace CityX.WeaponsEditor
         public const string BowPrefabPath = "Assets/CityX/Weapons/Bow.prefab";
         public const string ArrowPrefabPath = "Assets/CityX/Weapons/Arrow.prefab";
         public const string CrossbowPrefabPath = "Assets/CityX/Weapons/Crossbow.prefab";
+        public const string BoltPrefabPath = "Assets/CityX/Weapons/Bolt.prefab";
         private const string Folder = "Assets/CityX/Weapons/Archery";
 
         private static readonly Color WoodColour = new Color(0.36f, 0.22f, 0.12f);
@@ -53,9 +54,8 @@ namespace CityX.WeaponsEditor
         [MenuItem("CityX/Rebuild Archery")]
         public static void BuildAll()
         {
-            GameObject arrow = BuildArrow();
-            BuildBow(arrow);
-            BuildCrossbow(arrow);
+            BuildBow(BuildArrow());
+            BuildCrossbow(BuildBolt());
             BuildSlingshot(BuildPebble());
         }
 
@@ -207,13 +207,18 @@ namespace CityX.WeaponsEditor
             return Tube(name, points, radii, 8);
         }
 
-        public static GameObject BuildArrow()
+        public static GameObject BuildArrow() => BuildShaft("Arrow", ArrowPrefabPath, ArcheryRules.ArrowLength);
+
+        /// <summary>The crossbow's bolt: an arrow, shorter.</summary>
+        public static GameObject BuildBolt() => BuildShaft("Bolt", BoltPrefabPath, ArcheryRules.BoltLength);
+
+        private static GameObject BuildShaft(string name, string path, float length)
         {
             EnsureFolder();
-            var root = new GameObject("Arrow");
+            var root = new GameObject(name);
             try
             {
-                AddArrowParts(root.transform);
+                AddArrowParts(root.transform, name, length);
                 var trail = root.AddComponent<TrailRenderer>();
                 trail.time = 0.12f;
                 trail.minVertexDistance = 0.1f;
@@ -221,8 +226,8 @@ namespace CityX.WeaponsEditor
                 trail.sharedMaterial = HeldModelBaker.LitMaterial($"{Folder}/ArrowTrail.mat", new Color(0.9f, 0.9f, 0.85f), 0.0f, 0.2f);
                 trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 trail.receiveShadows = false;
-                root.AddComponent<ArrowProjectile>();
-                return Save(root, ArrowPrefabPath);
+                root.AddComponent<ArrowProjectile>().Length = length;
+                return Save(root, path);
             }
             finally
             {
@@ -248,7 +253,7 @@ namespace CityX.WeaponsEditor
                 var nocked = new GameObject("NockedArrow");
                 nocked.transform.SetParent(root.transform, false);
                 nocked.transform.localPosition = BowWeapon.StringRest;
-                AddArrowParts(nocked.transform);
+                AddArrowParts(nocked.transform, "Arrow", ArcheryRules.ArrowLength);
                 nocked.SetActive(false);
 
                 var bow = root.AddComponent<BowWeapon>();
@@ -285,12 +290,12 @@ namespace CityX.WeaponsEditor
                 Vector3 latch = new Vector3(0.0f, 0.05f, LatchAt);
                 LineRenderer line = StringLine(visual.transform, new[] { rightTip, latch, leftTip });
 
-                // The bolt on the rail: an arrow's parts, shortened to a bolt's length (the loosed one is the full arrow, for its flight maths).
+                // The bolt on the rail: the loosed bolt's parts, shortened to the rail's length.
                 var bolt = new GameObject("Bolt");
                 bolt.transform.SetParent(visual.transform, false);
                 bolt.transform.localPosition = new Vector3(0.0f, 0.065f, LatchAt);
                 bolt.transform.localScale = new Vector3(1.0f, 1.0f, 0.55f);
-                AddArrowParts(bolt.transform);
+                AddArrowParts(bolt.transform, "Bolt", ArcheryRules.BoltLength);
 
                 root.AddComponent<SphereCollider>().isTrigger = true;
                 root.GetComponent<SphereCollider>().radius = PistolWeapon.InteractRange;
@@ -317,18 +322,17 @@ namespace CityX.WeaponsEditor
             }
         }
 
-        // --- the arrow's parts, for the loose arrow, the nocked one and the crossbow's bolt alike ---
+        // --- an arrow's parts, for the loose arrow, the nocked one and the crossbow's bolt (shorter) alike ---
 
-        private static void AddArrowParts(Transform parent)
+        private static void AddArrowParts(Transform parent, string name, float length)
         {
             Material shaft = HeldModelBaker.LitMaterial($"{Folder}/ArrowShaft.mat", ShaftColour, 0.0f, 0.3f);
             Material steel = HeldModelBaker.LitMaterial($"{Folder}/ArrowHead.mat", SteelColour, 0.8f, 0.55f);
             Material vane = HeldModelBaker.LitMaterial($"{Folder}/ArrowVane.mat", VaneColour, 0.0f, 0.2f);
-            float length = ArcheryRules.ArrowLength;
             // Lathed about Y, turned to run up +Z.
             Quaternion alongZ = Quaternion.Euler(90.0f, 0.0f, 0.0f);
-            Part(parent, "Shaft", Lathe(new[] { new Vector2(0.0f, 0.0f), new Vector2(0.007f, 0.0f), new Vector2(0.007f, length - 0.05f), new Vector2(0.0f, length - 0.05f) }, "ArrowShaft", 8), shaft, alongZ);
-            Part(parent, "Head", Lathe(new[] { new Vector2(0.0f, length - 0.06f), new Vector2(0.014f, length - 0.05f), new Vector2(0.0f, length) }, "ArrowHead", 6), steel, alongZ);
+            Part(parent, "Shaft", Lathe(new[] { new Vector2(0.0f, 0.0f), new Vector2(0.007f, 0.0f), new Vector2(0.007f, length - 0.05f), new Vector2(0.0f, length - 0.05f) }, name + "Shaft", 8), shaft, alongZ);
+            Part(parent, "Head", Lathe(new[] { new Vector2(0.0f, length - 0.06f), new Vector2(0.014f, length - 0.05f), new Vector2(0.0f, length) }, name + "Head", 6), steel, alongZ);
             Part(parent, "Vanes", VanesMesh("ArrowVanes", 0.05f, 0.13f, 0.03f), vane, Quaternion.identity);
         }
 

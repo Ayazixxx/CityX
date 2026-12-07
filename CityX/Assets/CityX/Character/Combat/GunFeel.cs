@@ -54,6 +54,9 @@ namespace CityX.Character
 
         public bool IsReloading => (_gun != null && _gun.IsReloading) || (_leftGun != null && _leftGun.IsReloading);
 
+        /// <summary>How far a drawn weapon in hand (a bow) is drawn, 0 to 1; 0 with anything else.</summary>
+        public float DrawShare => _gun is IDrawnWeapon drawn ? drawn.DrawShare : 0.0f;
+
         public void Attach(IEquippableGun gun)
         {
             Detach(_gun);
@@ -131,7 +134,11 @@ namespace CityX.Character
 
         private void OnShot(GunShot shot)
         {
-            if (shot.Fired)
+            if (shot.Arrived)
+            {
+                Confirm(shot);
+            }
+            else if (shot.Fired)
             {
                 // Raise the arm down the barrel and face the camera for half a
                 // second, aimed or not (hip fire used to leave the gun wherever
@@ -155,14 +162,7 @@ namespace CityX.Character
                         shot.ShakeDegrees * CameraRecoilScale, shot.RecoilYawDegrees * CameraRecoilScale, shot.RecoilHoldSeconds);
                 }
 
-                if (shot.Killed)
-                {
-                    Play(KillTick());
-                }
-                else if (shot.HitDamageable)
-                {
-                    Play(HitTick());
-                }
+                Confirm(shot);
             }
             else if (shot.DryClick)
             {
@@ -170,6 +170,19 @@ namespace CityX.Character
             }
 
             Shot?.Invoke(shot);
+        }
+
+        /// <summary>The tick that says a shot landed in someone, a kill's its own.</summary>
+        private void Confirm(GunShot shot)
+        {
+            if (shot.Killed)
+            {
+                Play(KillTick());
+            }
+            else if (shot.HitDamageable)
+            {
+                Play(HitTick());
+            }
         }
 
         private void Play(AudioClip clip)

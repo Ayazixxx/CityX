@@ -4,7 +4,10 @@ using UnityEngine;
 
 namespace CityX.Tests
 {
-    /// <summary>The bow's and the crossbow's rules (docs/ARCHERY.md): what the draw buys, what a bolt is, and the crossbow's profile.</summary>
+    /// <summary>
+    /// The bow's and the crossbow's rules (docs/ARCHERY.md): what the draw buys, an arrow's flight onto what the crosshair is on, what a bolt
+    /// is, and the crossbow's profile.
+    /// </summary>
     public sealed class ArcheryTests
     {
         [Test]
@@ -18,8 +21,63 @@ namespace CityX.Tests
             Assert.Greater(ArcheryRules.FlatRangeFor(0.5f), ArcheryRules.TapFlatRange);
             Assert.AreEqual(ArcheryRules.TapDamage, ArcheryRules.DamageFor(0.0f), 1e-4f);
             Assert.AreEqual(ArcheryRules.FullDamage, ArcheryRules.DamageFor(1.0f), 1e-4f);
-            Assert.AreEqual(ArcheryRules.FullFallSpeed, ArcheryRules.FallSpeedFor(1.0f), 1e-4f);
-            Assert.Greater(ArcheryRules.FallSpeedFor(1.0f), ArcheryRules.FallSpeedFor(0.2f), "a fuller draw flies flatter after the flat range");
+            Assert.AreEqual(ArcheryRules.FullSpeed, ArcheryRules.SpeedFor(1.0f), 1e-4f);
+            Assert.Greater(ArcheryRules.SpeedFor(1.0f), ArcheryRules.SpeedFor(0.2f), "a fuller draw flies faster, and so flatter");
+        }
+
+        /// <summary>Hanzo's bow (owner, 2026-12-06): full in three quarters of a second, all of it the pull; the next arrow comes to the string by itself.</summary>
+        [Test]
+        public void TheDrawIsHanzosAndTheNextArrowComesToTheStringByItself()
+        {
+            DrawnProfile bow = DrawnProfile.Bow;
+            Assert.AreEqual(0.75f, bow.FullDrawSeconds, 1e-4f);
+            Assert.IsTrue(bow.TrueFlight, "an arrow is a real thing from the string on");
+            Assert.IsFalse(DrawnProfile.Slingshot.TrueFlight, "a pebble's hit is still decided at the loose");
+            Assert.Greater(bow.ReloadSeconds, 0.3f);
+            Assert.Less(bow.ReloadSeconds, bow.FullDrawSeconds, "fetching an arrow is quicker than drawing it");
+            Assert.Less(20.0f / bow.SpeedFor(1.0f), 0.2f, "a full arrow is across twenty metres before a runner has gone a stride");
+        }
+
+        /// <summary>
+        /// The arrow leaves the bow, beside the head, and comes down on what the crosshair is on, from a tap's reach to a full draw's: the
+        /// loose is tilted up by exactly what the arrow falls on the way.
+        /// </summary>
+        [Test]
+        public void AnArrowComesDownOnItsMarkAtEveryDrawAndHeight([Values(0.0f, 0.5f, 1.0f)] float draw, [Values(-6.0f, 0.0f, 9.0f)] float height)
+        {
+            var nock = new Vector3(0.45f, 2.15f, 0.1f);
+            float speed = ArcheryRules.SpeedFor(draw);
+            var mark = new Vector3(-0.4f, 2.15f + height, ArcheryRules.FlatRangeFor(draw));
+            Vector3 velocity = ArrowFlight.Through(nock, mark, speed);
+            Assert.AreEqual(speed, velocity.magnitude, 1e-2f);
+            Vector3 across = new Vector3(mark.x - nock.x, 0.0f, mark.z - nock.z);
+            float seconds = across.magnitude / new Vector3(velocity.x, 0.0f, velocity.z).magnitude;
+            Assert.Less(Vector3.Distance(ArrowFlight.At(nock, velocity, seconds), mark), 0.02f, "it comes down through the mark");
+            Assert.Less(Vector3.Angle(velocity, mark - nock), 12.0f, "the low arc, not a mortar's");
+        }
+
+        [Test]
+        public void TheMarkIsWhatTheCrosshairIsOnWithinTheFlatRangeAndTheEndOfItPast()
+        {
+            Vector3 eye = new Vector3(0.9f, 2.6f, -3.0f), look = Vector3.forward, nock = new Vector3(0.45f, 2.15f, 0.1f);
+            float flat = ArcheryRules.FlatRangeFor(1.0f);
+            Assert.AreEqual(eye + look * 23.0f, ArrowFlight.Mark(eye, look, nock, flat, 23.0f), "what the crosshair is on");
+            Vector3 end = eye + look * (3.1f + flat);
+            Assert.Less(Vector3.Distance(end, ArrowFlight.Mark(eye, look, nock, flat, 400.0f)), 1e-3f, "further than the flat range: the end of it, so the arrow falls short");
+            Assert.Less(Vector3.Distance(end, ArrowFlight.Mark(eye, look, nock, flat, null)), 1e-3f, "the sky: the same");
+            // Loosed for the end of its flat range, a full arrow is well under a mark as far again.
+            Vector3 velocity = ArrowFlight.Through(nock, end, ArcheryRules.SpeedFor(1.0f));
+            Vector3 far = eye + look * (3.1f + 2.0f * flat);
+            float seconds = (far.z - nock.z) / velocity.z;
+            Assert.Less(ArrowFlight.At(nock, velocity, seconds).y, far.y - 1.0f, "past the flat range it falls short: a long shot is aimed above its mark");
+        }
+
+        [Test]
+        public void AMarkOutOfReachIsShotAtAsHighAsCarriesFurthest()
+        {
+            Vector3 velocity = ArrowFlight.Through(Vector3.zero, new Vector3(0.0f, 0.0f, 5000.0f), 30.0f);
+            Assert.AreEqual(45.0f, Vector3.Angle(velocity, Vector3.forward), 0.01f);
+            Assert.AreEqual(Vector3.up * 30.0f, ArrowFlight.Through(Vector3.zero, Vector3.up * 0.2f, 30.0f), "an arm's length away it is shot at straight");
         }
 
         [Test]

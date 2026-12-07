@@ -67,7 +67,10 @@ namespace CityX.Tests
             float tapping = sling.DamageFor(0.0f) / (sling.ReloadSeconds + 2.0f * frame);
             float drawing = sling.FullDamage / (sling.FullDrawSeconds + sling.ReloadSeconds);
             Assert.Less(tapping, drawing, $"tapping does {tapping:0.0} a second against a full draw's {drawing:0.0}");
-            Assert.AreEqual(0.0f, DrawnProfile.Bow.ReloadSeconds, "the bow's nock is its own draw (the quiver), as before");
+            DrawnProfile bow = DrawnProfile.Bow;
+            Assert.AreEqual(ArcheryRules.RenockSeconds, bow.ReloadSeconds, "the bow's archer fetches the next arrow after the loose");
+            Assert.Less(bow.DamageFor(0.0f) / (bow.ReloadSeconds + 2.0f * frame), bow.FullDamage / (bow.FullDrawSeconds + bow.ReloadSeconds),
+                "nor is tapping the bow");
         }
     }
 }

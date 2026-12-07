@@ -13,9 +13,10 @@ namespace CityX.Weapons
 
     /// <summary>
     /// A DRAWN WEAPON'S NUMBERS AND HOLD: the bow's (ArcheryRules) or the slingshot's (SlingshotRules). Both are drawn by holding the click and
-    /// loosed on letting go, the shot a hitscan over a flat range that grows with the draw, then a falling projectile (ArrowProjectile), as the
-    /// crossbow is a gun with its own profile (FirearmProfile.Crossbow). What differs: how long the draw takes, the reach, the damage, a pause
-    /// to fetch the next shot, and how the arms draw it (<see cref="Style"/>: the bow's quiver and long pull, the slingshot's pouch at the fork).
+    /// loosed on letting go, further and harder the longer the draw, as the crossbow is a gun with its own profile (FirearmProfile.Crossbow).
+    /// What differs: how long the draw takes, the reach, the damage, the pause to fetch the next shot, how the arms draw it
+    /// (<see cref="Style"/>: the bow's long pull beside the jaw, the slingshot's pouch at the fork), and how the shot flies
+    /// (<see cref="TrueFlight"/>: an arrow is a real thing from the string on; a pebble's hit is decided at once over its flat range).
     /// </summary>
     public sealed class DrawnProfile
     {
@@ -27,8 +28,16 @@ namespace CityX.Weapons
         public readonly float FullFlatRange;
         public readonly float TapDamage;
         public readonly float FullDamage;
-        public readonly float TapFallSpeed;
-        public readonly float FullFallSpeed;
+
+        /// <summary>How fast the shot flies as a real, falling thing, m/s: an arrow from the string, a pebble from the end of its flat range.</summary>
+        public readonly float TapSpeed;
+        public readonly float FullSpeed;
+
+        /// <summary>
+        /// The shot is a real thing from the string on (an arrow): it takes its time to arrive, falls all the way, and what it meets is what
+        /// it hits, when it gets there. False (a pebble): the hit over the flat range is decided at the loose, and the shot is shown catching up.
+        /// </summary>
+        public readonly bool TrueFlight;
 
         /// <summary>After a loose, how long before the next draw can start, seconds.</summary>
         public readonly float ReloadSeconds;
@@ -39,17 +48,17 @@ namespace CityX.Weapons
         public readonly PlayerLocomotion.DrawStyle Style;
 
         public static readonly DrawnProfile Bow = new DrawnProfile(DrawnKind.Bow, ItemRegistry.Bow, ArcheryRules.FullDrawSeconds, ArcheryRules.MinDraw,
-            ArcheryRules.TapFlatRange, ArcheryRules.FullFlatRange, ArcheryRules.TapDamage, ArcheryRules.FullDamage, ArcheryRules.TapFallSpeed,
-            ArcheryRules.FullFallSpeed, 0.0f, "ARROWS", PlayerLocomotion.DrawStyle.Bow);
+            ArcheryRules.TapFlatRange, ArcheryRules.FullFlatRange, ArcheryRules.TapDamage, ArcheryRules.FullDamage, ArcheryRules.TapSpeed,
+            ArcheryRules.FullSpeed, ArcheryRules.RenockSeconds, "ARROWS", PlayerLocomotion.DrawStyle.Bow, trueFlight: true);
 
         public static readonly DrawnProfile Slingshot = new DrawnProfile(DrawnKind.Slingshot, ItemRegistry.Slingshot, SlingshotRules.FullDrawSeconds,
             ArcheryRules.MinDraw, SlingshotRules.TapFlatRange, SlingshotRules.FullFlatRange, SlingshotRules.TapDamage, SlingshotRules.FullDamage,
             SlingshotRules.TapFallSpeed, SlingshotRules.FullFallSpeed, SlingshotRules.ReloadSeconds, "PEBBLES",
-            new PlayerLocomotion.DrawStyle(0.0f, SlingshotRules.DrawLength, SlingshotRules.PouchAbove, slingshot: true));
+            new PlayerLocomotion.DrawStyle(SlingshotRules.DrawLength, SlingshotRules.PouchAbove, slingshot: true), trueFlight: false);
 
         private DrawnProfile(DrawnKind kind, string itemId, float fullDrawSeconds, float minDraw, float tapFlatRange, float fullFlatRange,
-            float tapDamage, float fullDamage, float tapFallSpeed, float fullFallSpeed, float reloadSeconds, string ammoName,
-            PlayerLocomotion.DrawStyle style)
+            float tapDamage, float fullDamage, float tapSpeed, float fullSpeed, float reloadSeconds, string ammoName,
+            PlayerLocomotion.DrawStyle style, bool trueFlight)
         {
             Kind = kind;
             ItemId = itemId;
@@ -59,8 +68,9 @@ namespace CityX.Weapons
             FullFlatRange = fullFlatRange;
             TapDamage = tapDamage;
             FullDamage = fullDamage;
-            TapFallSpeed = tapFallSpeed;
-            FullFallSpeed = fullFallSpeed;
+            TapSpeed = tapSpeed;
+            FullSpeed = fullSpeed;
+            TrueFlight = trueFlight;
             ReloadSeconds = reloadSeconds;
             AmmoName = ammoName;
             Style = style;
@@ -69,12 +79,12 @@ namespace CityX.Weapons
         /// <summary>The profile of <paramref name="kind"/> (another player's word: anything unknown is the bow's).</summary>
         public static DrawnProfile For(DrawnKind kind) => kind == DrawnKind.Slingshot ? Slingshot : Bow;
 
-        /// <summary>The flat range, damage and the speed it starts falling at for a draw of <paramref name="draw"/>: the tap's at the least draw and under, the full at 1.</summary>
+        /// <summary>The flat range, damage and speed for a draw of <paramref name="draw"/>: the tap's at the least draw and under, the full at 1.</summary>
         public float FlatRangeFor(float draw) => Mathf.Lerp(TapFlatRange, FullFlatRange, Share(draw));
 
         public float DamageFor(float draw) => Mathf.Lerp(TapDamage, FullDamage, Share(draw));
 
-        public float FallSpeedFor(float draw) => Mathf.Lerp(TapFallSpeed, FullFallSpeed, Share(draw));
+        public float SpeedFor(float draw) => Mathf.Lerp(TapSpeed, FullSpeed, Share(draw));
 
         public float Clamp(float draw) => Mathf.Clamp(draw, MinDraw, 1.0f);
 

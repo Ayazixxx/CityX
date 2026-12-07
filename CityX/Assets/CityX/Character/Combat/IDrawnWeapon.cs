@@ -16,6 +16,12 @@ namespace CityX.Character
         /// <summary>How far drawn, 0 (not at all) to 1 (fully).</summary>
         float DrawShare { get; }
 
+        /// <summary>
+        /// The weapon is up at the shot's line: aimed, being drawn, or just loosed. Its wielder faces that line for as long, as a gun's does
+        /// while it is aimed, whether or not right-click is held.
+        /// </summary>
+        bool Raised { get; }
+
         /// <summary>The draw let down with no shot: whoever held it has been staggered, thrown down or killed.</summary>
         void LetDown();
     }

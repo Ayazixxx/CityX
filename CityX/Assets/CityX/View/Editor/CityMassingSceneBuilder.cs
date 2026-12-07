@@ -343,7 +343,7 @@ namespace CityX.ViewEditor
             // The bow, its arrow (which PlayerAbilityWiring gives the body by path) and the crossbow (2026-10-28, docs/ARCHERY.md).
             GameObject arrowPrefab = CityX.WeaponsEditor.ArcheryBuilder.BuildArrow();
             GameObject bowPrefab = CityX.WeaponsEditor.ArcheryBuilder.BuildBow(arrowPrefab);
-            GameObject crossbowPrefab = CityX.WeaponsEditor.ArcheryBuilder.BuildCrossbow(arrowPrefab);
+            GameObject crossbowPrefab = CityX.WeaponsEditor.ArcheryBuilder.BuildCrossbow(CityX.WeaponsEditor.ArcheryBuilder.BuildBolt());
             // The slingshot and its pebble (2026-10-30, docs/SLINGSHOT.md), which PlayerAbilityWiring gives the body by path.
             GameObject slingshotPrefab = CityX.WeaponsEditor.ArcheryBuilder.BuildSlingshot(CityX.WeaponsEditor.ArcheryBuilder.BuildPebble());
             // The jerry can (2026-10-28, docs/FIRE.md): drawn in code, a stand-in until the owner's model; and the fire's own shader's materials.

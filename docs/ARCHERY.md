@@ -29,13 +29,13 @@ then clicked, always full power, slower to reload, harder hitting**; arrows are 
 | | |
 |---|---|
 | The items | `bow` (`/equip bow`) and `crossbow` (`/equip crossbow`), primary-slot weapons with stand-in models drawn in code (`ArcheryBuilder`: a recurve bow with a string, an arrow with a steel head and three vanes, a crossbow with a stock, a rail, a bow across the front and the bolt on the rail while loaded) |
-| The bow | `BowWeapon`, held in the **left** hand. Right-click aims (the gun's aim camera; `PlayerInputReader` treats it as a gun, through `IDrawnWeapon`). Left-click held draws: full in **1 s** (`ArcheryRules.FullDrawSeconds`); let go, it looses. A tap is the least draw (15%). Arrows are not counted (yet) |
-| The arrow | `ArrowProjectile`. **A hitscan over its flat range, then a falling projectile**: the hit is decided at once from the camera (what the crosshair is on, as a gun's), the arrow is then *seen* crossing that range from the bow's nock at 180 m/s and sticks where it hit; past the flat range it carries on as a real projectile under gravity, swept each frame, hurting what it lands in. Flat range 12 m at a tap to **60 m at full draw**; damage 18 to **55** (an AK round is 50 since 2026-11-19); it leaves the flat range at 20 to 55 m/s. Stuck arrows stay 20 s in the world, 8 s in someone |
+| The bow | `BowWeapon`, held in the **left** hand. Right-click aims (the gun's aim camera; `PlayerInputReader` treats it as a gun, through `IDrawnWeapon`). Left-click held draws, aimed or from the hip; let go, it looses. A tap is the least draw (15%). Arrows are not counted (yet). **Reworked 2026-12-06**: the section below |
+| The arrow | `ArrowProjectile`. Damage 18 at a tap to **55** at full draw (an AK round is 50 since 2026-11-19). Stuck arrows stay 20 s in the world, 8 s in someone. Its flight was a hitscan with the arrow shown catching up until 2026-12-06; now it is a real arrow: the section below |
 | The crossbow | a gun (`PistolWeapon`, `FirearmProfile.Crossbow`): aimed and held as a rifle, one bolt, fired at once at full power -- **90 damage over an 80 m flat range**, falling past it at 65 m/s -- and then it **spans itself for 2.5 s** (`ReloadsAfterEveryShot`); no casing, no flash. Its shot is an arrow (`ArrowFallSpeed` on the profile makes the gun's hitscan show an arrow instead of a tracer). The bolt is seen leaving the crossbow's tip (`FirearmProfile.MuzzleLocal`: it has no muzzle flash to start from, and its bolt and trail first came from the camera; owner, 2026-10-29), on other players' copies too |
-| The draw animation | (owner: "make the drawback animations with the string on the bow, maybe research red dead as a guide") Red Dead's archer, keyed over the draw in `PlayerLocomotion.Bow.cs` with two-bone IK: aimed, the bow arm goes straight out along the aim with the bow upright in the fist and the string hand rests at the nock behind the grip; the first 30% of the draw is the **nock** -- the string hand reaches over the right shoulder to the quiver, the arrow appears in it, and it brings the arrow to the string -- and the rest the **pull**, the hand drawn back along the aim and up to the cheek, the elbow high and out, the string and the arrow following the hand (`BowWeapon.LateUpdate`). On the loose the string springs back and shivers for a fifth of a second and the hand flicks back off it. Lowered, the bow hangs upright at the side. The same on other players' copies (the draw is told ten times a second). A Blender clip can replace the keys later (no quiver object on the back yet) |
+| The draw animation | (owner: "make the drawback animations with the string on the bow, maybe research red dead as a guide") posed in `PlayerLocomotion.Bow.cs` with two-bone IK after the Animator, the string and the arrow following the string hand (`BowWeapon.LateUpdate`); on the loose the string springs back and shivers for a fifth of a second. Lowered, the bow hangs upright at the side. The same on other players' copies (the draw is told ten times a second). **Redone 2026-12-06**: the section below (no quiver object on the back yet) |
 | The spanning animation | (owner: "make a reload animation for the crossbow, maybe look at chivalry") Chivalry's, keyed over the crossbow's 2.5 s reload timer in `CrossbowSpan`: the crossbow comes off the shoulder to the low carry (`PlayerLocomotion.RifleSpanning`), dips and tips nose-down in the hand; the left hand leaves the fore-stock for the string at the bow (0-18%), hauls it back along the rail to the latch with the string's middle following the hand (18-55%), reaches over the shoulder for a bolt and lays it on the rail (55-82%; the bolt appears when the span ends), and goes back to the fore-stock as the crossbow comes up (82-100%); the ratchet of clicks and the latch's snap play with it. Chivalry plants the crossbow with a foot; ours stays in the hands (no foot pose). The crossbow otherwise uses the rifle pose |
-| Sounds | made in code (`ArcherySounds`): the string's twang (the crossbow's lower, with the latch's clack), the creak of a draw, a thud in a body or a knock in the world, the crossbow spanned |
-| Other players | `Archery` on the body (`IReplicatedAbility`): the draw (the aim and how far, ten times a second), the loose (their copy looses a cosmetic arrow the same way; the archer's machine decided the hit) and the bow lowered. The crossbow's shots reach copies as every gun's do, its bolt shown the same way |
+| Sounds | made in code (`ArcherySounds`): the bow's loose (the string's slap and thump with the arrow's hiss going away; it was a plucked twang, which rang like a toy), the knock of a bow come to full draw, the crossbow's twang with the latch's clack, the creak of a draw, a thud in a body or a knock in the world, the crossbow spanned |
+| Other players | `Archery` on the body (`IReplicatedAbility`): the draw (the aim and how far, ten times a second), the loose (their copy looses a cosmetic arrow from the same nock the same way at the same speed, which falls the same; the archer's machine decides the hit; the copy's hand flicks off the string and fetches the next arrow, as `LooseBow` has it) and the bow lowered. The crossbow's shots reach copies as every gun's do, its bolt shown the same way |
 
 A draw is let down with no shot when the archer is staggered, thrown down or killed (`IDrawnWeapon.LetDown`, from
 `PlayerInputReader.LetGoOfTheTrigger`, which also stops a staff's charge and a flamethrower's flame): nothing that reads the click runs
@@ -43,11 +43,52 @@ while the body is out of its owner's hands, so a bow stayed drawn and loosed by 
 
 The slingshot (2026-10-30) is a bow too: `BowWeapon` with its own profile (`DrawnProfile`), docs/SLINGSHOT.md.
 
-Not yet: a quiver on the back (and ammo for the bow), a foot on the crossbow's stirrup, headshots, the owner's models, Blender-made clips in place of the keyed poses.
+## The bow reworked (2026-12-06)
+
+Owner: "work on the bow and arrow it feels really crappy right now not sure if its the mechanics or the animations or what but it needs work.
+make it feel like hanzo from overwatch or like red dead bows". What was wrong, found by reading it and rendering it:
+
+- **The draw started with a reach to the quiver**: the first 30% of every draw was fetching the arrow, so nothing pulled for a third of a second.
+- **The hit came before the arrow**: the damage landed at the click, and the arrow was shown catching up a third of a second later.
+- **The arrow was drawn into the face**: from a square-on chest the string hand came across to the cheek, and this body's head is a ball as
+  wide as its shoulders. From the camera over the right shoulder the head hid the bow, the hand and the whole pull.
+- **Drawn with the click alone, the archer did not turn to the shot**: the arms went where the camera looked while the body faced wherever it was walking.
+- **Nothing answered the draw or the loose**: no word on the crosshair of how far drawn, no thump, a hit confirmed by a tick for a hit that had not been seen yet.
+
+What it is now:
+
+| | |
+|---|---|
+| The draw (Hanzo's) | the arrow is **on the string before the click**; the draw is **all pull, full in 0.75 s** (`ArcheryRules.FullDrawSeconds`), the string quick off the rest and settling into the anchor (`PlayerLocomotion.BowPullEase`). After a loose the archer **fetches the next arrow by himself in 0.5 s** (`RenockSeconds`, Hanzo's half second); a click held through it starts the next draw the moment the arrow is there. So a full shot every 1.25 s (it was 1 s), and the first one a quarter of a second sooner. The damage is unchanged |
+| The arrow (Hanzo's, Red Dead's) | **a real thing from the string on** (`ArrowProjectile.Fly`, `DrawnProfile.TrueFlight`): **32 m/s at a tap to 140 at full draw** (Hanzo's 25 and 110 at the game's 1.3x), falling all the way, swept each frame, hurting what it lands in **when it lands**. A full arrow is across 20 m in a seventh of a second: near enough at once, and a runner has to be led. It is loosed from the bow, beside the head, **at what the crosshair is on** (`ArrowFlight`): tilted up by exactly what it falls on the way, so within the draw's flat range (12 m at a tap to **60 m at full**) the crosshair is where it lands, as before. Past that it is loosed as for the end of the range and **falls short**: a long shot is aimed above its mark (a full arrow is about a metre low at 100 m). What is between the camera and the archer is not aimed at (`ArrowProjectile.SeenAlong`) |
+| The hit confirmed | when the arrow lands (`ArrowProjectile.Landed` to `GunShot.Arrived`): the hit marker and its tick, a kill's its own, with no second thump. The loose itself kicks the camera a little (0.45 degrees at full draw: the string's thump, not a recoil) |
+| From the hip | left-click alone draws and looses, the camera left out wide. The archer turns to the shot as when aiming and stays turned until the next arrow is on the string (`IDrawnWeapon.Raised`); the bow stays up through that (`BowWeapon.AfterLooseSeconds`) |
+| Letting the string down (Red Dead's) | right-click let go with the click still held for a quarter of a second (`LetDownSeconds`): no shot, the arrow stays on the string, and the next draw waits for the click to be let go. Both buttons let go together is a shot |
+| The crosshair (Hanzo's) | two brackets either side of the dot close in on it as the string comes back and turn gold at full draw (`GunReticleView.ApplyDraw`) |
+| The camera | the view closes in by 4 degrees over the draw, on top of the aim's zoom or from the hip, and springs back out as the arrow goes (`ThirdPersonCamera.DrawShare`) |
+| The stance | **the arrow's line runs beside the head**: from an anchor outside the right jaw (`BowAnchor`, in head radii) along the aim. The torso turns **side-on**, the left shoulder leading (35 degrees aimed, 52 at full draw) and the head turned back along the aim; the bow arm reaches across to the line, all but straight at full draw, the bow **canted 15 degrees** in the fist with the arrow lying on top of the fist; the string hand's first three fingers are **hooked on the string** (`BowHook`, the nock in the fingers' first joints), its forearm behind the arrow. Aimed, the bow is held in close; **the draw pushes the bow out as the string comes back** and opens the shoulders. The arrow was lengthened to 0.95 m (0.78) to reach a straight bow arm; the crossbow keeps its 0.78 m bolt (`Bolt.prefab`) |
+| The loose and the next arrow | the fingers open and the hand flicks straight back along the line, carries on over the shoulder to the quiver, and brings the next arrow forward to the string (`BowRenockSeconds`, the arrow in the hand from the quiver on and turning onto the bow as it comes); the bow arm and the shoulders ease back in meanwhile |
+
+My choices, not the owner's words: every number above; keeping the damage and the flat ranges; the crosshair landing exactly within the flat
+range (the owner's 2026-10-28 shape, and the slingshot's 2026-11-16 ask) rather than Hanzo's drop from the first metre; no slowdown while drawn
+(Hanzo walks at 70%; the owner wants none, 2026-11-13) and no stamina or sway for holding a draw (Red Dead's); no headshots (the game has none
+for any weapon). The slingshot keeps its instant hit and its own hold; it shares the let-down.
+
+It is still posed by code (two arms by IK round a fixed line), not a Blender clip: the hands have to stay on the grip and the string at any
+aim, which IK does exactly. The legs are the gun's aim stance and walk. If it still reads as stiff in play, the next step is a clip for the
+trunk and legs under these arms (docs/SWORD_FULL_BODY.md's way).
+
+Not yet: a quiver on the back (and ammo for the bow), a foot on the crossbow's stirrup, headshots, the owner's models.
 
 ## Tests and pictures
 
-`ArcheryTests` (the draw buys range, damage and speed up to full; a bolt hits harder and further and reloads longer; the crossbow's profile),
-`ArcheryPlayTests` (a tap is a weak lob and a full draw hits harder and further; past its flat range the arrow falls and lands in the ground;
-the arms come up at the aim and the string hand draws to the cheek; the crossbow fires at once at full power then spans for 2.5 s; a copy draws
-with the archer and looses an arrow of its own), `ArcheryCapture` (`Logs/CityShots/archery-*.png`).
+`ArcheryTests` (the draw buys range, damage and speed up to full; Hanzo's draw and the arrow fetched by itself; an arrow comes down on its mark
+at every draw and height; the mark is what the crosshair is on within the flat range and the end of it past; a bolt hits harder and further and
+reloads longer; the crossbow's profile), `ArcheryPlayTests` (a full arrow takes its time and hits what the crosshair is on when it lands; a tap
+is a weak lob that still comes down on the crosshair; past its flat range the arrow falls short; the hit is confirmed at the landing; the next
+arrow is fetched before the next draw; letting go of the aim lets the string down; the archer stands side-on and draws beside the jaw, clear of
+the head through the whole cycle; from the aiming camera the bow and the string hand show past the head; the crossbow fires at once at full
+power then spans for 2.5 s; a copy draws with the archer and looses an arrow of its own), `HeldClickLetGoPlayTests` (with the real mouse: a
+draw from the hip turns the archer to the shot), `GunReticleViewPlayTests` (the draw brackets, the landing's marker),
+`ThirdPersonCameraPlayTests` (the view closes in with the draw), `ArcheryCapture` (`Logs/CityShots/archery-*.png`: aimed, drawing, drawn,
+through the loose, aimed up and down, from the hip, each from the side, the front and the game's own camera).

@@ -350,6 +350,23 @@ namespace CityX.Character
         [System.NonSerialized] public float FlightFovBonus;
 
         /// <summary>
+        /// Set every frame by PlayerInputReader, like IsAiming: how far a bow in hand is drawn, 0 to 1 (docs/ARCHERY.md). The view closes in
+        /// with the draw by <see cref="DrawFieldOfViewDegrees"/>, aimed or from the hip, and springs back out as the arrow goes: the pull is
+        /// felt in the picture, and the loose is a release.
+        /// </summary>
+        [System.NonSerialized] public float DrawShare;
+
+        [Tooltip("Degrees the field of view closes in by at a bow's full draw, on top of the aim's own zoom.")]
+        public float DrawFieldOfViewDegrees = 4.0f;
+
+        [Tooltip("Degrees per second the field of view follows a bow's draw in, and springs back out by once it is loosed.")]
+        public float DrawZoomDegreesPerSecond = 9.0f;
+
+        public float DrawZoomOutDegreesPerSecond = 60.0f;
+
+        private float _drawZoom;
+
+        /// <summary>
         /// Extra metres the camera hangs back, while flying fast -- the camera is on
         /// a spring, not welded to the character. Set every frame by the jetpack; 0 on
         /// foot. Still pulled in by walls like the rest of the distance.
@@ -985,8 +1002,13 @@ namespace CityX.Character
                 // The sprint's widening rides on the rest field of view and blends on its own clock (_sprintBlend); the flight bonus the same.
                 float rest = _restFieldOfView * Mathf.Lerp(1.0f, SprintFieldOfViewScale, _sprintBlend) + FlightFovBonus + IndoorFieldOfViewBonus * indoor;
                 float target = IsAiming ? (PistolAim ? PistolAimFieldOfView : AimFieldOfView) : rest;
+                // A bow's draw rides on whichever of the two, on its own clock, so the aim's zoom arrives and leaves as it always has.
+                float drawZoom = DrawFieldOfViewDegrees * Mathf.Clamp01(DrawShare);
+                float before = _drawZoom;
+                _drawZoom = Mathf.MoveTowards(_drawZoom, drawZoom,
+                    (drawZoom > _drawZoom ? DrawZoomDegreesPerSecond : DrawZoomOutDegreesPerSecond) * Time.deltaTime);
                 _camera.fieldOfView = Mathf.MoveTowards(
-                    _camera.fieldOfView, target, (IsAiming ? AimZoomDegreesPerSecond : AimZoomOutDegreesPerSecond) * Time.deltaTime);
+                    _camera.fieldOfView + before, target, (IsAiming ? AimZoomDegreesPerSecond : AimZoomOutDegreesPerSecond) * Time.deltaTime) - _drawZoom;
             }
         }
     }

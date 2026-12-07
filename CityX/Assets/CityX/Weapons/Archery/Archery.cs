@@ -5,9 +5,9 @@ namespace CityX.Weapons
 {
     /// <summary>
     /// WHAT OTHER PLAYERS SEE OF A BOW (docs/ARCHERY.md; the body-side half of <see cref="BowWeapon"/>, as WaterJetCaster is of the water staff):
-    /// the bow drawn on this body's copy -- the arms up at the aim, the nock and the pull by the draw, told ten times a second -- the arrow
-    /// loosed (their copy of the arrow flies the same flat range and falls the same way, hurting nothing: the archer's machine decided the hit;
-    /// their bow twangs and the hand flicks), and the bow lowered. The crossbow needs none of this: it is a gun (PistolWeapon), and its shots
+    /// the bow drawn on this body's copy -- the body side-on at the aim, the pull by the draw, told ten times a second -- the arrow loosed
+    /// (their copy of the arrow leaves the same nock the same way at the same speed and falls the same, hurting nothing: the archer's
+    /// machine decides the hit; their bow twangs, the hand flicks and fetches the next arrow), and the bow lowered. The crossbow needs none of this: it is a gun (PistolWeapon), and its shots
     /// reach copies as every gun's do. A slingshot (docs/SLINGSHOT.md) is shown the same, flinging a pebble.
     /// </summary>
     public sealed class Archery : MonoBehaviour, IReplicatedAbility
@@ -89,9 +89,17 @@ namespace CityX.Weapons
                     DrawnProfile profile = DrawnProfile.For((DrawnKind)Mathf.RoundToInt(evt.B));
                     GameObject shot = profile.Kind == DrawnKind.Slingshot ? PebblePrefab : ArrowPrefab;
                     float draw = profile.Clamp(evt.A);
-                    ArrowProjectile.Loose(shot, evt.Origin, evt.Origin, evt.Direction.normalized, profile.FlatRangeFor(draw), profile.FallSpeedFor(draw),
-                        0.0f, 0.0f, gameObject, GetComponentsInChildren<Collider>(), cosmetic: true, out _, out _, evt.N == 1,
-                        liftToCrosshair: profile.Kind == DrawnKind.Slingshot);
+                    Collider[] own = GetComponentsInChildren<Collider>();
+                    if (profile.TrueFlight)
+                    {
+                        ArrowProjectile.Fly(shot, evt.Origin, evt.Direction.normalized * profile.SpeedFor(draw), 0.0f, 0.0f, gameObject, own,
+                            cosmetic: true, evt.N == 1);
+                    }
+                    else
+                    {
+                        ArrowProjectile.Loose(shot, evt.Origin, evt.Origin, evt.Direction.normalized, profile.FlatRangeFor(draw), profile.SpeedFor(draw),
+                            0.0f, 0.0f, gameObject, own, cosmetic: true, out _, out _, evt.N == 1, liftToCrosshair: true);
+                    }
                     if (Application.isPlaying)
                     {
                         AudioSource.PlayClipAtPoint(ArcherySounds.LooseOf(profile.Kind), evt.Origin, 0.7f);

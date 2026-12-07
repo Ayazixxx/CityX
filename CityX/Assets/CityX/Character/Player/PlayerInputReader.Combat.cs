@@ -125,6 +125,7 @@ namespace CityX.Character
             if (_orbitCamera != null)
             {
                 _orbitCamera.IsAiming = false;
+                _orbitCamera.DrawShare = 0.0f;
                 _orbitCamera.PistolAim = _locomotion != null && _locomotion.HoldsPistol;
             }
             _isAimingGun = false;
@@ -233,17 +234,21 @@ namespace CityX.Character
             if (EquippedGun != null)
             {
                 bool aiming = controls.Aim.Held && !ShieldUsable;   // beside a riot shield right-click is the shield's: shot from the hip
+                var drawn = EquippedGun as IDrawnWeapon;
                 if (_orbitCamera != null)
                 {
                     _orbitCamera.IsAiming = aiming;
+                    _orbitCamera.DrawShare = drawn != null ? drawn.DrawShare : 0.0f;
                 }
-                _isAimingGun = aiming;
+                // A bow drawn from the hip turns its archer to the shot as aiming does (the camera stays out wide), until the next arrow is on
+                // the string: the body poses itself round the arrow's line, which is the camera's, whichever way the feet were going.
+                _isAimingGun = aiming || (drawn != null && drawn.Raised);
 
                 Transform gunYawSource = YawSource != null
                     ? YawSource
                     : (Camera.main != null ? Camera.main.transform : null);
 
-                if (EquippedGun is IDrawnWeapon drawn)
+                if (drawn != null)
                 {
                     // A drawn weapon (the bow, docs/ARCHERY.md) is told the trigger every frame: it draws while it is held and looses when it is let go.
                     if (gunYawSource != null)

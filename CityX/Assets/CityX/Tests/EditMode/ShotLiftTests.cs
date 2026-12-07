@@ -39,7 +39,7 @@ namespace CityX.Tests
         public void ATapLandsOnWhatTheCrosshairIsOnPastItsFlatRange([Values(14.0f, 18.0f, 22.0f)] float distance)
         {
             DrawnProfile sling = DrawnProfile.Slingshot;
-            float flat = sling.FlatRangeFor(0.0f), speed = sling.FallSpeedFor(0.0f);
+            float flat = sling.FlatRangeFor(0.0f), speed = sling.SpeedFor(0.0f);
             var target = new Vector3(0.0f, 1.5f, distance);
             Vector3 aimed = (target - Eye).normalized;
 
@@ -55,7 +55,7 @@ namespace CityX.Tests
             DrawnProfile sling = DrawnProfile.Slingshot;
             var target = new Vector3(0.0f, 1.5f, 55.0f);
             Vector3 aimed = (target - Eye).normalized;
-            Assert.IsFalse(ShotLift.Solve(Eye, aimed, sling.FlatRangeFor(0.0f), sling.FallSpeedFor(0.0f), target, out Vector3 lifted));
+            Assert.IsFalse(ShotLift.Solve(Eye, aimed, sling.FlatRangeFor(0.0f), sling.SpeedFor(0.0f), target, out Vector3 lifted));
             Assert.AreEqual(aimed, lifted);
         }
     }

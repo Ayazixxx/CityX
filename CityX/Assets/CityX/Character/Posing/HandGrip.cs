@@ -238,6 +238,16 @@ namespace CityX.Character
             return d.Root + root * (d.Knuckle - d.Root) + tip * (d.Tip - d.Knuckle);
         }
 
+        /// <summary>
+        /// Where the middle joint of a right-hand digit is with the hand's fingers at <paramref name="amounts"/>, in the hand bone's frame at
+        /// the hand's modelled size: the crook a string or a strap lies in.
+        /// </summary>
+        public static Vector3 KnuckleInHand(int digit, in FingerAmounts amounts)
+        {
+            FusedBodyShape.Digit d = FusedBodyShape.Digits[digit];
+            return d.Root + CurlFor(digit * 2, true, amounts) * (d.Knuckle - d.Root);
+        }
+
         /// <summary>The rotation of the i-th finger bone for the given amounts.</summary>
         public static Quaternion CurlFor(int index, bool rightHand, in FingerAmounts amounts)
         {

@@ -3,9 +3,10 @@ using UnityEngine;
 namespace CityX.Weapons
 {
     /// <summary>
-    /// The bow's and the crossbow's sounds, made in code (no audio files to ship), as ArcaneOrbSounds are: the string's twang on a loose (the
-    /// crossbow's harder, with the latch's clack), the creak of a draw, an arrow landing in something (a thud in a body, a knock in the world),
-    /// the crossbow being spanned, and the slingshot's (its bands' snap, a pebble's clack). Built once, on first use.
+    /// The bow's and the crossbow's sounds, made in code (no audio files to ship), as ArcaneOrbSounds are: a bow's loose (the string's slap
+    /// and thump with the arrow's hiss leaving), the crossbow's twang with the latch's clack, the creak of a draw and the little knock of a
+    /// bow come to full, an arrow landing in something (a thud in a body, a knock in the world), the crossbow being spanned, and the
+    /// slingshot's (its bands' snap, a pebble's clack). Built once, on first use.
     /// </summary>
     public static class ArcherySounds
     {
@@ -18,6 +19,8 @@ namespace CityX.Weapons
         private static AudioClip _span;
         private static AudioClip _snap;
         private static AudioClip _pebble;
+        private static AudioClip _loose;
+        private static AudioClip _taut;
 
         public static AudioClip Twang => _twang != null ? _twang : (_twang = MakeTwang(170.0f, 0.35f, 0.0f));
 
@@ -40,8 +43,17 @@ namespace CityX.Weapons
         /// <summary>A pebble on something hard: a bright little clack.</summary>
         public static AudioClip PebbleClack => _pebble != null ? _pebble : (_pebble = MakeHit(1400.0f, 0.05f, 0.45f));
 
+        /// <summary>
+        /// A bow's loose: the string slapping home (a dull thump with a crack on its front, over in a tenth of a second: a bowstring is damped
+        /// by the bow, it does not ring like a plucked one) and the arrow's hiss going away under it.
+        /// </summary>
+        public static AudioClip BowLoose => _loose != null ? _loose : (_loose = MakeBowLoose());
+
+        /// <summary>A bow come to full draw: one soft knock of wood, the word that it will go no further.</summary>
+        public static AudioClip Taut => _taut != null ? _taut : (_taut = MakeHit(520.0f, 0.06f, 0.35f));
+
         /// <summary>The sound of <paramref name="kind"/> being loosed.</summary>
-        public static AudioClip LooseOf(DrawnKind kind) => kind == DrawnKind.Slingshot ? Snap : Twang;
+        public static AudioClip LooseOf(DrawnKind kind) => kind == DrawnKind.Slingshot ? Snap : BowLoose;
 
         /// <summary>A shot landing: an arrow's thud or knock, a pebble's lighter thud or clack (<paramref name="blunt"/>).</summary>
         public static void PlayImpact(Vector3 at, bool inSomeone, bool blunt = false)
@@ -72,6 +84,30 @@ namespace CityX.Weapons
                 data[i] = Mathf.Clamp((tone + pluck + latch) * Mathf.Clamp01(t / 0.001f), -1.0f, 1.0f);
             }
             return MakeClip("ArcheryTwang", data);
+        }
+
+        /// <summary>The string's slap (a crack of noise, gone in a hundredth of a second), the bow's thump under it (a low tone falling), and the arrow's hiss fading out.</summary>
+        private static AudioClip MakeBowLoose()
+        {
+            const float seconds = 0.4f;
+            int samples = (int)(seconds * SampleRate);
+            var data = new float[samples];
+            var noise = new System.Random(59);
+            float slow = 0.0f, hiss = 0.0f, phase = 0.0f;
+            for (int i = 0; i < samples; i++)
+            {
+                float t = i / (float)SampleRate;
+                float raw = (float)noise.NextDouble() * 2.0f - 1.0f;
+                slow += (raw - slow) * 0.35f;
+                // The hiss is what the slow noise leaves out: the top of it, narrowing as the arrow goes.
+                hiss += (raw - slow - hiss) * (0.6f - 0.4f * t / seconds);
+                float slap = raw * Mathf.Exp(-t * 260.0f) * 0.9f + slow * Mathf.Exp(-t * 70.0f) * 0.7f;
+                phase += 2.0f * Mathf.PI * Mathf.Lerp(150.0f, 70.0f, Mathf.Clamp01(t / 0.08f)) / SampleRate;
+                float thump = Mathf.Sin(phase) * Mathf.Exp(-t * 28.0f) * 0.8f;
+                float away = hiss * Mathf.Clamp01(t / 0.015f) * Mathf.Exp(-t * 11.0f) * 0.5f;
+                data[i] = Mathf.Clamp((slap + thump + away) * Mathf.Clamp01(t / 0.0006f), -1.0f, 1.0f);
+            }
+            return MakeClip("ArcheryBowLoose", data);
         }
 
         /// <summary>Wood and string under strain: slow noise through a wandering resonance that climbs over the second.</summary>

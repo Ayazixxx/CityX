@@ -13,7 +13,8 @@ namespace CityX.Tests
     /// <summary>
     /// What a held click was doing is let go of when the body is taken out of its owner's hands, with the real mouse on the real body. A bow
     /// drawn when its archer was staggered stayed drawn (nothing that reads the click runs while a body is staggered, limp or dead), and
-    /// loosed its arrow by itself the moment control came back.
+    /// loosed its arrow by itself the moment control came back. And a bow drawn with the click alone, from the hip, turns its archer to the
+    /// shot as aiming does (docs/ARCHERY.md): its body is posed round the arrow's line, which is the camera's.
     /// </summary>
     public sealed class HeldClickLetGoPlayTests : InputTestFixture
     {
@@ -38,10 +39,10 @@ namespace CityX.Tests
             foreach (ArrowProjectile arrow in Object.FindObjectsByType<ArrowProjectile>(FindObjectsSortMode.None)) Object.Destroy(arrow.gameObject);
         }
 
-        [UnityTest]
-        public IEnumerator ABowDrawnWhenItsArcherIsStaggeredIsLetDownAndDoesNotLooseByItself()
-        {
 #if UNITY_EDITOR
+        /// <summary>The ground, a camera looking north from behind, and the real player with a bow, turned <paramref name="yawDegrees"/>.</summary>
+        private BowWeapon Archer(float yawDegrees, out GameObject player)
+        {
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.transform.position = new Vector3(0.0f, -0.5f, 0.0f);
             ground.transform.localScale = new Vector3(200.0f, 1.0f, 200.0f);
@@ -51,15 +52,60 @@ namespace CityX.Tests
             cameraObject.transform.SetPositionAndRotation(new Vector3(0.0f, 3.0f, -5.0f), Quaternion.identity);
             _made.Add(cameraObject);
 
-            GameObject player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"),
-                new Vector3(0.0f, 0.05f, 0.0f), Quaternion.identity);
+            player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"),
+                new Vector3(0.0f, 0.05f, 0.0f), Quaternion.Euler(0.0f, yawDegrees, 0.0f));
             _made.Add(player);
-            var vitals = player.GetComponent<PlayerVitals>();
             GameObject bowObject = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/Bow.prefab"));
             Assert.IsNotNull(bowObject, "no Bow.prefab -- rebuild the scene");
             _made.Add(bowObject);
             var bow = bowObject.GetComponent<BowWeapon>();
             bow.OnEquip(player, ItemInstanceData.None);
+            return bow;
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator ABowDrawnFromTheHipTurnsItsArcherToTheShotUntilTheNextArrowIsOnTheString()
+        {
+#if UNITY_EDITOR
+            BowWeapon bow = Archer(130.0f, out GameObject player);
+            int loosed = 0;
+            bow.ShotResolved += shot => loosed += shot.Fired ? 1 : 0;
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+            }
+            Assert.Less(Vector3.Dot(player.transform.forward, Vector3.forward), 0.0f, "setup: the archer already faces the camera's way");
+
+            // The click alone, no right-click: the bow is drawn, and the archer turns to where the camera looks.
+            Press(_mouse.leftButton);
+            for (int i = 0; i < 40; i++)
+            {
+                yield return null;
+            }
+            Assert.IsTrue(bow.IsDrawing, "holding the click alone does not draw the bow");
+            Assert.Greater(Vector3.Dot(player.transform.forward, Vector3.forward), 0.95f, "drawing from the hip did not turn the archer to the shot");
+            Assert.Greater(player.GetComponent<PlayerLocomotion>().BowRaise, 0.99f, "the bow is not up");
+
+            Release(_mouse.leftButton);
+            for (int i = 0; i < 12; i++)
+            {
+                yield return null;
+            }
+            Assert.AreEqual(1, loosed, "letting go of the click did not loose");
+            Assert.IsTrue(bow.Raised, "the bow came down the moment it loosed");
+            Assert.Greater(Vector3.Dot(player.transform.forward, Vector3.forward), 0.95f, "the archer turned away while fetching the next arrow");
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
+        public IEnumerator ABowDrawnWhenItsArcherIsStaggeredIsLetDownAndDoesNotLooseByItself()
+        {
+#if UNITY_EDITOR
+            BowWeapon bow = Archer(0.0f, out GameObject player);
+            var vitals = player.GetComponent<PlayerVitals>();
             int shots = 0;
             bow.ShotResolved += shot => shots++;
             for (int i = 0; i < 30; i++)

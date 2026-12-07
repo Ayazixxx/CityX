@@ -9,8 +9,9 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: renders the bow and the crossbow (docs/ARCHERY.md) to Logs/CityShots/archery-*.png -- the bow carried, aimed, at full draw
-    /// (from the side and over the shoulder), an arrow stuck in someone, and the crossbow carried and aimed. Explicit; run by name with
+    /// Not a test: renders the bow and the crossbow (docs/ARCHERY.md) to Logs/CityShots/archery-*.png -- the bow carried, aimed, through its
+    /// draw and at full draw (from the side, the front, above and the game's own aiming camera), drawn from the hip, aimed up and down,
+    /// through the loose and the fetching of the next arrow, an arrow stuck in someone, and the crossbow carried and aimed. Explicit; run by name with
     /// -Graphics: ./tools/unity_tests.ps1 -Platform PlayMode -Graphics -Filter CityX.Tests.ArcheryCapture
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]
@@ -47,15 +48,65 @@ namespace CityX.Tests
 
             archer.GetComponent<Inventory>().EquipItemId(ItemRegistry.Bow, archer);
             var bow = archer.GetComponentInChildren<BowWeapon>();
+            // The game's own camera, as the player sees the bow.
+            var followObject = new GameObject("FollowCam");
+            Camera followCamera = followObject.AddComponent<Camera>();
+            followCamera.fieldOfView = 50.0f;
+            followCamera.clearFlags = CameraClearFlags.SolidColor;
+            followCamera.backgroundColor = camera.backgroundColor;
+            followCamera.enabled = false;
+            _follow = followObject.AddComponent<ThirdPersonCamera>();
+            _follow.Target = archer.transform;
+            _follow.Yaw = 0.0f;
+            _follow.Pitch = 4.0f;
+            Vector3 body = archer.transform.position + Vector3.up * 1.9f;
+
             yield return Hold(archer, bow, false, false, 0.5f);
             CrouchCapture.Views(camera, archer, "archery-bow-carried");
-            yield return Hold(archer, bow, false, true, 0.4f);
-            yield return ArcaneOrbCapture.ShootFacing(camera, "archery-bow-aimed", middle + new Vector3(3.0f, 0.6f, 2.5f), middle);
+            yield return Hold(archer, bow, false, true, 0.6f);
+            yield return Four(camera, followCamera, "archery-bow-1-aimed", body);
+            yield return Hold(archer, bow, true, true, 0.2f);
+            yield return Four(camera, followCamera, "archery-bow-2-drawing", body);
             yield return Hold(archer, bow, true, true, ArcheryRules.FullDrawSeconds + 0.3f);
-            yield return ArcaneOrbCapture.ShootFacing(camera, "archery-bow-drawn-side", middle + new Vector3(3.2f, 0.4f, 0.3f), middle);
-            yield return ArcaneOrbCapture.ShootFacing(camera, "archery-bow-drawn-front", middle + new Vector3(1.5f, 0.3f, 3.0f), middle);
-            yield return ArcaneOrbCapture.ShootFacing(camera, "archery-bow-drawn-shoulder", middle + new Vector3(0.9f, 1.0f, -2.5f), middle + Vector3.forward * 3.0f);
+            yield return Four(camera, followCamera, "archery-bow-3-drawn", body);
+            yield return ArcaneOrbCapture.ShootFacing(camera, "archery-bow-3-drawn-above", body + new Vector3(0.2f, 4.0f, 0.4f), body + new Vector3(0.2f, 0.0f, 0.41f));
+            yield return ArcaneOrbCapture.ShootFacing(camera, "archery-bow-3-drawn-hands", body + new Vector3(1.6f, 0.5f, -0.5f), body + new Vector3(0.4f, 0.25f, 0.3f));
+            // The loose, the hand off the string, to the quiver and back with the next arrow.
+            yield return Hold(archer, bow, false, true, Step);
+            float since = Step;
+            foreach (float at in new[] { 0.03f, 0.1f, 0.2f, 0.28f, 0.38f, 0.5f })
+            {
+                yield return Hold(archer, bow, false, true, at - since);
+                since = at;
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"archery-bow-4-loose-{Mathf.RoundToInt(at * 100.0f):00}", body + new Vector3(3.4f, 0.5f, 1.2f), body + Vector3.forward * 0.2f);
+                Shoot(followCamera, $"archery-bow-4-loose-{Mathf.RoundToInt(at * 100.0f):00}-pov");
+            }
             yield return Hold(archer, bow, false, true, 0.5f);
+            // Up and down the aim.
+            foreach ((string name, float pitch) in new[] { ("up", -35.0f), ("down", 30.0f) })
+            {
+                _aimPitch = pitch;
+                _follow.Pitch = pitch;
+                yield return Hold(archer, bow, true, true, ArcheryRules.FullDrawSeconds + 0.3f);
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"archery-bow-5-{name}-side", body + new Vector3(3.6f, 0.3f, 0.6f), body + Vector3.forward * 0.2f);
+                Shoot(followCamera, $"archery-bow-5-{name}-pov");
+                _letDown = true;
+                yield return Hold(archer, bow, true, false, BowWeapon.LetDownSeconds + 0.1f);
+                yield return Hold(archer, bow, false, false, 0.4f);
+                _letDown = false;
+            }
+            _aimPitch = 0.0f;
+            _follow.Pitch = 4.0f;
+            // From the hip: no right-click, the camera out wide.
+            _follow.IsAiming = false;
+            _hip = true;
+            yield return Hold(archer, bow, false, false, 0.8f);
+            yield return Hold(archer, bow, true, false, ArcheryRules.FullDrawSeconds + 0.3f);
+            Shoot(followCamera, "archery-bow-6-hip-pov");
+            _hip = false;
+            yield return Hold(archer, bow, false, false, 0.9f);
+            Object.Destroy(followObject);
+            _follow = null;
             Vector3 chest = target.transform.position + Vector3.up * 1.4f;
             yield return ArcaneOrbCapture.ShootFacing(camera, "archery-arrow-stuck", chest + new Vector3(2.0f, 0.4f, -2.0f), chest);
             archer.GetComponent<Inventory>().UnequipToSlot(EquipSlots.Primary, archer);
@@ -86,17 +137,52 @@ namespace CityX.Tests
 #endif
         }
 
+        private static ThirdPersonCamera _follow;
+        private static float _aimPitch;
+        private static bool _letDown;
+        private static bool _hip;
+
+        /// <summary>From the right (the chest's side once the archer is side-on), the front, the back, and the game's own camera.</summary>
+        private static IEnumerator Four(Camera camera, Camera followCamera, string name, Vector3 body)
+        {
+            yield return ArcaneOrbCapture.ShootFacing(camera, name + "-side", body + new Vector3(3.6f, 0.3f, 0.6f), body + Vector3.forward * 0.2f);
+            yield return ArcaneOrbCapture.ShootFacing(camera, name + "-front", body + new Vector3(1.3f, 0.4f, 3.8f), body + Vector3.forward * 0.2f);
+            yield return ArcaneOrbCapture.ShootFacing(camera, name + "-left", body + new Vector3(-3.6f, 0.3f, 0.6f), body + Vector3.forward * 0.2f);
+            Shoot(followCamera, name + "-pov");
+        }
+
+        private static void Shoot(Camera camera, string name)
+        {
+            Texture2D image = BuildingShapeCapture.Render(camera);
+            BuildingShapeCapture.Save(image, BuildingShapeCapture.ShotsFolder, name);
+            Object.Destroy(image);
+        }
+
+        /// <summary>
+        /// Holds the bow's click (or not), aiming (or not), for <paramref name="seconds"/>, ticking the body: the shot's line the game camera's
+        /// while there is one, as the reader gives it.
+        /// </summary>
         private static IEnumerator Hold(GameObject player, BowWeapon bow, bool held, bool aiming, float seconds)
         {
             var locomotion = player.GetComponent<PlayerLocomotion>();
-            for (float t = 0.0f; t < seconds; t += Step)
+            for (float t = 0.0f; t < seconds - 1e-4f; t += Step)
             {
                 Vector3 origin = player.transform.position + Vector3.up * 1.6f + player.transform.forward * 0.3f;
+                Vector3 look = Quaternion.AngleAxis(_aimPitch, player.transform.right) * player.transform.forward;
+                bool bodyAims = aiming || _letDown;
+                if (_follow != null)
+                {
+                    origin = _follow.transform.position;
+                    look = _follow.transform.forward;
+                    _follow.IsAiming = aiming;
+                    _follow.DrawShare = bow != null ? bow.DrawShare : 0.0f;
+                }
                 if (bow != null)
                 {
-                    bow.Draw(held, origin, player.transform.forward, aiming, player, Step);
+                    bow.Draw(held, origin, look, aiming, player, Step);
+                    bodyAims |= _hip && bow.DrawShare > 0.0f;
                 }
-                locomotion.Tick(new LocomotionInput { YawDegrees = player.transform.eulerAngles.y, Aiming = aiming }, Step);
+                locomotion.Tick(new LocomotionInput { YawDegrees = player.transform.eulerAngles.y, Aiming = bodyAims }, Step);
                 yield return null;
             }
         }

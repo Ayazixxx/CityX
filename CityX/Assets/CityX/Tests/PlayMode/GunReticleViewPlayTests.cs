@@ -17,10 +17,16 @@ namespace CityX.Tests
     /// </summary>
     public sealed class GunReticleViewPlayTests
     {
-        private sealed class FakeGun : IEquippableGun
+        /// <summary>A gun whose every state is set by hand; drawn like a bow when <see cref="Drawn"/> is set (docs/ARCHERY.md).</summary>
+        private sealed class FakeGun : IEquippableGun, IDrawnWeapon
         {
             public bool Blocked;
             public bool Reloading;
+            public float Drawn;
+            public float DrawShare => Drawn;
+            public bool Raised => Drawn > 0.0f;
+            public void Draw(bool held, Vector3 origin, Vector3 direction, bool aiming, GameObject wielder, float deltaTime) { }
+            public void LetDown() { }
             public bool IsReloading => Reloading;
             public event Action<GunShot> ShotResolved;
 
@@ -232,6 +238,44 @@ namespace CityX.Tests
 
             yield return new WaitForSeconds(GunReticleView.FirePulseSeconds + 0.1f);
             Assert.AreEqual(1.0f, rect.localScale.x, 0.01f, "the reticle stayed enlarged after firing");
+        }
+
+        /// <summary>
+        /// A bow's draw is read off the crosshair (docs/ARCHERY.md; Hanzo's reticle): two brackets out wide as the draw starts, in on the
+        /// dot and bright at full, gone with the draw. And its arrow, which takes its time, is confirmed when it lands: the marker, with no
+        /// second pulse of firing.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ABowsDrawClosesTwoBracketsOnTheDotAndItsArrowIsConfirmedWhenItLands()
+        {
+            yield return Frames(3);
+            Assert.Less(_view.DrawBracketPixels, 0.0f, "draw brackets are showing with nothing drawn");
+            Image bracket = _hudObject.transform.Find("DrawBracket0").GetComponent<Image>();
+            Assert.IsFalse(bracket.enabled);
+
+            _gun.Drawn = 0.02f;
+            yield return Frames(2);
+            Assert.IsTrue(bracket.enabled, "a draw shows no brackets");
+            Assert.AreEqual(GunReticleView.DrawBracketFarPixels, _view.DrawBracketPixels, 1.0f, "a draw's brackets do not start out wide");
+            Assert.IsTrue(Near(bracket.color, GunReticleView.DrawingColour));
+
+            _gun.Drawn = 1.0f;
+            yield return Frames(2);
+            Assert.AreEqual(GunReticleView.DrawBracketNearPixels, _view.DrawBracketPixels, 0.01f, "at full draw the brackets are not in on the dot");
+            Assert.AreEqual(-GunReticleView.DrawBracketNearPixels, bracket.rectTransform.anchoredPosition.x, 0.01f);
+            Assert.IsTrue(Near(bracket.color, GunReticleView.FullDrawColour), "a full draw's brackets do not brighten");
+
+            _gun.Drawn = 0.0f;
+            _gun.Raise(new GunShot { Fired = true });
+            yield return new WaitForSeconds(GunReticleView.FirePulseSeconds + 0.1f);
+            Assert.IsFalse(bracket.enabled, "the brackets stayed after the loose");
+            Assert.IsFalse(_view.MarkerVisible, "the loose showed a hit before its arrow had flown");
+
+            RectTransform rect = _hudObject.GetComponentInChildren<RectTransform>().Find("Crosshair") as RectTransform;
+            _gun.Raise(new GunShot { Arrived = true, HitSomething = true, HitDamageable = true });
+            yield return null;
+            Assert.IsTrue(_view.MarkerVisible, "the arrow's landing in a body showed no marker");
+            Assert.AreEqual(1.0f, rect.localScale.x, 0.001f, "the landing pulsed the crosshair as a shot does");
         }
     }
 }

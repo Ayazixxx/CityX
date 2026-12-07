@@ -18,16 +18,17 @@ go it shoots; a hitscan over a flat range that grows with the draw, the pebble t
 
 | | Bow | Slingshot |
 |---|---|---|
-| Full draw | 1 s | **0.5 s** |
+| Full draw | 0.75 s | **0.5 s** |
 | Damage, tap to full | 18 to 55 | **5 to 20** (Firearm Damage applies) |
-| Flat range, tap to full | 12 to 60 m | **8 to 30 m** |
-| Falling on at | 20 to 55 m/s | 15 to 35 m/s |
-| Between shots | none (its nock is part of the draw) | **0.25 s** to fetch the next pebble into the pouch: tapping (about 18 a second) never beats drawing fully (about 27) |
-| Seen flying | 180 m/s | 90 m/s, a small grey stone with a short faint streak |
+| Flat range, tap to full | 12 to 60 m (how far the arrow comes down on the crosshair) | **8 to 30 m** (the hit is instant) |
+| Flight | a real arrow from the string on, 32 to 140 m/s, falling all the way (since 2026-12-06, docs/ARCHERY.md) | a hit decided at the loose over the flat range, the pebble falling on from there at 15 to 35 m/s |
+| Between shots | 0.5 s: the next arrow fetched from the quiver | **0.25 s** to fetch the next pebble into the pouch: tapping (about 18 a second) never beats drawing fully (about 27) |
+| Seen flying | at its own speed | 90 m/s, a small grey stone with a short faint streak |
 | Where it lands | sticks | **drops off** what it hits and bounces and rolls (a loose physics stone) for 3 s; no blood (a pebble does not cut) |
 | Fire Enhancement | the arrow burns | not taken: the enhancement waits for the next swing, bullet or arrow |
 
-The numbers are mine. Pebbles are not counted (no ammo yet, as arrows).
+The numbers are mine. Pebbles are not counted (no ammo yet, as arrows). Since 2026-12-06 a draw can be let down with no shot, the slingshot's
+as the bow's (the same code): let go of right-click with the click still held for a quarter of a second.
 
 ## The hold (`PlayerLocomotion.Slingshot.cs`)
 

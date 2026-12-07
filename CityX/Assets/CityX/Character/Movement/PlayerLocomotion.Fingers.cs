@@ -47,6 +47,9 @@ namespace CityX.Character
         /// <summary>The right hand's fingers are in a slingshot's pinch, closing on the pouch or opening off it.</summary>
         private bool _rightPinches;
 
+        /// <summary>The right hand's fingers are in a bow's hook, closing on the string or opening off it.</summary>
+        private bool _rightHooks;
+
         /// <summary>How closed each hand is, 0 (open) to 1 (round a handle), for tests.</summary>
         public float RightGrip => _rightGrip;
 
@@ -159,8 +162,11 @@ namespace CityX.Character
             bool castRight = castOpen && !castLeft;
             // A slingshot's pouch is pinched (PlayerLocomotion.Slingshot.cs); the hand keeps the pinch's shape as it opens off the loose.
             bool pinching = SlingshotPinching;
-            bool rightHolds = RightHandHolds || LadderHandsGrip || (fists && !castRight) || pinching;
-            _rightPinches = pinching || (_rightPinches && _rightGrip > 0.0f && !(RightHandHolds || LadderHandsGrip || fists));
+            // A bow's string is hooked by the first three fingers, which open to let it go (PlayerLocomotion.Bow.cs).
+            bool hooking = BowHooking;
+            bool rightHolds = RightHandHolds || LadderHandsGrip || (fists && !castRight) || pinching || hooking;
+            _rightPinches = pinching || (_rightPinches && _rightGrip > 0.0f && !(RightHandHolds || LadderHandsGrip || fists || hooking));
+            _rightHooks = hooking || (_rightHooks && _rightGrip > 0.0f && !(RightHandHolds || LadderHandsGrip || fists || pinching));
             // The support hand is on the weapon once its reach has blended in (a sword's second hand, the pistol's once it is aimed).
             bool leftHolds = LeftHandHolds || LadderHandsGrip || (fists && !castLeft)
                 || (!castLeft && _supportAnchor != null && _supportBlend > 0.5f && (!_supportOnlyWhenAiming || EasedGunAimBlend > 0.5f));
@@ -168,6 +174,7 @@ namespace CityX.Character
             _leftGrip = Mathf.MoveTowards(_leftGrip, leftHolds ? 1.0f : 0.0f, GripBlendPerSecond * deltaTime);
             IHandGripStyle style = GripStyle;
             FingerAmounts right = _rightPinches ? FingerAmounts.Lerp(FingerAmounts.Open, SlingshotPinch, _rightGrip)
+                : _rightHooks ? FingerAmounts.Lerp(FingerAmounts.Open, BowHook, _rightGrip)
                 : style != null ? FingerAmounts.Lerp(FingerAmounts.Open, style.StrongHandGrip, _rightGrip) : FingerAmounts.Wrap(_rightGrip);
             // The left hand's own pistol of a pair is gripped as the right hand grips its own (docs/DUAL_PISTOLS.md).
             IHandGripStyle leftGun = _leftPistol != null ? _leftPistol.GetComponent<IHandGripStyle>() : null;

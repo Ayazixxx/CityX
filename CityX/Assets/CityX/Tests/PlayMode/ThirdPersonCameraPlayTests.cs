@@ -456,6 +456,44 @@ namespace CityX.Tests
         }
 
         /// <summary>
+        /// A bow's draw is felt in the picture (docs/ARCHERY.md): the view closes in by a few degrees as the string comes back, on top of
+        /// the aim's own zoom or from the hip, and springs back out when the arrow goes.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ABowsDrawClosesTheViewInAndTheLooseLetsItBackOut()
+        {
+            var rig = new GameObject("DrawRig");
+            Camera cam = rig.AddComponent<Camera>();
+            cam.fieldOfView = 60.0f;
+            ThirdPersonCamera drawCamera = rig.AddComponent<ThirdPersonCamera>();
+            drawCamera.Target = _target.transform;
+            drawCamera.AimFieldOfView = 40.0f;
+            yield return null;
+
+            IEnumerator Settle(float wanted)
+            {
+                for (int step = 0; step < 3000 && Mathf.Abs(cam.fieldOfView - wanted) > 0.01f; step++)
+                {
+                    yield return null;
+                }
+            }
+
+            drawCamera.DrawShare = 1.0f;
+            yield return Settle(60.0f - drawCamera.DrawFieldOfViewDegrees);
+            Assert.AreEqual(60.0f - drawCamera.DrawFieldOfViewDegrees, cam.fieldOfView, 0.05f, "a full draw from the hip does not close the view in");
+            drawCamera.IsAiming = true;
+            yield return Settle(40.0f - drawCamera.DrawFieldOfViewDegrees);
+            Assert.AreEqual(40.0f - drawCamera.DrawFieldOfViewDegrees, cam.fieldOfView, 0.05f, "aimed, the draw does not close in on top of the aim's zoom");
+            drawCamera.DrawShare = 0.0f;
+            yield return Settle(40.0f);
+            Assert.AreEqual(40.0f, cam.fieldOfView, 0.05f, "the loose did not let the view back out to the aim's own zoom");
+            drawCamera.IsAiming = false;
+            yield return Settle(60.0f);
+            Assert.AreEqual(60.0f, cam.fieldOfView, 0.05f, "the view did not come back to rest");
+            Object.Destroy(rig);
+        }
+
+        /// <summary>
         /// Requested: "make the camera follow the ragdoll when /sleep is
         /// used and the ragdoll is moved." Nothing moves the player's own
         /// root transform while limp (see Ragdoll's own doc comment: "only

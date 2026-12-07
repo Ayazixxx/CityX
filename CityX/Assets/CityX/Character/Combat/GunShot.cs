@@ -14,6 +14,12 @@ namespace CityX.Character
         /// <summary>A round actually left the barrel.</summary>
         public bool Fired;
 
+        /// <summary>
+        /// A shot fired earlier has now landed (a bow's arrow takes its time: docs/ARCHERY.md): the hit is confirmed with what it landed in
+        /// (<see cref="HitSomething"/>, <see cref="HitDamageable"/>, <see cref="Killed"/>, <see cref="Point"/>), and nothing kicks again.
+        /// </summary>
+        public bool Arrived;
+
         /// <summary>The trigger was pulled on an empty magazine (or mid-reload) -- a click, not a shot.</summary>
         public bool DryClick;
 

@@ -22,6 +22,10 @@ namespace CityX.UI
     ///    (an explicit ask), and a reticle that swelled with movement or fire
     ///    would be claiming otherwise. The research's own warning: never give
     ///    feedback that misleads about where the bullet goes.
+    ///  * A BOW'S DRAW (docs/ARCHERY.md; Hanzo's reticle): two brackets either
+    ///    side of the dot close in on it as the string comes back and meet it
+    ///    at full draw, where they brighten. How far the draw has come is read
+    ///    off the crosshair, where the eye already is.
     /// </summary>
     public sealed class GunReticleView : MonoBehaviour
     {
@@ -36,17 +40,28 @@ namespace CityX.UI
         public static readonly Color HitColour = new Color(1.0f, 1.0f, 1.0f, 1.0f);
         public static readonly Color KillColour = new Color(1.0f, 0.15f, 0.12f, 1.0f);
 
+        /// <summary>A bow's draw brackets: how far from the dot they start and end, pixels, and their colour drawing and at full draw.</summary>
+        public const float DrawBracketFarPixels = 34.0f;
+        public const float DrawBracketNearPixels = 9.0f;
+        public static readonly Color DrawingColour = new Color(1.0f, 1.0f, 1.0f, 0.5f);
+        public static readonly Color FullDrawColour = new Color(1.0f, 0.86f, 0.35f, 0.95f);
+
         private PlayerHud _hud;
         private GunFeel _feel;
         private RectTransform _crosshairRect;
         private Image[] _crosshairBars;
         private RectTransform _markerRoot;
         private Image[] _markerTicks;
+        private RectTransform[] _drawBrackets;
+        private Image[] _drawBracketImages;
 
         private float _markerRemaining;
         private float _markerDuration = HitMarkerSeconds;
         private Color _markerColour = HitColour;
         private float _pulseRemaining;
+
+        /// <summary>How far out from the dot a bow's draw brackets are, pixels; negative with none showing (read by tests).</summary>
+        public float DrawBracketPixels { get; private set; } = -1.0f;
 
         /// <summary>The hit/kill marker is showing (read by tests).</summary>
         public bool MarkerVisible => _markerRemaining > 0.0f;
@@ -109,6 +124,31 @@ namespace CityX.UI
                     : Colour.Normal;
             }
             ApplyCrosshair(crosshairState, Time.deltaTime);
+            ApplyDraw(_feel != null && _feel.HasGun ? _feel.DrawShare : 0.0f);
+        }
+
+        /// <summary>The brackets either side of the dot: out wide as a draw starts, in on the dot and bright at full; gone with no draw.</summary>
+        private void ApplyDraw(float draw)
+        {
+            bool showing = draw > 0.0f;
+            DrawBracketPixels = showing ? Mathf.Lerp(DrawBracketFarPixels, DrawBracketNearPixels, draw) : -1.0f;
+            if (_drawBrackets == null)
+            {
+                return;
+            }
+            Color colour = draw >= 1.0f ? FullDrawColour : DrawingColour;
+            for (int i = 0; i < _drawBrackets.Length; i++)
+            {
+                if (_drawBracketImages[i].enabled != showing)
+                {
+                    _drawBracketImages[i].enabled = showing;
+                }
+                if (showing)
+                {
+                    _drawBrackets[i].anchoredPosition = new Vector2((i == 0 ? -1.0f : 1.0f) * DrawBracketPixels, 0.0f);
+                    _drawBracketImages[i].color = colour;
+                }
+            }
         }
 
         private enum Colour { Normal, Reloading, Blocked }
@@ -153,16 +193,36 @@ namespace CityX.UI
                 image.color = new Color(1.0f, 1.0f, 1.0f, 0.0f);
                 _markerTicks[i] = image;
             }
+
+            // A bow's draw brackets: two upright strips either side of the dot, parented beside the crosshair so its fire pulse does not swell them.
+            _drawBrackets = new RectTransform[2];
+            _drawBracketImages = new Image[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var bracket = new GameObject("DrawBracket" + i, typeof(RectTransform));
+                var rect = bracket.GetComponent<RectTransform>();
+                rect.SetParent(_crosshairRect.parent, false);
+                rect.anchorMin = rect.anchorMax = _crosshairRect.anchorMin;
+                rect.sizeDelta = new Vector2(2.5f, 14.0f);
+                Image image = bracket.AddComponent<Image>();
+                image.raycastTarget = false;
+                image.enabled = false;
+                _drawBrackets[i] = rect;
+                _drawBracketImages[i] = image;
+            }
         }
 
         private void OnShot(GunShot shot)
         {
-            if (!shot.Fired)
+            if (!shot.Fired && !shot.Arrived)
             {
                 return;
             }
 
-            _pulseRemaining = FirePulseSeconds;
+            if (shot.Fired)
+            {
+                _pulseRemaining = FirePulseSeconds;
+            }
 
             if (shot.Killed)
             {

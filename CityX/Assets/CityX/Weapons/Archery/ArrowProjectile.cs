@@ -4,12 +4,13 @@ using UnityEngine;
 namespace CityX.Weapons
 {
     /// <summary>
-    /// AN ARROW OR A BOLT (docs/ARCHERY.md): the hit over its flat range is instant (a hitscan, decided by whoever loosed it: the bow, or the
-    /// crossbow's gun code), and this is what is SEEN -- the arrow crossing its flat range at <see cref="ArcheryRules.VisibleSpeed"/> to where
-    /// the hitscan ended, sticking there if it met something; and where it met nothing, carrying on from the end of its flat range as a real
-    /// falling projectile (<see cref="ArcheryRules.Gravity"/>), swept each frame, hurting whatever it lands in and sticking in it. Stuck, it
-    /// stays a while (longer in the world than in someone) and then is gone. A cosmetic one (another player's arrow, the flat part of every
-    /// arrow) hurts nothing. A BURNING one (the Fire Enhancement, docs/FIRE_ENHANCEMENT.md) flies with flames along its shaft, sets alight
+    /// AN ARROW, A BOLT OR A PEBBLE (docs/ARCHERY.md). A BOW'S ARROW is a real thing from the string on (<see cref="Fly"/>): it flies at the
+    /// speed its draw gave it and falls all the way (<see cref="ArcheryRules.Gravity"/>), swept each frame, hurting whatever it lands in when it
+    /// gets there and sticking in it; whoever loosed it hears of the landing (<see cref="Landed"/>). A CROSSBOW'S BOLT and a slingshot's pebble
+    /// are a gun's shot first: the hit over the flat range is instant (decided by whoever loosed it), and this is what is SEEN -- the shot
+    /// crossing its flat range at <see cref="ArcheryRules.VisibleSpeed"/> to where the hitscan ended, sticking there if it met something; and
+    /// where it met nothing, carrying on from there as the same real falling thing. Stuck, it stays a while (longer in the world than in
+    /// someone) and then is gone. A cosmetic one (another player's arrow, the flat part of a bolt) hurts nothing. A BURNING one (the Fire Enhancement, docs/FIRE_ENHANCEMENT.md) flies with flames along its shaft, sets alight
     /// what it hurts, lights gasoline where it lands, and burns on a few seconds stuck. A slingshot's PEBBLE (<see cref="Blunt"/>,
     /// docs/SLINGSHOT.md) flies the same, slower, draws no blood, and drops off what it hits to bounce and roll a moment instead of sticking.
     /// </summary>
@@ -70,7 +71,23 @@ namespace CityX.Weapons
         private Vector3 _velocity;
         private float _age;
         private float _stuckFor;
+        private bool _fromTheString;
         private TrailRenderer _trail;
+
+        /// <summary>What an arrow landed in.</summary>
+        public struct Landing
+        {
+            public Vector3 Point;
+
+            /// <summary>It landed in something that takes damage (a body, not a wall).</summary>
+            public bool InSomeone;
+
+            /// <summary>...and that killed it.</summary>
+            public bool Killed;
+        }
+
+        /// <summary>A flying arrow has landed (not a cosmetic one, and not a shot whose hit was decided at the loose).</summary>
+        public event System.Action<Landing> Landed;
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
 
         /// <summary>
@@ -97,7 +114,7 @@ namespace CityX.Weapons
             if (hitSomething && !cosmetic)
             {
                 var shot = prefab != null ? prefab.GetComponent<ArrowProjectile>() : null;
-                Strike(hit.collider, damage, traceFrom, penetration, striker, hit.point, burning, shot != null && shot.Blunt);
+                Strike(hit.collider, damage, traceFrom, penetration, striker, hit.point, burning, shot != null && shot.Blunt, out _, out _);
             }
             Vector3 seen = hitPoint - shownFrom;
             ArrowProjectile shown = Show(prefab, shownFrom, hitPoint, hitSomething ? hit.collider : null,
@@ -110,6 +127,55 @@ namespace CityX.Weapons
             }
             return shown;
         }
+
+        /// <summary>
+        /// A bow's arrow, loosed from the string at <paramref name="from"/> (its nock end) with <paramref name="velocity"/>: a real thing all the
+        /// way, falling, hurting what it lands in (unless <paramref name="cosmetic"/>: another player's, whose own machine decides its hit).
+        /// </summary>
+        public static ArrowProjectile Fly(GameObject prefab, Vector3 from, Vector3 velocity, float damage, float penetration, GameObject striker,
+            Collider[] ignore, bool cosmetic, bool burning = false)
+        {
+            Vector3 direction = velocity.sqrMagnitude > 1e-6f ? velocity.normalized : Vector3.forward;
+            ArrowProjectile arrow = Show(prefab, from, from, null, direction, velocity.magnitude, damage, penetration, striker, ignore, cosmetic, burning);
+            if (arrow != null)
+            {
+                arrow.CurrentPhase = Phase.Falling;
+                arrow._velocity = velocity;
+                arrow._fromTheString = true;
+            }
+            return arrow;
+        }
+
+        /// <summary>
+        /// How far down the line from <paramref name="eye"/> along <paramref name="look"/> the first thing is that an arrow from
+        /// <paramref name="nock"/> could be shot at: ahead of the bow (the camera stands behind the archer, and what is between them is not
+        /// aimed at), not the archer's own, within <paramref name="reach"/>. Null: nothing.
+        /// </summary>
+        public static float? SeenAlong(Vector3 eye, Vector3 look, Vector3 nock, float reach, Collider[] ignore)
+        {
+            float ahead = Vector3.Dot(nock - eye, look) + AheadOfTheBow;
+            int count = Physics.RaycastNonAlloc(eye, look, Hits, reach, ~0, QueryTriggerInteraction.Ignore);
+            RaycastHit[] hits = Hits;
+            if (count >= hits.Length)
+            {
+                hits = Physics.RaycastAll(eye, look, reach, ~0, QueryTriggerInteraction.Ignore);
+                count = hits.Length;
+            }
+            float? nearest = null;
+            for (int i = 0; i < count; i++)
+            {
+                float distance = hits[i].distance;
+                if (distance < ahead || (nearest.HasValue && distance >= nearest.Value) || (ignore != null && System.Array.IndexOf(ignore, hits[i].collider) >= 0))
+                {
+                    continue;
+                }
+                nearest = distance;
+            }
+            return nearest;
+        }
+
+        /// <summary>What the crosshair is on has to be at least this far ahead of the bow to be aimed at, metres.</summary>
+        public const float AheadOfTheBow = 0.5f;
 
         /// <summary>
         /// The arrow as seen, after the hitscan was decided elsewhere (the crossbow's gun code): flying from <paramref name="from"/> to
@@ -198,7 +264,7 @@ namespace CityX.Weapons
             _age = 0.0f;
         }
 
-        /// <summary>A real projectile now: gravity, the nose along the velocity, a sweep each frame; it hurts what it lands in (unless cosmetic).</summary>
+        /// <summary>A real projectile: gravity, the nose along the velocity, a sweep each frame; it hurts what it lands in (unless cosmetic).</summary>
         private void Fall(float deltaTime)
         {
             _age += deltaTime;
@@ -210,15 +276,22 @@ namespace CityX.Weapons
             _velocity += Vector3.down * (ArcheryRules.Gravity * deltaTime);
             Vector3 direction = _velocity.normalized;
             transform.rotation = Quaternion.LookRotation(direction);
-            Vector3 from = Head;
+            // Swept from its head on; in its first frame off the string from its nock, so nothing the arrow lay across on the bow is skipped.
+            bool first = _fromTheString && _age <= deltaTime;
+            Vector3 from = first ? transform.position : Head;
             float distance = _velocity.magnitude * deltaTime;
-            if (Sweep(from, direction, distance, _ignore, out RaycastHit hit))
+            if (Sweep(from, direction, distance + (first ? Length : 0.0f), _ignore, out RaycastHit hit))
             {
+                var landing = new Landing { Point = hit.point };
                 if (!Cosmetic)
                 {
-                    Strike(hit.collider, _damage, from, _penetration, _striker, hit.point, Burning, Blunt);
+                    Strike(hit.collider, _damage, from, _penetration, _striker, hit.point, Burning, Blunt, out landing.InSomeone, out landing.Killed);
                 }
                 Stick(hit.point, direction, hit.collider);
+                if (!Cosmetic && _fromTheString)
+                {
+                    Landed?.Invoke(landing);
+                }
                 return;
             }
             transform.position += direction * distance;
@@ -254,20 +327,25 @@ namespace CityX.Weapons
 
         /// <summary>
         /// The blow: physical (armour stops a share, a guard can turn it), a short stagger, Firearm Damage already in <paramref name="damage"/>;
-        /// <paramref name="burning"/>, its fire after it; <paramref name="blunt"/> (a pebble), no blood.
+        /// <paramref name="burning"/>, its fire after it; <paramref name="blunt"/> (a pebble), no blood. Says whether it was someone, and whether
+        /// that killed them.
         /// </summary>
         private static void Strike(Collider what, float damage, Vector3 from, float penetration, GameObject striker, Vector3 point, bool burning,
-            bool blunt)
+            bool blunt, out bool someone, out bool killed)
         {
+            someone = false;
+            killed = false;
             IDamageable target = what.GetComponentInParent<IDamageable>();
             if (target == null || (!target.IsAlive && !Dismemberer.TakesCorpseHits(target)))   // a corpse can still be taken apart (docs/DISMEMBERMENT.md)
             {
                 return;
             }
+            someone = target.IsAlive;
             using (new DamageContext.BloodlessScope(blunt || DamageContext.Bloodless))
             {
                 DamageContext.Strike(target, damage, from, CombatTuning.HitstunSeconds * 0.5f, DamageKind.Physical, penetration, point, striker);
             }
+            killed = someone && !target.IsAlive;
             if (burning)
             {
                 FireEnhancementAbility.Burn(target, point, striker);
@@ -284,7 +362,7 @@ namespace CityX.Weapons
                 return;
             }
             transform.rotation = Quaternion.LookRotation(direction);
-            transform.position = point + direction * (ArcheryRules.EmbedMetres - ArcheryRules.ArrowLength);
+            transform.position = point + direction * (ArcheryRules.EmbedMetres - Length);
             transform.SetParent(what.transform, true);
             StuckTo = what.transform;
             CurrentPhase = Phase.Stuck;
