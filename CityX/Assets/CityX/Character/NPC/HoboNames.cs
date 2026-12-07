@@ -25,7 +25,7 @@ namespace CityX.Character
             "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
             "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus", "Shawn",
             "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan",
-            "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah", "Meyer", "Brent", "Jerome", "Kelz", "Kyshawn", "Patrice", "Dice", "Trent", "Chet", "Crack", "Meth", "Lean", "Izaya", "Bane", "Cal", "Pierce", "Shane", "Darwin", "Ralph", "Ralfy", "Miles", "Lando", "Tariq", "Slade", "Ceej",   // (owner, 2026-12-01, added after the list; Chris already was on it)
+            "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah", "Meyer", "Brent", "Jerome", "Kelz", "Kyshawn", "Patrice", "Dice", "Trent", "Chet", "Crack", "Meth", "Lean", "Izaya", "Bane", "Cal", "Pierce", "Shane", "Darwin", "Ralph", "Ralfy", "Miles", "Lando", "Tariq", "Slade", "Ceej",   // (owner, 2026-12-01, added after the list; Chris already was on it), "Sheck", "Tafari",
         };
 
         public static readonly string[] BlackLast =
@@ -41,14 +41,14 @@ namespace CityX.Character
             "Mike", "Michael", "Jay", "Jason", "Pete", "Alex", "Max", "Jeff", "Ned", "Larry", "Bryce", "Mitchell", "Scott", "Cole", "Dreyer",
             "Coker", "Alan", "Chris", "Christopher", "Anthony",
             "Sean", "Travis", "Owen", "Bill", "Kyle", "Paul", "Ben", "Richard", "Duncan", "James", "Nathan", "Rick",
-            "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer", "Sullivan", "Meyer", "Silver", "Brent", "Brandt", "Melvin", "Dice", "Trent", "Chet", "Crack", "Meth", "Baylen", "Bane", "Cal", "Zane", "Nicholas", "Nick", "Darwin", "Ralph", "Ralfy", "Miles", "Logan", "Jake", "Chad", "Brennan", "Slade",   // (owner, 2026-12-01, added after the list)
+            "Wade", "Ron", "Myles", "Ray", "Shane", "Martin", "Tony", "Toby", "Mark", "Edd", "Tyler", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Zachariah", "Hunter", "Sawyer", "Sullivan", "Meyer", "Silver", "Brent", "Brandt", "Melvin", "Dice", "Trent", "Chet", "Crack", "Meth", "Baylen", "Bane", "Cal", "Zane", "Nicholas", "Nick", "Darwin", "Ralph", "Ralfy", "Miles", "Logan", "Jake", "Chad", "Brennan", "Slade",   // (owner, 2026-12-01, added after the list), "Kayden", "Todd", "Luke",
         };
 
         public static readonly string[] WhiteLast =
         {
             "Zander", "Harper", "Evans", "Bobson", "White", "Mayhew", "Cress", "Vance", "Lance", "Manson", "Hyde", "Smith", "Johnson", "Anderson",
             "Cash", "Payne", "Jay", "Hall", "Mitchell", "Scott", "Coleman", "Grey", "Dreyer", "Coker", "Murphy", "Henderson",
-            "Owens", "Peters", "Gacy", "Ray", "Anthony", "Maxim", "Platner", "Gray", "Turner", "Allen", "Ryland", "Mercer", "Silver", "Silverman", "Anson", "Mills", "Rissman", "Reznor", "Stevens", "Wellens", "Rogan", "Steckler", "Dawson", "Dickson", "Jones",   // (owner, 2026-12-01, added after the list)
+            "Owens", "Peters", "Gacy", "Ray", "Anthony", "Maxim", "Platner", "Gray", "Turner", "Allen", "Ryland", "Mercer", "Silver", "Silverman", "Anson", "Mills", "Rissman", "Reznor", "Stevens", "Wellens", "Rogan", "Steckler", "Dawson", "Dickson", "Jones",   // (owner, 2026-12-01, added after the list), "Westfall", "Bergeron", "Way",
         };
 
         /// <summary>The Asian hobos' (owner, 2026-12-01: "make their names randomized from this list. same F L code").</summary>
@@ -56,7 +56,7 @@ namespace CityX.Character
         {
             "Chingus", "Chingy", "Yao", "Fei", "Bing", "Fujiyoshi", "Shinji", "Ishida", "Issei", "Wan-Li", "Lee", "Hanate", "Hyundai", "Bang",
             "Kisuke", "Ichimaru", "Teruichi", "Jong", "Ming", "Xing", "Xao", "Lao", "Ling", "Lingy", "Han", "Ching", "Kaiza", "Kaizen", "Ryusuke",
-            "Takeshi", "Sato", "Yoshida", "Kenji", "Huang", "Cho", "Seung", "Zhao", "Kazuma", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Liang", "Chen", "Kazuto", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru", "Zaru", "Izaya", "Toyoda", "Mizuki", "Shao", "Sheng", "Wang", "Kaku", "Wu-Sheng", "Ching-Lao", "Kiro", "Xi", "Ibiki", "Masashi", "Zhang", "Kazutora", "Donggyu", "Hayato",
+            "Takeshi", "Sato", "Yoshida", "Kenji", "Huang", "Cho", "Seung", "Zhao", "Kazuma", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Liang", "Chen", "Kazuto", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru", "Zaru", "Izaya", "Toyoda", "Mizuki", "Shao", "Sheng", "Wang", "Kaku", "Wu-Sheng", "Ching-Lao", "Kiro", "Xi", "Ibiki", "Masashi", "Zhang", "Kazutora", "Donggyu", "Hayato", "Yapoji",
         };
 
         public static readonly string[] AsianLast =
