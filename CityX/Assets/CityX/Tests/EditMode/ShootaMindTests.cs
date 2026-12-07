@@ -61,6 +61,79 @@ namespace CityX.Tests
             Assert.Greater(pauses, 2, "he never paused between bursts");
         }
 
+        /// <summary>
+        /// Staggered by a hit he cannot fire, and once the stagger ends he needs a beat to bring the rifle back on you (owner, 2026-12-06: "once
+        /// i get close even if ive got him in a "combo" he just shoots me while im hitting him"): hits kept coming inside that beat keep him off
+        /// the trigger altogether.
+        /// </summary>
+        [Test]
+        public void AfterAStaggerHeNeedsABeatToBringTheRifleBackBeforeHeFires()
+        {
+            var mind = new ShootaMind(5);
+            Run(mind, Seeing(), ShootaMind.ReactionSeconds + 0.1f);
+            Assert.IsTrue(mind.ShouldFire, "setup: he is not firing");
+
+            ShootaMind.Senses stunned = Seeing();
+            stunned.Stunned = true;
+            bool fired = false;
+            // A combo: staggered half a second a hit, a hit every 0.75 s.
+            for (int hit = 0; hit < 3; hit++)
+            {
+                for (float t = 0.0f; t < 0.5f; t += Frame)
+                {
+                    mind.Tick(stunned, Frame);
+                    fired |= mind.ShouldFire;
+                }
+                for (float t = 0.0f; t < 0.25f; t += Frame)
+                {
+                    mind.Tick(Seeing(), Frame);
+                    fired |= mind.ShouldFire;
+                }
+            }
+            Assert.IsFalse(fired, "he fired between the hits of a combo kept up");
+
+            // The combo stops: a beat later he shoots again.
+            float waited = 0.0f;
+            for (; waited < 2.0f && !mind.ShouldFire; waited += Frame)
+            {
+                mind.Tick(Seeing(), Frame);
+            }
+            Assert.IsTrue(mind.ShouldFire, "he never shot again once the hits stopped");
+            Assert.That(waited + 0.25f, Is.InRange(ShootaMind.RecoverAfterHitSeconds - 0.02f, ShootaMind.RecoverAfterHitSeconds + 0.05f),
+                "he came back onto the trigger too soon or too late after the last stagger");
+        }
+
+        /// <summary>Close, he backs away as he shoots, until you are well clear; not while staggered, and not when you are only near.</summary>
+        [Test]
+        public void TooCloseHeBacksAwayShootingUntilYouAreWellClear()
+        {
+            var mind = new ShootaMind(9);
+            ShootaMind.Senses at = Seeing();
+            at.TargetDistance = 6.0f;
+            Run(mind, at, ShootaMind.ReactionSeconds + 0.1f);
+            Assert.IsFalse(mind.BacksAway, "he backs away from someone 6 m off");
+
+            at.TargetDistance = 3.0f;
+            mind.Tick(at, Frame);
+            Assert.IsTrue(mind.BacksAway, "he does not back away from someone 3 m off");
+            Assert.IsTrue(mind.ShouldFire, "backing away, he stopped shooting");
+            at.TargetDistance = 6.0f;
+            mind.Tick(at, Frame);
+            Assert.IsTrue(mind.BacksAway, "he stopped backing away the moment he was out of reach (he should make real distance)");
+            at.TargetDistance = ShootaMind.BackAwayUntil + 0.1f;
+            mind.Tick(at, Frame);
+            Assert.IsFalse(mind.BacksAway, "well clear, he is still backing away");
+
+            at.TargetDistance = 3.0f;
+            at.Stunned = true;
+            mind.Tick(at, Frame);
+            Assert.IsFalse(mind.BacksAway, "staggered, he backs away");
+            at.Stunned = false;
+            at.SeesTarget = false;
+            mind.Tick(at, Frame);
+            Assert.IsFalse(mind.BacksAway, "he backs away from someone he cannot see");
+        }
+
         [Test]
         public void OutOfRoundsHeRunsForCoverReloadsThereStaysDownABeatThenLeansOut()
         {

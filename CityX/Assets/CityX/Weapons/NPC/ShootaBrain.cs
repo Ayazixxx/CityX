@@ -52,6 +52,9 @@ namespace CityX.Weapons
 
         public int RoundsFired { get; private set; }
 
+        /// <summary>He is backing away from a target too close (ShootaMind.BacksAway).</summary>
+        public bool BacksAway => _mind.BacksAway;
+
         public int Hits { get; private set; }
 
         public bool HasCover => _hasCover;
@@ -273,6 +276,7 @@ namespace CityX.Weapons
                 _hasLastSeen = true;
             }
             bool reloading = IsReloading();
+            bool stunned = _vitals != null && _vitals.IsStunned;
             if (_tookDamage)
             {
                 _wantCoverUntil = Time.time + ShootaMind.HurtMemorySeconds;
@@ -292,11 +296,11 @@ namespace CityX.Weapons
                 TookDamage = _tookDamage,
                 HasCover = _hasCover,
                 AtCover = _hasCover && Flat(transform.position - _cover).magnitude <= AtCoverMetres,
+                Stunned = stunned,
             };
             _tookDamage = false;
             ShootaState state = _mind.Tick(senses, deltaTime);
 
-            bool stunned = _vitals != null && _vitals.IsStunned;
             if (_locomotion == null || !_locomotion.enabled)
             {
                 return;
@@ -333,6 +337,10 @@ namespace CityX.Weapons
                     {
                         float side = Opponents.Alive(_target) ? -EnemyPack.CrowdSide(transform, _target.transform.position) : 0.0f;
                         input.Move = new Vector2(side != 0.0f ? side : 1.0f, 0.0f);
+                    }
+                    else if (_mind.BacksAway && Opponents.Alive(_target))
+                    {
+                        input.Move = BackAway(input.YawDegrees, deltaTime);
                     }
                     else
                     {
@@ -372,6 +380,34 @@ namespace CityX.Weapons
                     return new LocomotionInput { Move = new Vector2(0.0f, stroll.Move), YawDegrees = stroll.YawDegrees, GunEquipped = true };
                 }
             }
+        }
+
+        /// <summary>How far behind him he looks for ground before stepping back, metres, and how far down it may be (a kerb, not a roof's edge).</summary>
+        public const float BackStepLook = 1.2f;
+
+        public const float BackStepDrop = 1.0f;
+
+        /// <summary>
+        /// Backing away from a target too close (ShootaMind.BacksAway), as the walk keys he would press facing it: straight away from it, round
+        /// whatever is behind him (the civilians' steering), and not off an edge: with no ground a step behind he stands his ground.
+        /// </summary>
+        private Vector2 BackAway(float facingYaw, float deltaTime)
+        {
+            Vector3 away = Flat(transform.position - _target.transform.position);
+            away = away.sqrMagnitude > 1e-4f ? away.normalized : -transform.forward;
+            Vector3 steer = _steering.Steer(transform, away, deltaTime);
+            if (steer.sqrMagnitude < 1e-4f)
+            {
+                steer = away;
+            }
+            float scale = _locomotion != null ? _locomotion.WorldHeight / BodyRig.StandingHeight : 1.0f;
+            Vector3 step = transform.position + steer.normalized * (BackStepLook * scale) + Vector3.up * (0.5f * scale);
+            if (!Physics.Raycast(step, Vector3.down, (0.5f + BackStepDrop) * scale, ~0, QueryTriggerInteraction.Ignore))
+            {
+                return Vector2.zero;
+            }
+            Vector3 local = Quaternion.Euler(0.0f, -facingYaw, 0.0f) * steer.normalized;
+            return new Vector2(local.x, local.z);
         }
 
         /// <summary>Where to run next on the way to cover: the corner to turn at first (CoverPicker's way round a building), then the spot.</summary>

@@ -9,8 +9,8 @@ namespace CityX.Tests
 {
     /// <summary>
     /// THE SHOOTA ON THE REAL BODY WITH THE REAL AK (owner, 2026-10-15): he shoots a player he can see and hurts them, never through a wall,
-    /// runs behind a crate when hurt, and when his magazine runs dry he takes cover and changes it there. Simulated at a steady 60 frames a
-    /// second.
+    /// runs behind a crate when hurt, and when his magazine runs dry he takes cover and changes it there; a sword combo kept up keeps him off
+    /// the trigger, and too close he backs away shooting, but not off an edge (2026-12-06). Simulated at a steady 60 frames a second.
     /// </summary>
     public sealed class ShootaPlayTests
     {
@@ -133,6 +133,118 @@ namespace CityX.Tests
             Assert.IsTrue(wasDry, $"he never ran low ({shoota.Magazine} left, {shoota.RoundsFired} fired)");
             Assert.IsTrue(reloaded, $"he never finished changing the magazine ({shoota.State}, {shoota.Magazine})");
             Assert.Greater(reloadsAnnounced, 0, "his reload was not announced: other players would see the magazine fill by itself");
+        }
+
+        /// <summary>
+        /// The real player with the Combat Sword, driven as the input reader drives it: facing the Shoota, running at him when he is out of
+        /// reach, and within it clicking for a light every frame <paramref name="clicking"/> says so.
+        /// </summary>
+        private static IEnumerator Fight(PlayerVitals player, ShootaBrain shoota, float seconds, System.Func<bool> clicking, System.Func<bool> until)
+        {
+            var combat = player.GetComponent<SoulsSwordCombat>();
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            for (float t = 0.0f; t < seconds && !until(); t += 1.0f / 60.0f)
+            {
+                Vector3 to = Flat(shoota.transform.position - player.transform.position);
+                float yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                bool inReach = to.magnitude <= SwordReach;
+                if (inReach && clicking())
+                {
+                    combat.RequestLight(yaw);
+                }
+                combat.Tick(1.0f / 60.0f);
+                // Walking on at him through the swings (a sword takes nothing from the walk), running when out of reach and not swinging.
+                bool chase = !inReach && !combat.IsCommitted;
+                bool sprinting = player.TickStamina(chase, 1.0f / 60.0f);
+                locomotion.Tick(new LocomotionInput
+                {
+                    Move = to.magnitude > StandOff ? new Vector2(0.0f, 1.0f) : Vector2.zero,
+                    YawDegrees = yaw,
+                    Sprint = sprinting,
+                    Sword1HEquipped = true,
+                    LockedOn = !sprinting,
+                }, 1.0f / 60.0f);
+                yield return null;
+            }
+        }
+
+        /// <summary>How near the player has to be to swing: a light's step carries the blade the rest of the way, metres.</summary>
+        private const float SwordReach = 3.0f;
+
+        /// <summary>...and how near the player walks before standing to swing, metres.</summary>
+        private const float StandOff = 1.8f;
+
+        /// <summary>The player with the Combat Sword in hand (the real prefab, put in the hand as the inventory does), its input reader off.</summary>
+        private IEnumerator TakeOutTheSword(PlayerVitals player)
+        {
+            player.GetComponent<PlayerInputReader>().enabled = false;
+            GameObject sword = Object.Instantiate(Load("Assets/CityX/Weapons/CombatSword.prefab"));
+            Assert.IsNotNull(sword, "no CombatSword.prefab -- rebuild the scene");
+            _made.Add(sword);
+            sword.GetComponent<SwordWeapon>().OnEquip(player.gameObject, CityX.Items.ItemInstanceData.None);
+            yield return null;
+            var combat = player.GetComponent<SoulsSwordCombat>();
+            Assert.IsTrue(combat != null && combat.IsEquipped && combat.IsOneHanded, "setup: the Combat Sword is not in hand, one-handed");
+        }
+
+        /// <summary>
+        /// The owner's fight (2026-12-06: "once i get close even if ive got him in a "combo" he just shoots me while im hitting him"): with the
+        /// real sword against the real Shoota, from the combo's first hit to its last he gets no round off.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ASwordComboKeptUpKeepsHimOffTheTrigger()
+        {
+            (ShootaBrain shoota, PlayerVitals player) = Stage(2.2f);
+            yield return TakeOutTheSword(player);
+            var shootaVitals = shoota.GetComponent<PlayerVitals>();
+            shootaVitals.Vitality = 200;   // 2,100 health: he lives through the combo, and every hit is still counted (infinite health counts none)
+            shootaVitals.Revive();
+            var roundsAtHit = new System.Collections.Generic.List<int>();
+            shootaVitals.Damaged += amount => roundsAtHit.Add(shoota.RoundsFired);
+            yield return Seconds(ShootaMind.ReactionSeconds + 0.3f);
+            Assert.Greater(shoota.RoundsFired, 0, "setup: he never opened fire");
+
+            yield return Fight(player, shoota, 4.0f, () => true, () => roundsAtHit.Count >= 3);
+            Assert.GreaterOrEqual(roundsAtHit.Count, 3, $"the combo's three hits did not all land ({roundsAtHit.Count}; he is {Vector3.Distance(player.transform.position, shoota.transform.position):F1} m off)");
+            Assert.AreEqual(roundsAtHit[0], roundsAtHit[2], $"he fired {roundsAtHit[2] - roundsAtHit[0]} rounds between the combo's first hit and its third");
+        }
+
+        /// <summary>Stood next to, he backs off shooting until he is well clear, and comes back to standing his ground.</summary>
+        [UnityTest]
+        public IEnumerator TooCloseHeBacksAwayShootingUntilHeIsWellClear()
+        {
+            (ShootaBrain shoota, PlayerVitals player) = Stage(3.0f);
+            int roundsBefore = 0;
+            bool backed = false;
+            for (int i = 0; i < 60 * 5; i++)
+            {
+                yield return null;
+                if (shoota.BacksAway && !backed)
+                {
+                    backed = true;
+                    roundsBefore = shoota.RoundsFired;
+                }
+            }
+            Assert.IsTrue(backed, "a player 3 m off never made him back away");
+            float distance = Vector3.Distance(Flat(shoota.transform.position), Flat(player.transform.position));
+            Assert.Greater(distance, ShootaMind.BackAwayWithin + 1.0f, $"he is only {distance:F1} m off after five seconds");
+            Assert.Greater(shoota.RoundsFired, roundsBefore + 3, "he stopped shooting while backing away");
+            Assert.IsFalse(shoota.BacksAway, "well clear, he is still backing away");
+        }
+
+        /// <summary>On a roof with its edge just behind him, he stands his ground rather than back off it.</summary>
+        [UnityTest]
+        public IEnumerator HeDoesNotBackOffAnEdge()
+        {
+            (ShootaBrain shoota, PlayerVitals player) = Stage(3.0f);
+            // A raised deck 6 m up: the Shoota stands a metre from its back edge, the player on it 3 m in front of him.
+            Box(new Vector3(0.0f, 5.5f, 4.0f), new Vector3(12.0f, 1.0f, 10.0f));
+            shoota.transform.position = new Vector3(0.0f, 6.05f, -0.2f);
+            player.transform.position = new Vector3(0.0f, 6.05f, 3.0f);
+            Physics.SyncTransforms();
+            yield return Seconds(3.0f);
+            Assert.Greater(shoota.transform.position.y, 5.5f, "he backed off the edge and fell");
+            Assert.Greater(shoota.transform.position.z, -1.0f, "he went over the edge");
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0.0f, v.z);

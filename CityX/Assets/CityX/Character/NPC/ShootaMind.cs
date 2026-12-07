@@ -61,6 +61,22 @@ namespace CityX.Character
 
         public const float BurstPauseMax = 0.85f;
 
+        /// <summary>
+        /// After a hit has staggered him, he needs this long to bring the rifle back onto you before he fires again, seconds (owner,
+        /// 2026-12-06, of a sword fight: "once i get close even if ive got him in a "combo" he just shoots me while im hitting him"). He fired
+        /// the instant his stagger ran out, and a sword's swings come further apart than its hits stagger: kept up, a combo now keeps him off
+        /// the trigger; a pause or a finisher's long recovery gives him his shot back.
+        /// </summary>
+        public const float RecoverAfterHitSeconds = 0.35f;
+
+        /// <summary>
+        /// Closer than this, he backs away as he shoots (a rifleman with a sword in his face makes distance), until you are this far: metres
+        /// (owner, 2026-12-06: "make him back away when you're close").
+        /// </summary>
+        public const float BackAwayWithin = 5.0f;
+
+        public const float BackAwayUntil = 7.5f;
+
         /// <summary>What the body tells the mind each frame.</summary>
         public struct Senses
         {
@@ -74,6 +90,9 @@ namespace CityX.Character
             public bool HasCover;
             public bool AtCover;
             public bool Dead;
+
+            /// <summary>Staggered by a hit: he can neither shoot nor move.</summary>
+            public bool Stunned;
         }
 
         public ShootaState State { get; private set; } = ShootaState.Idle;
@@ -91,6 +110,12 @@ namespace CityX.Character
 
         /// <summary>The trigger is pulled this frame (the body fires at the gun's rate while it is).</summary>
         public bool ShouldFire { get; private set; }
+
+        /// <summary>He is backing away from a target too close for comfort, still facing and shooting it.</summary>
+        public bool BacksAway { get; private set; }
+
+        /// <summary>Seconds left before he can shoot again after a stagger.</summary>
+        public float RecoverLeft { get; private set; }
 
         private float _sinceHurt = 1e6f;
         private float _reaction;
@@ -113,8 +138,10 @@ namespace CityX.Character
             ShouldFire = false;
             if (senses.Dead)
             {
+                BacksAway = false;
                 return State = ShootaState.Dead;
             }
+            RecoverLeft = senses.Stunned ? RecoverAfterHitSeconds : Mathf.Max(0.0f, RecoverLeft - deltaTime);
             _sinceHurt = senses.TookDamage ? 0.0f : _sinceHurt + deltaTime;
             SinceSeen = senses.SeesTarget ? 0.0f : SinceSeen + deltaTime;
             _coverCooldown = Mathf.Max(0.0f, _coverCooldown - deltaTime);
@@ -146,7 +173,7 @@ namespace CityX.Character
                     else if (senses.SeesTarget)
                     {
                         _reaction += deltaTime;
-                        if (_reaction >= ReactionSeconds)
+                        if (_reaction >= ReactionSeconds && RecoverLeft <= 0.0f)
                         {
                             Trigger(deltaTime);
                         }
@@ -215,6 +242,8 @@ namespace CityX.Character
                     }
                     break;
             }
+            bool close = senses.SeesTarget && senses.TargetDistance < (BacksAway ? BackAwayUntil : BackAwayWithin);
+            BacksAway = State == ShootaState.Engage && close && !senses.Stunned;
             return State;
         }
 

@@ -40,6 +40,23 @@
 
 His AK-47 falls from his hands to the street for the player to pick up with E (docs/DROPPED_ITEMS.md), on this machine alone, as he is.
 
+## Against a sword (2026-12-06)
+
+Owner: "even with 80% block chance im having a hard time defeating a shoota with the combat sword ... once i get close even if ive got him
+in a "combo" he just shoots me while im hitting him", and "with 80% block chance vs a npc i feel like i should be able to have some chance
+of defeating it". The AK stays strong; his damage stays 17.5 a round (35% of the player's AK, the owner's pick of three).
+
+What was wrong: a sword hit staggers him about half a second, the Combat Sword's hits come 0.55 to 0.75 s apart within a combo and about 1.2 s
+across a finisher's recovery, and he fired the instant a stagger ran out. Measured with the real sword and the real Shoota, 3 rounds went off
+between a combo's first hit and its third, at full damage, the player's guard being down while swinging (Block Chance only works on a held guard).
+
+| | |
+|---|---|
+| A beat after a stagger | once a stagger ends he needs **0.35 s** to bring the rifle back on you before he fires (`ShootaMind.RecoverAfterHitSeconds`). A combo kept up keeps him off the trigger (0 rounds from first hit to third); a pause, or a finisher's long recovery, gives him his shots back |
+| Backing away | closer than **5 m** he backs away as he shoots, until you are **7.5 m** off (`ShootaMind.BacksAway`), round what is behind him (the civilians' steering), and not off an edge: with no ground a step behind, he stands his ground (`ShootaBrain.BackAway`). He backs off at about 2 m/s; walking through your swings you keep up with him, and he cannot move while staggered |
+
+The numbers are mine. Not changed: his damage, his aim, his bursts, his cover rules.
+
 ## Cover (`Character/NPC/CoverPicker.cs`)
 
 Rings of spots round him (2.5 to 20 m, 16 each): a spot is cover when the lines from your eye to a crouching body there (head and chest) both
@@ -63,5 +80,6 @@ by path; `EnemyPrefabAnimatorTests` guards it.
 ## Tests
 
 `ShootaMindTests` (EditMode: the reaction beat and bursts, cover and reload, no ducking at every hit, chase and give up, spread, cover behind
-a crate and round a block's corner), `ShootaPlayTests` (the real prefab: hits a player in sight, never through a wall, runs behind a crate
-when hurt and reloads in cover). `ShootaCapture` (Explicit, `-Graphics`) renders him in the city.
+a crate and round a block's corner, the beat after a stagger, backing away), `ShootaPlayTests` (the real prefab: hits a player in sight, never
+through a wall, runs behind a crate when hurt and reloads in cover; the real Combat Sword's combo kept up gets no round off him; too close he
+backs away shooting until well clear; he does not back off an edge). `ShootaCapture` (Explicit, `-Graphics`) renders him in the city.
