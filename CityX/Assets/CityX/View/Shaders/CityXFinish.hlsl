@@ -7,7 +7,10 @@
 // a shape with an edge, never a soft sheen:
 //   metal: the paint mirrors a bright sky over a darker ground, split at a hard horizon that slides as the body or the eye turns (the
 //     chrome of a cartoon), and a light on it leaves one small, bright highlight tinted by the paint. The horizon sits low, so what
-//     faces the eye mirrors the sky: a small painted thing made metal (a tooth) comes out brighter, not darker;
+//     faces the eye mirrors the sky: a small painted thing made metal (a tooth) comes out brighter, not darker. The top half of the
+//     slider is polish (CityXFinishPolish; owner, 2026-12-08: "can we make the max metallic shine even shinier"): a white-hot gleam
+//     along the horizon over a darker ground, edges that turn white as they turn from the eye, and a bigger highlight with a glow
+//     round it, bright enough for the game's bloom (the creator's own camera has none, so all of it reads without);
 //   rubber: a light leaves a wide white highlight, as on a vinyl toy;
 //   cloth: no highlight of any kind, a fine weave of threads (the paint's own texels, faded out with distance before it can shimmer),
 //     a paler fuzz where the surface turns away from the eye, and a shade side less dark (CityXFinishSoftens).
@@ -31,6 +34,21 @@ static half cityxFinishWeave = 0.0;
 #define CITYX_METAL_HORIZON 0.03
 // The mirrored direction's height at which the horizon lies.
 #define CITYX_METAL_HORIZON_AT -0.3
+// Polish: the metal amount it starts at (it is full at 1). Polished full, the ground just under the horizon is this share of the
+// paint; a gleam this far up from the horizon goes this far toward white; the edges go toward white from this far off facing the eye
+// to this far (1 - N.V), by this much; the highlight shows from this cosine and is this strong (over 1: it blooms), with a glow round
+// it this much wider (in the cosine) and this strong.
+#define CITYX_POLISH_FROM 0.5
+#define CITYX_POLISH_GROUND_HIGH 0.38
+#define CITYX_POLISH_GLEAM_HEIGHT 0.16
+#define CITYX_POLISH_GLEAM 0.85
+#define CITYX_POLISH_RIM_FROM 0.62
+#define CITYX_POLISH_RIM_FULL 0.9
+#define CITYX_POLISH_RIM 0.7
+#define CITYX_POLISH_SHINE_AT 0.95
+#define CITYX_POLISH_SHINE 3.0
+#define CITYX_POLISH_GLOW_WIDTH 0.07
+#define CITYX_POLISH_GLOW 0.45
 // Metal's highlight: the cosine between the surface and the halfway direction at which it shows, half its edge, how strong, and how much
 // of the paint's colour is in it.
 #define CITYX_METAL_SHINE_AT 0.975
@@ -83,17 +101,29 @@ bool CityXFinished()
     return any(cityxFinish.rgb > 0.004);
 }
 
+// How polished the metal is: none up to CITYX_POLISH_FROM of the slider, all of it at the slider's end.
+half CityXFinishPolish()
+{
+    return smoothstep(CITYX_POLISH_FROM, 1.0, cityxFinish.r);
+}
+
 // The paint's own colour as the finish shows it under any light: metal's mirrored sky and ground, cloth's weave and fuzz.
 half3 CityXFinishBody(half3 diffuse, half3 normalWS, half3 viewDirectionWS)
 {
+    half polish = CityXFinishPolish();
     half height = reflect(-viewDirectionWS, normalWS).y - CITYX_METAL_HORIZON_AT;
     half sky = lerp(CITYX_METAL_SKY_LOW, CITYX_METAL_SKY_HIGH, saturate(height / (1.0 - CITYX_METAL_HORIZON_AT)));
-    half ground = lerp(CITYX_METAL_GROUND_HIGH, CITYX_METAL_GROUND_LOW, saturate(-height / (1.0 + CITYX_METAL_HORIZON_AT)));
-    half mirrored = lerp(ground, sky, smoothstep(-CITYX_METAL_HORIZON, CITYX_METAL_HORIZON, height));
-    diffuse *= lerp(1.0, mirrored, cityxFinish.r);
+    half ground = lerp(lerp(CITYX_METAL_GROUND_HIGH, CITYX_POLISH_GROUND_HIGH, polish), CITYX_METAL_GROUND_LOW,
+                       saturate(-height / (1.0 + CITYX_METAL_HORIZON_AT)));
+    half over = smoothstep(-CITYX_METAL_HORIZON, CITYX_METAL_HORIZON, height);
+    diffuse *= lerp(1.0, lerp(ground, sky, over), cityxFinish.r);
+
+    half away = 1.0 - saturate(dot(normalWS, viewDirectionWS));
+    half gleam = over * (1.0 - smoothstep(CITYX_POLISH_GLEAM_HEIGHT * 0.6, CITYX_POLISH_GLEAM_HEIGHT, height)) * CITYX_POLISH_GLEAM;
+    half rim = smoothstep(CITYX_POLISH_RIM_FROM, CITYX_POLISH_RIM_FULL, away) * CITYX_POLISH_RIM;
+    diffuse = lerp(diffuse, half3(1.0, 1.0, 1.0), max(gleam, rim) * polish);
 
     diffuse *= 1.0 - cityxFinishWeave * cityxFinish.b * CITYX_CLOTH_WEAVE;
-    half away = 1.0 - saturate(dot(normalWS, viewDirectionWS));
     half fuzz = smoothstep(CITYX_CLOTH_FUZZ_FROM, CITYX_CLOTH_FUZZ_FULL, away) * cityxFinish.b * CITYX_CLOTH_FUZZ;
     return lerp(diffuse, half3(1.0, 1.0, 1.0), fuzz);
 }
@@ -118,8 +148,11 @@ half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 normalWS, half3 li
     half rubberAt = lerp(CITYX_RUBBER_SHINE_NARROW, CITYX_RUBBER_SHINE_WIDE, cityxFinish.g);
     half rubber = smoothstep(rubberAt - CITYX_RUBBER_SHINE_EDGE, rubberAt + CITYX_RUBBER_SHINE_EDGE, NdotH) * cityxFinish.g * CITYX_RUBBER_SHINE;
 
-    half metal = smoothstep(CITYX_METAL_SHINE_AT - CITYX_METAL_SHINE_EDGE, CITYX_METAL_SHINE_AT + CITYX_METAL_SHINE_EDGE, NdotH)
-                 * cityxFinish.r * CITYX_METAL_SHINE;
+    half polish = CityXFinishPolish();
+    half metalAt = lerp(CITYX_METAL_SHINE_AT, CITYX_POLISH_SHINE_AT, polish);
+    half metal = smoothstep(metalAt - CITYX_METAL_SHINE_EDGE, metalAt + CITYX_METAL_SHINE_EDGE, NdotH)
+                 * cityxFinish.r * lerp(CITYX_METAL_SHINE, CITYX_POLISH_SHINE, polish);
+    metal += smoothstep(metalAt - CITYX_POLISH_GLOW_WIDTH, metalAt, NdotH) * polish * CITYX_POLISH_GLOW;
 
     half3 shine = rubber + lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_METAL_SHINE_TINT) * metal;
     return shine * lightColour * CityXFinishKeepsShine();
