@@ -96,3 +96,16 @@ No Animator: `Wraith.LateUpdate` sets every bone from a few slow sines over the 
 - 72k triangles with no lighter version: fine for a few, not a crowd. The arms and hands are most of that, and could share the body's lighter versions when those exist.
 - Several hunt alone: they do not take turns (`EnemyPack`).
 - The owner's Meshy file is not in the project, only the cut-down `.glb`.
+
+## Height (2026-12-07)
+
+Owner: "they can hit you when they are below you and you are standing way above. make it so wraiths can fly around and float naturally as part
+of their movement and will float toward you if you are standing closely above them".
+
+- **Drifting at heights of its own** (`WraithDrift.Altitude`): each drift picks a height over its hover, by the street 40% of the time, else
+  0.8 to 5 m up (`AltitudeMost`), and it rises or sinks to it at 0.6 m/s as it goes. Its own dice (`_sky`), so its headings are as before.
+- **Floating to its prey's level**: it notices and keeps hunting a prey up to 8 m above or below the level it hovers at (`WraithHunt.RiseMostMetres`),
+  and while it hunts it hovers level with the prey's feet (never under its ground, `Wraith._levelWithY`).
+- **Striking only level**: it lunges or swings only within 1.2 m of the prey's level (`LevelMetres`); before, the hunt measured along the ground
+  alone and the lunge then pulled its body up to the neck, so it bit players standing over it.
+- It never rises or sinks faster than 2.5 m/s (`WraithDrift.EaseHeight`). Tests: `WraithHeightTests`, `WraithPlayTests` (hover over its drift height).

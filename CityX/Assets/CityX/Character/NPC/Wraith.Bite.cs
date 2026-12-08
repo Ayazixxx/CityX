@@ -253,6 +253,8 @@ namespace CityX.Character
                 ? sight.Exists && FistOnPrey()
                 : sight.Exists && Jaw != null && (NeckPoint() - Jaw.position).sqrMagnitude <= BiteReachMetres * BiteReachMetres;
             _hunt.Tick(deltaTime, transform.position, sight, reached);
+            _levelWithY = sight.Exists && _hunt.Phase != WraithPhase.Drifting && Mathf.Abs(WraithHunt.Above(transform.position, sight.Position)) <= WraithHunt.RiseMostMetres
+                ? sight.Position.y : float.NaN;
             if (_hunt.Changed)
             {
                 ShowPhase(_hunt.Phase);

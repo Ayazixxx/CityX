@@ -45,7 +45,26 @@ namespace CityX.Character
         /// <summary>How fast the height eases onto its target, per second.</summary>
         public const float HoverEase = 4.0f;
 
+        /// <summary>The fastest it rises or sinks, metres a second: a float, not a jump.</summary>
+        public const float ClimbSpeed = 2.5f;
+
+        /// <summary>
+        /// How high over its hover it may drift, metres (owner, 2026-12-07: "make it so wraiths can fly around and float naturally as part of
+        /// their movement"): each drift picks a height, from the street to this, and it rises or sinks to it slowly as it goes.
+        /// </summary>
+        public const float AltitudeMost = 5.0f;
+
+        /// <summary>The share of drifts that keep low, by the street.</summary>
+        public const double LowShare = 0.4;
+
+        /// <summary>How fast its drifting height changes, metres a second.</summary>
+        public const float AltitudeSpeed = 0.6f;
+
         private readonly DeterministicRandom _random;
+
+        /// <summary>Its heights' own dice, so its headings are the same as before heights were added.</summary>
+        private readonly DeterministicRandom _sky;
+        private float _altitudeGoal;
         private readonly Vector3 _home;
 
         private Vector3 _heading;
@@ -57,6 +76,9 @@ namespace CityX.Character
         public WraithDrift(int seed, Vector3 home)
         {
             _random = new DeterministicRandom(seed);
+            _sky = new DeterministicRandom(seed ^ 0x5bd1e995);
+            _altitudeGoal = PickAltitude();
+            Altitude = _altitudeGoal;
             _home = home;
             _heading = RandomHeading();
             _goal = _heading;
@@ -68,6 +90,9 @@ namespace CityX.Character
 
         /// <summary>How fast it is drifting, metres per second (0 lingering).</summary>
         public float Speed => _speed;
+
+        /// <summary>How high over its hover it is drifting now, metres.</summary>
+        public float Altitude { get; private set; }
 
         /// <summary>Hanging in the air between drifts.</summary>
         public bool IsLingering => _lingering;
@@ -105,6 +130,7 @@ namespace CityX.Character
                     {
                         _timer = (float)_random.Range(DriftMinSeconds, DriftMaxSeconds);
                         _goal = RandomHeading();
+                        _altitudeGoal = PickAltitude();
                     }
                 }
             }
@@ -112,6 +138,7 @@ namespace CityX.Character
             _heading = Vector3.RotateTowards(_heading, _goal, TurnDegreesPerSecond * Mathf.Deg2Rad * deltaTime, 0.0f);
             _heading.y = 0.0f;
             _heading.Normalize();
+            Altitude = Mathf.MoveTowards(Altitude, _altitudeGoal, AltitudeSpeed * deltaTime);
             float wanted = _lingering ? 0.0f : CruiseSpeed;
             _speed = Mathf.MoveTowards(_speed, wanted, Acceleration * deltaTime);
             return _heading * _speed;
@@ -122,6 +149,18 @@ namespace CityX.Character
 
         /// <summary>Where the root wants to be over ground at <paramref name="groundY"/>, at <paramref name="time"/>.</summary>
         public static float HoverTargetY(float groundY, float time) => groundY + HoverHeight + Bob(time);
+
+        /// <summary>The root's height a step on, easing toward <paramref name="targetY"/> no faster than ClimbSpeed.</summary>
+        public static float EaseHeight(float y, float targetY, float deltaTime)
+        {
+            float step = (targetY - y) * Mathf.Min(1.0f, HoverEase * deltaTime);
+            return y + Mathf.Clamp(step, -ClimbSpeed * deltaTime, ClimbSpeed * deltaTime);
+        }
+
+        private float PickAltitude()
+        {
+            return _sky.NextDouble() < LowShare ? 0.0f : (float)_sky.Range(0.8, AltitudeMost);
+        }
 
         private Vector3 RandomHeading()
         {

@@ -38,6 +38,18 @@ namespace CityX.Character
 
         public const float LoseMetres = 28.0f;
 
+        /// <summary>
+        /// How far above or below it a prey may be and still be hunted, metres (owner, 2026-12-07: "will float toward you if you are standing
+        /// closely above them"): it floats up or down to the prey's level as it stalks. Further, the prey is out of its world.
+        /// </summary>
+        public const float RiseMostMetres = 8.0f;
+
+        /// <summary>How near level with the prey it must be to lunge or swing, metres: never at someone standing over or under it.</summary>
+        public const float LevelMetres = 1.2f;
+
+        /// <summary>How far the prey's feet are above the level it hovers at (its root less its hover), metres.</summary>
+        public static float Above(Vector3 self, Vector3 prey) => prey.y - (self.y - WraithDrift.HoverHeight);
+
         /// <summary>How fast it comes on unseen, comes on while watched from far off, and goes round while watched close to, metres a second. A player walks at 4.</summary>
         public const float SneakSpeed = 3.2f;
 
@@ -191,7 +203,8 @@ namespace CityX.Character
             switch (Phase)
             {
                 case WraithPhase.Drifting:
-                    if (Cooldown <= 0.0f && prey.Exists && Flat(prey.Position - self).magnitude <= NoticeMetres)
+                    if (Cooldown <= 0.0f && prey.Exists && Flat(prey.Position - self).magnitude <= NoticeMetres
+                        && Mathf.Abs(Above(self, prey.Position)) <= RiseMostMetres)
                     {
                         Enter(WraithPhase.Stalking);
                     }
@@ -263,7 +276,7 @@ namespace CityX.Character
 
         private void Stalk(Vector3 self, in Prey prey)
         {
-            if (!prey.Exists || Flat(prey.Position - self).magnitude > LoseMetres)
+            if (!prey.Exists || Flat(prey.Position - self).magnitude > LoseMetres || Mathf.Abs(Above(self, prey.Position)) > RiseMostMetres)
             {
                 Enter(WraithPhase.Drifting);
                 return;
@@ -273,7 +286,7 @@ namespace CityX.Character
             Vector3 away = distance > 1e-4f ? fromPrey / distance : -Flat(prey.Forward).normalized;
             Vector3 facing = Flat(prey.Forward).normalized;
             float faced = Vector3.Dot(facing, away);
-            if ((faced <= BehindDot || Bold) && distance <= LungeMetres + prey.Radius)
+            if ((faced <= BehindDot || Bold) && distance <= LungeMetres + prey.Radius && Mathf.Abs(Above(self, prey.Position)) <= LevelMetres)
             {
                 Attack = Choose(_madeOnThisPrey++, prey.Large, Dice.NextDouble());
                 Enter(Attack == WraithAttack.Bite ? WraithPhase.Lunging : WraithPhase.WindingUp);

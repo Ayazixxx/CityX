@@ -66,15 +66,16 @@ namespace CityX.Tests
             {
                 yield return null;
             }
+            // (Over the height its drift has it at: that rises and sinks slowly, and the body follows a little behind.)
             float lowest = float.MaxValue, highest = float.MinValue;
             for (int i = 0; i < 60 * 4; i++)
             {
-                float y = wraith.transform.position.y;
+                float y = wraith.transform.position.y - wraith.DriftAltitude;
                 lowest = Mathf.Min(lowest, y);
                 highest = Mathf.Max(highest, y);
                 yield return null;
             }
-            float slack = 0.06f;
+            float slack = 0.2f;
             Assert.GreaterOrEqual(lowest, WraithDrift.HoverHeight - WraithDrift.BobAmplitude - slack, "it sank below its hover height");
             Assert.LessOrEqual(highest, WraithDrift.HoverHeight + WraithDrift.BobAmplitude + slack, "it rose above its hover height");
             Assert.Greater(highest - lowest, WraithDrift.BobAmplitude, "it hangs dead still: no bob");

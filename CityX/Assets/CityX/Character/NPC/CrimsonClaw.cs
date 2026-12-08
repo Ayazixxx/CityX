@@ -113,6 +113,23 @@ namespace CityX.Character
         public const float ClawGlintReach = 0.7f;
 
         public const float HoverHeightAboveGround = 1.5f;
+
+        /// <summary>
+        /// How far above the ground it stands on a target's feet may be for its claws to reach them, metres: a step or a low wall, not a
+        /// balcony or a roof over it (owner, 2026-12-07: "make crimsonclaw stay on the floor but not able to hit you above"). Out of reach it
+        /// prowls below, waiting.
+        /// </summary>
+        public const float ReachAboveMetres = 1.6f;
+
+        /// <summary>How far below its ground a target's feet may be and still be clawed, metres: down a step, not off a ledge.</summary>
+        public const float ReachBelowMetres = 1.6f;
+
+        /// <summary>Whether a target with its feet at <paramref name="targetFeetY"/> is within its claws' height, its root at <paramref name="rootY"/>.</summary>
+        public static bool WithinHeight(float rootY, float targetFeetY)
+        {
+            float above = targetFeetY - (rootY - HoverHeightAboveGround);
+            return above <= ReachAboveMetres && above >= -ReachBelowMetres;
+        }
         public const float HoverCorrectionSpeed = 6.0f;
         public const float GroundProbeDistance = 300.0f;
 
@@ -408,7 +425,8 @@ namespace CityX.Character
                 TurnTowards(_target.transform.position, TurnDegreesPerSecond * deltaTime);
                 transform.position += direction * ChaseSpeed * deltaTime;
             }
-            else if (turn && !EnemyPack.AllyInTheWay(transform, transform.position, _target.transform.position))
+            else if (turn && WithinHeight(transform.position.y, _target.transform.position.y)
+                && !EnemyPack.AllyInTheWay(transform, transform.position, _target.transform.position))
             {
                 TurnTowards(_target.transform.position, TurnDegreesPerSecond * deltaTime);
                 if (_attackCooldownRemaining <= 0.0f)
@@ -816,7 +834,7 @@ namespace CityX.Character
             }
             Vector3 toTarget = _target.transform.position - transform.position;
             toTarget.y = 0.0f;
-            if (InFront(toTarget, ClawHitRadius, ClawHitHalfAngleDegrees))
+            if (InFront(toTarget, ClawHitRadius, ClawHitHalfAngleDegrees) && WithinHeight(transform.position.y, _target.transform.position.y))
             {
                 _attackHitLanded = true;
                 _target.ApplyHit(AtLevel(AttackDamage), transform.position, CombatTuning.HitstunSeconds);

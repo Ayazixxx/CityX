@@ -130,3 +130,10 @@ Tests:
 - `NpcSteeringTests`: what it chases is not in its way.
 - `CrimsonClawGrabPlayTests` (a real player body): caught, held stiff and upright in its fist, thrown limp ahead of it and hurt, up again;
   a dash slips it; killed while holding, it drops the player.
+
+## Height (2026-12-07)
+
+Owner: "make crimsonclaw stay on the floor but not able to hit you above like the bug now". It keeps to the ground as before; its claws and its
+grab reach a target only with its feet within 1.6 m above or below the ground the claw stands on (`CrimsonClaw.WithinHeight`, `ReachAboveMetres`,
+`ReachBelowMetres`): a step, not a ledge or a balcony. Out of that it starts no attack and prowls round below at its waiting distance; a swing
+already under way lands nothing on someone who got up out of reach. Test: `WraithHeightTests.TheClawReachesAStepUpOrDownAndNothingAboveIt`.

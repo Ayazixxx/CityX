@@ -96,6 +96,9 @@ namespace CityX.Character
         private float _fade;
         private float _hurt;
         private float _time;
+
+        /// <summary>The height of the prey's feet it floats level with while hunting, or NaN: then it drifts at its own height.</summary>
+        private float _levelWithY = float.NaN;
         private float _turnRate;
         private PlayerVitals _player;
         private float _playerSearch;
@@ -141,6 +144,9 @@ namespace CityX.Character
 
         public float Speed => IsCopy ? _copySpeed : _hunt.Phase != WraithPhase.Drifting ? _stalkSpeed : _drift != null ? _drift.Speed : 0.0f;
         public bool IsLingering => _drift != null && _drift.IsLingering;
+
+        /// <summary>How high over its hover its drift has it now, metres.</summary>
+        public float DriftAltitude => _drift != null ? _drift.Altitude : 0.0f;
 
         private void Awake()
         {
@@ -310,9 +316,10 @@ namespace CityX.Character
             {
                 groundY = hit.point.y;
             }
-            float targetY = WraithDrift.HoverTargetY(groundY, _time);
+            // Hunting, level with the prey (never under the ground); else as high as its drift has it.
+            float under = float.IsNaN(_levelWithY) ? groundY + (_drift != null && !IsSummoned ? _drift.Altitude : 0.0f) : Mathf.Max(groundY, _levelWithY);
             Vector3 position = transform.position;
-            position.y += (targetY - position.y) * Mathf.Min(1.0f, WraithDrift.HoverEase * deltaTime);
+            position.y = WraithDrift.EaseHeight(position.y, WraithDrift.HoverTargetY(under, _time), deltaTime);
             transform.position = position;
         }
 
