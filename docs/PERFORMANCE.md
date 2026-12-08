@@ -683,3 +683,19 @@ the talk, trade, loot, item card and item prompt windows, closed, together 7 ms 
 second (`LocalPlayerBody.Find`), which looked for it in the whole scene (`FindObjectsByType`), 1 to 2.5 ms each among 60 fighters; the
 host and a solo player have no claimed body, so it was every game, not only the benchmark. It now looks among the bodies that have woken
 (`PlayerBodies`), as the enemies already did. Test: `PlayerBodiesPlayTests.ThisMachinesOwnBodyIsFoundAmongTheWokenBodies`.
+
+## Flying: what stopped the frame was not the city streaming in (2026-12-07)
+
+Owner: "try to improve framerate when flying around the city". Measured first (the benchmark's flight, 30 s at 22 m/s 40 m up, RTX 3070 laptop,
+2560x1600): standing 133 fps, flying 107, the main thread 6.4 ms against 3.9, 43 frames under 60 fps, worst 96 ms. The streamer's own time was
+0.46 ms a frame. A profile of the flight (`-bench-profile-fly SECONDS` in the profiled build, then `ProfileReport`) named the stops:
+
+| What | A stop of | What was done |
+|---|---|---|
+| A hobo spawned on the street below and dressed (`NpcPersona.Start` -> `RandomOutfit.Dress`) | 10-85 ms | No enemy is spawned for a viewer passing fast (over 10.5 m/s, `PassingPace`) more than 15 m over the ground (`MobSpawnRules.PassingOverhead`). On the ground, however fast, nothing changes |
+| A room's furniture built in a building flown past (`HomeFurnitureView`) | 27 ms | Nothing is furnished while the viewer is passing fast; the first look after slowing down does it |
+| A storey's inside walls (`StoreyDetailStreamer`): a big office floor's boxes, tangents and collider | 20-27 ms + 5 ms cooking, storey after storey | Worked out and cooked on a worker thread, one at a time (`Advance`); the walls are still made for a flyer, since they are what stops a body |
+
+After (two runs): flying **117-119 fps**, the main thread **4.8 ms**, 15-17 frames under 60 fps, a frame differing from the one before by over
+2 ms 11% of the time (25% before). One run still had a single 89 ms frame nothing in the profile explains (the main thread 5 ms in it).
+Tests: `PassingPaceTests`, `StoreyDetailPlayTests` (waits on `Busy`).

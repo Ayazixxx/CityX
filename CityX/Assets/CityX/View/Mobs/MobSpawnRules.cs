@@ -77,6 +77,12 @@ namespace CityX.View
         }
 
         /// <summary>Whether an enemy at <paramref name="mob"/> is too far from a player at <paramref name="viewer"/> to be kept.</summary>
+        /// <summary>From how far over the ground a viewer going fast is only passing over, metres: the streets below get no enemies for it.</summary>
+        public const float OverheadFromMetres = 15.0f;
+
+        /// <summary>Whether a viewer is flying past high over the ground: an enemy made for it is left behind unseen, and dressing one stops the frame.</summary>
+        public static bool PassingOverhead(bool passing, float offGround) => passing && offGround > OverheadFromMetres;
+
         public static bool TooFar(Vector3 mob, Vector3 viewer) => Vector3.Distance(mob, viewer) > MobHabitats.CrowdMetres;
     }
 }

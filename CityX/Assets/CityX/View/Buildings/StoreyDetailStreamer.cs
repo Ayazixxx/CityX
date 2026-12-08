@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CityX.World;
 using CityX.World.Plan;
 using UnityEngine;
@@ -11,8 +12,9 @@ namespace CityX.View
     /// with its mesh and its collider, standing where the building does; nothing of it is kept or sent, every machine makes the same walls
     /// from the plan.
     ///
-    /// On the city's streamer, which makes it as it wakes. One storey a frame at most as the game runs: a storey is a couple of hundred
-    /// boxes, under a millisecond to make and to cook. <see cref="BuildAround"/> makes all of them at once, for a capture or a test.
+    /// On the city's streamer, which makes it as it wakes. One storey at a time as the game runs, worked out and its collider cooked on a
+    /// worker thread (a big office floor took 20 to 27 ms on the main thread, a stopped frame for someone flying past: docs/PERFORMANCE.md,
+    /// "Flying"), and stood in the world when both are done. <see cref="BuildAround"/> makes all of them at once, for a capture or a test.
     /// </summary>
     [RequireComponent(typeof(CityStreamer))]
     public sealed class StoreyDetailStreamer : MonoBehaviour
@@ -36,8 +38,34 @@ namespace CityX.View
         private readonly MeshBuffer _buffer = new MeshBuffer();
         private readonly List<CityMeshBuilder.RoomGlow> _glows = new List<CityMeshBuilder.RoomGlow>();
 
+        /// <summary>The storey being worked out off the main thread, or null.</summary>
+        private Job _job;
+
+        /// <summary>A storey on its way: its walls worked out, then (its mesh made on the main thread) its collider cooked.</summary>
+        private sealed class Job
+        {
+            public long Key;
+            public Task Work;
+            public MeshArrays Arrays;
+            public readonly List<CityMeshBuilder.RoomGlow> Glows = new List<CityMeshBuilder.RoomGlow>();
+            public Mesh Mesh;
+        }
+
+        /// <summary>A mesh's arrays, in the buildings' own material's form: everything of it that needs no main thread.</summary>
+        internal sealed class MeshArrays
+        {
+            public Vector3[] Vertices, Normals;
+            public Vector2[] Uvs;
+            public Color32[] Colors;
+            public int[] Triangles;
+            public Vector4[] Tangents;
+        }
+
         /// <summary>How many storeys have their walls built now.</summary>
         public int BuiltCount => _built.Count;
+
+        /// <summary>Whether a storey is still wanted or on its way.</summary>
+        public bool Busy => _job != null || _wanted.Count > 0;
 
         /// <summary>Whether a storey of a building has its walls built now.</summary>
         public bool IsBuilt(int building, int floor) => _built.ContainsKey(Key(building, floor));
@@ -71,8 +99,81 @@ namespace CityX.View
                 _nextLook = Time.unscaledTime + LookEvery;
                 Look(viewer.position);
             }
-            Build(1);
+            Advance();
         }
+
+        /// <summary>The storey on its way a step further, or the next one wanted begun.</summary>
+        private void Advance()
+        {
+            if (_job == null)
+            {
+                while (_wanted.Count > 0 && _job == null)
+                {
+                    long key = _wanted[_wanted.Count - 1];
+                    _wanted.RemoveAt(_wanted.Count - 1);
+                    if (!_built.ContainsKey(key)) _job = Begin(key);
+                }
+                return;
+            }
+            if (!_job.Work.IsCompleted)
+            {
+                return;
+            }
+            Job job = _job;
+            if (job.Work.IsFaulted)
+            {
+                Debug.LogException(job.Work.Exception);
+                _job = null;
+                return;
+            }
+            if (_built.ContainsKey(job.Key))
+            {
+                Abandon();   // built at once meanwhile (BuildAround)
+                return;
+            }
+            int building = (int)(job.Key >> 10), floor = (int)(job.Key & 1023);
+            if (job.Mesh == null)
+            {
+                job.Mesh = MeshOf(job.Arrays, StoreyName(building, floor));
+                if (job.Arrays.Triangles.Length > 0)
+                {
+                    var id = job.Mesh.GetEntityId();
+                    job.Work = Task.Run(() => Physics.BakeMesh(id, false));   // as a MeshCollider would cook it, so it is not cooked again
+                    return;
+                }
+            }
+            _job = null;
+            _built[job.Key] = Stand(building, floor, job.Mesh, job.Arrays.Triangles.Length > 0, job.Glows);
+        }
+
+        private Job Begin(long key)
+        {
+            var job = new Job { Key = key };
+            int floor = (int)(key & 1023);
+            BuildingSite site = _world.Plan.Buildings[(int)(key >> 10)];
+            int[] swinging = RoomDoorSwings.Of(_city).SwingingOn((int)(key >> 10), floor).ToArray();
+            job.Work = Task.Run(() =>
+            {
+                var buffer = new MeshBuffer();
+                CityMeshBuilder.BuildStorey(site, floor, buffer, job.Glows, swinging);
+                job.Arrays = ArraysOf(buffer);
+            });
+            return job;
+        }
+
+        /// <summary>The storey on its way is not wanted: its work is waited out (a mesh being cooked cannot be destroyed) and thrown away.</summary>
+        private void Abandon()
+        {
+            if (_job == null)
+            {
+                return;
+            }
+            ((System.IAsyncResult)_job.Work).AsyncWaitHandle.WaitOne();
+            if (_job.Mesh != null) Destroy(_job.Mesh);
+            _job = null;
+        }
+
+        private static string StoreyName(int building, int floor) => $"Storey {floor} of building {building}";
 
         /// <summary>Every storey the viewer at <paramref name="viewer"/> should see, built now.</summary>
         public void BuildAround(Vector3 viewer)
@@ -169,26 +270,32 @@ namespace CityX.View
             _glows.Clear();
             CityMeshBuilder.BuildStorey(site, floor, _buffer, _glows, RoomDoorSwings.Of(_city).SwingingOn(building, floor));
 
+            return Stand(building, floor, MeshOf(_buffer, StoreyName(building, floor)), _buffer.Triangles.Count > 0, _glows);
+        }
+
+        /// <summary>A storey's object with its mesh, its collider, its rooms' lights and its lift's doors, where its building stands.</summary>
+        private GameObject Stand(int building, int floor, Mesh mesh, bool solid, List<CityMeshBuilder.RoomGlow> glows)
+        {
+            BuildingSite site = _world.Plan.Buildings[building];
             if (_root == null)
             {
                 _root = new GameObject("Storey walls").transform;
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_root.gameObject, gameObject.scene);
             }
-            var storey = new GameObject($"Storey {floor} of building {building}");
+            var storey = new GameObject(StoreyName(building, floor));
             storey.layer = gameObject.layer;
             storey.transform.SetParent(_root, false);
             // The building's frame: its +X along its front, its +Z out of its front.
             storey.transform.SetPositionAndRotation(new Vector3((float)site.CentreX, 0.0f, (float)site.CentreZ),
                 Quaternion.LookRotation(new Vector3(-(float)site.AxisZ, 0.0f, (float)site.AxisX), Vector3.up));
 
-            Mesh mesh = MeshOf(_buffer, storey.name);
             storey.AddComponent<MeshFilter>().sharedMesh = mesh;
             storey.AddComponent<MeshRenderer>().sharedMaterial = _city.StructureMaterial;
-            if (_buffer.Triangles.Count > 0)
+            if (solid)
             {
                 storey.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
-            _city.LightRooms(storey, _glows);
+            _city.LightRooms(storey, glows);
             LiftView.Of(_city).StoreyBuilt(site, floor, storey.transform, _root);
             return storey;
         }
@@ -222,18 +329,29 @@ namespace CityX.View
         }
 
         /// <summary>A mesh of what a buffer holds, in the buildings' own material's form (colours as looks, tangents for its normal maps).</summary>
-        internal static Mesh MeshOf(MeshBuffer buffer, string name)
+        internal static Mesh MeshOf(MeshBuffer buffer, string name) => MeshOf(ArraysOf(buffer), name);
+
+        /// <summary>What a buffer holds as a mesh's arrays, its tangents worked out: safe on any thread.</summary>
+        internal static MeshArrays ArraysOf(MeshBuffer buffer)
+        {
+            var arrays = new MeshArrays
+            {
+                Vertices = buffer.Vertices.ToArray(), Normals = buffer.Normals.ToArray(), Uvs = buffer.Uvs.ToArray(),
+                Colors = buffer.Colors.ToArray(), Triangles = buffer.Triangles.ToArray(),
+            };
+            arrays.Tangents = MeshTangents.Compute(arrays.Vertices, arrays.Normals, arrays.Uvs, new[] { arrays.Triangles });
+            return arrays;
+        }
+
+        internal static Mesh MeshOf(MeshArrays arrays, string name)
         {
             var mesh = new Mesh { name = name };
-            Vector3[] vertices = buffer.Vertices.ToArray(), normals = buffer.Normals.ToArray();
-            Vector2[] uvs = buffer.Uvs.ToArray();
-            int[] triangles = buffer.Triangles.ToArray();
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetUVs(0, uvs);
-            mesh.SetColors(buffer.Colors);
-            mesh.SetTriangles(triangles, 0);
-            mesh.SetTangents(MeshTangents.Compute(vertices, normals, uvs, new[] { triangles }));
+            mesh.SetVertices(arrays.Vertices);
+            mesh.SetNormals(arrays.Normals);
+            mesh.SetUVs(0, arrays.Uvs);
+            mesh.SetColors(arrays.Colors);
+            mesh.SetTriangles(arrays.Triangles, 0);
+            mesh.SetTangents(arrays.Tangents);
             return mesh;
         }
 
@@ -263,6 +381,7 @@ namespace CityX.View
         /// <summary>Drops every storey built.</summary>
         public void Clear()
         {
+            Abandon();
             _stale.Clear();
             foreach (long key in _built.Keys)
             {

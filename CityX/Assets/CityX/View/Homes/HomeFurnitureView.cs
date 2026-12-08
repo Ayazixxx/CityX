@@ -43,6 +43,7 @@ namespace CityX.View
         private Vector3 _lookedFrom;
         private CityWorld _world;
         private float _nextLook;
+        private readonly PassingPace _pace = new PassingPace();
 
         /// <summary>The rooms whose furniture is there now (for tests).</summary>
         public IReadOnlyCollection<RoomKey> Shown => _shown.Keys;
@@ -144,6 +145,12 @@ namespace CityX.View
             {
                 Clear();
                 _world = world;
+            }
+            // Flying past, nothing is furnished: a room costs a frame's worth of time to fill, and is behind before it is seen.
+            if (_pace.Note(player.transform.position, Time.unscaledTime))
+            {
+                _toBuild.Clear();
+                return;
             }
             Wanted(world, player.transform.position);
             BuildSome(world, BuiltAFrame);

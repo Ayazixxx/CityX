@@ -245,6 +245,7 @@ namespace CityX.View
             yield return MeasureExactly(sb, locomotion, exactSeconds, Motion.Sprinting);
             Census(sb, "(after sprinting)");
 
+            StartCoroutine(Profile("fly", ArgSeconds("-bench-profile-fly", 0.0f)));
             float flySpeed = ArgSeconds("-bench-flyspeed", 22.0f);
             var flying = new Phase { Name = $"FLYING OVER THE CITY AT {flySpeed:0} M/S, {FlyHeight:0} M UP (a boosted jetpack; the city streams in fast)" };
             yield return Measure(locomotion, flying, ArgSeconds("-bench-flying", 30.0f), Motion.Flying, flySpeed);
@@ -259,7 +260,7 @@ namespace CityX.View
             Finish(sb);
         }
 
-        /// <summary>Records a Unity profile (<paramref name="name"/>.raw, for ProfileReport), in a development build: -bench-profile SECONDS, of the sprint's first.</summary>
+        /// <summary>Records a Unity profile (<paramref name="name"/>.raw, for ProfileReport), in a development build: -bench-profile SECONDS, of the sprint's first; -bench-profile-fly SECONDS, of the flight's.</summary>
         private static IEnumerator Profile(string name, float seconds)
         {
             if (!Debug.isDebugBuild || seconds <= 0.0f)

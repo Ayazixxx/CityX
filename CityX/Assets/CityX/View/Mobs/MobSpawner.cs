@@ -96,6 +96,7 @@ namespace CityX.View
         private readonly System.Random _dice = new System.Random();
         private EnemyNetwork _network;
         private float _nextLook;
+        private readonly PassingPace _pace = new PassingPace();
         private long _lastTicket;
 
         /// <summary>Whether building <paramref name="building"/> (its id in the plan) has been cleared and is still empty.</summary>
@@ -310,7 +311,8 @@ namespace CityX.View
             {
                 _asked.Remove(ticket);
             }
-            if (!Spawning)
+            bool passing = _pace.Note(viewer, Time.time);
+            if (!Spawning || MobSpawnRules.PassingOverhead(passing, viewer.y - (float)plan.GroundHeight(viewer.x, viewer.z)))
             {
                 return;
             }
