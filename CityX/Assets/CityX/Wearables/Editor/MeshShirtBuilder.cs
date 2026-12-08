@@ -33,11 +33,11 @@ namespace CityX.WearablesEditor
         public const float HemReach = 0.025f;
 
         /// <summary>
-        /// The sheer cloth between the threads: the bands' dark grey, 70% see-through (owner, 2026-12-07: "it is completely clear make it
-        /// like 70%").
+        /// The sheer cloth between the threads: the bands' dark grey, 30% see-through (owner, 2026-12-07: "it is completely clear make it
+        /// like 70%", then "i meant 30% transparency").
         /// </summary>
         private const string SheerMaterialPath = "Assets/CityX/Wearables/MeshShirtSheer.mat";
-        public const float SheerOpacity = 0.3f;
+        public const float SheerOpacity = 0.7f;
 
         private const float FabricSmoothness = 0.1f;
 

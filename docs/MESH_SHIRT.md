@@ -14,9 +14,9 @@ owner names things), a top, Common, in every item list.
 - **Netting painted on its texture** (`ShirtNetting`, `MeshShirt.png`, 2048 square): near-black threads 6 mm wide, 4.5 cm apart each way
   along the texture's two diagonals (about 5 mm and 3.5 cm on a real person: this body is 2.6 m), so they make diamonds, one size all over
   the shirt. Between the threads the texture is see-through.
-- **Between the threads, a sheer dark cloth, 70% see-through** (owner, same day, of the first version: "make it less transparent it is
+- **Between the threads, a sheer dark cloth, 30% see-through** (owner, same day: "i meant 30% transparency"; of the first version: "make it less transparent it is
   completely clear make it like 70%"): a second layer of the same shirt drawn over the first (`MeshShirt.Sheer`, `MeshShirtSheer.mat`,
-  `SkinnedGarment.OverlayMaterial`), the bands' dark grey blended over the body at 30%. Two layers because one material cannot both cut
+  `SkinnedGarment.OverlayMaterial`), the bands' dark grey blended over the body at 70%. Two layers because one material cannot both cut
   the threads out solid (so they are lit, shadowed and outlined) and blend the cloth between them. Where two layers of the shirt lie
   over each other (a sleeve against the flank) the tint is twice as dark, as two layers of sheer cloth are.
 - **Solid dark grey bands** along every opening: the collar (3.5 cm from the neck's rim, the T-Shirt's own crew neck band), each cuff and
@@ -42,14 +42,14 @@ owner names things), a top, Common, in every item list.
 | Thread colour | near black (24, 24, 27) | `MeshShirtBuilder.Thread` |
 | Band colour | dark grey (58, 58, 66) | `MeshShirtBuilder.Band` |
 | Collar band / cuff and hem bands | 3.5 cm / 2.5 cm | `MeshShirtBuilder.CollarReach`, `HemReach` |
-| The cloth between the threads | 30% solid (70% see-through) | `MeshShirtBuilder.SheerOpacity` |
+| The cloth between the threads | 70% solid (30% see-through) | `MeshShirtBuilder.SheerOpacity` |
 
 Another colour is another texture and item with the same mesh, as the T-Shirts are.
 
 ## Tests and pictures
 
 - `MeshShirtTests` (EditMode): its item; the T-Shirt's mesh, see-through material, nothing of the body hidden, not printable, the sheer
-  cloth 70% see-through and blended, solid when folded; a thread is solid and the middle of a diamond clear; on the real mesh every opening has its solid band and the rest is mostly
+  cloth 30% see-through and blended, solid when folded; a thread is solid and the middle of a diamond clear; on the real mesh every opening has its solid band and the rest is mostly
   see-through.
 - `MeshShirtCapture` (Explicit, `-Graphics`): `Logs/CityShots/meshshirt-*.png`, standing, at the game camera's distance, far off, in a
   sprint, and folded.
