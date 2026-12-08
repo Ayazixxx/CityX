@@ -76,6 +76,32 @@ namespace CityX.Tests
             Assert.AreEqual(TutorialScript.WhileOutside[0], _oldGuy.PreviewDialogueNodes()[0].Text);
         }
 
+        /// <summary>The job's talk ends with a rock to break in with, put in the bag of the player talking to him (owner, 2026-12-07).</summary>
+        [Test]
+        public void AtTheEndOfTheJobHeHandsYouARock()
+        {
+            var player = new GameObject("Player");
+            try
+            {
+                Inventory bag = player.AddComponent<Inventory>();
+                LocalPlayerBody.Claim(player);
+                DialogueBox live = OpenAndFindLiveBox();
+                live.Advance();
+                live.Choose(0);
+                string[] lines = TutorialScript.Accepted;
+                Assert.AreEqual("Here, take this rock.", lines[lines.Length - 1], "the rock is not his last word");
+                Assert.IsFalse(bag.HasItem(CityX.Items.ThrowingStoneKinds.Rock), "the rock came before he said so");
+                ReadToTheEnd(live);
+                live.Advance();
+                Assert.IsTrue(bag.HasItem(CityX.Items.ThrowingStoneKinds.Rock), "no rock in the bag after he handed it over");
+            }
+            finally
+            {
+                LocalPlayerBody.Claim(null);
+                Object.DestroyImmediate(player);
+            }
+        }
+
         [Test]
         public void SayingNoLeavesTheOfferStandingWithoutTheFallLine()
         {

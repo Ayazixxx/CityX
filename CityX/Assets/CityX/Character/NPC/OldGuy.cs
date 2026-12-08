@@ -1,4 +1,5 @@
 using System.Collections;
+using CityX.Items;
 using UnityEngine;
 
 namespace CityX.Character
@@ -93,6 +94,21 @@ namespace CityX.Character
             return nodes;
         }
 
+        /// <summary>
+        /// Whether the job's talk is under way and ends with a rock handed over: something to break the boards or a window with, whatever the
+        /// player has (owner, 2026-12-07: "have old guy say "here take this rock" at the end and give you a rock"; there was no way in
+        /// without something to break in with).
+        /// </summary>
+        private bool _owesARock;
+
+        /// <summary>A rock into the bag of the player on this machine (the one talking to him: his talk is never shared).</summary>
+        private static void GiveARock()
+        {
+            GameObject player = LocalPlayerBody.Find();
+            Inventory bag = player != null ? player.GetComponent<Inventory>() : null;
+            bag?.AddItem(ThrowingStoneKinds.Rock, 1);
+        }
+
         /// <summary>One node per line, with <paramref name="first"/> (when given) before them.</summary>
         private static DialogueNode[] Nodes(string[] lines, string first = null)
         {
@@ -115,6 +131,7 @@ namespace CityX.Character
             {
                 case OptionAccept:
                     Progress.Accept();
+                    _owesARock = true;
                     ContinueTalking(Nodes(TutorialScript.Accepted));
                     return;
                 case OptionDecline:
@@ -136,6 +153,11 @@ namespace CityX.Character
         /// </summary>
         protected override void OnDialogueFinished()
         {
+            if (_owesARock)
+            {
+                _owesARock = false;
+                GiveARock();
+            }
             if (Progress.Step == TutorialStep.LastTalk && Progress.StartedAFaction == null)
             {
                 return;

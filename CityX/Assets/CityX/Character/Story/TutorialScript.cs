@@ -56,7 +56,11 @@ namespace CityX.Character
             "Some hobo with a machete broke in a few days ago and boarded me out of my own place.",
             "Get in there and get rid of him for me. Bust the boards off the front door, or smash a window, I don't care.",
             "There's stuff lying around in there you can fight with. I'll wait out here.",
+            GiveRockLine,
         };
+
+        /// <summary>The last of it, and he hands over a rock to break in with (owner, 2026-12-07).</summary>
+        public const string GiveRockLine = "Here, take this rock.";
 
         public static readonly string[] WhileOutside =
         {

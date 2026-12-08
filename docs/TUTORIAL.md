@@ -22,7 +22,7 @@ when the conversation with Old Guy ends.
 | Step | Objective (hint) | Done when | Old Guy says |
 |---|---|---|---|
 | (offer) | none | you say "Sure" | "Dude I just saw you fall from the sky", "I can show you the ropes around here if you'd like" [Sure / I'll figure things out myself] |
-| GetIn | Get into Old Guy's house (Break the boards on the front door, or a window.) | you are inside the walls | It's his house; a hobo with a machete boarded him out; bust the boards or a window; there's stuff to fight with; he'll wait outside |
+| GetIn | Get into Old Guy's house (Break the boards on the front door, or a window.) | you are inside the walls | It's his house; a hobo with a machete boarded him out; bust the boards or a window; there's stuff to fight with; he'll wait outside; **"Here, take this rock."** and a rock goes in your bag (owner, 2026-12-07: there was no way in without spawning something) |
 | FindWeapon | Find something to fight with (Look around the house. E picks things up and opens drawers.) | you hold or carry the kitchen knife, butter knife, slingshot, magic wand or bat | (at the steps) "He's upstairs somewhere. Go on, I'll be right here." |
 | Intruder | Get rid of the intruder upstairs (Left click attacks. Double tap Shift to dash.) | the hobo is dead | same |
 | ReportBack | Tell Old Guy the house is clear (He's in his den on the main floor. E talks.) | you hear him out | You did it; the power's out; fuse box in the workshop by the garage; **stay out of the boxes in the cellar** |
