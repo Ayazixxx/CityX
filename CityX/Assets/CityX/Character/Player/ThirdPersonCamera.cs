@@ -624,6 +624,24 @@ namespace CityX.Character
         private float _sightLost;
         private PlayerVitals _vitals;
 
+        /// <summary>What holds the mouse and stick look still: a page open over the game that the camera keeps following the player under.</summary>
+        private readonly HashSet<Object> _lookHolders = new HashSet<Object>();
+
+        /// <summary>Whether looking round is held (a page open over the game): the camera still follows the player.</summary>
+        public bool LookHeld
+        {
+            get
+            {
+                _lookHolders.RemoveWhere(holder => holder == null);
+                return _lookHolders.Count > 0;
+            }
+        }
+
+        /// <summary>Holds the mouse and stick look still for <paramref name="holder"/> until it lets go; the camera goes on following.</summary>
+        public void HoldLook(Object holder) => _lookHolders.Add(holder);
+
+        public void ReleaseLook(Object holder) => _lookHolders.Remove(holder);
+
         private void Start()
         {
             if (Target != null)
@@ -682,7 +700,7 @@ namespace CityX.Character
             {
                 TrackLock();
             }
-            else
+            else if (!LookHeld)
             {
                 // The mouse by the pixel; a controller's right stick by the second (GameControls.LookStick, curved for fine aim).
                 GameControls controls = GameControls.Now;

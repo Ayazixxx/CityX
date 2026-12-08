@@ -109,7 +109,15 @@ namespace CityX.Tests
 
             Assert.IsTrue(panel.IsOpen);
             Assert.IsFalse(inputReader.TakesKeys, "input should be disabled while the inventory is open");
-            Assert.IsFalse(orbitCamera.enabled, "the orbit camera should be disabled while the inventory is open");
+            // The camera keeps following the player under it, its look held still (owner, 2026-12-07).
+            Assert.IsTrue(orbitCamera.enabled, "the camera stopped following the player under the inventory");
+            Assert.IsTrue(orbitCamera.LookHeld, "the mouse still turns the camera under the inventory");
+
+            // The player carried along (a fall, a shove): the camera comes with them.
+            Vector3 before = orbitCamera.transform.position;
+            _playerObject.transform.position += new Vector3(6.0f, 0.0f, 0.0f);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.Greater(orbitCamera.transform.position.x - before.x, 5.0f, "the camera stayed behind as the player moved");
         }
 
         [UnityTest]
@@ -128,6 +136,7 @@ namespace CityX.Tests
             Assert.IsFalse(panel.IsOpen);
             Assert.IsTrue(inputReader.TakesKeys, "input should come back once the inventory closes");
             Assert.IsTrue(orbitCamera.enabled, "the orbit camera should come back once the inventory closes");
+            Assert.IsFalse(orbitCamera.LookHeld, "the mouse does not turn the camera again once the inventory closes");
         }
 
         [UnityTest]

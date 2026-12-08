@@ -75,7 +75,9 @@ window, the graffiti menu) holds the body's reader while it is open (`PlayerInpu
 instead of switching it off. Switched off, the reader stopped ticking the body too, so a menu opened in mid-air hung the body there;
 two menus did not know of each other, and closing one gave the keys back under the other; and a body whose reader was off counted as
 nobody's, so enemies stopped coming for a player reading a menu. Held, the body goes on falling and landing with no keys read; on a wall
-or a rope it stays as it is. What asked whether a menu has the keys asks `TakesKeys`. Tests: `MenusHoldTheKeysPlayTests`,
+or a rope it stays as it is. Under the inventory the camera goes on following the body too, only its mouse and stick look held still
+(`MenuFocus(cameraFollows: true)`, `ThirdPersonCamera.HoldLook`; owner, 2026-12-07: "make it so the camera follow the player still when inventory
+is opened"); the other menus still rest it where it is. What asked whether a menu has the keys asks `TakesKeys`. Tests: `MenusHoldTheKeysPlayTests`,
 `PlayerChatTests.ClosingOneMenuLeavesTheKeysWithTheOtherStillOpen`.
 
 The Escape that closes a page is not also a pause (2026-11-05): the pause menu leaves Escape alone while a menu holds the keys

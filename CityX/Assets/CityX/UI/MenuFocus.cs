@@ -33,17 +33,30 @@ namespace CityX.UI
     {
         private readonly FreedCursor _cursor = new FreedCursor();
 
+        /// <summary>
+        /// The camera keeps following the player under the page, its look held still (the inventory: owner, 2026-12-07, "make it so the camera
+        /// follow the player still when inventory is opened"); otherwise it rests where it is.
+        /// </summary>
+        private readonly bool _cameraFollows;
+
+        public MenuFocus(bool cameraFollows = false)
+        {
+            _cameraFollows = cameraFollows;
+        }
+
         public void Take(Object holder, PlayerInputReader input, ThirdPersonCamera orbit)
         {
             _cursor.Free();
             if (input != null) input.Hold(holder);
-            if (orbit != null) orbit.enabled = false;
+            if (orbit != null && _cameraFollows) orbit.HoldLook(holder);
+            else if (orbit != null) orbit.enabled = false;
         }
 
         public void GiveBack(Object holder, PlayerInputReader input, ThirdPersonCamera orbit)
         {
             if (input != null) input.Release(holder);
-            if (orbit != null) orbit.enabled = true;
+            if (orbit != null && _cameraFollows) orbit.ReleaseLook(holder);
+            else if (orbit != null) orbit.enabled = true;
             _cursor.Restore();
         }
     }

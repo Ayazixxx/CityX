@@ -106,7 +106,7 @@ namespace CityX.UI
         [Tooltip("I is ignored while chat is open -- typing a message with the letter I in it should not also open the inventory.")]
         public PlayerChat Chat;
 
-        private readonly MenuFocus _focus = new MenuFocus();
+        private readonly MenuFocus _focus = new MenuFocus(cameraFollows: true);
 
         public bool IsOpen => Root != null && Root.activeSelf;
 
