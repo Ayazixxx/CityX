@@ -38,6 +38,7 @@ namespace CityX.UI
             {
                 case "bucket": Bucket(shapes); break;
                 case "eyedropper": Eyedropper(shapes); break;
+                case "select": Select(shapes); break;
                 default: Brush(shapes); break;
             }
             return Rasterise(shapes);
@@ -96,6 +97,23 @@ namespace CityX.UI
         }
 
         /// <summary>A trapezoid pail with a rim, a top handle arc and a drip below.</summary>
+        /// <summary>The select tool: a wand with a four-pointed star at its tip and two sparks beside it.</summary>
+        private static void Select(List<Shape> shapes)
+        {
+            shapes.Add(Shape.Line(new Vector2(11, 55), new Vector2(36, 30), Stroke, 5.0f));
+            // The star, as two diamonds crossed (each is convex).
+            shapes.Add(Shape.Polygon(new[]
+            {
+                new Vector2(45, 5), new Vector2(49, 20), new Vector2(45, 35), new Vector2(41, 20),
+            }, Accent));
+            shapes.Add(Shape.Polygon(new[]
+            {
+                new Vector2(30, 20), new Vector2(45, 16), new Vector2(60, 20), new Vector2(45, 24),
+            }, Accent));
+            shapes.Add(Shape.Circle(new Vector2(22, 13), 2.5f, Accent));
+            shapes.Add(Shape.Circle(new Vector2(55, 42), 2.5f, Accent));
+        }
+
         private static void Bucket(List<Shape> shapes)
         {
             shapes.Add(Shape.Polygon(new[]

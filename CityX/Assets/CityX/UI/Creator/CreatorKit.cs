@@ -238,25 +238,53 @@ namespace CityX.UI
             controls.BrushSize = MakeSlider(t, "BrushSlider", At(-370.0f), 1.0f, 15.0f,
                 CharacterCreator.DefaultBrushRadius, wholeNumbers: true);
 
+            MakeFinishRows(t, controls, -393.0f);
+
             controls.MirrorButton = MakeButton(t, "MirrorButton", "MIRROR", Paper,
-                new Vector2(-46.0f, -400.0f), new Vector2(88.0f, 30.0f),
+                new Vector2(-46.0f, -456.0f), new Vector2(88.0f, 24.0f),
                 ButtonAction.Kind.CreatorToggleMirror, creator, overlays: buttonOverlays);
             controls.EraserButton = MakeButton(t, "EraserButton", "ERASER", Paper,
-                new Vector2(46.0f, -400.0f), new Vector2(88.0f, 30.0f),
+                new Vector2(46.0f, -456.0f), new Vector2(88.0f, 24.0f),
                 ButtonAction.Kind.CreatorToggleEraser, creator, overlays: buttonOverlays);
 
             MakeButton(t, "UndoButton", "UNDO", Paper,
-                new Vector2(-46.0f, -434.0f), new Vector2(88.0f, 30.0f),
+                new Vector2(-46.0f, -484.0f), new Vector2(88.0f, 24.0f),
                 ButtonAction.Kind.CreatorUndo, creator, overlays: buttonOverlays);
             MakeButton(t, "RedoButton", "REDO", Paper,
-                new Vector2(46.0f, -434.0f), new Vector2(88.0f, 30.0f),
+                new Vector2(46.0f, -484.0f), new Vector2(88.0f, 24.0f),
                 ButtonAction.Kind.CreatorRedo, creator, overlays: buttonOverlays);
             controls.UndoButton = t.Find("UndoButton").GetComponent<Button>();
             controls.RedoButton = t.Find("RedoButton").GetComponent<Button>();
 
-            MakeLabel(t, "HintLabel",
-                "Drag the body to paint it.\nDrag anywhere else to turn it.\nScroll to zoom.",
-                10, Hint, At(-480.0f), 40.0f);
+            controls.Hint = MakeLabel(t, "HintLabel", CreatorControls.PaintHint, 10, Hint, At(-509.0f), 26.0f);
+        }
+
+        /// <summary>The finish sliders' names, in the order CreatorControls reads them (PaintFinish).</summary>
+        public static readonly string[] FinishNames = { "METAL", "RUBBER", "CLOTH" };
+
+        private const float FinishRowPitch = 19.0f;
+
+        /// <summary>
+        /// METAL, RUBBER and CLOTH, each a row: its name and amount on the left, its slider (0 to 100) on the right. What the paint is made
+        /// of (PaintFinish), for what is painted next and for what the select tool has picked.
+        /// </summary>
+        private static void MakeFinishRows(Transform parent, CreatorControls controls, float top)
+        {
+            var sliders = new Slider[FinishNames.Length];
+            var labels = new Text[FinishNames.Length];
+            for (int i = 0; i < FinishNames.Length; i++)
+            {
+                float y = top - i * FinishRowPitch;
+                labels[i] = MakeLabel(parent, FinishNames[i] + "Label", FinishNames[i] + "  0", 11, Paper, new Vector2(-64.0f, y), 16.0f);
+                var labelRect = (RectTransform)labels[i].transform;
+                labelRect.sizeDelta = new Vector2(76.0f, 16.0f);
+                labels[i].alignment = TextAnchor.MiddleLeft;
+                sliders[i] = MakeSlider(parent, FinishNames[i] + "Slider", new Vector2(38.0f, y), 0.0f, 100.0f, 0.0f, wholeNumbers: true);
+                ((RectTransform)sliders[i].transform).sizeDelta = new Vector2(112.0f, 12.0f);
+                sliders[i].handleRect.sizeDelta = new Vector2(8.0f, 16.0f);
+            }
+            controls.FinishSliders = sliders;
+            controls.FinishLabels = labels;
         }
 
         /// <summary>Centred in the column or page, this far down from its top.</summary>
@@ -270,8 +298,8 @@ namespace CityX.UI
         private static void MakeToolRow(Transform parent, CharacterCreator creator,
             CreatorControls controls)
         {
-            string[] names = { "Brush", "Bucket", "Eyedropper" };
-            string[] kinds = { "brush", "bucket", "eyedropper" };
+            string[] names = { "Brush", "Bucket", "Eyedropper", "Select" };
+            string[] kinds = CreatorControls.IconKinds;
 
             var faces = new Image[names.Length];
             var icons = new RawImage[names.Length];
@@ -279,7 +307,7 @@ namespace CityX.UI
             for (int i = 0; i < names.Length; i++)
             {
                 Image face = MakeButton(parent, names[i] + "Button", string.Empty, Gold,
-                    new Vector2(i * 58.0f - 58.0f, -62.0f), new Vector2(54.0f, 40.0f),
+                    new Vector2((i - 1.5f) * 50.0f, -62.0f), new Vector2(46.0f, 40.0f),
                     ButtonAction.Kind.CreatorTool, creator, value: i);
                 faces[i] = face;
 

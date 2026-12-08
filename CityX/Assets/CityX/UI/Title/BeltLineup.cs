@@ -39,7 +39,7 @@ namespace CityX.UI
         private readonly List<GameObject> _figures = new List<GameObject>();
 
         /// <summary>Each slot's painted skin being unpacked on a worker (null: not begun, or no paint).</summary>
-        private readonly List<Task<Color32[]>> _skins = new List<Task<Color32[]>>();
+        private readonly List<Task<(Color32[] Texels, Color32[] Finish)>> _skins = new List<Task<(Color32[], Color32[])>>();
 
         /// <summary>How many figures' skins are unpacked ahead of their being made: 5 MB each while they wait.</summary>
         private const int SkinsAhead = 4;
@@ -261,7 +261,11 @@ namespace CityX.UI
             CharacterSave character = _slots[slot];
             if (character != null && _skins[slot] == null)
             {
-                _skins[slot] = Task.Run(() => BodyPaint.Unpack(character.GetPaint()));
+                _skins[slot] = Task.Run(() =>
+                {
+                    Color32[] texels = BodyPaint.Unpack(character.GetPaint(), out Color32[] finish);
+                    return (texels, finish);
+                });
             }
         }
 
@@ -378,9 +382,10 @@ namespace CityX.UI
         /// The character's paint, skin and hair, as CharacterIdentity puts them on the body played, but not by that component: it also counts
         /// play time and saves, and a character looked at in a list is not being played.
         /// </summary>
-        private void ApplyCosmetics(GameObject body, CharacterSave character, Color32[] skin)
+        private void ApplyCosmetics(GameObject body, CharacterSave character, (Color32[] Texels, Color32[] Finish) skin)
         {
-            Texture2D atlas = skin != null ? BodyPaint.Worn(skin) : null;
+            Texture2D atlas = skin.Texels != null ? BodyPaint.Worn(skin.Texels) : null;
+            Texture2D finish = atlas != null && skin.Finish != null ? BodyPaint.WornFinish(skin.Finish) : null;
 
             foreach (Renderer renderer in BodySurface.Renderers(body.transform))
             {
@@ -393,6 +398,7 @@ namespace CityX.UI
                 {
                     if (instance.HasProperty("_BaseMap")) instance.SetTexture("_BaseMap", atlas);
                     instance.mainTexture = atlas;
+                    PaintFinish.Wear(instance, finish);
                     if (instance.HasProperty("_BaseColor")) instance.SetColor("_BaseColor", Color.white);
                     if (instance.HasProperty("_Color")) instance.SetColor("_Color", Color.white);
                 }

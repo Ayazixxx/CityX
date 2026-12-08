@@ -23,6 +23,9 @@ namespace CityX.Character
             Brush,
             Bucket,
             Eyedropper,
+
+            /// <summary>Picks the painted patch under a click, to change its finish (<see cref="SetFinish"/>).</summary>
+            Select,
         }
 
         [Header("Wired by CharacterCreatorBuilder")]
@@ -54,6 +57,12 @@ namespace CityX.Character
         public bool Erasing;
 
         public bool Mirroring;
+
+        /// <summary>
+        /// What the paint is made of (PaintFinish: metal, rubber, cloth): what the brush and the bucket lay with their colour, and what the
+        /// FINISH sliders show. Changed through <see cref="SetFinish"/>, which also gives it to whatever the select tool has picked.
+        /// </summary>
+        public PaintFinish Finish { get; private set; }
 
         [Tooltip("The brush size, 1..15: each step is BodyPaint.BrushStepMetres more radius ON THE BODY (the old name is kept for saved scenes).")]
         [Range(1, 15)]
@@ -199,6 +208,84 @@ namespace CityX.Character
             {
                 instance.SetColor("_BaseColor", Color.white);
             }
+            PaintFinish.Wear(instance, _paint.Finish);
+            _wornFinish = _paint.Finish;
+        }
+
+        /// <summary>The finish map the body's materials were last given: the paint has none until a finish is first laid or a patch picked.</summary>
+        private Texture _wornFinish;
+
+        /// <summary>
+        /// Sets the finish, from the FINISH sliders. With a patch picked (the select tool) the patch takes it at once, and one undo takes
+        /// back everything done to that patch since it was picked.
+        /// </summary>
+        public void SetFinish(PaintFinish finish)
+        {
+            Finish = finish;
+            if (_paint == null || !_paint.HasSelection)
+            {
+                return;
+            }
+            if (!_selectionEdited)
+            {
+                _paint.PushUndoSnapshot(keepSelection: true);
+                _selectionEdited = true;
+            }
+            _paint.SetSelectionFinish(finish);
+            _paint.Apply();
+        }
+
+        private bool _selectionEdited;
+
+        /// <summary>Whether the select tool has a patch picked.</summary>
+        public bool HasSelection => _paint != null && _paint.HasSelection;
+
+        /// <summary>
+        /// Picks the patch under a hit (and its mirror's), and shows its finish on the sliders. <paramref name="adding"/> (Shift held)
+        /// keeps what is picked already and gives the new patch the finish the sliders are on, where the others have been given one: teeth
+        /// dabbed one by one are all made metal together.
+        /// </summary>
+        private void Select(Vector3 local, int triangle, bool adding)
+        {
+            adding = adding && _paint.HasSelection;
+            _paint.SelectAt(local, triangle, adding);
+            if (Mirroring)
+            {
+                Vector3 mirrored = BodyPaint.Mirror(local);
+                int face = _paint.FindTriangle(mirrored);
+                if (face >= 0)
+                {
+                    _paint.SelectAt(mirrored, face, add: true);
+                }
+            }
+            if (!adding)
+            {
+                _selectionEdited = false;
+                Finish = _paint.FinishAt(local, triangle);
+            }
+            else if (_selectionEdited)
+            {
+                _paint.SetSelectionFinish(Finish);
+            }
+            _paint.Apply();
+        }
+
+        /// <summary>Lets go of what the select tool picked once another tool is in hand, and keeps the body's materials on the paint's finish map.</summary>
+        private void KeepFinishShown()
+        {
+            if (_paint == null)
+            {
+                return;
+            }
+            if (Current != Tool.Select && _paint.HasSelection)
+            {
+                _paint.ClearSelection();
+                _paint.Apply();
+            }
+            if (_paint.Finish != _wornFinish)
+            {
+                ApplyToRenderer();
+            }
         }
 
         /// <summary>
@@ -254,6 +341,7 @@ namespace CityX.Character
             {
                 PourTheBucket();
             }
+            KeepFinishShown();
             Mouse mouse = Mouse.current;
             if (mouse == null || Camera == null || InputBlocked)
             {
@@ -296,7 +384,7 @@ namespace CityX.Character
                 {
                     return;
                 }
-                PressAt(position);
+                PressAt(position, adding: keyboard != null && keyboard.shiftKey.isPressed);
             }
             else if (mouse.leftButton.wasReleasedThisFrame)
             {
@@ -397,7 +485,7 @@ namespace CityX.Character
         /// becoming atlas coordinates -- fails by doing nothing visible, and
         /// reading the mouse device directly from Update leaves no way in.
         /// </summary>
-        public void PressAt(Vector2 screenPosition)
+        public void PressAt(Vector2 screenPosition, bool adding = false)
         {
             if (!PaintEnabled)
             {
@@ -415,12 +503,22 @@ namespace CityX.Character
                 // Not an edit: no snapshot and no _painting, so holding the
                 // button afterward does not drag-paint or re-sample.
                 Colour = _paint.SampleAt(local, triangle);
+                Finish = _paint.FinishAt(local, triangle);
                 Erasing = false;
                 Current = Tool.Brush;
                 return;
             }
 
+            if (Current == Tool.Select)
+            {
+                // Not an edit either: the patch's finish changes when a slider moves (SetFinish).
+                Select(local, triangle, adding);
+                KeepFinishShown();
+                return;
+            }
+
             _paint.PushUndoSnapshot();
+            _paint.BrushFinish = Erasing ? PaintFinish.None : Finish;
 
             if (Current == Tool.Bucket)
             {
@@ -742,11 +840,13 @@ namespace CityX.Character
         public void Undo()
         {
             _paint.Undo();
+            _selectionEdited = false;
         }
 
         public void Redo()
         {
             _paint.Redo();
+            _selectionEdited = false;
         }
 
         /// <summary>

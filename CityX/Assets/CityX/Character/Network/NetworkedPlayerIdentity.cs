@@ -285,15 +285,9 @@ namespace CityX.Character
             }
             _identity.TellName(characterName);   // shown over the copy's head in focus mode (BodyNames)
 
-            if (paint != null && paint.Length > 0)
+            if (paint != null && paint.Length > 0 && _identity.WearPaint(paint))
             {
-                var bodyPaint = new BodyPaint(skin);
-                if (bodyPaint.Decode(paint))
-                {
-                    bodyPaint.ShrinkForWearing();
-                    _identity.ApplyPaint(bodyPaint.Atlas);
-                    return;
-                }
+                return;
             }
             _identity.Recolour(skin);
         }

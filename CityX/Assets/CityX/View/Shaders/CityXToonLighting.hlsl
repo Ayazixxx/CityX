@@ -29,6 +29,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "CityXSnow.hlsl"
 #include "CityXLiquid.hlsl"
+#include "CityXFinish.hlsl"
 
 // The sun or the moon. x: the light (N.L times its shadow, 0..1) at which a surface turns from its shade side to its lit side; y: half the
 // width of that edge; z: how much of the light the shade side gets; w: how much the lit side gets.
@@ -147,14 +148,27 @@ half3 CityXToonLight(BRDFData brdfData, Light light, half3 normalWS, half3 viewD
     half NdotL = saturate(dot(normalWS, light.direction));
     half amount = NdotL * light.distanceAttenuation * light.shadowAttenuation;
     half level = sun ? CityXToonSunLevel(amount) : CityXToonLampLevel(NdotL * light.shadowAttenuation, light.distanceAttenuation);
+    if (sun && _CityXToonSun.w > 0.0)
+    {
+        level = lerp(level, _CityXToonSun.w * light.distanceAttenuation, CityXFinishSoftens());
+    }
     half3 colour = brdfData.diffuse * light.color * level;
 #ifndef _SPECULARHIGHLIGHTS_OFF
     [branch] if (!specularHighlightsOff && _CityXToonShine.x > 0.0)
     {
         half shine = DirectBRDFSpecular(brdfData, normalWS, light.direction, viewDirectionWS) * amount;
-        colour += brdfData.specular * light.color * (CityXToonEdge(shine, _CityXToonShine.x, _CityXToonShine.x * 0.2) * _CityXToonShine.y);
+        colour += brdfData.specular * light.color
+                  * (CityXToonEdge(shine, _CityXToonShine.x, _CityXToonShine.x * 0.2) * _CityXToonShine.y * CityXFinishKeepsShine());
     }
 #endif
+    [branch] if (CityXFinished())
+    {
+        // The paint's finish (CityXFinish.hlsl): its highlights, on the lit side only.
+        half facing = sun ? amount : NdotL * light.shadowAttenuation;
+        half lit = _CityXToonSun.w > 0.0 ? CityXToonEdge(facing, _CityXToonSun.x, _CityXToonSun.y) : facing;
+        half reach = sun ? 1.0 : light.distanceAttenuation;
+        colour += CityXFinishShine(brdfData.albedo, light.color * (lit * reach), normalWS, light.direction, viewDirectionWS);
+    }
     return colour;
 }
 
@@ -196,6 +210,10 @@ half4 CityXToonFragmentPBR(InputData inputData, SurfaceData surfaceData)
     #endif
     BRDFData brdfData;
     InitializeBRDFData(surfaceData, brdfData);
+    [branch] if (CityXFinished())
+    {
+        brdfData.diffuse = CityXFinishBody(brdfData.diffuse, inputData.normalWS, inputData.viewDirectionWS);
+    }
 
     #if defined(DEBUG_DISPLAY)
     half4 debugColor;
@@ -289,10 +307,16 @@ half4 CityXLitFragment(InputData inputData, SurfaceData surfaceData)
     CityXApplyLiquid(surfaceData, inputData.positionWS);
 #endif
 #if defined(CITYX_TOON)
-    return CityXToonFragmentPBR(inputData, surfaceData);
+    half4 colour = CityXToonFragmentPBR(inputData, surfaceData);
 #else
-    return UniversalFragmentPBR(inputData, surfaceData);
+    CityXFinishSurface(surfaceData);
+    half4 colour = UniversalFragmentPBR(inputData, surfaceData);
 #endif
+    [branch] if (cityxFinish.a < 0.99)
+    {
+        colour.rgb = CityXFinishPicked(colour.rgb);
+    }
+    return colour;
 }
 
 #endif

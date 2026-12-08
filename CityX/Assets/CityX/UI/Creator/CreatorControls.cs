@@ -32,8 +32,20 @@ namespace CityX.UI
         [Tooltip("Reads 'BRUSH 4' -- the number lives in the heading, to save a row.")]
         public Text BrushLabel;
 
+        [Tooltip("Metal, rubber, cloth (CreatorKit.FinishNames), each 0 to 100: what the paint is made of (PaintFinish).")]
+        public Slider[] FinishSliders = new Slider[0];
+
+        [Tooltip("Each finish slider's name and amount: 'METAL  50'.")]
+        public Text[] FinishLabels = new Text[0];
+
+        [Tooltip("The two lines under the tools: how to paint, or with the select tool in hand how to pick.")]
+        public Text Hint;
+
+        public const string PaintHint = "Drag the body to paint it, anywhere else\nto turn it. Scroll to zoom.";
+        public const string SelectHint = "Click paint to pick it, Shift-click to add.\nMETAL, RUBBER, CLOTH change what is picked.";
+
         [Header("Buttons that show a state")]
-        [Tooltip("Brush, Bucket, Eyedropper, in Tool order. Lit for the active one.")]
+        [Tooltip("Brush, Bucket, Eyedropper, Select, in Tool order. Lit for the active one.")]
         public Image[] ToolButtons = new Image[0];
 
         [Tooltip("The icon on each tool button, so it can be redrawn if it is missing.")]
@@ -63,7 +75,8 @@ namespace CityX.UI
         /// <summary>A pressed-in toggle, or the tool currently in hand.</summary>
         private static readonly Color Active = new Color(0.30f, 0.26f, 0.12f, 1.0f);
 
-        private static readonly string[] IconKinds = { "brush", "bucket", "eyedropper" };
+        /// <summary>Each tool's picture (ToolIcons), in Tool order.</summary>
+        public static readonly string[] IconKinds = { "brush", "bucket", "eyedropper", "select" };
 
         private float _hue;
         private float _saturation;
@@ -104,6 +117,13 @@ namespace CityX.UI
             {
                 BrushSize.onValueChanged.AddListener(OnBrushSize);
                 OnBrushSize(BrushSize.value);
+            }
+            foreach (Slider slider in FinishSliders)
+            {
+                if (slider != null)
+                {
+                    slider.onValueChanged.AddListener(OnFinishChanged);
+                }
             }
             Recolour();
         }
@@ -163,6 +183,15 @@ namespace CityX.UI
                     BrushLabel.text = "BRUSH  " + Creator.BrushRadiusPixels;
                 }
             }
+            ShowFinish(Creator.Finish);
+            if (Hint != null)
+            {
+                string hint = Creator.Current == CharacterCreator.Tool.Select ? SelectHint : PaintHint;
+                if (Hint.text != hint)
+                {
+                    Hint.text = hint;
+                }
+            }
             if (MirrorButton != null)
             {
                 MirrorButton.color = Creator.Mirroring ? Active : Idle;
@@ -178,6 +207,50 @@ namespace CityX.UI
             if (RedoButton != null)
             {
                 RedoButton.interactable = Creator.CanRedo;
+            }
+        }
+
+        /// <summary>A finish slider moved: the three together are the creator's finish (and that of what its select tool has picked).</summary>
+        private void OnFinishChanged(float moved)
+        {
+            if (Creator == null || FinishSliders.Length < 3)
+            {
+                return;
+            }
+            Creator.SetFinish(PaintFinish.Percent(Amount(0), Amount(1), Amount(2)));
+            ShowFinish(Creator.Finish);
+        }
+
+        private int Amount(int slider) => FinishSliders[slider] != null ? Mathf.RoundToInt(FinishSliders[slider].value) : 0;
+
+        /// <summary>
+        /// The sliders and their numbers on the creator's finish: it changes without them when the eyedropper or the select tool reads a
+        /// patch's.
+        /// </summary>
+        private void ShowFinish(PaintFinish finish)
+        {
+            if (FinishSliders.Length < 3)
+            {
+                return;
+            }
+            Show(0, finish.MetalPercent);
+            Show(1, finish.RubberPercent);
+            Show(2, finish.ClothPercent);
+        }
+
+        private void Show(int row, int percent)
+        {
+            if (FinishSliders[row] != null && Mathf.RoundToInt(FinishSliders[row].value) != percent)
+            {
+                FinishSliders[row].SetValueWithoutNotify(percent);
+            }
+            if (row < FinishLabels.Length && FinishLabels[row] != null)
+            {
+                string text = CreatorKit.FinishNames[row] + "  " + percent;
+                if (FinishLabels[row].text != text)
+                {
+                    FinishLabels[row].text = text;
+                }
             }
         }
 

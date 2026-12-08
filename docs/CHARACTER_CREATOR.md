@@ -173,3 +173,7 @@ body carried off it: docs/BELT_INTRO.md. Two things changed in the creator itsel
 that falls), and it can be **alive** (idling) or **holding still** (`CreatorLife`): the brush is built on the pose it
 holds still in, and alive the ray finds it as it stands and carries the hit back to that pose (`CharacterCreator.LivePaint`, docs/BELT_INTRO.md).
 Only the T-pose button or T lifts its arms. ReDraw is as it was: holding still, no belt.
+
+## Paint finish: metal, rubber, cloth (2026-12-08)
+
+The DRAW tab has a fourth tool, select (the wand), and METAL, RUBBER and CLOTH sliders under the brush size: what the paint is made of, for what is painted next and for a painted patch picked with the select tool. MIRROR, ERASER, UNDO and REDO are 24 units tall (were 30) and the hint is two lines (was three) to make the room; with the select tool in hand the hint says how to pick. All of it is in `docs/PAINT_FINISH.md`.

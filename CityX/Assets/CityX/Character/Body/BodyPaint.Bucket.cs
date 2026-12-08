@@ -41,7 +41,13 @@ namespace CityX.Character
         private int _fillTail;
         private Color32 _fillFrom;
         private Color32 _fillTo;
-        private readonly Queue<(int Texel, Color32 Colour)> _fillSeeds = new Queue<(int, Color32)>();
+        // The finish it lays with the colour (PaintFinish): whether there is a finish map to write, the finish it started from, and whether
+        // the region is that finish's alone (a fill of the colour already there, which only its finish tells from what is filled).
+        private bool _fillFinishes;
+        private bool _fillThroughOneFinish;
+        private Color32 _fillFromFinish;
+        private Color32 _fillToFinish;
+        private readonly Queue<(int Texel, Color32 Colour, PaintFinish Finish)> _fillSeeds = new Queue<(int, Color32, PaintFinish)>();
 
         /// <summary>A fill is still spreading (or waiting to start).</summary>
         public bool BucketFilling => _fillHead < _fillTail || _fillSeeds.Count > 0;
@@ -55,54 +61,74 @@ namespace CityX.Character
 
         /// <summary>
         /// Starts a fill at a hit, to be spread by <see cref="ContinueBucketFill"/>: after any fill already under way, from the colour that is
-        /// at the hit when it starts. False when the hit is off the atlas.
+        /// at the hit when it starts, in the finish the brush has now (<see cref="BrushFinish"/>). False when the hit is off the atlas.
         /// </summary>
         public bool BeginBucketFill(Vector3 localPoint, int triangle, Color colour)
         {
+            if (!TexelAt(localPoint, triangle, out int texel))
+            {
+                return false;
+            }
+            EnsureBucketLinks();
+            _fillSeeds.Enqueue((texel, colour, BrushFinish));
+            return true;
+        }
+
+        /// <summary>The texel of the atlas under a hit on the body. False when the hit is off the atlas.</summary>
+        private bool TexelAt(Vector3 localPoint, int triangle, out int texel)
+        {
+            texel = -1;
             if (!Corners(triangle, out Vector3 a, out Vector3 b, out Vector3 c, out Vector2 ua, out Vector2 ub, out Vector2 uc))
             {
                 return false;
             }
             Vector2 uv = Barycentric(localPoint, a, b, c, ua, ub, uc);
             uv.x = Mathf.Repeat(uv.x, 1.0f);
-            int x = Mathf.Clamp(Mathf.FloorToInt(uv.x * PaintAtlas.Width), 0, PaintAtlas.Width - 1);
-            int y = Mathf.Clamp(Mathf.FloorToInt(uv.y * PaintAtlas.Height), 0, PaintAtlas.Height - 1);
-            EnsureBucketLinks();
-            _fillSeeds.Enqueue((PixelIndex(x, y), colour));
+            texel = PixelIndex(
+                Mathf.Clamp(Mathf.FloorToInt(uv.x * PaintAtlas.Width), 0, PaintAtlas.Width - 1),
+                Mathf.Clamp(Mathf.FloorToInt(uv.y * PaintAtlas.Height), 0, PaintAtlas.Height - 1));
             return true;
         }
 
         /// <summary>Spreads the fill by up to <paramref name="texels"/> texels. True while there is more to do.</summary>
         public bool ContinueBucketFill(int texels)
         {
-            int width = PaintAtlas.Width;
-            int rowHeight = PaintAtlas.RowHeight;
             for (int done = 0; done < texels; done++)
             {
                 if (_fillHead == _fillTail && !StartNextFill())
                 {
                     return false;
                 }
-                int texel = _fillQueue[_fillHead++];
-                int x = texel % width;
-                int y = texel / width;
-                int y0 = y / rowHeight * rowHeight;
-                Visit(y * width + (x + 1) % width);
-                Visit(y * width + (x - 1 + width) % width);
-                if (y + 1 < y0 + rowHeight)
-                {
-                    Visit(texel + width);   // never into another part's row: parts meet where they do on the body, not in the atlas
-                }
-                if (y > y0)
-                {
-                    Visit(texel - width);
-                }
-                for (int k = _linkStart[texel], end = _linkStart[texel + 1]; k < end; k++)
-                {
-                    Visit(_linkTo[k]);
-                }
+                VisitNeighbours(_fillQueue[_fillHead++]);
             }
             return BucketFilling;
+        }
+
+        /// <summary>
+        /// Visits every texel next to one on the body: beside it in its part's row of the atlas, and wherever another part meets it
+        /// (<see cref="EnsureBucketLinks"/>). What a visit does is the bucket's (<see cref="Visit"/>) or the select tool's.
+        /// </summary>
+        private void VisitNeighbours(int texel)
+        {
+            int width = PaintAtlas.Width;
+            int rowHeight = PaintAtlas.RowHeight;
+            int x = texel % width;
+            int y = texel / width;
+            int y0 = y / rowHeight * rowHeight;
+            Visit(y * width + (x + 1) % width);
+            Visit(y * width + (x - 1 + width) % width);
+            if (y + 1 < y0 + rowHeight)
+            {
+                Visit(texel + width);   // never into another part's row: parts meet where they do on the body, not in the atlas
+            }
+            if (y > y0)
+            {
+                Visit(texel - width);
+            }
+            for (int k = _linkStart[texel], end = _linkStart[texel + 1]; k < end; k++)
+            {
+                Visit(_linkTo[k]);
+            }
         }
 
         /// <summary>Spreads whatever fill is under way to its end.</summary>
@@ -120,12 +146,23 @@ namespace CityX.Character
             _fillHead = _fillTail = 0;
             while (_fillSeeds.Count > 0)
             {
-                (int texel, Color32 colour) = _fillSeeds.Dequeue();
-                if (Same32(_pixels[texel], colour))
+                (int texel, Color32 colour, PaintFinish finish) = _fillSeeds.Dequeue();
+                bool sameColour = Same32(_pixels[texel], colour);
+                if (sameColour && FinishOf(texel) == finish)
                 {
                     continue;
                 }
                 _fillQueue ??= new int[PaintAtlas.Width * PaintAtlas.Height];
+                _fillFinishes = _finish != null || !finish.IsNone;
+                if (_fillFinishes)
+                {
+                    EnsureFinish();
+                    _fillFromFinish = _finish[texel];
+                    _fillToFinish = finish.Texel(Unselected);
+                    _finish[texel] = _fillToFinish;
+                    _finishChanged = true;
+                }
+                _fillThroughOneFinish = sameColour;
                 _fillFrom = _pixels[texel];
                 _fillTo = colour;
                 _pixels[texel] = colour;
@@ -138,11 +175,25 @@ namespace CityX.Character
         /// <summary>Paints a texel still the colour the fill started from, and queues it to spread from (each texel at most once a fill).</summary>
         private void Visit(int texel)
         {
+            if (_selecting)
+            {
+                Select(texel);
+                return;
+            }
             if (!Same32(_pixels[texel], _fillFrom))
             {
                 return;
             }
+            if (_fillThroughOneFinish && !SameFinish(_finish[texel], _fillFromFinish))
+            {
+                return;
+            }
             _pixels[texel] = _fillTo;
+            if (_fillFinishes)
+            {
+                _finish[texel] = _fillToFinish;
+                _finishChanged = true;   // (a fill pours over frames, each showing what it has reached)
+            }
             _fillQueue[_fillTail++] = texel;
         }
 

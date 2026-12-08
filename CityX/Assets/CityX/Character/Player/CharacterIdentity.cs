@@ -259,10 +259,8 @@ namespace CityX.Character
             byte[] painted = character.GetPaint();
             if (painted != null)
             {
-                Color32[] texels = BodyPaint.Unpack(painted);
-                if (texels != null)
+                if (WearPaint(painted))
                 {
-                    ApplyPaint(BodyPaint.Worn(texels));
                     LookApplied?.Invoke(this);
                     return;
                 }
@@ -281,8 +279,26 @@ namespace CityX.Character
         /// </summary>
         public static event System.Action<CharacterIdentity> LookApplied;
 
-        /// <summary>Puts a painted atlas on the body's own surface (the skin and the skull, <see cref="BodySurface"/>).</summary>
-        public void ApplyPaint(Texture texture)
+        /// <summary>
+        /// Saved paint put on the body as one that is only worn has it (compressed, nothing kept to paint on), with its finish where it has
+        /// one (PaintFinish). False, and nothing changed, where the paint will not load.
+        /// </summary>
+        public bool WearPaint(byte[] painted)
+        {
+            Color32[] texels = BodyPaint.Unpack(painted, out Color32[] finish);
+            if (texels == null)
+            {
+                return false;
+            }
+            ApplyPaint(BodyPaint.Worn(texels), finish != null ? BodyPaint.WornFinish(finish) : null);
+            return true;
+        }
+
+        /// <summary>
+        /// Puts a painted atlas on the body's own surface (the skin and the skull, <see cref="BodySurface"/>), and its finish map
+        /// (<paramref name="finish"/>; none is plain paint).
+        /// </summary>
+        public void ApplyPaint(Texture texture, Texture finish = null)
         {
             foreach (Renderer renderer in BodySurface.Renderers(transform))
             {
@@ -296,6 +312,7 @@ namespace CityX.Character
                     instance.SetTexture("_BaseMap", texture);
                 }
                 instance.mainTexture = texture;
+                PaintFinish.Wear(instance, finish);
                 // White underneath, or the paint comes out tinted by whatever
                 // skin colour the material was left on.
                 if (instance.HasProperty("_BaseColor"))

@@ -334,14 +334,23 @@ namespace CityX.Tests
             Assert.IsNotNull(controls.BrushSize, "no brush size slider");
             Assert.IsNotNull(controls.Preview, "no colour preview");
 
-            Assert.AreEqual(3, controls.ToolButtons.Length, "expected brush, bucket, eyedropper");
-            Assert.AreEqual(3, controls.ToolIconImages.Length, "expected three tool icons");
+            Assert.AreEqual(4, controls.ToolButtons.Length, "expected brush, bucket, eyedropper, select");
+            Assert.AreEqual(4, controls.ToolIconImages.Length, "expected four tool icons");
             for (int i = 0; i < controls.ToolIconImages.Length; i++)
             {
                 Assert.IsNotNull(controls.ToolIconImages[i], $"tool {i} has no icon");
                 Assert.IsNotNull(controls.ToolIconImages[i].texture,
                     $"tool {i}'s icon has no texture -- it would be a blank button");
             }
+
+            Assert.AreEqual(3, controls.FinishSliders.Length, "expected the metal, rubber and cloth sliders (PaintFinish)");
+            Assert.AreEqual(3, controls.FinishLabels.Length);
+            for (int i = 0; i < controls.FinishSliders.Length; i++)
+            {
+                Assert.IsNotNull(controls.FinishSliders[i], $"no {CreatorKit.FinishNames[i]} slider");
+                Assert.IsNotNull(controls.FinishLabels[i], $"the {CreatorKit.FinishNames[i]} slider has no label");
+            }
+            Assert.IsNotNull(controls.Hint, "the hint cannot say how the select tool picks");
 
             Assert.IsNotNull(controls.UndoButton, "undo cannot be greyed out");
             Assert.IsNotNull(controls.RedoButton, "redo cannot be greyed out");

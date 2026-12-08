@@ -1,0 +1,144 @@
+#ifndef CITYX_FINISH_INCLUDED
+#define CITYX_FINISH_INCLUDED
+
+// THE PAINT'S FINISH (Character/Body/PaintFinish.cs, docs/PAINT_FINISH.md; owner, 2026-12-08, after ModNation Racers' creator: "id like
+// to be able to paint yellow teeth and then use the metallic slider to make them shiny"). A painted body has a second picture beside its
+// paint, the finish map: for every texel how much it is metal (red), rubber (green) and cloth (blue). The three mix. Cel shaded, each is
+// a shape with an edge, never a soft sheen:
+//   metal: the paint mirrors a bright sky over a darker ground, split at a hard horizon that slides as the body or the eye turns (the
+//     chrome of a cartoon), and a light on it leaves one small, bright highlight tinted by the paint. The horizon sits low, so what
+//     faces the eye mirrors the sky: a small painted thing made metal (a tooth) comes out brighter, not darker;
+//   rubber: a light leaves a wide white highlight, as on a vinyl toy;
+//   cloth: no highlight of any kind, a fine weave of threads (the paint's own texels, faded out with distance before it can shimmer),
+//     a paler fuzz where the surface turns away from the eye, and a shade side less dark (CityXFinishSoftens).
+// Its alpha is 1, or 0 where the creator's select tool has the texel picked, which shimmers so that what is picked is seen.
+//
+// A body with no finish (nearly all of them) pays for none of this: the map is read, and the finish lit, only on a material whose
+// _ClearCoatMask is on. That float is URP Lit's own, in its per-material buffer and never read by Lit (it is ComplexLit's): a float of
+// this file's own would sit outside that buffer and take every CityX/Lit material out of the SRP batcher.
+
+// rgb: metal, rubber, cloth; a: 0 where picked. Set by CityXInitializeLitSurface; nothing where there is no finish map (CityX/Facade).
+static half4 cityxFinish = half4(0.0, 0.0, 0.0, 1.0);
+// Cloth's weave at this point: 1 on a thread that lies under its neighbours, 0 on one over them and wherever the threads are too fine to draw.
+static half cityxFinishWeave = 0.0;
+
+// What metal mirrors, as shares of the paint's own colour: the sky at the horizon and overhead, the ground just under the horizon and
+// underfoot. And how wide the horizon's edge is, in the mirrored direction's height.
+#define CITYX_METAL_SKY_LOW 1.45
+#define CITYX_METAL_SKY_HIGH 1.0
+#define CITYX_METAL_GROUND_HIGH 0.62
+#define CITYX_METAL_GROUND_LOW 0.85
+#define CITYX_METAL_HORIZON 0.03
+// The mirrored direction's height at which the horizon lies.
+#define CITYX_METAL_HORIZON_AT -0.3
+// Metal's highlight: the cosine between the surface and the halfway direction at which it shows, half its edge, how strong, and how much
+// of the paint's colour is in it.
+#define CITYX_METAL_SHINE_AT 0.975
+#define CITYX_METAL_SHINE_EDGE 0.006
+#define CITYX_METAL_SHINE 1.3
+#define CITYX_METAL_SHINE_TINT 0.5
+// Rubber's: the cosine at which it shows with a little rubber and with all of it (the more rubber, the wider), half its edge, how strong.
+#define CITYX_RUBBER_SHINE_NARROW 0.985
+#define CITYX_RUBBER_SHINE_WIDE 0.93
+#define CITYX_RUBBER_SHINE_EDGE 0.015
+#define CITYX_RUBBER_SHINE 0.45
+// Cloth's fuzz: how far off facing the eye it starts and is full (1 - N.V), and how far toward white the paint goes there.
+#define CITYX_CLOTH_FUZZ_FROM 0.35
+#define CITYX_CLOTH_FUZZ_FULL 0.85
+#define CITYX_CLOTH_FUZZ 0.4
+// Its weave: threads across the whole paint atlas each way (a thread is two texels), how much darker a thread lying under is, and how
+// many threads to a pixel it takes for the weave to be gone.
+#define CITYX_CLOTH_THREADS float2(384.0, 896.0)
+#define CITYX_CLOTH_WEAVE 0.16
+#define CITYX_CLOTH_WEAVE_GONE 0.6
+// How far toward its lit side cloth's shade side is lifted.
+#define CITYX_CLOTH_SOFTENS 0.35
+// What is picked: how far toward a contrasting tone it goes at rest, how much more at the top of its beat, and the beat's speed.
+#define CITYX_PICKED_REST 0.38
+#define CITYX_PICKED_BEAT 0.2
+#define CITYX_PICKED_SPEED 7.0
+
+#if defined(CITYX_FINISH_MAP)
+TEXTURE2D(_FinishMap);
+SAMPLER(sampler_FinishMap);
+
+// URP's InitializeStandardLitSurfaceData, and the finish under the same point of the paint. CityX/Lit's forward pass calls this in its place.
+void CityXInitializeLitSurface(float2 uv, out SurfaceData surfaceData)
+{
+    InitializeStandardLitSurfaceData(uv, surfaceData);
+    // (Out here: a pixel's neighbours must all work it out for it to be known how fine the threads are.)
+    float2 threads = uv * CITYX_CLOTH_THREADS;
+    float2 fine = fwidth(threads);
+    [branch] if (_ClearCoatMask > 0.5)
+    {
+        cityxFinish = SAMPLE_TEXTURE2D_LOD(_FinishMap, sampler_FinishMap, uv, 0);
+        float2 thread = floor(threads);
+        cityxFinishWeave = fmod(thread.x + thread.y, 2.0) * saturate(1.0 - max(fine.x, fine.y) / CITYX_CLOTH_WEAVE_GONE);
+    }
+}
+#endif
+
+bool CityXFinished()
+{
+    return any(cityxFinish.rgb > 0.004);
+}
+
+// The paint's own colour as the finish shows it under any light: metal's mirrored sky and ground, cloth's weave and fuzz.
+half3 CityXFinishBody(half3 diffuse, half3 normalWS, half3 viewDirectionWS)
+{
+    half height = reflect(-viewDirectionWS, normalWS).y - CITYX_METAL_HORIZON_AT;
+    half sky = lerp(CITYX_METAL_SKY_LOW, CITYX_METAL_SKY_HIGH, saturate(height / (1.0 - CITYX_METAL_HORIZON_AT)));
+    half ground = lerp(CITYX_METAL_GROUND_HIGH, CITYX_METAL_GROUND_LOW, saturate(-height / (1.0 + CITYX_METAL_HORIZON_AT)));
+    half mirrored = lerp(ground, sky, smoothstep(-CITYX_METAL_HORIZON, CITYX_METAL_HORIZON, height));
+    diffuse *= lerp(1.0, mirrored, cityxFinish.r);
+
+    diffuse *= 1.0 - cityxFinishWeave * cityxFinish.b * CITYX_CLOTH_WEAVE;
+    half away = 1.0 - saturate(dot(normalWS, viewDirectionWS));
+    half fuzz = smoothstep(CITYX_CLOTH_FUZZ_FROM, CITYX_CLOTH_FUZZ_FULL, away) * cityxFinish.b * CITYX_CLOTH_FUZZ;
+    return lerp(diffuse, half3(1.0, 1.0, 1.0), fuzz);
+}
+
+// How far toward its lit side the finish lifts a surface's shade side: cloth scatters light round into its shade.
+half CityXFinishSoftens()
+{
+    return cityxFinish.b * CITYX_CLOTH_SOFTENS;
+}
+
+// How much of a surface's own highlight (the rain's wet, a material's shine) the finish leaves: cloth has none.
+half CityXFinishKeepsShine()
+{
+    return 1.0 - cityxFinish.b;
+}
+
+// The highlights one light leaves on the finish. <lightColour> is the light as it reaches the lit side (nothing on the shade side).
+half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 normalWS, half3 lightDirectionWS, half3 viewDirectionWS)
+{
+    half NdotH = saturate(dot(normalWS, SafeNormalize(lightDirectionWS + viewDirectionWS)));
+
+    half rubberAt = lerp(CITYX_RUBBER_SHINE_NARROW, CITYX_RUBBER_SHINE_WIDE, cityxFinish.g);
+    half rubber = smoothstep(rubberAt - CITYX_RUBBER_SHINE_EDGE, rubberAt + CITYX_RUBBER_SHINE_EDGE, NdotH) * cityxFinish.g * CITYX_RUBBER_SHINE;
+
+    half metal = smoothstep(CITYX_METAL_SHINE_AT - CITYX_METAL_SHINE_EDGE, CITYX_METAL_SHINE_AT + CITYX_METAL_SHINE_EDGE, NdotH)
+                 * cityxFinish.r * CITYX_METAL_SHINE;
+
+    half3 shine = rubber + lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_METAL_SHINE_TINT) * metal;
+    return shine * lightColour * CityXFinishKeepsShine();
+}
+
+// The finish as URP's own lighting has it, with cel shading off.
+void CityXFinishSurface(inout SurfaceData surfaceData)
+{
+    surfaceData.metallic = max(surfaceData.metallic, cityxFinish.r);
+    surfaceData.smoothness = max(surfaceData.smoothness, max(cityxFinish.r * 0.9, cityxFinish.g * 0.75)) * CityXFinishKeepsShine();
+}
+
+// A lit colour where the creator's select tool has the paint picked: beating toward a tone that shows on it, dark on light paint and
+// light on dark.
+half3 CityXFinishPicked(half3 colour)
+{
+    half picked = 1.0 - cityxFinish.a;
+    half3 other = dot(colour, half3(0.299, 0.587, 0.114)) > 0.4 ? half3(0.1, 0.08, 0.02) : half3(1.0, 0.92, 0.6);
+    return lerp(colour, other, picked * (CITYX_PICKED_REST + CITYX_PICKED_BEAT * sin(_Time.y * CITYX_PICKED_SPEED)));
+}
+
+#endif

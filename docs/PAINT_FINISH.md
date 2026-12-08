@@ -1,0 +1,48 @@
+# Paint finish: metal, rubber, cloth
+
+Owner, 2026-12-08, after ModNation Racers' creator: "it lets you adjust the shinyness, or "material effect" of the skin color or stickers you placed ... id like to be able to paint yellow teeth and then use the metallic slider to make them shiny ... you can select things you have painted on and adjust their material effect". Transparency was left out for now (their word: "we can hold off on transparency").
+
+First version, built to be adjusted: the owner had not seen it when this was written.
+
+## What the player has
+
+On the creator's DRAW tab (title screen and ReDraw, the same panel):
+
+- **METAL, RUBBER, CLOTH sliders**, 0 to 100 each. They mix, as ModNation's do.
+- **What is painted next takes them.** The brush and the bucket lay the sliders' finish with their colour. The eraser lays plain paint.
+- **Select tool** (the wand, fourth tool). A click on the body picks the patch of one colour under it, found the way the bucket finds what to fill (over the whole body, stopped by any other colour). What is picked shimmers. Moving a slider changes the picked patch at once. Shift-click adds another patch (teeth dabbed one by one). MIRROR picks the same patch on the other side too. Another tool in hand lets go of it.
+- **The bucket pours a finish** over a patch of its own colour: bucket yellow onto yellow with RUBBER up changes only the finish.
+- **The eyedropper** reads the finish with the colour, and the sliders follow.
+- **Undo**: everything done to one picked patch is one undo.
+
+## How each looks (cel shaded: shapes with edges, no soft sheen)
+
+`View/Shaders/CityXFinish.hlsl`, every number a named `#define` at its top.
+
+- **Metal**: the paint mirrors a bright sky over a darker ground, split by a hard horizon that slides as the body or the camera turns (cartoon chrome), and each light leaves one small bright highlight tinted by the paint. The horizon sits low (`CITYX_METAL_HORIZON_AT`), so what faces the camera mirrors the sky: a small metal detail comes out brighter. White paint is chrome, yellow is gold.
+- **Rubber**: each light leaves a wide white highlight, wider the more rubber. The vinyl toy look.
+- **Cloth**: no highlight at all, a fine weave (drawn from the paint's own texels, faded out with distance before it can shimmer), a pale fuzz at the edges, and a shade side less dark.
+
+ModNation's own sliders are not documented anywhere found; these are from the owner's two screenshots and how such materials are usually drawn. Pictures: `PaintFinishCapture` (Explicit, `-Graphics`) writes `Logs/CityShots/finish-*.png`: every finish on a whole body, teeth picked and made metal, and the creator with its panel.
+
+## How it is kept
+
+- **A second picture beside the paint**, the finish map (`BodyPaint.Finish`, `BodyPaint.Finish.cs`): the atlas's size, red metal, green rubber, blue cloth (`PaintFinish`). Its alpha is 0 on texels the select tool has picked (the shader shimmers them) and is never saved.
+- **No finish, no map.** A body nobody gave a finish (every character before this, every NPC, a graffiti canvas) has no second picture, and its saved paint is byte for byte what it was.
+- **Saved inside the paint's own bytes** (`BodyPaint.Encode`): after the RGBA, three bytes a texel, in the same gzip. So everything that already carries paint carries the finish: the save file, the server, other players (`NetworkedPlayerIdentity`), the character select's belt. A game from before this cannot read paint that has a finish and shows the plain skin colour.
+- **Worn bodies** (`CharacterIdentity.WearPaint`, the one place saved paint goes onto a played body; `BeltLineup`): the finish map compressed (DXT1, about 0.7 MB) next to the atlas.
+- **The shader reads it only where asked**: `PaintFinish.Wear` sets `_FinishMap` and turns `_ClearCoatMask` on. That float is URP Lit's own, inside its per-material buffer and unused by Lit, so CityX/Lit stays in the SRP batcher and gets no new variants. Everything else drawn with CityX/Lit skips the finish on one branch.
+- **Undo** keeps the finish map with the atlas once there is one (a second 5.5 MB a step, only for a character that uses finishes).
+
+## Not done
+
+- Transparency (owner: later).
+- Hair and clothes: the finish is the body paint's only.
+- The select tool has no controller binding (the creator is mouse and keyboard throughout).
+- A patch is picked by colour: two touching patches of the same colour are one patch.
+
+## Tests
+
+- `BodyPaintFinishTests` (EditMode): slider amounts round-trip, plain paint makes no map and saves as before, the brush lays and the eraser removes, a picked patch alone takes the finish, saved with the paint and the pick is not, undo and redo, the bucket.
+- `PaintFinishPlayTests` (PlayMode, the real title creator): the select tool and sliders are reachable and uncovered, a slider sets what the brush lays and the body's materials are lit by the map, picking, Shift-adding, the eyedropper, one undo per picking, and a body that only wears saved paint wears its finish.
+- `TitleScreenWiringTests.TheCreatorsControlsAreWired`: four tools, three sliders, the hint.

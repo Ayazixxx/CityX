@@ -157,6 +157,7 @@ namespace CityX.Character
             {
                 _pixels[i] = texel;
             }
+            TakeFinish(null);
             Apply();
         }
 
@@ -164,6 +165,7 @@ namespace CityX.Character
         {
             Atlas.SetPixels32(_pixels);
             Atlas.Apply(updateMipmaps: false);
+            ShowFinish();
         }
 
         /// <summary>
@@ -341,6 +343,12 @@ namespace CityX.Character
             Vector3Int low = GridCellOf(centre - Vector3.one * search);
             Vector3Int high = GridCellOf(centre + Vector3.one * search);
 
+            bool finishing = _finish != null || !BrushFinish.IsNone;
+            if (finishing)
+            {
+                EnsureFinish();
+                _finishChanged = true;
+            }
             int nearest = -1;
             float nearestSquared = search * search;
             bool painted = false;
@@ -366,6 +374,10 @@ namespace CityX.Character
                             if (distanceSquared <= radiusSquared)
                             {
                                 _pixels[point.Texel] = texel;
+                                if (finishing)
+                                {
+                                    LayFinish(point.Texel);
+                                }
                                 painted = true;
                             }
                             else if (distanceSquared < nearestSquared)
@@ -380,6 +392,10 @@ namespace CityX.Character
             if (!painted && nearest >= 0)
             {
                 _pixels[nearest] = texel;
+                if (finishing)
+                {
+                    LayFinish(nearest);
+                }
             }
         }
 
@@ -593,8 +609,21 @@ namespace CityX.Character
 
         // --- undo, mirroring and relocating a point on the mesh ---
 
-        private readonly List<Color32[]> _undo = new List<Color32[]>();
-        private readonly List<Color32[]> _redo = new List<Color32[]>();
+        /// <summary>The paint as it stood before an edit: the atlas, and the finish map where there was one.</summary>
+        private readonly struct Snapshot
+        {
+            public readonly Color32[] Pixels;
+            public readonly Color32[] Finish;
+
+            public Snapshot(Color32[] pixels, Color32[] finish)
+            {
+                Pixels = pixels;
+                Finish = finish;
+            }
+        }
+
+        private readonly List<Snapshot> _undo = new List<Snapshot>();
+        private readonly List<Snapshot> _redo = new List<Snapshot>();
 
         /// <summary>
         /// How many strokes back you can go. Each snapshot is the whole atlas,
@@ -613,29 +642,71 @@ namespace CityX.Character
         /// all of it back rather than a hundred presses taking back a hundred
         /// dots.
         /// </summary>
-        public void PushUndoSnapshot()
+        public void PushUndoSnapshot(bool keepSelection = false)
         {
             FinishBucketFill();
+            if (!keepSelection)
+            {
+                ClearSelection();   // an edit of the paint itself: what was picked may not be that patch any more
+            }
             // Into an atlas-sized array kept from before: a fresh 5.5 MB one each stroke was 30 ms and the garbage of every stroke.
             Color32[] copy = _spare.Count > 0 ? _spare.Pop() : new Color32[_pixels.Length];
             System.Array.Copy(_pixels, copy, _pixels.Length);
-            _undo.Add(copy);
+            Color32[] finish = null;
+            if (_finish != null)
+            {
+                finish = Spare();
+                System.Array.Copy(_finish, finish, _finish.Length);
+                for (int i = 0; i < _selectionCount; i++)
+                {
+                    finish[_selection[i]].a = Unselected;   // the marks of what is picked are never kept
+                }
+            }
+            _undo.Add(new Snapshot(copy, finish));
             if (_undo.Count > UndoDepth)
             {
-                _spare.Push(_undo[0]);
+                Keep(_undo[0]);
                 _undo.RemoveAt(0);
             }
             // A new edit makes any redone-away future unreachable, which is
             // what every other editor does.
-            foreach (Color32[] future in _redo)
+            foreach (Snapshot future in _redo)
             {
-                _spare.Push(future);
+                Keep(future);
             }
             _redo.Clear();
         }
 
         /// <summary>Atlases no longer in the history, kept to be written over by the next snapshot.</summary>
         private readonly Stack<Color32[]> _spare = new Stack<Color32[]>();
+
+        private Color32[] Spare() => _spare.Count > 0 ? _spare.Pop() : new Color32[_pixels.Length];
+
+        private void Keep(Snapshot snapshot)
+        {
+            _spare.Push(snapshot.Pixels);
+            if (snapshot.Finish != null)
+            {
+                _spare.Push(snapshot.Finish);
+            }
+        }
+
+        /// <summary>
+        /// Makes a snapshot the paint painted on, the paint as it is now going to <paramref name="kept"/> (swapped, not copied). A snapshot
+        /// from before there was any finish brings plain paint back.
+        /// </summary>
+        private void SwapWith(Snapshot snapshot, List<Snapshot> kept)
+        {
+            ClearSelection();
+            kept.Add(new Snapshot(_pixels, _finish));
+            _pixels = snapshot.Pixels;
+            if (_finish != null)
+            {
+                _finish = snapshot.Finish ?? Plain(Spare());
+                _finishChanged = true;
+            }
+            Apply();
+        }
 
         /// <summary>Back one edit: the atlas before it becomes the one painted on, and the one now is kept to redo (swapped, not copied).</summary>
         public void Undo()
@@ -645,10 +716,9 @@ namespace CityX.Character
             {
                 return;
             }
-            _redo.Add(_pixels);
-            _pixels = _undo[_undo.Count - 1];
+            Snapshot before = _undo[_undo.Count - 1];
             _undo.RemoveAt(_undo.Count - 1);
-            Apply();
+            SwapWith(before, _redo);
         }
 
         public void Redo()
@@ -658,10 +728,9 @@ namespace CityX.Character
             {
                 return;
             }
-            _undo.Add(_pixels);
-            _pixels = _redo[_redo.Count - 1];
+            Snapshot after = _redo[_redo.Count - 1];
             _redo.RemoveAt(_redo.Count - 1);
-            Apply();
+            SwapWith(after, _undo);
         }
 
         /// <summary>The same point on the other side. The rig is symmetric about x=0.</summary>
@@ -698,7 +767,8 @@ namespace CityX.Character
         }
 
         /// <summary>
-        /// The paint, for saving with a character: raw RGBA, gzipped.
+        /// The paint, for saving with a character: raw RGBA, gzipped. Paint with a finish anywhere (PaintFinish) has its finish map after
+        /// it, three bytes a texel; paint with none is the bytes it always was.
         ///
         /// NOT PNG, which would be the obvious choice. EncodeToPNG lives in
         /// Unity's ImageConversion module, which is not referenced here and
@@ -714,7 +784,12 @@ namespace CityX.Character
             FinishBucketFill();   // a fill still pouring is saved whole
             Color32[] texels = _pixels;
 
-            var raw = new byte[texels.Length * 4];
+            bool finished = HasFinish;
+            var raw = new byte[texels.Length * (finished ? 7 : 4)];
+            if (finished)
+            {
+                WriteFinish(raw, texels.Length * 4);
+            }
             for (int i = 0; i < texels.Length; i++)
             {
                 Color32 c = texels[i];
@@ -744,12 +819,13 @@ namespace CityX.Character
         /// </summary>
         public bool Decode(byte[] compressed)
         {
-            Color32[] texels = Unpack(compressed);
+            Color32[] texels = Unpack(compressed, out Color32[] finish);
             if (texels == null)
             {
                 return false;
             }
             System.Array.Copy(texels, _pixels, _pixels.Length);   // (the brush and the undo hold on to this array)
+            TakeFinish(finish);
             Apply();
             return true;
         }
@@ -758,8 +834,12 @@ namespace CityX.Character
         /// Saved paint as the atlas's texels, or null where it will not load. On any thread once <see cref="PaintLayoutUpgrade.Prepare"/> has been called on
         /// the main one: 30 to 80 ms of work, which the character select did there for every figure on its belt.
         /// </summary>
-        public static Color32[] Unpack(byte[] compressed)
+        public static Color32[] Unpack(byte[] compressed) => Unpack(compressed, out _);
+
+        /// <summary>The same, with the paint's finish map (<see cref="WornFinish"/>): null where the paint was saved with none.</summary>
+        public static Color32[] Unpack(byte[] compressed, out Color32[] finish)
         {
+            finish = null;
             if (compressed == null || compressed.Length == 0)
             {
                 return null;
@@ -791,6 +871,10 @@ namespace CityX.Character
                 // Saved before the atlas got finer: scaled up, texel for block.
                 width = PaintAtlas.LegacyWidth;
                 height = PaintAtlas.LegacyHeight;
+            }
+            else if (raw.Length == width * height * 7)
+            {
+                finish = ReadFinish(raw, width * height * 4, width * height);
             }
             else if (raw.Length != width * height * 4)
             {
@@ -892,7 +976,13 @@ namespace CityX.Character
         {
             Apply();
             Shrink(Atlas);
+            if (Finish != null)
+            {
+                Shrink(Finish);
+            }
             _pixels = new Color32[0];
+            _finish = null;
+            _selectionCount = 0;
             _undo.Clear();
             _redo.Clear();
         }

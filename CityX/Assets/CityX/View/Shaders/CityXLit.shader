@@ -39,6 +39,9 @@ Shader "CityX/Lit"
         [HDR] _EmissionColor("Color", Color) = (0,0,0)
         _EmissionMap("Emission", 2D) = "white" {}
 
+        // A painted body's finish (CityXFinish.hlsl): metal, rubber, cloth. Read where _ClearCoatMask is on.
+        [NoScaleOffset] _FinishMap("Finish (metal, rubber, cloth)", 2D) = "black" {}
+
         _DetailMask("Detail Mask", 2D) = "white" {}
         _DetailAlbedoMapScale("Scale", Range(0.0, 2.0)) = 1.0
         _DetailAlbedoMap("Detail Albedo x2", 2D) = "linearGrey" {}
@@ -188,11 +191,14 @@ Shader "CityX/Lit"
             #pragma shader_feature_local_fragment _CITYX_LIQUID
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #define CITYX_FINISH_MAP
             #include "CityXToonLighting.hlsl"
             // URP's own forward pass, its one call to the lighting going to CityXLitFragment instead: the toon light with CITYX_TOON,
-            // URP's UniversalFragmentPBR without.
+            // URP's UniversalFragmentPBR without. And its reading of the surface going by way of the paint's finish (CityXFinish.hlsl).
             #define UniversalFragmentPBR CityXLitFragment
+            #define InitializeStandardLitSurfaceData CityXInitializeLitSurface
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+            #undef InitializeStandardLitSurfaceData
             #include "CityXHairPush.hlsl"
 
             // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), then URP's own.
