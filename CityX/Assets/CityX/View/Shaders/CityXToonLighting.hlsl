@@ -166,8 +166,9 @@ half3 CityXToonLight(BRDFData brdfData, Light light, half3 normalWS, half3 viewD
         // The paint's finish (CityXFinish.hlsl): its highlights, on the lit side only.
         half facing = sun ? amount : NdotL * light.shadowAttenuation;
         half lit = _CityXToonSun.w > 0.0 ? CityXToonEdge(facing, _CityXToonSun.x, _CityXToonSun.y) : facing;
-        half reach = sun ? 1.0 : light.distanceAttenuation;
-        colour += CityXFinishShine(brdfData.albedo, light.color * (lit * reach), normalWS, light.direction, viewDirectionWS);
+        half3 lightColour = light.color * (lit * (sun ? 1.0 : light.distanceAttenuation));
+        half3 glintColour = sun ? lightColour : CityXFinishGlint(light.color, light.distanceAttenuation) * lit;
+        colour += CityXFinishShine(brdfData.albedo, lightColour, glintColour, normalWS, light.direction, viewDirectionWS);
     }
     return colour;
 }
@@ -242,6 +243,10 @@ half4 CityXToonFragmentPBR(InputData inputData, SurfaceData surfaceData)
                                               inputData.normalWS, inputData.viewDirectionWS, inputData.normalizedScreenSpaceUV);
     lightingData.giColor += CityXDarkTrace(inputData.positionWS, inputData.normalWS, inputData.viewDirectionWS) * brdfData.diffuse
                             * _CityXUnderground;
+    [branch] if (CityXFinished())
+    {
+        lightingData.giColor += CityXFinishMirror(brdfData.albedo, inputData.normalWS, inputData.viewDirectionWS);
+    }
 #ifdef _LIGHT_LAYERS
     if (IsMatchingLightLayer(mainLight.layerMask, meshRenderingLayers))
 #endif

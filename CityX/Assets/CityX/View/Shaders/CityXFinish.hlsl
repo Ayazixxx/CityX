@@ -10,7 +10,11 @@
 //     faces the eye mirrors the sky: a small painted thing made metal (a tooth) comes out brighter, not darker. The top half of the
 //     slider is polish (CityXFinishPolish; owner, 2026-12-08: "can we make the max metallic shine even shinier"): a white-hot gleam
 //     along the horizon over a darker ground, edges that turn white as they turn from the eye, and a bigger highlight with a glow
-//     round it, bright enough for the game's bloom (the creator's own camera has none, so all of it reads without);
+//     round it, bright enough for the game's bloom (the creator's own camera has none, so all of it reads without). And metal mirrors
+//     the light there really is (owner, 2026-12-08: "can it actually bounce off light ingame or reflect it somehow"): over the horizon
+//     the real sky's colours (CityXFinishMirror: pale blue by day, orange at sunset, next to nothing at night), on its shade side as
+//     on its lit one; and a lamp's highlight is the lamp's own colour at nearly full strength well out into its reach
+//     (CityXFinishGlint), so the lamps a body passes slide over it one after another;
 //   rubber: a light leaves a wide white highlight, as on a vinyl toy;
 //   cloth: no highlight of any kind, a fine weave of threads (the paint's own texels, faded out with distance before it can shimmer),
 //     a paler fuzz where the surface turns away from the eye, and a shade side less dark (CityXFinishSoftens).
@@ -49,6 +53,19 @@ static half cityxFinishWeave = 0.0;
 #define CITYX_POLISH_SHINE 3.0
 #define CITYX_POLISH_GLOW_WIDTH 0.07
 #define CITYX_POLISH_GLOW 0.45
+// The real sky in the metal: how much of it unpolished metal mirrors and polished metal does, how much of the paint's colour is in it,
+// and the day sky mirrored where none is set (the creator).
+#define CITYX_MIRROR_PLAIN 0.2
+#define CITYX_MIRROR_POLISHED 0.45
+#define CITYX_MIRROR_TINT 0.9
+#define CITYX_MIRROR_DAY_HORIZON half3(0.78, 0.86, 1.0)
+#define CITYX_MIRROR_DAY_TOP half3(0.32, 0.52, 0.95)
+// A lamp's highlight on metal is full once this many times its light at the surface reaches 1.
+#define CITYX_METAL_LAMP_REACH 8.0
+
+// The sky metal mirrors (View/Lighting/SkyMirror.cs): the dome's colours at its horizon and overhead, a 1 where one is set.
+half4 _CityXMirrorHorizon;
+half4 _CityXMirrorTop;
 // Metal's highlight: the cosine between the surface and the halfway direction at which it shows, half its edge, how strong, and how much
 // of the paint's colour is in it.
 #define CITYX_METAL_SHINE_AT 0.975
@@ -128,6 +145,26 @@ half3 CityXFinishBody(half3 diffuse, half3 normalWS, half3 viewDirectionWS)
     return lerp(diffuse, half3(1.0, 1.0, 1.0), fuzz);
 }
 
+// The real sky as the metal mirrors it, over its horizon: light of its own, whatever lights the surface.
+half3 CityXFinishMirror(half3 albedo, half3 normalWS, half3 viewDirectionWS)
+{
+    half height = reflect(-viewDirectionWS, normalWS).y - CITYX_METAL_HORIZON_AT;
+    half over = smoothstep(-CITYX_METAL_HORIZON, CITYX_METAL_HORIZON, height);
+    half3 horizon = _CityXMirrorHorizon.a > 0.5 ? _CityXMirrorHorizon.rgb : CITYX_MIRROR_DAY_HORIZON;
+    half3 top = _CityXMirrorTop.a > 0.5 ? _CityXMirrorTop.rgb : CITYX_MIRROR_DAY_TOP;
+    half3 sky = lerp(horizon, top, saturate(height / (1.0 - CITYX_METAL_HORIZON_AT)));
+    half share = cityxFinish.r * lerp(CITYX_MIRROR_PLAIN, CITYX_MIRROR_POLISHED, CityXFinishPolish());
+    return sky * lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_MIRROR_TINT) * (over * share);
+}
+
+// A lamp's light as metal's highlight takes it: the lamp's own colour, at nearly full strength well out into its reach. As the paint
+// takes it (the light's colour times how much of it arrives) a lamp a few metres off left no highlight to see.
+half3 CityXFinishGlint(half3 lampColour, half arrives)
+{
+    half bright = max(lampColour.r, max(lampColour.g, lampColour.b));
+    return lampColour / max(bright, 0.0001) * saturate(bright * arrives * CITYX_METAL_LAMP_REACH);
+}
+
 // How far toward its lit side the finish lifts a surface's shade side: cloth scatters light round into its shade.
 half CityXFinishSoftens()
 {
@@ -140,8 +177,9 @@ half CityXFinishKeepsShine()
     return 1.0 - cityxFinish.b;
 }
 
-// The highlights one light leaves on the finish. <lightColour> is the light as it reaches the lit side (nothing on the shade side).
-half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 normalWS, half3 lightDirectionWS, half3 viewDirectionWS)
+// The highlights one light leaves on the finish. <lightColour> is the light as it reaches the lit side (nothing on the shade side), and
+// <glintColour> the same as metal's highlight takes it (CityXFinishGlint for a lamp).
+half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 glintColour, half3 normalWS, half3 lightDirectionWS, half3 viewDirectionWS)
 {
     half NdotH = saturate(dot(normalWS, SafeNormalize(lightDirectionWS + viewDirectionWS)));
 
@@ -154,8 +192,8 @@ half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 normalWS, half3 li
                  * cityxFinish.r * lerp(CITYX_METAL_SHINE, CITYX_POLISH_SHINE, polish);
     metal += smoothstep(metalAt - CITYX_POLISH_GLOW_WIDTH, metalAt, NdotH) * polish * CITYX_POLISH_GLOW;
 
-    half3 shine = rubber + lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_METAL_SHINE_TINT) * metal;
-    return shine * lightColour * CityXFinishKeepsShine();
+    half3 shine = rubber * lightColour + lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_METAL_SHINE_TINT) * metal * glintColour;
+    return shine * CityXFinishKeepsShine();
 }
 
 // The finish as URP's own lighting has it, with cel shading off.

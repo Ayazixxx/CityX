@@ -186,6 +186,7 @@ namespace CityX.View
             // Shader globals outlive the scene: a scene without a sky cycle (the title screen) must not inherit this one's air, or its dark.
             CityHaze.Clear();
             CurrentSky.Clear();
+            SkyMirror.Clear();
             Shader.SetGlobalFloat(EyeUnderground, 0.0f);
         }
 
@@ -295,6 +296,12 @@ namespace CityX.View
                 // falls back to a clear colour should land on it too.
                 Sky.backgroundColor = behindEverything;
             }
+
+            // What polished metal mirrors (SkyMirror): the dome's sky half as it is drawn, faded with the daylight as every other reflection
+            // of the sky is. At its full strength the night dome lit a metal body up in a street where nothing else was lit.
+            SkyMirror.Drawn = SkyMirror.Of(SkyCycle.Weathered(state.DomeHorizonColour, Overcast, Flash),
+                SkyCycle.Weathered(state.DomeTopColour, Overcast, Flash), state.DomeEnergy,
+                aboveGround * Mathf.Lerp(NightReflection, 1.0f, state.Daylight));
 
             if (SkyDome != null)
             {
