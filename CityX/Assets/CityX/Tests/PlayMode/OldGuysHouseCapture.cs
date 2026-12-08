@@ -109,6 +109,21 @@ namespace CityX.Tests
             yield return Shoot(camera, "house-front-door-open", new Vector3(32.6f, l1 + 2.6f, 9.7f), new Vector3(26.0f, l1 + 1.8f, 9.7f));
             yield return Shoot(camera, "house-window-smashed", new Vector3(5.5f, l1 + 2.6f, -6.0f), smashed.transform.position);
 
+            // Shot at from the street: each bullet leaves its hole, as the city's windows show them.
+            CityX.View.HousePane shot = null;
+            foreach (CityX.View.HousePane pane in site.Built.GetComponentsInChildren<CityX.View.HousePane>())
+            {
+                if (pane != smashed && !pane.Shattered && pane.transform.localPosition.z < 0.1f && pane.transform.localPosition.y < l2) shot = pane;
+            }
+            shot.HoleMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CityX/View/Materials/BulletHoleDecal.mat");
+            Vector3 across = shot.AlongLocalX ? shot.transform.right : shot.transform.forward;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 at = shot.transform.position + across * ((i - 1) * shot.Size.x * 0.25f) + shot.transform.up * ((i % 2) * 0.3f - 0.15f);
+                shot.TakeBlow(at, Vector3.forward, CityX.World.BlowStrength.Bullet);
+            }
+            yield return Shoot(camera, "house-window-shot", shot.transform.position + new Vector3(0.0f, 0.3f, -3.5f), shot.transform.position);
+
             Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
             foreach (GameObject go in made) if (go != null) Object.Destroy(go);
             foreach (CityX.View.BoardedPlank plank in Object.FindObjectsByType<CityX.View.BoardedPlank>(FindObjectsSortMode.None)) Object.Destroy(plank.gameObject);

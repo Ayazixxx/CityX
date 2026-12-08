@@ -62,6 +62,8 @@ namespace CityX.Tests
 
             // A real shot's line through a pane: the pane takes the bullet, cracks, stays, and the shot carries on past it.
             HousePane target = panes[2];
+            var holeLook = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            target.HoleMaterial = holeLook;
             Vector3 outward = target.AlongLocalX ? target.transform.forward : target.transform.right;
             Vector3 across = target.AlongLocalX ? target.transform.right : target.transform.forward;
             Vector3 from = target.transform.position + across * (target.Size.x * 0.25f) + outward * 3.0f, direction = -outward;   // beside the mullion
@@ -71,6 +73,15 @@ namespace CityX.Tests
             GlassPenetration.Follow(ref hit, direction, 50.0f, true, (Vector3 o, float d, out RaycastHit next) => Physics.Raycast(o, direction, out next, d), out int panesThrough, out _);
             Assert.AreEqual(1, panesThrough, "the bullet did not go on through the pane");
             Assert.IsTrue(target.Cracked && !target.Shattered, "a bullet should crack the pane and leave it standing");
+
+            // Each bullet leaves its hole, as the city's windows show them (owner, 2026-12-07), until the pane shatters.
+            Assert.AreEqual(1, target.HoleCount, "the bullet left no hole");
+            Assert.IsTrue(Physics.Raycast(from + Vector3.up * 0.3f, direction, out hit, 10.0f));
+            GlassPenetration.Follow(ref hit, direction, 50.0f, true, (Vector3 o, float d, out RaycastHit next) => Physics.Raycast(o, direction, out next, d), out _, out _);
+            Assert.AreEqual(2, target.HoleCount, "a second bullet left no second hole");
+            target.TakeBlow(target.transform.position, direction, BlowStrength.Heavy);
+            Assert.AreEqual(0, target.HoleCount, "the holes stayed in the air after the pane shattered");
+            Object.Destroy(holeLook);
         }
 
         [UnityTest]

@@ -22,6 +22,12 @@ namespace CityX.View
 
         public Material ShardMaterial;
 
+        /// <summary>The city's bullet hole picture (CityStreamer.CrackDecalMaterial): each bullet leaves one where it went through.</summary>
+        public Material HoleMaterial;
+
+        private InstantBulletHoles _holes;
+        private GameObject _holesDrawn;
+
         public AudioClip[] CrackSounds;
 
         public AudioClip[] BreakSounds;
@@ -78,7 +84,49 @@ namespace CityX.View
             {
                 Crack(point);
             }
+            if (strength == BlowStrength.Bullet)
+            {
+                Hole(point, direction);
+            }
             return true;
+        }
+
+        /// <summary>
+        /// A bullet hole where it went through, as the city's windows show them (owner, 2026-12-07: "the tutorial house windows dont show
+        /// gunshots like other windows"), on the side it came from; kept until the pane shatters. This machine's own, as a crack is.
+        /// </summary>
+        private void Hole(Vector3 point, Vector3 direction)
+        {
+            if (HoleMaterial == null)
+            {
+                return;
+            }
+            Vector3 facing = Frame().Normal;
+            if (Vector3.Dot(facing, direction) > 0.0f)
+            {
+                facing = -facing;
+            }
+            _holes ??= new InstantBulletHoles();
+            _holes.Add(Vector2Int.zero, point, facing);
+            if (_holesDrawn == null)
+            {
+                _holesDrawn = new GameObject("Bullet holes");
+                _holesDrawn.transform.SetParent(transform, true);
+                _holesDrawn.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                _holesDrawn.transform.localScale = Vector3.one;
+                _holesDrawn.AddComponent<MeshFilter>().sharedMesh = _holes.Mesh;
+                var drawn = _holesDrawn.AddComponent<MeshRenderer>();
+                drawn.sharedMaterial = HoleMaterial;
+                drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        /// <summary>How many bullet holes it shows (for tests).</summary>
+        public int HoleCount => _holes != null ? _holes.Count : 0;
+
+        private void OnDestroy()
+        {
+            _holes?.Dispose();
         }
 
         public bool IsGlassAt(Vector3 point) => !Shattered;
@@ -114,6 +162,8 @@ namespace CityX.View
         private void Clear()
         {
             Shattered = true;
+            if (_holesDrawn != null) Destroy(_holesDrawn);
+            _holes?.Clear();
             GetComponent<MeshRenderer>().enabled = false;
             GetComponent<Collider>().enabled = false;
         }

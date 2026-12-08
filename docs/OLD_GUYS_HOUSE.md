@@ -104,7 +104,8 @@ Owner: "leave the boarded door, make it so you have to break the wood planks", "
   the green door behind them swings open into the hall (`BoardedDoor`).
 - **Every window** (`View/Buildings/HousePane.cs`) takes blows as the city's windows do (`BlowStrength`): a fist cracks it (it goes paler) and the next
   shatters it; a blade, a thrown bottle or a shoulder shatters it at once; a bullet cracks it and goes on through, ten per cent weaker
-  (`GlassPenetration`). Shattered, it falls in pieces (`GlassFractureBurst`, the city's) with the city's glass sounds, and the opening is clear.
+  (`GlassPenetration`), and leaves a bullet hole where it went through, the city's picture, on the side it came from, until the pane shatters
+  (`HousePane.Hole`; owner, 2026-12-07: "the tutorial house windows dont show gunshots like other windows"; this machine's own, as a crack is). Shattered, it falls in pieces (`GlassFractureBurst`, the city's) with the city's glass sounds, and the opening is clear.
 - **Shared** (docs/MULTIPLAYER_STATE.md): `World.TutorialHouseDamage` numbers the pieces from the plan (planks 0-2, then the panes in the order the
   walls are written) and `Character.TutorialHouseNetwork` keeps them the same on every machine; a player joining later finds them broken.
 

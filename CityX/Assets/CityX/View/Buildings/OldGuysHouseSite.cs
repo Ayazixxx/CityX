@@ -93,8 +93,11 @@ namespace CityX.View
             MeshRenderer shards = ShardPrefab != null ? ShardPrefab.GetComponentInChildren<MeshRenderer>(true) : null;
             var materials = new OldGuysHouseBuilder.Materials { Structure = Structure, Glass = Glass, Shards = shards != null ? shards.sharedMaterial : null };
             Built = OldGuysHouseBuilder.Build(transform, materials, FootingDepth);
+            CityStreamer city = Object.FindFirstObjectByType<CityStreamer>();
+            Material holes = city != null ? city.CrackDecalMaterial : null;
             foreach (HousePane pane in Built.GetComponentsInChildren<HousePane>())
             {
+                pane.HoleMaterial = holes;
                 pane.CrackSounds = CrackSounds;
                 pane.BreakSounds = BreakSounds;
             }
