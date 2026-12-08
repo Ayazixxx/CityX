@@ -57,9 +57,9 @@ namespace CityX.Tests
             var importer = (TextureImporter)AssetImporter.GetAtPath(MeshShirtBuilder.TexturePath);
             Assert.AreEqual(TextureImporterAlphaSource.FromInput, importer.alphaSource, "the texture's transparency is thrown away on import");
 
-            // Between the threads, a sheer cloth 30% see-through, blended over the body and never hiding it.
+            // Between the threads, a sheer cloth 25% see-through, blended over the body and never hiding it.
             Assert.IsNotNull(shirt.Sheer, "no sheer cloth between the threads");
-            Assert.AreEqual(1.0f - 0.3f, shirt.Sheer.GetColor("_BaseColor").a, 0.01f, "the cloth between the threads is not 30% see-through");
+            Assert.AreEqual(1.0f - 0.25f, shirt.Sheer.GetColor("_BaseColor").a, 0.01f, "the cloth between the threads is not 25% see-through");
             Assert.AreEqual(1.0f, shirt.Sheer.GetFloat("_Surface"), "the sheer cloth is not blended");
             Assert.AreEqual(0.0f, shirt.Sheer.GetFloat("_ZWrite"), "the sheer cloth hides what is behind it");
 
