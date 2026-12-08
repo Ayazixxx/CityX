@@ -64,7 +64,7 @@ namespace CityX.Tests
 
             Assert.IsTrue(panel.IsOpen);
             Assert.IsFalse(inputReader.TakesKeys, "input should be disabled while the map is open");
-            Assert.IsFalse(orbitCamera.enabled, "the orbit camera should be disabled while the map is open");
+            Assert.IsTrue(orbitCamera.enabled && orbitCamera.LookHeld, "under the map the camera should follow the player with its look held still");
         }
 
         [UnityTest]

@@ -77,7 +77,7 @@ two menus did not know of each other, and closing one gave the keys back under t
 nobody's, so enemies stopped coming for a player reading a menu. Held, the body goes on falling and landing with no keys read; on a wall
 or a rope it stays as it is. Under the inventory the camera goes on following the body too, only its mouse and stick look held still
 (`MenuFocus(cameraFollows: true)`, `ThirdPersonCamera.HoldLook`; owner, 2026-12-07: "make it so the camera follow the player still when inventory
-is opened"); the other menus still rest it where it is. What asked whether a menu has the keys asks `TakesKeys`. Tests: `MenusHoldTheKeysPlayTests`,
+is opened"); under the map likewise; the C menu's own shot in front of the player (`PlayerMenuCamera`) is carried along with them through its spin and after it (owner, same day: "make the map and c menu follow too"). The other menus still rest it where it is. What asked whether a menu has the keys asks `TakesKeys`. Tests: `MenusHoldTheKeysPlayTests`,
 `PlayerChatTests.ClosingOneMenuLeavesTheKeysWithTheOtherStillOpen`.
 
 The Escape that closes a page is not also a pause (2026-11-05): the pause menu leaves Escape alone while a menu holds the keys

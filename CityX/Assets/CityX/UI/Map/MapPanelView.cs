@@ -44,7 +44,7 @@ namespace CityX.UI
         [Tooltip("M is ignored while chat is open -- typing a message with the letter M in it should not also open the map.")]
         public PlayerChat Chat;
 
-        private readonly MenuFocus _focus = new MenuFocus();
+        private readonly MenuFocus _focus = new MenuFocus(cameraFollows: true);
 
         public bool IsOpen => Root != null && Root.activeSelf;
 

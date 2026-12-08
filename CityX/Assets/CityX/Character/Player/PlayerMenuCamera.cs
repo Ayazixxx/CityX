@@ -125,7 +125,11 @@ namespace CityX.Character
 
         private Transform _camera;
         private Transform _player;
-        private Vector3 _startPosition;
+        /// <summary>Where the camera started from, off the player: it is carried along with them.</summary>
+        private Vector3 _startOffset;
+
+        /// <summary>The way the player faced as the menu opened: the shot stays in front of that.</summary>
+        private Vector3 _forward;
         private Quaternion _startRotation;
         private Vector3 _targetPosition;
         private Quaternion _targetRotation;
@@ -147,12 +151,12 @@ namespace CityX.Character
                 return;
             }
 
-            Vector3 forward = _player.forward;
-            _startPosition = _camera.position;
+            _forward = _player.forward;
+            _startOffset = _camera.position - _player.position;
             _startRotation = _camera.rotation;
-            _targetPosition = PlayerMenuCameraMath.CameraPosition(_player.position, forward);
-            _targetRotation = PlayerMenuCameraMath.CameraRotation(forward);
-            _seconds = PlayerMenuCameraMath.SpinSeconds(PlayerMenuCameraMath.TurnDegrees(_player.position, _startPosition, _targetPosition));
+            _targetPosition = PlayerMenuCameraMath.CameraPosition(_player.position, _forward);
+            _targetRotation = PlayerMenuCameraMath.CameraRotation(_forward);
+            _seconds = PlayerMenuCameraMath.SpinSeconds(PlayerMenuCameraMath.TurnDegrees(_player.position, _camera.position, _targetPosition));
             _elapsed = 0.0f;
             _easing = true;
         }
@@ -171,7 +175,10 @@ namespace CityX.Character
             Tick(Time.deltaTime);
         }
 
-        /// <summary>The spin advanced by one step.</summary>
+        /// <summary>
+        /// The spin advanced by one step, and after it the shot held: both go where the player goes (a fall, a shove) for as long as the menu
+        /// is open (owner, 2026-12-07: "make the map and c menu follow too").
+        /// </summary>
         public void Tick(float deltaTime)
         {
             if (!_easing || _camera == null || _player == null)
@@ -181,14 +188,11 @@ namespace CityX.Character
 
             _elapsed += deltaTime;
             float t = _seconds > 0.0f ? Mathf.Clamp01(_elapsed / _seconds) : 1.0f;
-            PlayerMenuCameraMath.Spin(_player.position, _startPosition, _startRotation, _targetPosition, _targetRotation,
+            Vector3 player = _player.position;
+            _targetPosition = PlayerMenuCameraMath.CameraPosition(player, _forward);
+            PlayerMenuCameraMath.Spin(player, player + _startOffset, _startRotation, _targetPosition, _targetRotation,
                 PlayerMenuCameraMath.Smooth(t), out Vector3 position, out Quaternion rotation);
             _camera.SetPositionAndRotation(position, rotation);
-
-            if (t >= 1.0f)
-            {
-                _easing = false;
-            }
         }
     }
 }
