@@ -15,9 +15,16 @@
 //     the real sky's colours (CityXFinishMirror: pale blue by day, orange at sunset, next to nothing at night), on its shade side as
 //     on its lit one; and a lamp's highlight is the lamp's own colour at nearly full strength well out into its reach
 //     (CityXFinishGlint), so the lamps a body passes slide over it one after another;
-//   rubber: a light leaves a wide white highlight, as on a vinyl toy;
-//   cloth: no highlight of any kind, a fine weave of threads (the paint's own texels, faded out with distance before it can shimmer),
-//     a paler fuzz where the surface turns away from the eye, and a shade side less dark (CityXFinishSoftens).
+//   rubber: soft where metal is hard (owner, 2026-12-08: "make the rubber more "rubberlike""; what tells rubber from plastic is a
+//     highlight that is wide, dull and fades out, where plastic's is tight, white and edged, and light that seems to go a little
+//     way into it). A light leaves a wide glow that fades out with no edge, in a paler tone of the paint, with a small soft core
+//     only near the slider's end (a balloon, where a little rubber is an eraser); the edge between its lit and shade sides is a
+//     gradient, not a line; and its shade side is lifted a little, as by light through it;
+//   cloth: no highlight of any kind (owner, 2026-12-08: "the cloth more "clothlike""; what games draw cloth by is no shine, light
+//     wrapped round past the edge of the shade, a sheen of fuzz at grazing angles, and the weave itself). A weave of threads over
+//     and under each other, each rounded (the paint's own texels, faded out with distance before it can shimmer); light that wraps
+//     round into the shade side over a soft edge; a paler fuzz where the surface turns away from the eye; and a shade side less
+//     dark (CityXFinishSoftens).
 // Its alpha is 1, or 0 where the creator's select tool has the texel picked, which shimmers so that what is picked is seen.
 //
 // A body with no finish (nearly all of them) pays for none of this: the map is read, and the finish lit, only on a material whose
@@ -72,22 +79,34 @@ half4 _CityXMirrorTop;
 #define CITYX_METAL_SHINE_EDGE 0.006
 #define CITYX_METAL_SHINE 1.3
 #define CITYX_METAL_SHINE_TINT 0.5
-// Rubber's: the cosine at which it shows with a little rubber and with all of it (the more rubber, the wider), half its edge, how strong.
-#define CITYX_RUBBER_SHINE_NARROW 0.985
-#define CITYX_RUBBER_SHINE_WIDE 0.93
-#define CITYX_RUBBER_SHINE_EDGE 0.015
-#define CITYX_RUBBER_SHINE 0.45
+// Rubber's glow: the cosine it fades out at with a little rubber and with all of it (the more rubber, the wider), how strong, and how
+// much of the paint's colour is in it. Its core: the cosines it fades in between, and how strong at the slider's end.
+#define CITYX_RUBBER_GLOW_NARROW 0.93
+#define CITYX_RUBBER_GLOW_WIDE 0.74
+#define CITYX_RUBBER_GLOW 0.5
+#define CITYX_RUBBER_GLOW_TINT 0.45
+#define CITYX_RUBBER_CORE_FROM 0.965
+#define CITYX_RUBBER_CORE_FULL 0.998
+#define CITYX_RUBBER_CORE 0.55
+// How much wider than the cel line the edge between rubber's lit side and its shade side is (in the light, 0 to 1), and cloth's; how
+// far round into the shade cloth's light wraps (in N.L); and how far toward its lit side rubber's shade side is lifted.
+#define CITYX_RUBBER_SOFT_EDGE 0.3
+#define CITYX_CLOTH_SOFT_EDGE 0.22
+#define CITYX_CLOTH_WRAP 0.2
+#define CITYX_RUBBER_SOFTENS 0.14
 // Cloth's fuzz: how far off facing the eye it starts and is full (1 - N.V), and how far toward white the paint goes there.
 #define CITYX_CLOTH_FUZZ_FROM 0.35
 #define CITYX_CLOTH_FUZZ_FULL 0.85
-#define CITYX_CLOTH_FUZZ 0.4
-// Its weave: threads across the whole paint atlas each way (a thread is two texels), how much darker a thread lying under is, and how
+#define CITYX_CLOTH_FUZZ 0.3
+// How much darker cloth is where it faces the eye squarely than at its edges: fibres seen end on, the look of felt and velvet.
+#define CITYX_CLOTH_FACE_ON 0.14
+// Its weave: threads across the whole paint atlas each way (a thread is four texels, a finger's width on the 2.6 m body: seen from where the creator stands), how much darker a thread lying under is, and how
 // many threads to a pixel it takes for the weave to be gone.
-#define CITYX_CLOTH_THREADS float2(384.0, 896.0)
-#define CITYX_CLOTH_WEAVE 0.16
-#define CITYX_CLOTH_WEAVE_GONE 0.6
+#define CITYX_CLOTH_THREADS float2(192.0, 448.0)
+#define CITYX_CLOTH_WEAVE 0.34
+#define CITYX_CLOTH_WEAVE_GONE 0.7
 // How far toward its lit side cloth's shade side is lifted.
-#define CITYX_CLOTH_SOFTENS 0.35
+#define CITYX_CLOTH_SOFTENS 0.15
 // What is picked: how far toward a contrasting tone it goes at rest, how much more at the top of its beat, and the beat's speed.
 #define CITYX_PICKED_REST 0.38
 #define CITYX_PICKED_BEAT 0.2
@@ -107,8 +126,12 @@ void CityXInitializeLitSurface(float2 uv, out SurfaceData surfaceData)
     [branch] if (_ClearCoatMask > 0.5)
     {
         cityxFinish = SAMPLE_TEXTURE2D_LOD(_FinishMap, sampler_FinishMap, uv, 0);
+        // A plain weave: every other thread runs the other way, over its neighbours; each is rounded, dark down its two edges.
         float2 thread = floor(threads);
-        cityxFinishWeave = fmod(thread.x + thread.y, 2.0) * saturate(1.0 - max(fine.x, fine.y) / CITYX_CLOTH_WEAVE_GONE);
+        float2 within = frac(threads);
+        half across = fmod(thread.x + thread.y, 2.0) > 0.5 ? within.x : within.y;
+        half edge = abs(across * 2.0 - 1.0);
+        cityxFinishWeave = edge * edge * saturate(1.0 - max(fine.x, fine.y) / CITYX_CLOTH_WEAVE_GONE);
     }
 }
 #endif
@@ -141,6 +164,7 @@ half3 CityXFinishBody(half3 diffuse, half3 normalWS, half3 viewDirectionWS)
     diffuse = lerp(diffuse, half3(1.0, 1.0, 1.0), max(gleam, rim) * polish);
 
     diffuse *= 1.0 - cityxFinishWeave * cityxFinish.b * CITYX_CLOTH_WEAVE;
+    diffuse *= 1.0 - (1.0 - away) * (1.0 - away) * cityxFinish.b * CITYX_CLOTH_FACE_ON;
     half fuzz = smoothstep(CITYX_CLOTH_FUZZ_FROM, CITYX_CLOTH_FUZZ_FULL, away) * cityxFinish.b * CITYX_CLOTH_FUZZ;
     return lerp(diffuse, half3(1.0, 1.0, 1.0), fuzz);
 }
@@ -168,7 +192,19 @@ half3 CityXFinishGlint(half3 lampColour, half arrives)
 // How far toward its lit side the finish lifts a surface's shade side: cloth scatters light round into its shade.
 half CityXFinishSoftens()
 {
-    return cityxFinish.b * CITYX_CLOTH_SOFTENS;
+    return saturate(cityxFinish.b * CITYX_CLOTH_SOFTENS + cityxFinish.g * CITYX_RUBBER_SOFTENS);
+}
+
+// How much wider than the cel line the edge between the lit side and the shade side is: rubber's and cloth's are gradients.
+half CityXFinishSoftEdge()
+{
+    return cityxFinish.g * CITYX_RUBBER_SOFT_EDGE + cityxFinish.b * CITYX_CLOTH_SOFT_EDGE;
+}
+
+// How far round into the shade side the light wraps, in N.L: cloth's fibres pass it on.
+half CityXFinishWrap()
+{
+    return cityxFinish.b * CITYX_CLOTH_WRAP;
 }
 
 // How much of a surface's own highlight (the rain's wet, a material's shine) the finish leaves: cloth has none.
@@ -183,8 +219,10 @@ half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 glintColour, half3
 {
     half NdotH = saturate(dot(normalWS, SafeNormalize(lightDirectionWS + viewDirectionWS)));
 
-    half rubberAt = lerp(CITYX_RUBBER_SHINE_NARROW, CITYX_RUBBER_SHINE_WIDE, cityxFinish.g);
-    half rubber = smoothstep(rubberAt - CITYX_RUBBER_SHINE_EDGE, rubberAt + CITYX_RUBBER_SHINE_EDGE, NdotH) * cityxFinish.g * CITYX_RUBBER_SHINE;
+    half glowFrom = lerp(CITYX_RUBBER_GLOW_NARROW, CITYX_RUBBER_GLOW_WIDE, cityxFinish.g);
+    half glow = saturate((NdotH - glowFrom) / (1.0 - glowFrom));
+    half3 rubber = lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_RUBBER_GLOW_TINT) * (glow * glow * cityxFinish.g * CITYX_RUBBER_GLOW);
+    rubber += smoothstep(CITYX_RUBBER_CORE_FROM, CITYX_RUBBER_CORE_FULL, NdotH) * cityxFinish.g * cityxFinish.g * CITYX_RUBBER_CORE;
 
     half polish = CityXFinishPolish();
     half metalAt = lerp(CITYX_METAL_SHINE_AT, CITYX_POLISH_SHINE_AT, polish);

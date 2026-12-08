@@ -145,12 +145,23 @@ half CityXToonLampLevel(half facing, half falloff)
 // One light on a surface, cel shaded: what LightingPhysicallyBased gives in URP's own lighting.
 half3 CityXToonLight(BRDFData brdfData, Light light, half3 normalWS, half3 viewDirectionWS, bool specularHighlightsOff, bool sun)
 {
-    half NdotL = saturate(dot(normalWS, light.direction));
+    half facingLight = dot(normalWS, light.direction);
+    half NdotL = saturate(facingLight);
     half amount = NdotL * light.distanceAttenuation * light.shadowAttenuation;
     half level = sun ? CityXToonSunLevel(amount) : CityXToonLampLevel(NdotL * light.shadowAttenuation, light.distanceAttenuation);
-    if (sun && _CityXToonSun.w > 0.0)
+    [branch] if (CityXFinished() && _CityXToonSun.w > 0.0)
     {
-        level = lerp(level, _CityXToonSun.w * light.distanceAttenuation, CityXFinishSoftens());
+        // The paint's finish (CityXFinish.hlsl): rubber and cloth turn from light to shade over a gradient, cloth's light wraps round
+        // into its shade side, and both have a shade side less dark. The gradient is all on the lit side of the cel line, and a cast
+        // shadow is as dark as ever.
+        half wrap = CityXFinishWrap();
+        half wrapped = saturate((facingLight + wrap) / (1.0 + wrap)) * light.shadowAttenuation * (sun ? light.distanceAttenuation : 1.0);
+        half lit = smoothstep(_CityXToonSun.x - _CityXToonSun.y, _CityXToonSun.x + _CityXToonSun.y + CityXFinishSoftEdge(), wrapped);
+        level = sun ? lerp(_CityXToonSun.z, _CityXToonSun.w, lit) : lit * _CityXToonSun.w * light.distanceAttenuation;
+        if (sun)
+        {
+            level = lerp(level, _CityXToonSun.w * light.distanceAttenuation, CityXFinishSoftens());
+        }
     }
     half3 colour = brdfData.diffuse * light.color * level;
 #ifndef _SPECULARHIGHLIGHTS_OFF
