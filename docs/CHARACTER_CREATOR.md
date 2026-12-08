@@ -176,4 +176,4 @@ Only the T-pose button or T lifts its arms. ReDraw is as it was: holding still, 
 
 ## Paint finish: metal, rubber, cloth (2026-12-08)
 
-The DRAW tab has a fourth tool, select (the wand), and METAL, RUBBER and CLOTH sliders under the brush size: what the paint is made of, for what is painted next and for a painted patch picked with the select tool. MIRROR, ERASER, UNDO and REDO are 24 units tall (were 30) and the hint is two lines (was three) to make the room; with the select tool in hand the hint says how to pick. All of it is in `docs/PAINT_FINISH.md`.
+The DRAW tab has a fourth tool, select (the wand), and a FINISH box beside the tool column with METAL, RUBBER and CLOTH sliders: what the paint is made of, for what is painted next and for a painted patch picked with the select tool. The sliders were first put in the column, where they pushed the buttons under the PROCEED arrow (owner: "the buttons are now covered"); MIRROR, ERASER, UNDO and REDO are now 26 units tall and sit a little higher, clear of the arrow in a window twice as wide as tall. All of it is in `docs/PAINT_FINISH.md`.

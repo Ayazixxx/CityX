@@ -11,12 +11,17 @@ namespace CityX.Character
     ///
     /// THE PAINT REMEMBERS NO STROKES, only texels, so "what I painted" is found the way the bucket finds what to fill: the patch of one
     /// colour touching the click, over the whole body (<see cref="SelectAt"/>). The picked texels are marked in the finish map's alpha, which
-    /// the shader shimmers (so what was picked is seen before any slider moves) and which is never saved.
+    /// is never saved: the shader flashes them, so what was picked is seen, until a slider moves; then they are picked quietly, so that
+    /// what the slider does is seen (owner, 2026-12-08: "I dont get how it works what is the flashing").
     /// </summary>
     public sealed partial class BodyPaint
     {
-        /// <summary>The finish map's alpha on a texel the select tool has picked, and on every other.</summary>
+        /// <summary>
+        /// The finish map's alpha on a texel the select tool has just picked (it flashes), on a picked one a slider has since changed (it
+        /// does not: the shader takes this near to 255 as not picked), and on every other.
+        /// </summary>
         public const byte Selected = 0;
+        public const byte PickedQuietly = 254;
         public const byte Unselected = 255;
 
         /// <summary>The finish map: red metal, green rubber, blue cloth. Null until a finish is laid or a patch picked.</summary>
@@ -152,7 +157,7 @@ namespace CityX.Character
         /// <summary>Picks a texel of the colour being picked (each at most once: its mark is how one already picked is known).</summary>
         private void Select(int texel)
         {
-            if (_finish[texel].a == Selected || !Same32(_pixels[texel], _selectFrom))
+            if (_finish[texel].a != Unselected || !Same32(_pixels[texel], _selectFrom))
             {
                 return;
             }
@@ -174,10 +179,10 @@ namespace CityX.Character
             _selectionCount = 0;
         }
 
-        /// <summary>Gives everything picked a finish. It stays picked.</summary>
+        /// <summary>Gives everything picked a finish. It stays picked, and stops flashing.</summary>
         public void SetSelectionFinish(PaintFinish finish)
         {
-            Color32 texel = finish.Texel(Selected);
+            Color32 texel = finish.Texel(PickedQuietly);
             for (int i = 0; i < _selectionCount; i++)
             {
                 _finish[_selection[i]] = texel;

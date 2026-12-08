@@ -148,15 +148,16 @@ namespace CityX.Tests
             canvas.worldCamera = _creator.Camera;
             canvas.planeDistance = _creator.Camera.nearClipPlane + 0.05f;
             _creator.Camera.cullingMask |= 1 << canvas.gameObject.layer;
+            // A window twice as wide as tall, the shortest the canvas gets: where the owner's buttons were covered.
+            const int w = 1292, h = 646;
+            RenderTexture target = RenderTexture.GetTemporary(w, h, 24);
+            _creator.Camera.targetTexture = target;
             _creator.Camera.ResetAspect();
             for (int i = 0; i < 3; i++)
             {
                 yield return null;
             }
             Canvas.ForceUpdateCanvases();
-            int w = Screen.width, h = Screen.height;
-            RenderTexture target = RenderTexture.GetTemporary(w, h, 24);
-            _creator.Camera.targetTexture = target;
             _creator.Camera.Render();
             RenderTexture.active = target;
             var image = new Texture2D(w, h, TextureFormat.RGB24, false);

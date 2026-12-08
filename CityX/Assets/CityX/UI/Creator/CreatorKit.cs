@@ -238,53 +238,73 @@ namespace CityX.UI
             controls.BrushSize = MakeSlider(t, "BrushSlider", At(-370.0f), 1.0f, 15.0f,
                 CharacterCreator.DefaultBrushRadius, wholeNumbers: true);
 
-            MakeFinishRows(t, controls, -393.0f);
-
             controls.MirrorButton = MakeButton(t, "MirrorButton", "MIRROR", Paper,
-                new Vector2(-46.0f, -456.0f), new Vector2(88.0f, 24.0f),
+                new Vector2(-46.0f, -396.0f), new Vector2(88.0f, 26.0f),
                 ButtonAction.Kind.CreatorToggleMirror, creator, overlays: buttonOverlays);
             controls.EraserButton = MakeButton(t, "EraserButton", "ERASER", Paper,
-                new Vector2(46.0f, -456.0f), new Vector2(88.0f, 24.0f),
+                new Vector2(46.0f, -396.0f), new Vector2(88.0f, 26.0f),
                 ButtonAction.Kind.CreatorToggleEraser, creator, overlays: buttonOverlays);
 
             MakeButton(t, "UndoButton", "UNDO", Paper,
-                new Vector2(-46.0f, -484.0f), new Vector2(88.0f, 24.0f),
+                new Vector2(-46.0f, -424.0f), new Vector2(88.0f, 26.0f),
                 ButtonAction.Kind.CreatorUndo, creator, overlays: buttonOverlays);
             MakeButton(t, "RedoButton", "REDO", Paper,
-                new Vector2(46.0f, -484.0f), new Vector2(88.0f, 24.0f),
+                new Vector2(46.0f, -424.0f), new Vector2(88.0f, 26.0f),
                 ButtonAction.Kind.CreatorRedo, creator, overlays: buttonOverlays);
             controls.UndoButton = t.Find("UndoButton").GetComponent<Button>();
             controls.RedoButton = t.Find("RedoButton").GetComponent<Button>();
 
-            controls.Hint = MakeLabel(t, "HintLabel", CreatorControls.PaintHint, 10, Hint, At(-509.0f), 26.0f);
+            MakeLabel(t, "HintLabel",
+                "Drag the body to paint it.\nDrag anywhere else to turn it.\nScroll to zoom.",
+                10, Hint, At(-480.0f), 40.0f);
+
+            MakeFinishPanel(t, controls);
         }
 
         /// <summary>The finish sliders' names, in the order CreatorControls reads them (PaintFinish).</summary>
         public static readonly string[] FinishNames = { "METAL", "RUBBER", "CLOTH" };
 
-        private const float FinishRowPitch = 19.0f;
+        private const float FinishRowPitch = 22.0f;
+
+        private const float FinishPanelWidth = 212.0f, FinishPanelHeight = 128.0f, FinishPanelGap = 8.0f;
 
         /// <summary>
-        /// METAL, RUBBER and CLOTH, each a row: its name and amount on the left, its slider (0 to 100) on the right. What the paint is made
-        /// of (PaintFinish), for what is painted next and for what the select tool has picked.
+        /// FINISH, a box of its own just right of the tool column, on the PAINT page (so it goes with the page): METAL, RUBBER and CLOTH,
+        /// each a row of its name and amount and its slider (0 to 100), and under them what moving one will do. What the paint is made of
+        /// (PaintFinish), for what is painted next and for what the select tool has picked. NOT in the column: there is no room, and put
+        /// there the rows pushed MIRROR, ERASER, UNDO and REDO under the PROCEED arrow (owner, 2026-12-08: "the buttons are now covered").
         /// </summary>
-        private static void MakeFinishRows(Transform parent, CreatorControls controls, float top)
+        private static void MakeFinishPanel(Transform page, CreatorControls controls)
         {
+            var go = new GameObject("FinishPanel", typeof(RectTransform));
+            var panel = (RectTransform)go.transform;
+            panel.SetParent(page, false);
+            panel.anchorMin = panel.anchorMax = new Vector2(1.0f, 1.0f);
+            panel.pivot = new Vector2(0.0f, 1.0f);
+            panel.anchoredPosition = new Vector2(FinishPanelGap, -42.0f);   // level with the tool row
+            panel.sizeDelta = new Vector2(FinishPanelWidth, FinishPanelHeight);
+            go.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.08f, 0.92f);   // (the column's own; takes the mouse off the body)
+
+            MakeLabel(go.transform, "FinishLabel", "FINISH", 13, Gold, At(-14.0f), 18.0f);
+
             var sliders = new Slider[FinishNames.Length];
             var labels = new Text[FinishNames.Length];
             for (int i = 0; i < FinishNames.Length; i++)
             {
-                float y = top - i * FinishRowPitch;
-                labels[i] = MakeLabel(parent, FinishNames[i] + "Label", FinishNames[i] + "  0", 11, Paper, new Vector2(-64.0f, y), 16.0f);
-                var labelRect = (RectTransform)labels[i].transform;
-                labelRect.sizeDelta = new Vector2(76.0f, 16.0f);
+                float y = -36.0f - i * FinishRowPitch;
+                labels[i] = MakeLabel(go.transform, FinishNames[i] + "Label", FinishNames[i] + "  0", 11, Paper, new Vector2(-60.0f, y), 16.0f);
+                ((RectTransform)labels[i].transform).sizeDelta = new Vector2(76.0f, 16.0f);
                 labels[i].alignment = TextAnchor.MiddleLeft;
-                sliders[i] = MakeSlider(parent, FinishNames[i] + "Slider", new Vector2(38.0f, y), 0.0f, 100.0f, 0.0f, wholeNumbers: true);
+                sliders[i] = MakeSlider(panel, FinishNames[i] + "Slider", new Vector2(38.0f, y), 0.0f, 100.0f, 0.0f, wholeNumbers: true);
                 ((RectTransform)sliders[i].transform).sizeDelta = new Vector2(112.0f, 12.0f);
-                sliders[i].handleRect.sizeDelta = new Vector2(8.0f, 16.0f);
+                // (A slider stretches its handle to its own height: this is added to it. A fixed height here ran the three handles into one bar.)
+                sliders[i].handleRect.sizeDelta = new Vector2(8.0f, 4.0f);
             }
             controls.FinishSliders = sliders;
             controls.FinishLabels = labels;
+
+            controls.Hint = MakeLabel(go.transform, "FinishHint", CreatorControls.PaintHint, 10, Hint, At(-108.0f), 30.0f);
+            ((RectTransform)controls.Hint.transform).sizeDelta = new Vector2(FinishPanelWidth - 8.0f, 30.0f);
         }
 
         /// <summary>Centred in the column or page, this far down from its top.</summary>

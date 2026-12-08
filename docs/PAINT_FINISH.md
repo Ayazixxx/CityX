@@ -8,9 +8,9 @@ First version, built to be adjusted: the owner had not seen it when this was wri
 
 On the creator's DRAW tab (title screen and ReDraw, the same panel):
 
-- **METAL, RUBBER, CLOTH sliders**, 0 to 100 each. They mix, as ModNation's do.
+- **METAL, RUBBER, CLOTH sliders**, 0 to 100 each, in a FINISH box just right of the tools, with a line saying what they do with the tool in hand. They mix, as ModNation's do.
 - **What is painted next takes them.** The brush and the bucket lay the sliders' finish with their colour. The eraser lays plain paint.
-- **Select tool** (the wand, fourth tool). A click on the body picks the patch of one colour under it, found the way the bucket finds what to fill (over the whole body, stopped by any other colour). What is picked shimmers. Moving a slider changes the picked patch at once. Shift-click adds another patch (teeth dabbed one by one). MIRROR picks the same patch on the other side too. Another tool in hand lets go of it.
+- **Select tool** (the wand, fourth tool). A click on the body picks the patch of one colour under it, found the way the bucket finds what to fill (over the whole body, stopped by any other colour). What is picked flashes until a slider moves; then it stops, so what the slider does is seen (the patch stays picked). Moving a slider changes the picked patch at once. Shift-click adds another patch (teeth dabbed one by one). MIRROR picks the same patch on the other side too. Another tool in hand lets go of it.
 - **The bucket pours a finish** over a patch of its own colour: bucket yellow onto yellow with RUBBER up changes only the finish.
 - **The eyedropper** reads the finish with the colour, and the sliders follow.
 - **Undo**: everything done to one picked patch is one undo.

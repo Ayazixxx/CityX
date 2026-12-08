@@ -38,11 +38,11 @@ namespace CityX.UI
         [Tooltip("Each finish slider's name and amount: 'METAL  50'.")]
         public Text[] FinishLabels = new Text[0];
 
-        [Tooltip("The two lines under the tools: how to paint, or with the select tool in hand how to pick.")]
+        [Tooltip("The two lines in the FINISH box: what the sliders do with the tool in hand.")]
         public Text Hint;
 
-        public const string PaintHint = "Drag the body to paint it, anywhere else\nto turn it. Scroll to zoom.";
-        public const string SelectHint = "Click paint to pick it, Shift-click to add.\nMETAL, RUBBER, CLOTH change what is picked.";
+        public const string PaintHint = "Set these, then paint: the paint\ngoes on with this finish.";
+        public const string SelectHint = "Click paint (it flashes), then move\na slider. Shift-click picks more.";
 
         [Header("Buttons that show a state")]
         [Tooltip("Brush, Bucket, Eyedropper, Select, in Tool order. Lit for the active one.")]

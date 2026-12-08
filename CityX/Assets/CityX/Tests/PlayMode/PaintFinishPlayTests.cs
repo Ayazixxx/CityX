@@ -90,6 +90,37 @@ namespace CityX.Tests
             Assert.AreNotEqual(_controls.ToolButtons[(int)CharacterCreator.Tool.Brush].color, lit, "the select tool's button does not show it is in hand");
         }
 
+        /// <summary>The shortest the canvas gets on a screen the game is played on (a window twice as wide as tall).</summary>
+        private const float ShortestCanvas = 610.0f;
+
+        [UnityTest]
+        public IEnumerator TheFinishSlidersTakeNoRoomFromTheToolColumn()
+        {
+            yield return null;
+            var column = (RectTransform)_controls.transform;
+            Rect Within(Component part)
+            {
+                var corners = new Vector3[4];
+                ((RectTransform)part.transform).GetWorldCorners(corners);
+                Vector3 low = column.InverseTransformPoint(corners[0]), high = column.InverseTransformPoint(corners[2]);
+                float left = column.rect.xMin, top = column.rect.yMax;
+                return Rect.MinMaxRect(low.x - left, top - high.y, high.x - left, top - low.y);   // from the column's top left, down
+            }
+            foreach (Slider slider in _controls.FinishSliders)
+            {
+                Assert.GreaterOrEqual(Within(slider).xMin, column.rect.width, $"{slider.name} is in the column");
+                Assert.Less(Within(slider).yMax, ShortestCanvas * 0.5f, $"{slider.name} is down where the arms and the buttons are");
+                Assert.Less(Within(slider.handleRect).height, 20.0f, $"{slider.name}'s handle runs into the next one");
+            }
+            Assert.LessOrEqual(Within(_controls.UndoButton).yMax, 478.0f, "UNDO and REDO went down under the PROCEED arrow");
+            for (int i = 0; i < _controls.FinishSliders.Length; i++)
+            {
+                Rect name = Within(_controls.FinishLabels[i]), bar = Within(_controls.FinishSliders[i]);
+                Assert.AreEqual(bar.center.y, name.center.y, 1.0f, $"{_controls.FinishLabels[i].name} is not beside its slider");
+                Assert.LessOrEqual(name.xMax, bar.xMin, $"{_controls.FinishLabels[i].name} lies over its slider");
+            }
+        }
+
         [UnityTest]
         public IEnumerator ASliderSetsTheFinishTheBrushLaysAndTheBodyIsLitByIt()
         {

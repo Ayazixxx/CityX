@@ -111,6 +111,9 @@ namespace CityX.Tests
             Assert.AreEqual(paint.SelectionCount, paint.Finish.GetPixels32().Count(t => t.a == BodyPaint.Selected), "what is picked is not what is marked");
 
             paint.SetSelectionFinish(Chrome);
+            paint.Apply();
+            Assert.AreEqual(0, paint.Finish.GetPixels32().Count(t => t.a == BodyPaint.Selected), "the patch went on flashing over the finish just set");
+            Assert.AreEqual(paint.SelectionCount, paint.Finish.GetPixels32().Count(t => t.a == BodyPaint.PickedQuietly));
             Assert.AreEqual(Chrome, FinishAt(paint, YellowSpot));
             Assert.AreEqual(PaintFinish.None, FinishAt(paint, RedSpot), "the red dab took the yellow one's finish");
             Assert.AreEqual(PaintFinish.None, FinishAt(paint, BareSpot), "the bare paint took the yellow dab's finish");
@@ -120,7 +123,7 @@ namespace CityX.Tests
 
             paint.ClearSelection();
             paint.Apply();
-            Assert.AreEqual(0, paint.Finish.GetPixels32().Count(t => t.a == BodyPaint.Selected), "marks were left after the patch was let go");
+            Assert.AreEqual(0, paint.Finish.GetPixels32().Count(t => t.a != BodyPaint.Unselected), "marks were left after the patch was let go");
             Assert.AreEqual(Vinyl, FinishAt(paint, YellowSpot), "letting go of the patch took its finish off");
 
             // Picked again by its colour, whatever its finish now is; and the other dab added to it.
