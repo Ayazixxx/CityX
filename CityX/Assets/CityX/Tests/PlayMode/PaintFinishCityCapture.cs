@@ -25,7 +25,7 @@ namespace CityX.Tests
         private static readonly Color White = new Color(0.92f, 0.92f, 0.94f);
 
         /// <summary>A whole body's paint in one colour and finish, as it is saved.</summary>
-        private static byte[] Painted(GameObject body, Color colour, PaintFinish finish)
+        internal static byte[] Painted(GameObject body, Color colour, PaintFinish finish)
         {
             var skin = body.GetComponentInChildren<SkinnedMeshRenderer>(true);
             Renderer head = BodySurface.Renderers(body.transform).Find(r => r.name == BodySurface.HeadName);

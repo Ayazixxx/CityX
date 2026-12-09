@@ -439,6 +439,13 @@ The owner's design for the surface city's homeless people:
 
 My suggestions for building them, not decided: looks copied from the owner's Hobo characters in the creator (as Old Guy's is); a weighted weapon table with what a hobo holds being exactly what drops (a visibly rare weapon is a temptation); the brick and wrench as items on existing movesets (thrown like the bottle; the crowbar's moves); the swordsman's brain tuned weaker; outdoors on the surface only, with their own small budget beside the monsters'; killing one who did not strike first is a murder for karma (the first thing to feed it).
 
+### Plastivores (owner, 2026-12-08; only their body built)
+The owner's words: "I want to make an npc called "Plastivores" and they are humanoids that survived off plastic and genetically evolved to become a new species separate from human"; "i kind of think they should have like a skinny mal nuirished look".
+- **Built 2026-12-08: the thin body** (`GauntBody`, `GauntSkin`: a component on a character's prefab). The shared body mesh with its skin pulled in toward the bones (trunk narrower and much flatter, neck, arms and legs thin; head, hands and feet as they are; as tall). Same paint, same animations, nothing sent. How thin is five numbers on the component. Pictures: `GauntBodyCapture` (Explicit, `-Graphics`) writes `Logs/CityShots/gaunt-*.png`. Not yet checked: clothes on it (they are fitted to the body as it is, so they would hang loose), and a thin body that is cut by a worn garment or dismembered.
+- **Plastic skin exists** since the same day (the creator's PLASTIC finish, docs/PAINT_FINISH.md), which any NPC's paint can have.
+- Not decided (the owner's to say): hostile, calm until hit, or tradeable; where they live; what they fight with; their paint (the owner can paint them in the creator, as the hobos' looks were).
+- My suggestions, not decided: the first real enemy family, for the Sewers and where the city's rubbish ends up; their diet as a mechanic (they want the plastic things a player carries or drops: bait, a distraction, something to trade them).
+
 ### Aimless Wanderer (owner, 2026-11-20; not built yet)
 Another surface NPC you can find **roaming the streets**.
 - **Carries green and blue weapons usually, sometimes purple** (Uncommon and Rare, sometimes Very Rare).
