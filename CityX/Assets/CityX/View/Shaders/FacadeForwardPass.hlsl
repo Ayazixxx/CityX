@@ -299,8 +299,10 @@ half4 CityXFragmentPBR(InputData inputData, SurfaceData surfaceData, bool indoor
                                                     inputData.viewDirectionWS, surfaceData.clearCoatMask, specularHighlightsOff);
     }
 
-    // The lights that belong on the other side of this surface's wall; under the ground, both sides' (the whole city is above).
-    uint wrongSide = underground ? CITYX_CITY_LIGHT_LAYERS : (indoors ? CITYX_EXTERIOR_LIGHT_LAYER : CITYX_INTERIOR_LIGHT_LAYER);
+    // The lights that belong on the other side of this surface's wall; under the ground, both sides' (the whole city is above); and
+    // over the ground, the sewers' own lamps (they are under it).
+    uint wrongSide = underground ? CITYX_CITY_LIGHT_LAYERS
+                                 : ((indoors ? CITYX_EXTERIOR_LIGHT_LAYER : CITYX_INTERIOR_LIGHT_LAYER) | CITYX_SEWER_LIGHT_LAYER);
 
     #if defined(_ADDITIONAL_LIGHTS)
     uint pixelLightCount = GetAdditionalLightsCount();

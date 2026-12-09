@@ -58,6 +58,11 @@ float4 _CityXDarkTrace;
 #define CITYX_BEAM_LIGHT_LAYER (1u << 3)
 #define CITYX_BEAM_MATCH_METRES 4.0
 
+// A lamp in the sewers is on the sewer layer: it lights what is under the ground and nothing above it (it casts no shadows, and the
+// street is a few metres over it). The tunnels' own surfaces know they are under the ground; a body goes by the eye, as with the rest
+// of the dark. MUST match CityLightLayers.Sewer.
+#define CITYX_SEWER_LIGHT_LAYER (1u << 4)
+
 // A room lamp's shadow strength at its full. MUST match RoomLampShadows.FullStrength.
 #define CITYX_ROOM_LAMP_SHADOW_STRENGTH 0.85
 
@@ -295,7 +300,7 @@ half4 CityXToonFragmentPBR(InputData inputData, SurfaceData surfaceData)
 #endif
         {
             // The city's own lamps cast no shadows: a street lamp would light a body in the tunnel under its road.
-            half reaches = (light.layerMask & CITYX_CITY_LIGHT_LAYERS) != 0 ? sky : 1.0;
+            half reaches = (light.layerMask & CITYX_CITY_LIGHT_LAYERS) != 0 ? sky : (light.layerMask & CITYX_SEWER_LIGHT_LAYER) != 0 ? _CityXUnderground : 1.0;
             lightingData.additionalLightsColor += CityXToonLight(brdfData, light, inputData.normalWS, inputData.viewDirectionWS,
                                                                  specularHighlightsOff, false) * reaches;
         }

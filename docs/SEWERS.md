@@ -24,6 +24,12 @@ Started 2026-11-09. The owner's words, the research and the plan; "Built so far"
   also make the flood tunnel entrances too". And: "variety is good this is an infinitely generating world needs lots of variety study the
   references images for inspiration".
 
+- 2026-12-09, with six of the reference pictures again (the vaulted cistern, the stone sewer with a camp, the vault with light shafts and
+  stairs, the caged store, the round gate with pipes, the round tunnel with a channel): "lets work on the sewer, make it look more like
+  these images and make a plan for how it should be organized it shouldnt just be a giant round walkway right beneath the street it
+  should go deeper at some point and have random rooms and stuff (the rooms we can add later). but start making it so we can later have
+  people living down here with their own sewer people societies".
+
 `docs/GAME_DESIGN.md` already had: the Sewers are the first zone below the surface, a tunnel maze with an enemy family and a dungeon; every
 way down is found, behind a gate that takes curiosity or knowledge; the street's gutters and manholes are built with the Sewers.
 
@@ -59,7 +65,7 @@ city is of the seed), so every machine builds the same tunnels and nothing is se
 | Layer | What | Where | State |
 |---|---|---|---|
 | Street | manholes, kerb drains big enough for a lizard person, grates | every junction; along streets later | manholes built (see below) |
-| Galleries | old brick: a channel down the middle, a walkway each side, a barrel vault | under every ordinary street | built |
+| Galleries | old brick: a channel down the middle, a walkway each side, a barrel vault | under every ordinary street | built; lamps, pipes, railings, ribs 2026-12-09 |
 | Collectors | the same, larger | under arterials | built |
 | Flood tunnels | plain concrete trunks | under boulevards, and out to the channels | built |
 | Chambers | a room where tunnels meet, a shaft and ladder up to the street | under every junction | built |
@@ -78,6 +84,49 @@ city is of the seed), so every machine builds the same tunnels and nothing is se
   lid lying beside the hole).
 - **Manholes for now.** A share of them (`SewerPlan.OpenShare`) have their lid off, chosen by the seed, and those are the ways in. The rest
   are shut. Opening a shut one (explosives, Strength, later telekinesis) is shared world state and is the next step.
+
+## How the sewers are organised (the plan, 2026-12-09)
+
+The owner asked for a plan (above). **Everything in this section is mine, for the owner to change**, except where their words are quoted.
+
+What was wrong: one level, every tunnel the same bare walkway under a street, nothing to find and nowhere to live.
+
+**Three depths, each for something else.**
+
+| Depth | What it is | What it is for | State |
+|---|---|---|---|
+| The drains, 8.6 m down | the tunnels under the streets, a room under every junction | the way in and the way about: they follow the streets, so the street over your head says where you are | built; fitted out 2026-12-09 |
+| The old works, about 25 m down | big old collectors on a layout of their own, which pays no heed to the streets, joining **halls**: cisterns, pillared tanks, pump halls | where people live: a hall is a village's ground | next |
+| Below | the dungeon, the Organization's hidden lit rooms, the way down to the Caves | the end of the zone | later |
+
+**The ways down** are in a share of the drains' junction rooms, each a thing to find: a drop shaft with a ladder (water falling down it),
+a stairwell of doubled-back flights, a floor fallen in (one way: you jump). The owner: "it should go deeper at some point".
+
+**Quarters** (`SewerPlan.QuarterAt`, 240 m squares today). Everything that is true of a neighbourhood of the sewers hangs on its quarter:
+
+- whether its lamps have **power** (built: `PoweredAt`, 45% of them). Light is the landmark down there: a lit quarter is one somebody keeps;
+- whether it is **flooded** waist deep (built 2026-11-13: one in five, on a grid of its own for now);
+- its **hall** in the old works (next): one a quarter, some whole, some flooded, some fallen in;
+- its **holder** (later): nobody, or a people. The owner's so far: lizard people with encampments (2026-11-09), the Plastivores
+  (2026-12-08), the Organization's hidden rooms. Where two holders' quarters meet, the tunnel between has a gate or a barricade.
+
+**Halls** are what makes a society possible: dry platforms over the water big enough for a camp or a market, pillars, their own lamps,
+and doors in their walls.
+
+**Rooms** (the owner: "the rooms we can add later") hang off **doors**: places marked in a tunnel's or a hall's wall where a room can
+be built behind (a caged store, a pump room, sleeping cells, a lit operating room). The plan marks the doors first, as niches; the
+rooms come after, kind by kind.
+
+**What a people will need from the plan** (so it is laid now, used later): a quarter to hold, a hall to live in, doors for its rooms,
+dry ground for its camp, gates on its borders, and its lamps (a people keeps its own quarter lit).
+
+**The order to build it in:** 1. what is in a tunnel (done, below); 2. the old works: halls, the tunnels between them, the ways down;
+3. doors, and the first kinds of room; 4. holders, gates and barricades; 5. the people themselves.
+
+**One thing changed that the owner should know of.** On 2026-11-09 they said "mostly pitch black aside from lights from encampments".
+The pictures sent again on 2026-12-09 are all lit by lamps, so now the quarters with power have burning lamps on their walls (sparse:
+one every 17 m or so, a fifth of them dead, some flickering) and the rest are as black as before. If that is too much light, the
+share of quarters with power is one number (`SewerPlan.PoweredShare`).
 
 ## The city above (not built; the order matters)
 
@@ -194,6 +243,46 @@ Pictures: `SewerCapture` (`sewer-*.png`; `sewer-6-dark-*` the dark alone and wit
 **Not built yet**: anything the dirty water does (owner, 2026-11-13: "no poison water yet"); drips, falls from pipes
 and the floating rubbish the research suggests; camps and their lamps; the deep level; opening a shut manhole; kerb drains; manholes along a street between junctions; mouths in hillsides and
 retaining walls; step streets' cascades; street names underground; sound.
+
+### What is in a tunnel (2026-12-09)
+
+Owner, with the reference pictures: "make it look more like these images". Until now a tunnel was its bare walls. What the pictures
+share and the tunnels lacked is what hangs in them, and light.
+
+**Where** (`World/Sewers/SewerPlan.Fittings.cs`, pure, hung with the plan; `SewerTube.Fittings`, `SewerRoom.Lamp`):
+
+- **Ribs.** A brick vault and a stone arch stand on a rib every 12 m, a concrete box has a frame every 18 m, a round pipe a collar at
+  every joint.
+- **Lamps on a cable** down one wall, about 17 m apart, 3 m up, the cable drooping from hook to hook. In a quarter with power
+  (`PoweredAt`) about four in five burn; in one without, half the tunnels still have their dead lamps on the wall. A room under a
+  junction has a bulkhead on its ceiling (three in four).
+- **Pipes** along the other wall (none in a fifth of the tunnels, up to three): a main at about two thirds of the tunnel's height, a
+  smaller one over it, a thin one hung under the crown; each in one of four paints (rust, old green, grey iron, a faded red main), with a
+  collar and a bracket at every ring, turning up into the vault at the tunnel's ends. Nothing hangs lower than a 2.6 m head.
+- **Railings** in under half the tunnels, along the lamps' walkway over the channel, in 13 m runs with a gap between (to step down into
+  the channel) and stopping short of the tunnel's ends.
+
+**Built** (`View/Streets/CitySurfaceBuilder.SewerFittings.cs`) into the chunk's own mesh, so all of it collides, each piece by the
+chunk its middle is in.
+
+**Lit** (`View/Lighting/SewerLampDirector.cs`): a burning lamp is told to `SewerLampSites`. Every one within 150 m of the eye is drawn,
+a bright lens and a soft glow round it (quads turned to the eye, one small mesh a frame), so a row of lamps is seen far down a tunnel;
+the nearest eight cast real light (a point light, 20 m, no shadows), lent to them as the street lights are. A failing lamp flickers
+(one in seven). Warm bulbs in the brick and stone, cold tubes in the concrete.
+
+**A light of the sewers' own** (`CityLightLayers.MarkSewer`, rendering layer "Sewer Lamps"): it casts no shadows and the street is a
+few metres over it, so it lights only what is under the ground: the tunnels' own surfaces, the water, and a body as an eye that is
+itself under the ground sees it. `LightMarksPlayTests` renders a tunnel's wall, a street's, a room's and a body under it.
+
+**On the water** (`CityXWater.shader`): under the ground each lamp lies on the water as a streak the ripples break up.
+
+Tests: `SewerFittingsTests` (the same fittings whenever the plan is made; everything inside its tunnel and over a head; only a
+powered quarter's lamps burn; a burning lamp is built on its wall and told to the director); `SewerMeshTests`' "every face looks into
+the tunnel" now reads the tunnel's shell alone. Pictures: `SewerLookCapture` (`sewer-look-*.png`): each style by its own lamps, a room, a
+body as the game's camera has it, and a quarter without power.
+
+Not yet: lamps in the dark quarters' camps; shadows from a lamp (railings would throw good ones; a cost to measure); haze in a lamp's
+light; valve wheels, fuse boxes, barrels, rubble; pipes carried on across a room; niches and doors.
 
 ### 2026-11-30: no channels in the game's city, so no mouths
 

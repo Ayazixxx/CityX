@@ -608,6 +608,7 @@ namespace CityX.View
             GlassDamage.Current = Damage;
             StreetLampDirector.Ensure();   // the street lights' real light at night, lent to the nearest lamps
             WallLampDirector.Ensure();     // and the wall lamps', down the alleys
+            SewerLampDirector.Ensure();    // and the sewers' lamps, their glow and their light
             SewerAir.Ensure();   // the sky's light fading out as the eye goes under the ground
         }
 

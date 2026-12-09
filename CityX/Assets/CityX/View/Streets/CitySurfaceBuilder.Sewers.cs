@@ -44,27 +44,34 @@ namespace CityX.View
         private static void BuildSewers(Context ctx, int chunkX, int chunkY, MeshBuffer buffer, bool far)
         {
             SewerPlan sewers = SewerPlan.For(ctx.Plan);
+            List<SewerLampSite> burning = far ? null : new List<SewerLampSite>();
             foreach (int edgeId in ctx.Plan.EdgesIn(chunkX, chunkY))
             {
                 SewerTube tube = sewers.Tube(edgeId);
                 if (tube != null && !far)
                 {
                     BuildSewerTube(ctx, buffer, tube, edgeId);
+                    BuildSewerFittings(ctx, buffer, tube, edgeId, burning);   // CitySurfaceBuilder.SewerFittings.cs
                 }
                 foreach (SewerOutfall outfall in sewers.Outfalls(edgeId))
                 {
                     BuildSewerMouth(ctx, buffer, outfall, edgeId, far);
                 }
             }
-            if (far) return;
+            if (far)
+            {
+                SewerLampSites.Report(chunkX, chunkY, null);   // (its tunnels are not built from here: nor are their lamps)
+                return;
+            }
             foreach (int nodeId in ctx.Plan.JunctionsIn(chunkX, chunkY))
             {
                 SewerRoom room = sewers.Room(nodeId);
                 if (room != null && ctx.Contains(room.Node.P))
                 {
-                    BuildSewerRoom(ctx, buffer, room);
+                    BuildSewerRoom(ctx, buffer, room, burning);
                 }
             }
+            SewerLampSites.Report(chunkX, chunkY, burning);   // for their glow, and the real light lent to the nearest (SewerLampDirector)
         }
 
         // ---------------------------------------------------------------- looks

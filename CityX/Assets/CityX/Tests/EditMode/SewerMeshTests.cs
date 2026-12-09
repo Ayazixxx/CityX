@@ -106,7 +106,27 @@ namespace CityX.Tests
             public string Where;
         }
 
-        /// <summary>The faces of a dozen tunnels near the spawn, a slice of each every five metres, away from the rooms at their ends.</summary>
+        /// <summary>How near a tunnel's own outline a corner must be to be one of its shell's, metres (what hangs in a tunnel stands a centimetre off it).</summary>
+        private const double OnShell = 0.004;
+
+        /// <summary>How far a point of a tunnel's section (x across, y over the walkways) is from its outline.</summary>
+        private static double OffShell(SewerSection section, Vec2 p)
+        {
+            double nearest = double.MaxValue;
+            for (int i = 0; i < section.Outline.Length; i++)
+            {
+                Vec2 a = section.Outline[i], b = section.Outline[(i + 1) % section.Outline.Length];
+                Vec2 ab = b - a;
+                double t = System.Math.Max(0.0, System.Math.Min(1.0, Vec2.Dot(p - a, ab) / System.Math.Max(1e-12, Vec2.Dot(ab, ab))));
+                nearest = System.Math.Min(nearest, (p - (a + ab * t)).Length);
+            }
+            return nearest;
+        }
+
+        /// <summary>
+        /// The faces of the shells of a dozen tunnels near the spawn, a slice of each every five metres, away from the rooms at their ends.
+        /// A tunnel's shell only: its pipes, lamps, railings and ribs (SewerFittings) are solid things with faces all round.
+        /// </summary>
         private IEnumerable<TunnelFace> TunnelFaces()
         {
             PlanWorld plan = World.Plan;
@@ -132,6 +152,18 @@ namespace CityX.Tests
                         var flat = new Vec2(middle.x + chunk.Origin.x - at.X, middle.z + chunk.Origin.z - at.Y);
                         if (System.Math.Abs(Vec2.Dot(flat, tube.Dir)) > 2.0 || System.Math.Abs(Vec2.Cross(tube.Dir, flat)) > section.HalfWidth + 0.05) continue;
                         if (middle.y < floor - section.ChannelDepth - 0.05 || middle.y > floor + section.Crown + 0.6) continue;
+                        bool shell = true;
+                        for (int corner = 0; corner < 3 && shell; corner++)
+                        {
+                            Vector3 v = s.Vertices[s.Triangles[t + corner]];
+                            var from = new Vec2(v.x + chunk.Origin.x - at.X, v.z + chunk.Origin.z - at.Y);
+                            double along_ = along + Vec2.Dot(from, tube.Dir);
+                            shell = OffShell(section, new Vec2(-Vec2.Dot(from, tube.Dir.Perp), v.y + chunk.Origin.y - tube.FloorAt(along_))) < OnShell;
+                        }
+                        if (!shell) continue;
+                        // (A face across the tunnel with every corner on its outline is the foot of a rib, where it stands on the walkway.)
+                        Vector3 looks = s.Normals[s.Triangles[t]];
+                        if (System.Math.Abs(looks.x * tube.Dir.X + looks.z * tube.Dir.Y) > 0.9) continue;
                         yield return new TunnelFace
                         {
                             Buffer = s, Corner = t, Road = edge.Id, Middle = middle, Axis = axis,

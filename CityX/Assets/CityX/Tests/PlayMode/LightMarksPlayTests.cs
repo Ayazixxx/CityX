@@ -368,6 +368,48 @@ namespace CityX.Tests
             Assert.Less(inside, bare * Unlit, $"a room's light lights the tunnel under its building ({inside:0.0000} of a bare light's {bare:0.0000})");
         }
 
+        /// <summary>
+        /// A lamp in the sewers (CityLightLayers.MarkSewer; owner, 2026-12-09: "make it look more like these images") casts no shadows and
+        /// hangs a few metres under the street: it lights a tunnel's wall as a bare light does, and neither the street over it nor a room.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ASewersLampLightsATunnelsWall()
+        {
+            Build(CityMaterial(), SurfaceLook.PackUnderground(Color.white, 0, 0.0f));
+            yield return null;
+            float bare = LightOnTheWall(SideMetres, null);
+            float lamp = LightOnTheWall(SideMetres, CityLightLayers.MarkSewer);
+            Assert.Greater(bare, Lit, "a bare light does not light a tunnel's wall");
+            Assert.AreEqual(bare, lamp, bare * Tolerance, "a sewer's lamp does not light a tunnel's wall as a bare light does");
+        }
+
+        [UnityTest]
+        public IEnumerator ASewersLampLightsNeitherTheStreetOverItNorARoom([Values(false, true)] bool indoors)
+        {
+            Build(CityMaterial(), SurfaceLook.Pack(Color.white, 0, 0.0f, indoors));
+            yield return null;
+            float bare = LightOnTheWall(SideMetres, null);
+            float lamp = LightOnTheWall(SideMetres, CityLightLayers.MarkSewer);
+            Assert.Greater(bare, Lit, "a bare light does not light the wall");
+            Assert.Less(lamp, bare * Unlit, $"a sewer's lamp lights what is over the ground ({lamp:0.0000} of a bare light's {bare:0.0000})");
+        }
+
+        /// <summary>A body takes a sewer's lamp as the eye that sees it is under the ground: lit seen from in the tunnel, not from the street.</summary>
+        [UnityTest]
+        public IEnumerator ASewersLampLightsABodySeenFromUnderTheGroundOnly()
+        {
+            Build(BodyMaterial());
+            Shader.SetGlobalFloat(EyeUnderground, 1.0f);
+            yield return null;
+            float bare = LightOnTheWall(SideMetres, null);
+            float under = LightOnTheWall(SideMetres, CityLightLayers.MarkSewer);
+            Assert.Greater(bare, Lit, "a bare light does not light a body");
+            Assert.AreEqual(bare, under, bare * Tolerance, "seen from under the ground a body is not lit by a sewer's lamp as by a bare light");
+            Shader.SetGlobalFloat(EyeUnderground, 0.0f);
+            float over = LightOnTheWall(SideMetres, CityLightLayers.MarkSewer);
+            Assert.Less(over, bare * Unlit, $"a sewer's lamp lights a body on the street over it ({over:0.0000} of a bare light's {bare:0.0000})");
+        }
+
         [UnityTest]
         public IEnumerator ALampShinesOnAWindowAsAnAreaNotADisc()
         {

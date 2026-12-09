@@ -45,6 +45,9 @@ namespace CityX.World
         /// <summary>Which of its material's colours it is built in (SewerPlan.ToneAt).</summary>
         public int Tone;
 
+        /// <summary>What hangs in it: lamps, pipes, railings, ribs (SewerPlan.Fittings.cs). A mouth's tunnel has none.</summary>
+        public SewerFittings Fittings = SewerFittings.None;
+
         public Vec2 At(double distance) => Origin + Dir * distance;
 
         public double Start => Stations[0];
@@ -108,6 +111,10 @@ namespace CityX.World
 
         /// <summary>How deep its water is over its floor (SewerPlan.Water.cs).</summary>
         public double Water;
+
+        /// <summary>Whether a lamp hangs from its ceiling, and whether it still burns (SewerPlan.Fittings.cs).</summary>
+        public bool Lamp;
+        public bool LampLit;
 
         /// <summary>Which of its material's colours it is built in (SewerPlan.ToneAt).</summary>
         public int Tone;
@@ -310,6 +317,7 @@ namespace CityX.World
                 }
             }
             PourWater();   // SewerPlan.Water.cs
+            HangFittings();   // SewerPlan.Fittings.cs
         }
 
         /// <summary>Whether tunnels meet at a junction in a room: two or more of them, their plate a real area.</summary>

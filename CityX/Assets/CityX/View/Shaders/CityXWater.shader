@@ -155,6 +155,9 @@ Shader "CityX/Water"
                         // A tight sparkle: a lamp close over the water (a torch's glow at the hand) glinted in wide white patches.
                         float glint = pow(saturate(dot(reflect(-lamp.direction, normal), toCamera)), 400.0);
                         glints += min(strength, 1.0) * step(0.5, glint);
+                        // And under the ground a lamp lies on the water as a streak the ripples break up (a row of them down a tunnel's water).
+                        float streak = pow(saturate(dot(reflect(-lamp.direction, normal), toCamera)), 36.0);
+                        glints += min(strength, 1.0) * (smoothstep(0.3, 0.55, streak) * 0.5 * (1.0 - sky));
                     }
                 LIGHT_LOOP_END
             #endif

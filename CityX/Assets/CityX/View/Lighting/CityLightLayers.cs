@@ -37,6 +37,19 @@ namespace CityX.View
         /// </summary>
         public const uint Beam = 1u << 3;
 
+        /// <summary>
+        /// A lamp in the sewers: it lights what is under the ground (the tunnels' own surfaces, and bodies as an eye down there sees
+        /// them) and nothing over it. It casts no shadows, and the street is a few metres above it. MUST match CITYX_SEWER_LIGHT_LAYER
+        /// in CityXToonLighting.hlsl.
+        /// </summary>
+        public const uint Sewer = 1u << 4;
+
+        /// <summary>Marks a light as a lamp in the sewers: it lights the tunnels and whoever is seen in them from below, never the city over them.</summary>
+        public static void MarkSewer(Light light)
+        {
+            Set(light, Default | Sewer);
+        }
+
         /// <summary>Marks a light as inside a building: it lights the rooms and the people in them, never the outside of the city.</summary>
         public static void MarkInside(Light light)
         {

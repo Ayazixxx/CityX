@@ -30,7 +30,7 @@ namespace CityX.View
             return (x, z) => ha + gx * (x - a.X) + gz * (z - a.Y);
         }
 
-        private static void BuildSewerRoom(Context ctx, MeshBuffer buffer, SewerRoom room)
+        private static void BuildSewerRoom(Context ctx, MeshBuffer buffer, SewerRoom room, List<SewerLampSite> burning)
         {
             int n = room.Plate.Length;
             Vec2 centre = room.Node.P;
@@ -85,6 +85,10 @@ namespace CityX.View
             if (room.Shaft != null)
             {
                 BuildSewerShaft(ctx, buffer, room, style, salt);
+            }
+            if (room.Lamp)
+            {
+                SewerRoomLamp(ctx, buffer, room, style, burning);   // CitySurfaceBuilder.SewerFittings.cs
             }
         }
 
