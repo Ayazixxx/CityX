@@ -14,6 +14,7 @@ namespace CityX.Character
             Black,
             White,
             Asian,
+            Plastivore,
         }
 
         public const int FirstSalt = 0x1f57, LastSalt = 0x1a57;
@@ -65,6 +66,14 @@ namespace CityX.Character
             "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kazuto", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya", "Jiang", "Liang", "Chow", "Hachimura", "Asano", "Kurokawa", "Shinoda",
         };
 
+        /// <summary>
+        /// The Plastivores' (docs/GAME_DESIGN.md "Plastivores"; owner, 2026-12-08: "here are the plastic names list", the same F and L code;
+        /// "Plas" is marked both, and "Plazzy" came with its F on the line after it).
+        /// </summary>
+        public static readonly string[] PlastivoreFirst = { "Plasty", "Plas", "Plazzy" };
+
+        public static readonly string[] PlastivoreLast = { "Plasterson", "McPlast", "McPlasterson", "Stic", "Plas" };
+
         /// <summary>First and last names never given together: someone else's character (owner, 2026-12-02: "Block the pair").</summary>
         public static readonly (string First, string Last)[] NeverTogether = { ("Lando", "Calrissian") };
 
@@ -77,8 +86,8 @@ namespace CityX.Character
             {
                 return string.Empty;
             }
-            string[] firsts = list == List.Black ? BlackFirst : list == List.Asian ? AsianFirst : WhiteFirst;
-            string[] lasts = list == List.Black ? BlackLast : list == List.Asian ? AsianLast : WhiteLast;
+            string[] firsts = list == List.Black ? BlackFirst : list == List.Asian ? AsianFirst : list == List.Plastivore ? PlastivoreFirst : WhiteFirst;
+            string[] lasts = list == List.Black ? BlackLast : list == List.Asian ? AsianLast : list == List.Plastivore ? PlastivoreLast : WhiteLast;
             string first = firsts[NpcPersona.Pick(seed, FirstSalt, firsts.Length)];
             int last = NpcPersona.Pick(seed, LastSalt, lasts.Length);
             while (!MayGoTogether(first, lasts[last]))

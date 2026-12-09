@@ -86,6 +86,25 @@ namespace CityX.Tests
             CollectionAssert.AreEquivalent(both.Concat(lastOnly), HoboNames.AsianLast);
         }
 
+        /// <summary>The Plastivores' names as the owner marked them (2026-12-08): F a first name, L a last, "Plas" either; never "Plas Plas".</summary>
+        [Test]
+        public void ThePlastivoresNamesAreFirstAndLastAsMarkedAndNeverTheSameTwice()
+        {
+            CollectionAssert.AreEquivalent(new[] { "Plasty", "Plas", "Plazzy" }, HoboNames.PlastivoreFirst);
+            CollectionAssert.AreEquivalent(new[] { "Plasterson", "McPlast", "McPlasterson", "Stic", "Plas" }, HoboNames.PlastivoreLast);
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int seed = 0; seed < 2000; seed++)
+            {
+                string name = HoboNames.Of(seed, HoboNames.List.Plastivore);
+                string[] parts = name.Split(' ');
+                CollectionAssert.Contains(HoboNames.PlastivoreFirst, parts[0]);
+                CollectionAssert.Contains(HoboNames.PlastivoreLast, parts[1]);
+                Assert.AreNotEqual(parts[0], parts[1], name);
+                seen.Add(name);
+            }
+            Assert.AreEqual(3 * 5 - 1, seen.Count, "some first and last names never come up together");
+        }
+
         /// <summary>Owner, 2026-12-01: "it just says hobo above their name until you speak with them then it shows their name".</summary>
         [Test]
         public void OverHisHeadHeIsHoboUntilThisPlayerHasTalkedToHimThenHisName()

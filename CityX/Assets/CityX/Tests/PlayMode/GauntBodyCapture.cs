@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using CityX.Character;
+using CityX.Core;
 using CityX.View;
 using NUnit.Framework;
 using UnityEngine;
@@ -12,7 +13,8 @@ namespace CityX.Tests
     /// <summary>
     /// Not a test: the body made thin (GauntSkin; owner, 2026-12-08, of the Plastivores: "a skinny mal nuirished look") beside the body as
     /// it is, in the real city at noon, all three in the same pale plastic paint (Logs/CityShots/gaunt-*.png): the body as it is, thin,
-    /// and thinner still, from in front and from one side. Explicit; needs -Graphics.
+    /// and thinner still, from in front and from one side; and the Plastivores' stand-in look (NpcLooks/Plastivore.json) on the thin body,
+    /// with a close look at its face (plastivore-*.png). Explicit; needs -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]
     public sealed class GauntBodyCapture
@@ -21,6 +23,59 @@ namespace CityX.Tests
         private const string PlayerPath = "Assets/CityX/Character/Player.prefab";
 
         private static readonly Color Pale = new Color(0.86f, 0.84f, 0.74f);
+
+        /// <summary>The Plastivores' stand-in look on the thin body, by day and by night under a lamp.</summary>
+        [UnityTest]
+        public IEnumerator RenderAPlastivore()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            LogAssert.ignoreFailingMessages = true;
+            Time.captureFramerate = 60;
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Additive));
+            yield return null;
+            yield return null;
+            var vitals = Object.FindFirstObjectByType<PlayerVitals>();
+            var locomotion = vitals.GetComponent<PlayerLocomotion>();
+            for (int i = 0; i < 400 && !locomotion.IsGrounded; i++) yield return null;
+            var cycle = Object.FindFirstObjectByType<DayNightCycle>();
+            cycle.Running = false;
+            BuildingShapeCapture.UseTheScenesAir();
+
+            GameObject body = vitals.gameObject;
+            var look = JsonUtility.FromJson<CharacterSave>(UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>(LookPath).text);
+            Assert.IsTrue(body.GetComponent<CharacterIdentity>().WearPaint(look.GetPaint()), "the Plastivore's look would not load");
+            body.AddComponent<GauntSkin>();
+            for (int i = 0; i < 30; i++) yield return null;
+
+            var cameraObject = new GameObject("PlastivoreCam");
+            Camera camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 50.0f;   // the game's own
+            camera.farClipPlane = 800.0f;
+            camera.allowHDR = true;
+            var data = cameraObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            data.renderPostProcessing = true;
+            data.renderShadows = true;
+
+            Transform player = body.transform;
+            Vector3 middle = player.position + Vector3.up * 1.4f;
+            Vector3 face = player.position + Vector3.up * (BodyRig.HeadCentreY * player.lossyScale.y);
+            (string Name, float Time)[] times = { ("noon", SkyCycle.DaySeconds * 0.5f), ("night", SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.4f) };
+            foreach ((string time, float seconds) in times)
+            {
+                cycle.TimeOfDay = seconds;
+                cycle.Apply(SkyCycle.At(seconds));
+                DynamicGI.UpdateEnvironment();
+                for (int i = 0; i < 20; i++) yield return null;
+                BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, $"plastivore-{time}", middle + (player.forward + player.right * 0.5f).normalized * 4.5f + Vector3.up * 0.3f, middle);
+                BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, $"plastivore-{time}-face", face + (player.forward + player.right * 0.3f).normalized * 1.6f, face);
+            }
+            Object.Destroy(cameraObject);
+#endif
+            yield return null;
+        }
+
+        private const string LookPath = "Assets/CityX/Character/NpcLooks/Plastivore.json";
 
         [UnityTest]
         public IEnumerator RenderAThinBodyBesideTheBodyAsItIs()
