@@ -39,8 +39,9 @@ Shader "CityX/Lit"
         [HDR] _EmissionColor("Color", Color) = (0,0,0)
         _EmissionMap("Emission", 2D) = "white" {}
 
-        // A painted body's finish (CityXFinish.hlsl): metal, rubber, cloth. Read where _ClearCoatMask is on.
-        [NoScaleOffset] _FinishMap("Finish (metal, rubber, cloth)", 2D) = "black" {}
+        // A painted body's finish (CityXFinish.hlsl): metal, rubber, cloth, plastic, and what the creator has picked. Read where _ClearCoatMask is on.
+        [NoScaleOffset] _FinishMap("Finish (metal, rubber, cloth, plastic)", 2D) = "black" {}
+        [NoScaleOffset] _FinishPick("Finish picked (the creator's select tool)", 2D) = "black" {}
 
         _DetailMask("Detail Mask", 2D) = "white" {}
         _DetailAlbedoMapScale("Scale", Range(0.0, 2.0)) = 1.0

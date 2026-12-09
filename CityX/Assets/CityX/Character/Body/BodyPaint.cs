@@ -657,10 +657,6 @@ namespace CityX.Character
             {
                 finish = Spare();
                 System.Array.Copy(_finish, finish, _finish.Length);
-                for (int i = 0; i < _selectionCount; i++)
-                {
-                    finish[_selection[i]].a = Unselected;   // the marks of what is picked are never kept
-                }
             }
             _undo.Add(new Snapshot(copy, finish));
             if (_undo.Count > UndoDepth)
@@ -768,7 +764,7 @@ namespace CityX.Character
 
         /// <summary>
         /// The paint, for saving with a character: raw RGBA, gzipped. Paint with a finish anywhere (PaintFinish) has its finish map after
-        /// it, three bytes a texel; paint with none is the bytes it always was.
+        /// it, four bytes a texel; paint with none is the bytes it always was.
         ///
         /// NOT PNG, which would be the obvious choice. EncodeToPNG lives in
         /// Unity's ImageConversion module, which is not referenced here and
@@ -785,10 +781,10 @@ namespace CityX.Character
             Color32[] texels = _pixels;
 
             bool finished = HasFinish;
-            var raw = new byte[texels.Length * (finished ? 7 : 4)];
+            var raw = new byte[texels.Length * (finished ? PlainBytes + FinishBytes : PlainBytes)];
             if (finished)
             {
-                WriteFinish(raw, texels.Length * 4);
+                WriteFinish(raw, texels.Length * PlainBytes);
             }
             for (int i = 0; i < texels.Length; i++)
             {
@@ -872,11 +868,11 @@ namespace CityX.Character
                 width = PaintAtlas.LegacyWidth;
                 height = PaintAtlas.LegacyHeight;
             }
-            else if (raw.Length == width * height * 7)
+            else if (raw.Length == width * height * (PlainBytes + FinishBytes) || raw.Length == width * height * (PlainBytes + FinishBytesBeforePlastic))
             {
-                finish = ReadFinish(raw, width * height * 4, width * height);
+                finish = ReadFinish(raw, width * height * PlainBytes, width * height, raw.Length / (width * height) - PlainBytes);
             }
-            else if (raw.Length != width * height * 4)
+            else if (raw.Length != width * height * PlainBytes)
             {
                 return null;
             }
@@ -982,6 +978,7 @@ namespace CityX.Character
             }
             _pixels = new Color32[0];
             _finish = null;
+            _marks = null;
             _selectionCount = 0;
             _undo.Clear();
             _redo.Clear();

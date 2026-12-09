@@ -158,7 +158,7 @@ namespace CityX.Character
                 {
                     EnsureFinish();
                     _fillFromFinish = _finish[texel];
-                    _fillToFinish = finish.Texel(Unselected);
+                    _fillToFinish = finish.Texel();
                     _finish[texel] = _fillToFinish;
                     _finishChanged = true;
                 }

@@ -69,7 +69,7 @@ namespace CityX.Tests
         {
             yield return null;
             Assert.AreEqual(4, _controls.ToolButtons.Length, "brush, bucket, eyedropper and select");
-            Assert.AreEqual(3, _controls.FinishSliders.Length, "metal, rubber and cloth");
+            Assert.AreEqual(4, _controls.FinishSliders.Length, "metal, plastic, rubber and cloth");
             var reached = _controls.ToolButtons.Select(b => (RectTransform)b.transform)
                 .Concat(_controls.FinishSliders.Select(s => (RectTransform)s.transform))
                 .Append((RectTransform)_controls.UndoButton.transform)
@@ -126,7 +126,7 @@ namespace CityX.Tests
         {
             yield return null;
             Assert.IsNull(_creator.Paint.Finish, "a creator nobody has given a finish made a finish map");
-            _controls.FinishSliders[0].value = 60.0f;
+            _controls.FinishSliders[CreatorKit.MetalRow].value = 60.0f;
             Assert.AreEqual(PaintFinish.Percent(60, 0, 0), _creator.Finish);
             Assert.AreEqual("METAL  60", _controls.FinishLabels[0].text);
 
@@ -158,8 +158,8 @@ namespace CityX.Tests
             Assert.Less(picked, PaintAtlas.Width * PaintAtlas.Height / 20, "the click picked far more than the dab");
             yield return null;
 
-            _controls.FinishSliders[1].value = 40.0f;
-            _controls.FinishSliders[1].value = 75.0f;
+            _controls.FinishSliders[CreatorKit.RubberRow].value = 40.0f;
+            _controls.FinishSliders[CreatorKit.RubberRow].value = 75.0f;
             Assert.AreEqual(picked, TexelsOf(PaintFinish.Percent(0, 75, 0)), "the picked patch, and it alone, takes the sliders");
 
             // Shift held, a click adds a patch to what is picked, and it takes the finish the others were given.
@@ -174,8 +174,8 @@ namespace CityX.Tests
             _creator.PressAt(Chest);
             _creator.Release();
             Assert.AreEqual(picked, _creator.Paint.SelectionCount);
-            _controls.FinishSliders[1].value = 74.0f;
-            _controls.FinishSliders[1].value = 75.0f;
+            _controls.FinishSliders[CreatorKit.RubberRow].value = 74.0f;
+            _controls.FinishSliders[CreatorKit.RubberRow].value = 75.0f;
             int rubber = TexelsOf(PaintFinish.Percent(0, 75, 0));
 
             // Another tool in hand lets go of the patch and leaves its finish.
@@ -186,13 +186,13 @@ namespace CityX.Tests
             Assert.AreEqual(CreatorControls.PaintHint, _controls.Hint.text);
 
             // The eyedropper reads the finish with the colour, and the sliders follow.
-            _controls.FinishSliders[1].value = 0.0f;
+            _controls.FinishSliders[CreatorKit.RubberRow].value = 0.0f;
             _creator.Current = CharacterCreator.Tool.Eyedropper;
             _creator.PressAt(Chest);
             _creator.Release();
             yield return null;
             Assert.AreEqual(PaintFinish.Percent(0, 75, 0), _creator.Finish);
-            Assert.AreEqual(75.0f, _controls.FinishSliders[1].value);
+            Assert.AreEqual(75.0f, _controls.FinishSliders[CreatorKit.RubberRow].value);
 
             // The two moves of the slider on the patch picked again are one undo; the one before it takes back the first picking's.
             _creator.Undo();
@@ -206,7 +206,7 @@ namespace CityX.Tests
         public IEnumerator ABodyThatOnlyWearsSavedPaintWearsItsFinish()
         {
             yield return null;
-            _controls.FinishSliders[2].value = 100.0f;
+            _controls.FinishSliders[CreatorKit.PlasticRow].value = 100.0f;
             DabTheChest();
             byte[] saved = _creator.Paint.Encode();
 

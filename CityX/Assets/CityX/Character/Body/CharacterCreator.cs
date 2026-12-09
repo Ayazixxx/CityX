@@ -59,7 +59,7 @@ namespace CityX.Character
         public bool Mirroring;
 
         /// <summary>
-        /// What the paint is made of (PaintFinish: metal, rubber, cloth): what the brush and the bucket lay with their colour, and what the
+        /// What the paint is made of (PaintFinish: metal, plastic, rubber, cloth): what the brush and the bucket lay with their colour, and what the
         /// FINISH sliders show. Changed through <see cref="SetFinish"/>, which also gives it to whatever the select tool has picked.
         /// </summary>
         public PaintFinish Finish { get; private set; }
@@ -208,12 +208,16 @@ namespace CityX.Character
             {
                 instance.SetColor("_BaseColor", Color.white);
             }
-            PaintFinish.Wear(instance, _paint.Finish);
+            PaintFinish.Wear(instance, _paint.Finish, _paint.Picked);
             _wornFinish = _paint.Finish;
+            _wornPicked = _paint.Picked;
         }
 
-        /// <summary>The finish map the body's materials were last given: the paint has none until a finish is first laid or a patch picked.</summary>
-        private Texture _wornFinish;
+        /// <summary>
+        /// The finish map the body's materials were last given, and the picture of what is picked: the paint has neither until a finish is
+        /// first laid or a patch picked.
+        /// </summary>
+        private Texture _wornFinish, _wornPicked;
 
         /// <summary>
         /// Sets the finish, from the FINISH sliders. With a patch picked (the select tool) the patch takes it at once, and one undo takes
@@ -282,7 +286,7 @@ namespace CityX.Character
                 _paint.ClearSelection();
                 _paint.Apply();
             }
-            if (_paint.Finish != _wornFinish)
+            if (_paint.Finish != _wornFinish || _paint.Picked != _wornPicked)
             {
                 ApplyToRenderer();
             }

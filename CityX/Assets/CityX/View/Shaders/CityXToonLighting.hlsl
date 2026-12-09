@@ -328,7 +328,7 @@ half4 CityXLitFragment(InputData inputData, SurfaceData surfaceData)
     CityXFinishSurface(surfaceData);
     half4 colour = UniversalFragmentPBR(inputData, surfaceData);
 #endif
-    [branch] if (cityxFinish.a < 0.99)
+    [branch] if (cityxFinishPicked > 0.01)
     {
         colour.rgb = CityXFinishPicked(colour.rgb);
     }

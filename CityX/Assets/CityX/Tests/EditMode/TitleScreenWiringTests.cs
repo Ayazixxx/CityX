@@ -343,8 +343,8 @@ namespace CityX.Tests
                     $"tool {i}'s icon has no texture -- it would be a blank button");
             }
 
-            Assert.AreEqual(3, controls.FinishSliders.Length, "expected the metal, rubber and cloth sliders (PaintFinish)");
-            Assert.AreEqual(3, controls.FinishLabels.Length);
+            Assert.AreEqual(4, controls.FinishSliders.Length, "expected the metal, plastic, rubber and cloth sliders (PaintFinish)");
+            Assert.AreEqual(4, controls.FinishLabels.Length);
             for (int i = 0; i < controls.FinishSliders.Length; i++)
             {
                 Assert.IsNotNull(controls.FinishSliders[i], $"no {CreatorKit.FinishNames[i]} slider");

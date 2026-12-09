@@ -32,7 +32,7 @@ namespace CityX.UI
         [Tooltip("Reads 'BRUSH 4' -- the number lives in the heading, to save a row.")]
         public Text BrushLabel;
 
-        [Tooltip("Metal, rubber, cloth (CreatorKit.FinishNames), each 0 to 100: what the paint is made of (PaintFinish).")]
+        [Tooltip("Metal, plastic, rubber, cloth (CreatorKit.FinishNames), each 0 to 100: what the paint is made of (PaintFinish).")]
         public Slider[] FinishSliders = new Slider[0];
 
         [Tooltip("Each finish slider's name and amount: 'METAL  50'.")]
@@ -210,14 +210,15 @@ namespace CityX.UI
             }
         }
 
-        /// <summary>A finish slider moved: the three together are the creator's finish (and that of what its select tool has picked).</summary>
+        /// <summary>A finish slider moved: all of them together are the creator's finish (and that of what its select tool has picked).</summary>
         private void OnFinishChanged(float moved)
         {
-            if (Creator == null || FinishSliders.Length < 3)
+            if (Creator == null || FinishSliders.Length < CreatorKit.FinishNames.Length)
             {
                 return;
             }
-            Creator.SetFinish(PaintFinish.Percent(Amount(0), Amount(1), Amount(2)));
+            Creator.SetFinish(PaintFinish.Percent(Amount(CreatorKit.MetalRow), Amount(CreatorKit.RubberRow), Amount(CreatorKit.ClothRow),
+                                                  Amount(CreatorKit.PlasticRow)));
             ShowFinish(Creator.Finish);
         }
 
@@ -229,13 +230,14 @@ namespace CityX.UI
         /// </summary>
         private void ShowFinish(PaintFinish finish)
         {
-            if (FinishSliders.Length < 3)
+            if (FinishSliders.Length < CreatorKit.FinishNames.Length)
             {
                 return;
             }
-            Show(0, finish.MetalPercent);
-            Show(1, finish.RubberPercent);
-            Show(2, finish.ClothPercent);
+            Show(CreatorKit.MetalRow, finish.MetalPercent);
+            Show(CreatorKit.PlasticRow, finish.PlasticPercent);
+            Show(CreatorKit.RubberRow, finish.RubberPercent);
+            Show(CreatorKit.ClothRow, finish.ClothPercent);
         }
 
         private void Show(int row, int percent)

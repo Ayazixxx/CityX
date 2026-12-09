@@ -22,11 +22,19 @@ namespace CityX.Tests
         private static readonly Vector3 BareSpot = new Vector3(0.3f, 0.1f, 0.0f);
         private static readonly PaintFinish Chrome = PaintFinish.Percent(80, 0, 0);
         private static readonly PaintFinish Vinyl = PaintFinish.Percent(0, 75, 0);
+        private static readonly PaintFinish Toy = PaintFinish.Percent(0, 0, 0, plastic: 60);
 
         /// <summary>A white square facing -z, x and y from 0 to <see cref="Side"/>, on one row of the atlas.</summary>
         private static BodyPaint Square()
         {
-            var mesh = new Mesh
+            var paint = new BodyPaint(Color.white);
+            paint.Bind(SquareMesh());
+            return paint;
+        }
+
+        private static Mesh SquareMesh()
+        {
+            return new Mesh
             {
                 vertices = new[]
                 {
@@ -40,9 +48,6 @@ namespace CityX.Tests
                 },
                 triangles = new[] { 0, 1, 2, 3, 4, 5 },
             };
-            var paint = new BodyPaint(Color.white);
-            paint.Bind(mesh);
-            return paint;
         }
 
         private static void Dab(BodyPaint paint, Vector3 at, Color colour)
@@ -51,6 +56,9 @@ namespace CityX.Tests
         }
 
         private static PaintFinish FinishAt(BodyPaint paint, Vector3 at) => paint.FinishAt(at, paint.FindTriangle(at, 0.5f));
+
+        /// <summary>How many texels the picture of what is picked shows with a mark (BodyPaint.Selected, PickedQuietly).</summary>
+        private static int Marked(BodyPaint paint, byte mark) => paint.Picked == null ? 0 : paint.Picked.GetPixels32().Count(t => t.r == mark);
 
         /// <summary>A yellow dab and a red dab apart on the white square, in plain paint.</summary>
         private static BodyPaint TwoDabs()
@@ -67,12 +75,16 @@ namespace CityX.Tests
         {
             for (int percent = 0; percent <= 100; percent++)
             {
-                PaintFinish finish = PaintFinish.Percent(percent, 100 - percent, percent);
+                PaintFinish finish = PaintFinish.Percent(percent, 100 - percent, percent, 100 - percent);
                 Assert.AreEqual(percent, finish.MetalPercent);
                 Assert.AreEqual(100 - percent, finish.RubberPercent);
                 Assert.AreEqual(percent, finish.ClothPercent);
+                Assert.AreEqual(100 - percent, finish.PlasticPercent);
+                Assert.AreEqual(finish, PaintFinish.Of(finish.Texel()), "a finish did not come back from its texel of the finish map");
             }
             Assert.IsTrue(PaintFinish.Percent(0, 0, 0).IsNone);
+            Assert.IsFalse(Toy.IsNone, "plastic alone is a finish");
+            Assert.AreNotEqual(PaintFinish.None, Toy);
         }
 
         [Test]
@@ -108,12 +120,13 @@ namespace CityX.Tests
             Assert.IsTrue(paint.SelectAt(YellowSpot, paint.FindTriangle(YellowSpot, 0.5f)));
             Assert.Greater(paint.SelectionCount, 0);
             paint.Apply();
-            Assert.AreEqual(paint.SelectionCount, paint.Finish.GetPixels32().Count(t => t.a == BodyPaint.Selected), "what is picked is not what is marked");
+            Assert.AreEqual(paint.SelectionCount, Marked(paint, BodyPaint.Selected), "what is picked is not what is marked");
+            Assert.IsFalse(paint.HasFinish, "picking a patch gave paint a finish");
 
             paint.SetSelectionFinish(Chrome);
             paint.Apply();
-            Assert.AreEqual(0, paint.Finish.GetPixels32().Count(t => t.a == BodyPaint.Selected), "the patch went on flashing over the finish just set");
-            Assert.AreEqual(paint.SelectionCount, paint.Finish.GetPixels32().Count(t => t.a == BodyPaint.PickedQuietly));
+            Assert.AreEqual(0, Marked(paint, BodyPaint.Selected), "the patch went on flashing over the finish just set");
+            Assert.AreEqual(paint.SelectionCount, Marked(paint, BodyPaint.PickedQuietly));
             Assert.AreEqual(Chrome, FinishAt(paint, YellowSpot));
             Assert.AreEqual(PaintFinish.None, FinishAt(paint, RedSpot), "the red dab took the yellow one's finish");
             Assert.AreEqual(PaintFinish.None, FinishAt(paint, BareSpot), "the bare paint took the yellow dab's finish");
@@ -123,7 +136,7 @@ namespace CityX.Tests
 
             paint.ClearSelection();
             paint.Apply();
-            Assert.AreEqual(0, paint.Finish.GetPixels32().Count(t => t.a != BodyPaint.Unselected), "marks were left after the patch was let go");
+            Assert.AreEqual(paint.Picked.width * paint.Picked.height, Marked(paint, BodyPaint.Unselected), "marks were left after the patch was let go");
             Assert.AreEqual(Vinyl, FinishAt(paint, YellowSpot), "letting go of the patch took its finish off");
 
             // Picked again by its colour, whatever its finish now is; and the other dab added to it.
@@ -148,7 +161,7 @@ namespace CityX.Tests
             var back = new BodyPaint(Color.white);
             Assert.IsTrue(back.Decode(saved));
             Assert.IsTrue(back.HasFinish);
-            Assert.AreEqual(0, back.Finish.GetPixels32().Count(t => t.a == BodyPaint.Selected), "what was picked was saved");
+            Assert.IsNull(back.Picked, "what was picked was saved");
 
             Color32[] texels = BodyPaint.Unpack(saved, out Color32[] finish);
             Assert.IsNotNull(texels);
@@ -161,6 +174,59 @@ namespace CityX.Tests
             // Plain paint loaded over it is plain again.
             Assert.IsTrue(back.Decode(TwoDabs().Encode()));
             Assert.IsFalse(back.HasFinish, "paint saved with no finish kept the finish of the paint it replaced");
+        }
+
+        [Test]
+        public void PlasticIsSavedAndPaintSavedBeforeThereWasPlasticStillLoads()
+        {
+            BodyPaint paint = TwoDabs();
+            paint.SelectAt(YellowSpot, paint.FindTriangle(YellowSpot, 0.5f));
+            paint.SetSelectionFinish(Toy);
+            paint.SelectAt(RedSpot, paint.FindTriangle(RedSpot, 0.5f));
+            paint.SetSelectionFinish(Chrome);
+            byte[] saved = paint.Encode();
+
+            var back = new BodyPaint(Color.white);
+            back.Bind(Object.Instantiate(SquareMesh()));
+            Assert.IsTrue(back.Decode(saved));
+            Assert.AreEqual(Toy, FinishAt(back, YellowSpot), "the plastic was not saved");
+            Assert.AreEqual(Chrome, FinishAt(back, RedSpot));
+            Assert.AreEqual(PaintFinish.None, FinishAt(back, BareSpot));
+
+            // As 2026-12-08's first builds saved it: three bytes of finish a texel (metal, rubber, cloth), after the paint's four.
+            int texels = PaintAtlas.Width * PaintAtlas.Height;
+            byte[] raw = Unzipped(saved);
+            Assert.AreEqual(texels * 8, raw.Length);
+            var old = new byte[texels * 7];
+            System.Array.Copy(raw, old, texels * 4);
+            for (int i = 0; i < texels; i++)
+            {
+                System.Array.Copy(raw, texels * 4 + i * 4, old, texels * 4 + i * 3, 3);
+            }
+            Assert.IsTrue(back.Decode(Zipped(old)), "paint saved with a finish before there was plastic would not load");
+            Assert.AreEqual(Chrome, FinishAt(back, RedSpot), "its finish was lost");
+            Assert.AreEqual(PaintFinish.None, FinishAt(back, YellowSpot), "it has no plastic to have");
+        }
+
+        private static byte[] Unzipped(byte[] saved)
+        {
+            int mark = BodyPaint.LayoutMark.Length;
+            using var input = new System.IO.MemoryStream(saved, mark, saved.Length - mark);
+            using var zip = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress);
+            using var output = new System.IO.MemoryStream();
+            zip.CopyTo(output);
+            return output.ToArray();
+        }
+
+        private static byte[] Zipped(byte[] raw)
+        {
+            using var output = new System.IO.MemoryStream();
+            output.Write(BodyPaint.LayoutMark, 0, BodyPaint.LayoutMark.Length);
+            using (var zip = new System.IO.Compression.GZipStream(output, System.IO.Compression.CompressionLevel.Fastest))
+            {
+                zip.Write(raw, 0, raw.Length);
+            }
+            return output.ToArray();
         }
 
         [Test]
@@ -177,7 +243,7 @@ namespace CityX.Tests
             Assert.AreEqual(0, paint.SelectionCount);
             paint.Redo();
             Assert.AreEqual(Chrome, FinishAt(paint, YellowSpot));
-            Assert.AreEqual(0, paint.Finish.GetPixels32().Count(t => t.a == BodyPaint.Selected), "an undone and redone patch came back marked as picked");
+            Assert.AreEqual(0, Marked(paint, BodyPaint.Selected) + Marked(paint, BodyPaint.PickedQuietly), "an undone and redone patch came back marked as picked");
 
             // A stroke of plain paint on it, undone, leaves the finish under it.
             paint.PushUndoSnapshot();

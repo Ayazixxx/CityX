@@ -3,8 +3,7 @@
 
 // THE PAINT'S FINISH (Character/Body/PaintFinish.cs, docs/PAINT_FINISH.md; owner, 2026-12-08, after ModNation Racers' creator: "id like
 // to be able to paint yellow teeth and then use the metallic slider to make them shiny"). A painted body has a second picture beside its
-// paint, the finish map: for every texel how much it is metal (red), rubber (green) and cloth (blue). The three mix. Cel shaded, each is
-// a shape with an edge, never a soft sheen:
+// paint, the finish map: for every texel how much it is metal (red), rubber (green), cloth (blue) and plastic (alpha). The four mix:
 //   metal: the paint mirrors a bright sky over a darker ground, split at a hard horizon that slides as the body or the eye turns (the
 //     chrome of a cartoon), and a light on it leaves one small, bright highlight tinted by the paint. The horizon sits low, so what
 //     faces the eye mirrors the sky: a small painted thing made metal (a tooth) comes out brighter, not darker. The top half of the
@@ -15,24 +14,32 @@
 //     the real sky's colours (CityXFinishMirror: pale blue by day, orange at sunset, next to nothing at night), on its shade side as
 //     on its lit one; and a lamp's highlight is the lamp's own colour at nearly full strength well out into its reach
 //     (CityXFinishGlint), so the lamps a body passes slide over it one after another;
-//   rubber: soft where metal is hard (owner, 2026-12-08: "make the rubber more "rubberlike""; what tells rubber from plastic is a
-//     highlight that is wide, dull and fades out, where plastic's is tight, white and edged, and light that seems to go a little
-//     way into it). A light leaves a wide glow that fades out with no edge, in a paler tone of the paint, with a small soft core
-//     only near the slider's end (a balloon, where a little rubber is an eraser); the edge between its lit and shade sides is a
-//     gradient, not a line; and its shade side is lifted a little, as by light through it;
+//   plastic: the paint keeps its own colour all over (no mirror: a little metal is dull metal, not plastic), and a light leaves one
+//     tight, pure white highlight with a crisp edge: a small dot with a little plastic (a matt toy), a bigger and brighter one with
+//     all of it, and then a thin pale line round its edges too (a glossy figure, a helmet);
+//   rubber: soft where metal and plastic are hard (owner, 2026-12-08: "make the rubber more "rubberlike""; what tells rubber from
+//     plastic is a highlight that is wide, dull and fades out, where plastic's is tight, white and edged, and light that seems to go
+//     a little way into it). A light leaves a wide glow that fades out with no edge, in a paler tone of the paint, and nothing
+//     brighter in the middle of it: an eraser (owner, 2026-12-08, of a white core it had near the slider's end: "the rubber effect in
+//     mod nation is like an eraser", "get rid of when it turns like white reflective the grey is fine"); the edge between its lit
+//     and shade sides is a gradient, not a line; and its shade side is lifted a little, as by light through it;
 //   cloth: no highlight of any kind (owner, 2026-12-08: "the cloth more "clothlike""; what games draw cloth by is no shine, light
 //     wrapped round past the edge of the shade, a sheen of fuzz at grazing angles, and the weave itself). A weave of threads over
 //     and under each other, each rounded (the paint's own texels, faded out with distance before it can shimmer); light that wraps
 //     round into the shade side over a soft edge; a paler fuzz where the surface turns away from the eye; and a shade side less
 //     dark (CityXFinishSoftens).
-// Its alpha is 1, or 0 where the creator's select tool has the texel picked, which shimmers so that what is picked is seen.
+// In the creator a third picture, _FinishPick, is 1 where the select tool has a texel picked, which shimmers so that what is picked is
+// seen.
 //
 // A body with no finish (nearly all of them) pays for none of this: the map is read, and the finish lit, only on a material whose
 // _ClearCoatMask is on. That float is URP Lit's own, in its per-material buffer and never read by Lit (it is ComplexLit's): a float of
-// this file's own would sit outside that buffer and take every CityX/Lit material out of the SRP batcher.
+// this file's own would sit outside that buffer and take every CityX/Lit material out of the SRP batcher. At 2 the creator's picked
+// picture is read as well (PaintFinish.LitAndPicked).
 
-// rgb: metal, rubber, cloth; a: 0 where picked. Set by CityXInitializeLitSurface; nothing where there is no finish map (CityX/Facade).
-static half4 cityxFinish = half4(0.0, 0.0, 0.0, 1.0);
+// Metal, rubber, cloth, plastic. Set by CityXInitializeLitSurface; nothing where there is no finish map (CityX/Facade).
+static half4 cityxFinish = half4(0.0, 0.0, 0.0, 0.0);
+// 1 where the creator's select tool has this point picked.
+static half cityxFinishPicked = 0.0;
 // Cloth's weave at this point: 1 on a thread that lies under its neighbours, 0 on one over them and wherever the threads are too fine to draw.
 static half cityxFinishWeave = 0.0;
 
@@ -79,15 +86,25 @@ half4 _CityXMirrorTop;
 #define CITYX_METAL_SHINE_EDGE 0.006
 #define CITYX_METAL_SHINE 1.3
 #define CITYX_METAL_SHINE_TINT 0.5
+// Plastic's highlight: the cosine it shows from with a little plastic (a dot) and with all of it, half its edge, how strong at each,
+// and the slider amount by which it is all there. Its edge line, on the top half of the slider: how far off facing the eye it lies
+// (1 - N.V), half its edge, and how far toward white the paint goes on it.
+#define CITYX_PLASTIC_SHINE_DOT 0.992
+#define CITYX_PLASTIC_SHINE_BIG 0.955
+#define CITYX_PLASTIC_SHINE_EDGE 0.003
+#define CITYX_PLASTIC_SHINE_LITTLE 0.6
+#define CITYX_PLASTIC_SHINE_ALL 1.6
+#define CITYX_PLASTIC_SHINE_IN 0.15
+#define CITYX_PLASTIC_RIM_FROM 0.5
+#define CITYX_PLASTIC_RIM_AT 0.84
+#define CITYX_PLASTIC_RIM_EDGE 0.02
+#define CITYX_PLASTIC_RIM 0.5
 // Rubber's glow: the cosine it fades out at with a little rubber and with all of it (the more rubber, the wider), how strong, and how
-// much of the paint's colour is in it. Its core: the cosines it fades in between, and how strong at the slider's end.
+// much of the paint's colour is in it.
 #define CITYX_RUBBER_GLOW_NARROW 0.93
 #define CITYX_RUBBER_GLOW_WIDE 0.74
 #define CITYX_RUBBER_GLOW 0.5
 #define CITYX_RUBBER_GLOW_TINT 0.45
-#define CITYX_RUBBER_CORE_FROM 0.965
-#define CITYX_RUBBER_CORE_FULL 0.998
-#define CITYX_RUBBER_CORE 0.55
 // How much wider than the cel line the edge between rubber's lit side and its shade side is (in the light, 0 to 1), and cloth's; how
 // far round into the shade cloth's light wraps (in N.L); and how far toward its lit side rubber's shade side is lifted.
 #define CITYX_RUBBER_SOFT_EDGE 0.3
@@ -115,6 +132,7 @@ half4 _CityXMirrorTop;
 #if defined(CITYX_FINISH_MAP)
 TEXTURE2D(_FinishMap);
 SAMPLER(sampler_FinishMap);
+TEXTURE2D(_FinishPick);
 
 // URP's InitializeStandardLitSurfaceData, and the finish under the same point of the paint. CityX/Lit's forward pass calls this in its place.
 void CityXInitializeLitSurface(float2 uv, out SurfaceData surfaceData)
@@ -126,6 +144,10 @@ void CityXInitializeLitSurface(float2 uv, out SurfaceData surfaceData)
     [branch] if (_ClearCoatMask > 0.5)
     {
         cityxFinish = SAMPLE_TEXTURE2D_LOD(_FinishMap, sampler_FinishMap, uv, 0);
+        [branch] if (_ClearCoatMask > 1.5)
+        {
+            cityxFinishPicked = SAMPLE_TEXTURE2D_LOD(_FinishPick, sampler_FinishMap, uv, 0).r;
+        }
         // A plain weave: every other thread runs the other way, over its neighbours; each is rounded, dark down its two edges.
         float2 thread = floor(threads);
         float2 within = frac(threads);
@@ -138,7 +160,7 @@ void CityXInitializeLitSurface(float2 uv, out SurfaceData surfaceData)
 
 bool CityXFinished()
 {
-    return any(cityxFinish.rgb > 0.004);
+    return any(cityxFinish > 0.004);
 }
 
 // How polished the metal is: none up to CITYX_POLISH_FROM of the slider, all of it at the slider's end.
@@ -147,7 +169,7 @@ half CityXFinishPolish()
     return smoothstep(CITYX_POLISH_FROM, 1.0, cityxFinish.r);
 }
 
-// The paint's own colour as the finish shows it under any light: metal's mirrored sky and ground, cloth's weave and fuzz.
+// The paint's own colour as the finish shows it under any light: metal's mirrored sky and ground, plastic's edge line, cloth's weave and fuzz.
 half3 CityXFinishBody(half3 diffuse, half3 normalWS, half3 viewDirectionWS)
 {
     half polish = CityXFinishPolish();
@@ -162,6 +184,9 @@ half3 CityXFinishBody(half3 diffuse, half3 normalWS, half3 viewDirectionWS)
     half gleam = over * (1.0 - smoothstep(CITYX_POLISH_GLEAM_HEIGHT * 0.6, CITYX_POLISH_GLEAM_HEIGHT, height)) * CITYX_POLISH_GLEAM;
     half rim = smoothstep(CITYX_POLISH_RIM_FROM, CITYX_POLISH_RIM_FULL, away) * CITYX_POLISH_RIM;
     diffuse = lerp(diffuse, half3(1.0, 1.0, 1.0), max(gleam, rim) * polish);
+
+    half edgeLine = smoothstep(CITYX_PLASTIC_RIM_AT - CITYX_PLASTIC_RIM_EDGE, CITYX_PLASTIC_RIM_AT + CITYX_PLASTIC_RIM_EDGE, away);
+    diffuse = lerp(diffuse, half3(1.0, 1.0, 1.0), edgeLine * smoothstep(CITYX_PLASTIC_RIM_FROM, 1.0, cityxFinish.a) * CITYX_PLASTIC_RIM);
 
     diffuse *= 1.0 - cityxFinishWeave * cityxFinish.b * CITYX_CLOTH_WEAVE;
     diffuse *= 1.0 - (1.0 - away) * (1.0 - away) * cityxFinish.b * CITYX_CLOTH_FACE_ON;
@@ -222,7 +247,6 @@ half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 glintColour, half3
     half glowFrom = lerp(CITYX_RUBBER_GLOW_NARROW, CITYX_RUBBER_GLOW_WIDE, cityxFinish.g);
     half glow = saturate((NdotH - glowFrom) / (1.0 - glowFrom));
     half3 rubber = lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_RUBBER_GLOW_TINT) * (glow * glow * cityxFinish.g * CITYX_RUBBER_GLOW);
-    rubber += smoothstep(CITYX_RUBBER_CORE_FROM, CITYX_RUBBER_CORE_FULL, NdotH) * cityxFinish.g * cityxFinish.g * CITYX_RUBBER_CORE;
 
     half polish = CityXFinishPolish();
     half metalAt = lerp(CITYX_METAL_SHINE_AT, CITYX_POLISH_SHINE_AT, polish);
@@ -230,7 +254,11 @@ half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 glintColour, half3
                  * cityxFinish.r * lerp(CITYX_METAL_SHINE, CITYX_POLISH_SHINE, polish);
     metal += smoothstep(metalAt - CITYX_POLISH_GLOW_WIDTH, metalAt, NdotH) * polish * CITYX_POLISH_GLOW;
 
-    half3 shine = rubber * lightColour + lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_METAL_SHINE_TINT) * metal * glintColour;
+    half plasticAt = lerp(CITYX_PLASTIC_SHINE_DOT, CITYX_PLASTIC_SHINE_BIG, cityxFinish.a);
+    half plastic = smoothstep(plasticAt - CITYX_PLASTIC_SHINE_EDGE, plasticAt + CITYX_PLASTIC_SHINE_EDGE, NdotH)
+                   * saturate(cityxFinish.a / CITYX_PLASTIC_SHINE_IN) * lerp(CITYX_PLASTIC_SHINE_LITTLE, CITYX_PLASTIC_SHINE_ALL, cityxFinish.a);
+
+    half3 shine = rubber * lightColour + (lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_METAL_SHINE_TINT) * metal + plastic) * glintColour;
     return shine * CityXFinishKeepsShine();
 }
 
@@ -238,16 +266,15 @@ half3 CityXFinishShine(half3 albedo, half3 lightColour, half3 glintColour, half3
 void CityXFinishSurface(inout SurfaceData surfaceData)
 {
     surfaceData.metallic = max(surfaceData.metallic, cityxFinish.r);
-    surfaceData.smoothness = max(surfaceData.smoothness, max(cityxFinish.r * 0.9, cityxFinish.g * 0.75)) * CityXFinishKeepsShine();
+    surfaceData.smoothness = max(surfaceData.smoothness, max(cityxFinish.r * 0.9, max(cityxFinish.a * 0.85, cityxFinish.g * 0.45))) * CityXFinishKeepsShine();
 }
 
 // A lit colour where the creator's select tool has the paint picked: beating toward a tone that shows on it, dark on light paint and
 // light on dark.
 half3 CityXFinishPicked(half3 colour)
 {
-    half picked = 1.0 - cityxFinish.a;
     half3 other = dot(colour, half3(0.299, 0.587, 0.114)) > 0.4 ? half3(0.1, 0.08, 0.02) : half3(1.0, 0.92, 0.6);
-    return lerp(colour, other, picked * (CITYX_PICKED_REST + CITYX_PICKED_BEAT * sin(_Time.y * CITYX_PICKED_SPEED)));
+    return lerp(colour, other, cityxFinishPicked * (CITYX_PICKED_REST + CITYX_PICKED_BEAT * sin(_Time.y * CITYX_PICKED_SPEED)));
 }
 
 #endif

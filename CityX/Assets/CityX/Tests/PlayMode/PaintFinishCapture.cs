@@ -93,6 +93,10 @@ namespace CityX.Tests
             {
                 ("finish-metal-50", PaintFinish.Percent(50, 0, 0)),
                 ("finish-metal-100", PaintFinish.Percent(100, 0, 0)),
+                ("finish-plastic-25", PaintFinish.Percent(0, 0, 0, 25)),
+                ("finish-plastic-60", PaintFinish.Percent(0, 0, 0, 60)),
+                ("finish-plastic-100", PaintFinish.Percent(0, 0, 0, 100)),
+                ("finish-rubber-40", PaintFinish.Percent(0, 40, 0)),
                 ("finish-rubber-75", PaintFinish.Percent(0, 75, 0)),
                 ("finish-rubber-100", PaintFinish.Percent(0, 100, 0)),
                 ("finish-cloth-100", PaintFinish.Percent(0, 0, 100)),
@@ -109,6 +113,12 @@ namespace CityX.Tests
             Shoot("finish-chrome");
             yield return Pour(new Color(0.12f, 0.12f, 0.14f), PaintFinish.Percent(0, 90, 0));
             Shoot("finish-black-rubber");
+            yield return Pour(new Color(0.12f, 0.12f, 0.14f), PaintFinish.Percent(0, 0, 0, 100));
+            Shoot("finish-black-plastic");
+            yield return Pour(new Color(0.8f, 0.12f, 0.1f), PaintFinish.Percent(0, 0, 0, 100));
+            Shoot("finish-red-plastic");
+            yield return Pour(Yellow, PaintFinish.Percent(0, 0, 0, 60));
+            Shoot("finish-yellow-plastic-60");
 
             // Turned a quarter round, the metal's horizon and the highlights sit elsewhere.
             var beside = new Vector2(Screen.width - 4.0f, Screen.height * 0.5f);

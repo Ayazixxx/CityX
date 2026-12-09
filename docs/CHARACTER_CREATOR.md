@@ -174,6 +174,6 @@ that falls), and it can be **alive** (idling) or **holding still** (`CreatorLife
 holds still in, and alive the ray finds it as it stands and carries the hit back to that pose (`CharacterCreator.LivePaint`, docs/BELT_INTRO.md).
 Only the T-pose button or T lifts its arms. ReDraw is as it was: holding still, no belt.
 
-## Paint finish: metal, rubber, cloth (2026-12-08)
+## Paint finish: metal, plastic, rubber, cloth (2026-12-08)
 
-The DRAW tab has a fourth tool, select (the wand), and a FINISH box beside the tool column with METAL, RUBBER and CLOTH sliders: what the paint is made of, for what is painted next and for a painted patch picked with the select tool. The sliders were first put in the column, where they pushed the buttons under the PROCEED arrow (owner: "the buttons are now covered"); MIRROR, ERASER, UNDO and REDO are now 26 units tall and sit a little higher, clear of the arrow in a window twice as wide as tall. All of it is in `docs/PAINT_FINISH.md`.
+The DRAW tab has a fourth tool, select (the wand), and a FINISH box beside the tool column with METAL, PLASTIC, RUBBER and CLOTH sliders: what the paint is made of, for what is painted next and for a painted patch picked with the select tool. The sliders were first put in the column, where they pushed the buttons under the PROCEED arrow (owner: "the buttons are now covered"); MIRROR, ERASER, UNDO and REDO are now 26 units tall and sit a little higher, clear of the arrow in a window twice as wide as tall. All of it is in `docs/PAINT_FINISH.md`.

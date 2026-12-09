@@ -261,16 +261,17 @@ namespace CityX.UI
             MakeFinishPanel(t, controls);
         }
 
-        /// <summary>The finish sliders' names, in the order CreatorControls reads them (PaintFinish).</summary>
-        public static readonly string[] FinishNames = { "METAL", "RUBBER", "CLOTH" };
+        /// <summary>The finish sliders' names, from the hardest shine to none, and the row of each (PaintFinish).</summary>
+        public static readonly string[] FinishNames = { "METAL", "PLASTIC", "RUBBER", "CLOTH" };
+        public const int MetalRow = 0, PlasticRow = 1, RubberRow = 2, ClothRow = 3;
 
         private const float FinishRowPitch = 22.0f;
 
-        private const float FinishPanelWidth = 212.0f, FinishPanelHeight = 128.0f, FinishPanelGap = 8.0f;
+        private const float FinishPanelWidth = 212.0f, FinishPanelHeight = 150.0f, FinishPanelGap = 8.0f;
 
         /// <summary>
-        /// FINISH, a box of its own just right of the tool column, on the PAINT page (so it goes with the page): METAL, RUBBER and CLOTH,
-        /// each a row of its name and amount and its slider (0 to 100), and under them what moving one will do. What the paint is made of
+        /// FINISH, a box of its own just right of the tool column, on the PAINT page (so it goes with the page): METAL, PLASTIC, RUBBER
+        /// and CLOTH, each a row of its name and amount and its slider (0 to 100), and under them what moving one will do. What the paint is made of
         /// (PaintFinish), for what is painted next and for what the select tool has picked. NOT in the column: there is no room, and put
         /// there the rows pushed MIRROR, ERASER, UNDO and REDO under the PROCEED arrow (owner, 2026-12-08: "the buttons are now covered").
         /// </summary>
@@ -297,13 +298,13 @@ namespace CityX.UI
                 labels[i].alignment = TextAnchor.MiddleLeft;
                 sliders[i] = MakeSlider(panel, FinishNames[i] + "Slider", new Vector2(38.0f, y), 0.0f, 100.0f, 0.0f, wholeNumbers: true);
                 ((RectTransform)sliders[i].transform).sizeDelta = new Vector2(112.0f, 12.0f);
-                // (A slider stretches its handle to its own height: this is added to it. A fixed height here ran the three handles into one bar.)
+                // (A slider stretches its handle to its own height: this is added to it. A fixed height here ran the handles into one bar.)
                 sliders[i].handleRect.sizeDelta = new Vector2(8.0f, 4.0f);
             }
             controls.FinishSliders = sliders;
             controls.FinishLabels = labels;
 
-            controls.Hint = MakeLabel(go.transform, "FinishHint", CreatorControls.PaintHint, 10, Hint, At(-108.0f), 30.0f);
+            controls.Hint = MakeLabel(go.transform, "FinishHint", CreatorControls.PaintHint, 10, Hint, At(-36.0f - FinishNames.Length * FinishRowPitch - 6.0f), 30.0f);
             ((RectTransform)controls.Hint.transform).sizeDelta = new Vector2(FinishPanelWidth - 8.0f, 30.0f);
         }
 
