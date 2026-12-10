@@ -99,7 +99,8 @@ namespace CityX.View
                     parts.Add(Lid(0.5f, 1.36f, 0.2f, 0.9f, 1.42f, 0.5f, "Toolbox", new Color(0.65f, 0.15f, 0.12f)));
                     break;
                 case Kind.Basin:
-                    parts.Add(Door(true, -0.31f, 1.61f, 0.16f, 0.31f, 2.39f, 0.18f, "Bathroom cabinet", new Color(0.75f, 0.85f, 0.90f)));
+                    parts.Add(Door(true, -BasinCabinetHalfWidth + 0.01f, BasinCabinetFrom + 0.01f, 0.16f, BasinCabinetHalfWidth - 0.01f, BasinCabinetTo - 0.01f, 0.18f,
+                        "Bathroom cabinet", new Color(0.75f, 0.85f, 0.90f)));
                     break;
             }
             return parts;
@@ -261,7 +262,7 @@ namespace CityX.View
                     B(b, -0.35f, 1.0f, 0, 0.35f, 1.25f, 0.55f, c, Tile);
                     B(b, -0.1f, 0, 0.1f, 0.1f, 1.0f, 0.3f, c, Tile);
                     B(b, -0.04f, 1.25f, 0.03f, 0.04f, 1.45f, 0.18f, Chrome, Metal);
-                    Hollow(b, -0.32f, 1.6f, 0, 0.32f, 2.4f, 0.16f, 0.02f, Shade(c, 0.05f));
+                    Hollow(b, -BasinCabinetHalfWidth, BasinCabinetFrom, 0, BasinCabinetHalfWidth, BasinCabinetTo, 0.16f, 0.02f, Shade(c, 0.05f));
                     return true;
                 default:
                     return false;
@@ -269,6 +270,33 @@ namespace CityX.View
         }
 
         /// <summary>A part's own mesh, in a frame on its pivot (as LootContainer turns it): its box and its handle.</summary>
+        /// <summary>
+        /// The cabinet over a basin, whose door is a mirror: how wide it is and from what height to what, sized to show a 2.6 m body its
+        /// head and shoulders (it stood under the body's chin at the size of the tutorial house's first one).
+        /// </summary>
+        public const float BasinCabinetHalfWidth = 0.43f, BasinCabinetFrom = 1.5f, BasinCabinetTo = 2.76f;
+
+        /// <summary>
+        /// The mirror on a part of a piece, where it has one (a basin's cabinet door): the middle of the glass and its size across and up,
+        /// in the piece's frame as the part stands shut. The glass covers the door's face up to its handle.
+        /// </summary>
+        public static bool MirrorOn(Kind kind, ContainerPart part, out Vector3 centre, out Vector2 size)
+        {
+            const float Frame = 0.03f, OffTheDoor = 0.004f, BesideTheHandle = 0.03f;
+            centre = default;
+            size = default;
+            if (kind != Kind.Basin)
+            {
+                return false;
+            }
+            float x0 = part.Min.x + Frame, x1 = part.Max.x - Frame;
+            if (part.HandleMin.x > (part.Min.x + part.Max.x) * 0.5f) x1 = part.HandleMin.x - BesideTheHandle;
+            else x0 = part.HandleMax.x + BesideTheHandle;
+            centre = new Vector3((x0 + x1) * 0.5f, (part.Min.y + part.Max.y) * 0.5f, part.Max.z + OffTheDoor);
+            size = new Vector2(x1 - x0, part.Max.y - part.Min.y - 2.0f * Frame);
+            return true;
+        }
+
         public static void BuildPart(MeshBuffer b, ContainerPart part)
         {
             B(b, part.Min.x - part.Pivot.x, part.Min.y - part.Pivot.y, part.Min.z - part.Pivot.z,

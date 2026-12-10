@@ -198,11 +198,16 @@ namespace CityX.World
             else if (area >= 8.0f && f.Wants(0.5) && f.Wall(Kind.SmallTable, out int side, out float along)) f.InFront(Kind.Chair, side, along, f.Depth(Kind.SmallTable), 0.1f, facing: false);
         }
 
-        /// <summary>So is the bathroom: a bath where one leaves room for the toilet, the toilet whatever else, and a basin.</summary>
+        /// <summary>
+        /// So is the bathroom: a bath with its shower and curtain or a walk-in shower (one of the two, the other where the first has no
+        /// room; against an inner wall: they stand taller than a window's sill) where one leaves room for the toilet, the toilet
+        /// whatever else, and a basin.
+        /// </summary>
         private static void Bathroom(Fitter f)
         {
             int before = f.Mark();
-            bool tub = f.Wall(Kind.Bathtub, corner: true) || f.Wall(Kind.Bathtub);
+            Kind first = f.Roll() < 0.5 ? Kind.Bathtub : Kind.Shower, other = first == Kind.Bathtub ? Kind.Shower : Kind.Bathtub;
+            bool tub = f.Wall(first, tall: true, corner: true) || f.Wall(first, tall: true) || f.Wall(other, tall: true, corner: true) || f.Wall(other, tall: true);
             bool toilet = f.Wall(Kind.Toilet, out int side, out float along);
             if (tub && !toilet)
             {
@@ -1009,7 +1014,7 @@ namespace CityX.World
                     case Kind.Toilet: case Kind.Sink: case Kind.Bed: case Kind.DoubleBed: return 4;
                     case Kind.Stove: case Kind.Basin: return 3;
                     case Kind.Fridge: return 2;
-                    case Kind.Bathtub: return 1;
+                    case Kind.Bathtub: case Kind.Shower: return 1;
                     default: return 0;
                 }
             }
@@ -1017,7 +1022,7 @@ namespace CityX.World
             /// <summary>What a room is not a bathroom, a kitchen or a bedroom without.</summary>
             private static bool IsFixture(Kind kind)
             {
-                return kind == Kind.Toilet || kind == Kind.Bathtub || kind == Kind.Basin || kind == Kind.Sink || kind == Kind.Stove || kind == Kind.Fridge
+                return kind == Kind.Toilet || kind == Kind.Bathtub || kind == Kind.Shower || kind == Kind.Basin || kind == Kind.Sink || kind == Kind.Stove || kind == Kind.Fridge
                     || kind == Kind.Bed || kind == Kind.DoubleBed;
             }
 

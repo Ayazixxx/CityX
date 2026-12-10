@@ -54,6 +54,7 @@ namespace CityX.Items
             new Entry("furniture_toilet", "Toilet"),
             new Entry("furniture_basin", "Washbasin", 4),
             new Entry("furniture_bathtub", "Bathtub"),
+            new Entry("furniture_shower", "Shower"),
             new Entry("furniture_sink", "Kitchen Sink", 8),
             new Entry("furniture_stove", "Stove", 4),
             new Entry("furniture_uppercabinet", "Wall Cupboard", 8),

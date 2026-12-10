@@ -302,6 +302,10 @@ namespace CityX.View
             Rect foot = piece.What.Foot;
             thing.LookPoint = new Vector3(foot.center.x, Mathf.Min(piece.What.Height * 0.6f, 1.4f), foot.center.y);
             thing.Parts.AddRange(parts);
+            if (ShowerFittings.TryGet(piece.What.Kind, out ShowerFitting shower))
+            {
+                ShowerSpray.On(model, shower, thing.Tap);
+            }
         }
     }
 }

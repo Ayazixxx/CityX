@@ -46,6 +46,10 @@ namespace CityX.View
                 {
                     continue;
                 }
+                if (FurnitureKit.MirrorOn(what.Kind, part, out Vector3 glass, out Vector2 glassSize))
+                {
+                    MirrorSurface.On(moving.transform, glass - part.Pivot, glassSize);
+                }
                 var box = moving.AddComponent<BoxCollider>();
                 box.center = (part.Min + part.Max) * 0.5f - part.Pivot;
                 box.size = part.Max - part.Min;

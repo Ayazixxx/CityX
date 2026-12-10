@@ -1069,7 +1069,9 @@ namespace CityX.ViewEditor
             // Every room's light switch (E at the switch), and keeping everyone's switches the same in a session.
             streamerObject.AddComponent<LightSwitchInteractor>();
             streamerObject.AddComponent<SeatTargets>();   // the benches and chairs near the player, as things E sits on
+            streamerObject.AddComponent<MirrorView>().MirrorMaterial = EnsureMirrorMaterial();   // the reflection in the mirror the player is at
             streamerObject.AddComponent<CityX.Character.RoomLightsNetwork>();
+            streamerObject.AddComponent<CityX.Character.RunningWaterNetwork>();   // the showers left running, the same for everybody
             // Claimed rooms (2026-12-02, docs/HOMES.md): the furniture in them and the found furniture, putting it down, the same on every machine.
             streamerObject.AddComponent<HomeFurnitureView>().Streamer = streamer;
             streamerObject.AddComponent<FurniturePlacer>();
@@ -2077,6 +2079,25 @@ namespace CityX.ViewEditor
         /// The glowing face of a lit room's light fitting: opaque URP Unlit, its colour set per room above 1 (CityStreamer.AddRoomLights) so it reads
         /// as a lamp and blooms a little. No texture.
         /// </summary>
+        /// <summary>The mirrors' glass (Shaders/CityXMirror.shader): what it shows is MirrorView's.</summary>
+        private static Material EnsureMirrorMaterial()
+        {
+            string path = $"{MaterialDirectory}/Mirror.mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                Shader shader = Shader.Find("CityX/Mirror");
+                if (shader == null)
+                {
+                    Debug.LogError("CityX: no CityX/Mirror shader -- mirrors will not be drawn.");
+                    return null;
+                }
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            return material;
+        }
+
         private static Material EnsureRoomGlowMaterial()
         {
             string path = $"{MaterialDirectory}/RoomGlow.mat";

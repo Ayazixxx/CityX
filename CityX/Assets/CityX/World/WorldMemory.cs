@@ -12,6 +12,7 @@ namespace CityX.World
         public static void Forget()
         {
             RoomLights.Clear();
+            RunningWater.Clear();
             PowerGrid.Reset();
             BalconyDoorState.Shared.Clear();
             TutorialHouseDamage.Shared.Clear();

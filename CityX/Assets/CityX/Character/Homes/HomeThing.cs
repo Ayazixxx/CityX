@@ -8,7 +8,8 @@ namespace CityX.Character
     /// <summary>
     /// A piece of furniture standing in the world (docs/HOMES.md), found or somebody's: what it is called when looked at and what E does. One's own:
     /// E looks into it (opening its doors and drawers), E held takes it up. A found bed: E makes the room one's own. Anything found: E held takes it.
-    /// A seat, anybody's: E sits down on it (FurnitureSeats, PlayerSitting).
+    /// A seat, anybody's: E sits down on it (FurnitureSeats, PlayerSitting). A shower, anybody's: E turns its water on and off for everyone
+    /// (ShowerFittings, RunningWater).
     /// </summary>
     public sealed class HomeThing : HoverTarget
     {
@@ -36,6 +37,11 @@ namespace CityX.Character
 
         private bool IsBed => HomeFurniture.Find(ItemId)?.IsBed ?? false;
 
+        /// <summary>Its water, when it is a shower (RunningWater: the same for everybody in a session).</summary>
+        public TapKey Tap => new TapKey(Room, Piece);
+
+        private bool HasShower => ShowerFittings.TryGetItem(ItemId, out _);
+
         /// <summary>Where one sits on it, in its own frame; none on what is no seat.</summary>
         private IReadOnlyList<SeatPlace> Seats => FurnitureSeats.OfItem(ItemId);
 
@@ -48,6 +54,11 @@ namespace CityX.Character
             get
             {
                 if (Seats.Count > 0) return IsFound || IsMine ? "[E] Sit     [hold E] Take" : "[E] Sit";
+                if (HasShower)
+                {
+                    string water = RunningWater.IsOn(Tap) ? "[E] Turn off the water" : "[E] Turn on the water";
+                    return IsFound || IsMine ? water + "     [hold E] Take" : water;
+                }
                 if (!IsFound && !IsMine) return string.Empty;
                 if (IsFound && IsBed) return Homes.Mine == null ? "[E] Claim this room     [hold E] Take" : "[hold E] Take";
                 return !IsFound && FurnitureItems.SlotsOf(ItemId) > 0 ? "[E] Open     [hold E] Take" : "[hold E] Take";
@@ -71,6 +82,11 @@ namespace CityX.Character
             if (Seats.Count > 0)
             {
                 SitDown(player);
+            }
+            else if (HasShower)
+            {
+                RunningWater.Turn(Tap);
+                AudioSource.PlayClipAtPoint(SwitchClick.Clip, Centre, 0.5f);
             }
             else if (IsFound && IsBed)
             {

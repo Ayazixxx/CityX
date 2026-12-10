@@ -77,6 +77,7 @@ namespace CityX.View
             Emit(root.transform, "Furniture", furniture, materials.Structure, true, true);
             Containers(root.transform, materials.Structure);
             Seats(root.transform);
+            Showers(root.transform);
             FuseBox(root.transform, materials.Structure);
             Panes(root.transform, materials);
             FrontDoor(root.transform, materials.Structure);
@@ -645,6 +646,23 @@ namespace CityX.View
             }
         }
 
+        /// <summary>The house's bath has a shower over it: E turns its water on (ShowerTap).</summary>
+        private static void Showers(Transform root)
+        {
+            foreach (House.Furniture piece in House.FurnitureList)
+            {
+                if (!ShowerFittings.TryGet(piece.Kind, out ShowerFitting fitting))
+                {
+                    continue;
+                }
+                var shower = new GameObject("Shower");
+                shower.transform.SetParent(root, false);
+                shower.transform.localPosition = piece.Position;
+                shower.transform.localRotation = Quaternion.Euler(0, piece.Yaw, 0);
+                ShowerTap.On(shower, fitting, CityX.Items.FurnitureItems.NameOf(HomeFurniture.IdOf(piece.Kind)));
+            }
+        }
+
         // ---- drawers, doors and lids (docs/LOOTING.md) ----
 
         /// <summary>
@@ -669,6 +687,10 @@ namespace CityX.View
                     var shape = new MeshBuffer();
                     FurnitureKit.BuildPart(shape, part);
                     GameObject mesh = Emit(hinge.transform, "Part", shape, material, false, true);
+                    if (FurnitureKit.MirrorOn(piece.Kind, part, out Vector3 glass, out Vector2 glassSize))
+                    {
+                        MirrorSurface.On(mesh.transform, glass - part.Pivot, glassSize);
+                    }
                     var box = mesh.AddComponent<BoxCollider>();
                     box.center = (part.Min + part.Max) * 0.5f - part.Pivot;
                     box.size = part.Max - part.Min;
