@@ -10,8 +10,7 @@ namespace CityX.Weapons
     /// body with the label's band round the middle of it, and a long round shoulder like a bullet's nose up to the neck.
     ///
     /// ITS SIZE: a real two-litre stands about 316 mm against a 20 oz bottle's 222, so this one is <see cref="TimesAsTall"/> times
-    /// the small plastic bottle's height; and it is as stout as the picture's, <see cref="TallToWide"/> times as tall as it is wide (a
-    /// real one is 316 by 108). That is wider against the small bottle than a real two-litre is against a real 20 oz, the small
+    /// the small plastic bottle's height; and it is as stout as the picture's, <see cref="TallToWide"/> times as tall as it is wide. That is wider against the small bottle than a real two-litre is against a real 20 oz, the small
     /// bottle here being a slim one. The neck, ring and screw cap are the small bottle's own: the two sizes take one cap. Standing on
     /// its foot at the origin, drawn as much bigger than life as the small bottles are (their Scale).
     ///
@@ -26,8 +25,8 @@ namespace CityX.Weapons
         /// <summary>How many times the small (20 oz) bottle's height it is: a real two-litre's 316 mm over a real 20 oz's 222.</summary>
         public const float TimesAsTall = 316.0f / 222.0f;
 
-        /// <summary>How many times as tall as it is wide: the picture's, and a real one's.</summary>
-        public const float TallToWide = 2.9f;
+        /// <summary>How many times as tall as it is wide: measured off the owner's picture (a real one, with its cap, is 2.9).</summary>
+        public const float TallToWide = 2.65f;
 
         /// <summary>Its height without its cap, the radius of its body, and of its neck.</summary>
         public const float Height = PlasticBottleShape.Height * TimesAsTall, BodyRadius = Height / TallToWide * 0.5f, NeckRadius = PlasticBottleShape.NeckRadius;
@@ -48,8 +47,31 @@ namespace CityX.Weapons
         public const float FilledTo = Height * 0.84f;
 
         /// <summary>The label's band round the middle of the body, from and to, and how far round each of its two prints goes (as wide as it is tall).</summary>
-        public const float LabelFrom = Height * 0.34f, LabelTo = Height * 0.70f, LabelRadius = BodyRadius + 0.0015f;
-        public static float LabelArcDegrees => (LabelTo - LabelFrom) / LabelRadius * Mathf.Rad2Deg;
+        /// (The picture's label: from a fifth of the way up the bottle to two thirds, nearly half of it.)
+        public const float LabelFrom = Height * 0.21f, LabelTo = Height * 0.68f, LabelRadius = BodyRadius + 0.0015f;
+
+        /// <summary>The print on the band, front and back: most of the band's height, and as wide as it is tall.</summary>
+        public const float PrintFrom = LabelFrom + (LabelTo - LabelFrom) * 0.1f, PrintTo = LabelTo - (LabelTo - LabelFrom) * 0.1f;
+        public static float LabelArcDegrees => (PrintTo - PrintFrom) / LabelRadius * Mathf.Rad2Deg;
+
+        /// <summary>
+        /// The feet a two-litre stands on: so many round its base, the base drawn up between them by so much at its rim, from the
+        /// ground to so high (the wall is turned round the middle, and its foot is pressed into feet after: PhizzTwoLitreBuilder).
+        /// </summary>
+        public const int Feet = 5;
+        public const float FootCleft = 0.012f, FootHeight = 0.030f;
+
+        /// <summary>How far a point of the turned wall's foot is drawn up between the feet: at a radius and height of it, so far round.</summary>
+        public static float CleftAt(float radius, float height, float radians)
+        {
+            if (height >= FootHeight || radius < BodyRadius * 0.3f)
+            {
+                return 0.0f;
+            }
+            float between = 0.5f - 0.5f * Mathf.Cos(Feet * radians);   // 0 on a foot, 1 midway between two
+            float out_ = Mathf.InverseLerp(BodyRadius * 0.3f, BodyRadius * 0.8f, radius);
+            return FootCleft * between * between * Mathf.Clamp01(out_) * (1.0f - height / FootHeight);
+        }
 
         /// <summary>The bottle's wall: (radius, height) from the middle of its foot up to its lip.</summary>
         public static readonly Vector2[] Profile = BuildProfile();

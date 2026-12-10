@@ -235,3 +235,11 @@ band round the middle of it, a long round shoulder like a bullet's nose up to th
   (`HeldDrink.FingerKnuckle`, `FingerTip`, the thumb's folds). Measured on the skin by `CanGripPlayTests`, which the two-litre is in
   now: the palm and thumb on the bottle, the fingertips 6 mm in. Its mouth is that 8 cm to the side of where the small bottle's is
   at the lips; the drinking animation is still untouched.
+
+### Closer to the picture (2026-12-10, the picture sent again)
+
+Measured off the picture: it is **2.65 times as tall as it is wide** (it was 2.9), its **label covers nearly half of it**, from a
+fifth of the way up to two thirds (it covered a third, higher up), with the print filling most of the band's height, and it
+**stands on five moulded feet**, the base drawn up between them (`TwoLitreBottleShape.CleftAt`: the wall is turned round its
+middle and its foot pressed into feet after, in the builder). 4,168 triangles. The hand's hold follows from the width and still
+measures on the skin (`CanGripPlayTests`).

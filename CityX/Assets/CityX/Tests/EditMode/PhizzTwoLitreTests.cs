@@ -36,7 +36,13 @@ namespace CityX.Tests
             // owner's picture of one is (2026-12-10: "figure out how much larger the 2 liter bottle should be in comparison to the
             // 20oz and make it look right"; "use the inca kola image i sent as a guide for shape").
             Assert.AreEqual(PlasticBottleShape.Height * 316.0f / 222.0f, TwoLitreBottleShape.Height, 1e-4f);
-            Assert.AreEqual(2.9f, TwoLitreBottleShape.Height / (TwoLitreBottleShape.BodyRadius * 2.0f), 0.01f);
+            Assert.AreEqual(TwoLitreBottleShape.TallToWide, TwoLitreBottleShape.Height / (TwoLitreBottleShape.BodyRadius * 2.0f), 0.01f);
+            Assert.That(TwoLitreBottleShape.TallToWide, Is.InRange(2.5f, 3.0f), "it is not as stout as a two-litre is");
+            // Its label is the picture's: from a fifth of the way up to two thirds, nearly half the bottle; and it stands on feet.
+            Assert.AreEqual(0.47f, (TwoLitreBottleShape.LabelTo - TwoLitreBottleShape.LabelFrom) / TwoLitreBottleShape.Height, 0.03f);
+            Assert.AreEqual(0.0f, TwoLitreBottleShape.CleftAt(TwoLitreBottleShape.BodyRadius * 0.74f, 0.0f, 0.0f), 1e-6f, "it does not stand on its feet");
+            Assert.Greater(TwoLitreBottleShape.CleftAt(TwoLitreBottleShape.BodyRadius * 0.74f, 0.0f, Mathf.PI / TwoLitreBottleShape.Feet), 0.005f, "its base is not drawn up between its feet");
+            Assert.AreEqual(0.0f, TwoLitreBottleShape.CleftAt(TwoLitreBottleShape.BodyRadius, TwoLitreBottleShape.FootHeight, 0.3f), 1e-6f, "the feet reach up its side");
             Assert.Greater(TwoLitreBottleShape.TimesAsWide, 1.8f, "it is hardly wider than the small bottle");
             Assert.AreEqual(PlasticBottleShape.NeckRadius, TwoLitreBottleShape.NeckRadius, 1e-6f, "the two sizes do not take one cap");
             // The hand is where the small bottle's is, as much higher as the bottle is taller: on the label's band.
@@ -90,7 +96,7 @@ namespace CityX.Tests
             {
                 triangles += filter.sharedMesh.triangles.Length / 3;
             }
-            Assert.Less(triangles, 3500, "the two-litre is heavier than it need be");
+            Assert.Less(triangles, 4500, "the two-litre is heavier than it need be");
         }
     }
 }

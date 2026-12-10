@@ -18,7 +18,7 @@ namespace CityX.WeaponsEditor
         public const string EmptyPrefabPath = Folder + "/two_litre_bottle.prefab";
         public const string CapPrefabPath = Folder + "/phizz_two_litre_cap.prefab";
 
-        private const int Sides = 24;
+        private const int Sides = 30;   // (six to each of the foot's five feet)
         private const float RingEvery = 0.014f;
         private const int PrintColumns = 14;
         private const int PrintRows = 8;
@@ -45,7 +45,7 @@ namespace CityX.WeaponsEditor
             Material print = BottleBuilder.PrintMaterial($"{Folder}/phizz_two_litre_print.mat", BottleShape.PhizzLabelPath);
             Material cap = HeldModelBaker.LitMaterial($"{Folder}/phizz_two_litre_cap.mat", PhizzTwoLitre.CapColour, 0.0f, CapSmoothness);
 
-            Mesh wallMesh = Save("wall", BottleMesh.Turned(TwoLitreBottleShape.Profile, Sides, RingEvery), scale);
+            Mesh wallMesh = Save("wall", Footed(BottleMesh.Turned(TwoLitreBottleShape.Profile, Sides, RingEvery)), scale);
             // The band: the wall's own surface between the label's heights, all the way round, a hair off it.
             Mesh bandMesh = Save("band", BottleMesh.Turned(new[]
             {
@@ -54,8 +54,8 @@ namespace CityX.WeaponsEditor
             }, Sides, RingEvery), scale);
             float arc = TwoLitreBottleShape.LabelArcDegrees;
             Mesh printMesh = Save("print", BottleMesh.Joined(
-                BottleMesh.Printed(TwoLitreBottleShape.Profile, TwoLitreBottleShape.LabelFrom, TwoLitreBottleShape.LabelTo, 90.0f, arc, PrintProud, PrintColumns, PrintRows, RingEvery * 0.5f),
-                BottleMesh.Printed(TwoLitreBottleShape.Profile, TwoLitreBottleShape.LabelFrom, TwoLitreBottleShape.LabelTo, 270.0f, arc, PrintProud, PrintColumns, PrintRows, RingEvery * 0.5f)), scale);
+                BottleMesh.Printed(TwoLitreBottleShape.Profile, TwoLitreBottleShape.PrintFrom, TwoLitreBottleShape.PrintTo, 90.0f, arc, PrintProud, PrintColumns, PrintRows, RingEvery * 0.5f),
+                BottleMesh.Printed(TwoLitreBottleShape.Profile, TwoLitreBottleShape.PrintFrom, TwoLitreBottleShape.PrintTo, 270.0f, arc, PrintProud, PrintColumns, PrintRows, RingEvery * 0.5f)), scale);
             Mesh capMesh = Save("cap", BottleMesh.Turned(TwoLitreBottleShape.Cap, Sides, RingEvery), scale);
 
             GameObject fallingCap = SaveCap(capMesh, cap, scale);
@@ -130,6 +130,18 @@ namespace CityX.WeaponsEditor
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        /// <summary>The turned wall with its base pressed into feet: drawn up between them (TwoLitreBottleShape.CleftAt).</summary>
+        private static BottleMesh.Model Footed(BottleMesh.Model model)
+        {
+            for (int i = 0; i < model.Vertices.Count; i++)
+            {
+                Vector3 v = model.Vertices[i];
+                v.y += TwoLitreBottleShape.CleftAt(new Vector2(v.x, v.z).magnitude, v.y, Mathf.Atan2(v.z, v.x));
+                model.Vertices[i] = v;
+            }
+            return model;
         }
 
         /// <summary>A turned part at the bottle's size, saved as its own mesh.</summary>
