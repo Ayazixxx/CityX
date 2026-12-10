@@ -158,6 +158,10 @@ namespace CityX.View
                 SewerLampSites.Near(_eye, GlowReachMetres, Seen);
                 KeepToTheEyesLevel(Near);
                 KeepToTheEyesLevel(Seen);
+                if (!EyeUnderTheGround())
+                {
+                    Near.Clear();   // (the glows stay: one is seen down an open manhole)
+                }
             }
             int count = Mathf.Min(Near.Count, MaxLights);
             while (_lights.Count < count)
@@ -179,6 +183,17 @@ namespace CityX.View
             }
             Lit = count;
             Drawn = Seen.Count;
+        }
+
+        /// <summary>
+        /// Whether the eye is in the sewers at all (SewerPlan.DarknessAt: a tunnel, a room, the neck of a shaft, the old works). From the
+        /// street no lamp is lit: their light is kept off everything over the ground (CityLightLayers), so up to eight lights burned
+        /// under every street of a quarter with power for nothing, each still sorted and looked at for every surface near it.
+        /// </summary>
+        private bool EyeUnderTheGround()
+        {
+            CityWorld world = CurrentWorld.Instance;
+            return world == null || SewerPlan.For(world.Plan).DarknessAt(_eye.x, _eye.y, _eye.z) > 0.0;
         }
 
         /// <summary>

@@ -699,3 +699,21 @@ Owner: "try to improve framerate when flying around the city". Measured first (t
 After (two runs): flying **117-119 fps**, the main thread **4.8 ms**, 15-17 frames under 60 fps, a frame differing from the one before by over
 2 ms 11% of the time (25% before). One run still had a single 89 ms frame nothing in the profile explains (the main thread 5 ms in it).
 Tests: `PassingPaceTests`, `StoreyDetailPlayTests` (waits on `Busy`).
+
+## Measured after the Plastivores, the old works and the gritty textures' night (2026-12-09)
+
+The benchmark (`PerfBuild.BuildBenchmarkPlayer`, the default three phases, RTX 3070 laptop on mains, 2560x1600, one run, built at 6e8d561f:
+after the Plastivores and the sewers' old works, before the gritty textures): **standing 125 fps** (GPU 6.7 ms, main thread 5.0, worst
+frame 17.5 ms), **sprinting 132 fps** (main thread 4.3 ms; two frames over 33 ms, the worst 75), **flying 112 fps** (GPU 7.7 ms, main
+thread 4.7; one frame over 33 ms). 5.75 M triangles and 5,764 draws in the standing view. The graphics card still sets the frame. The
+result is kept in `Builds/Bench/before-textures-6e8d561f/`.
+
+One waste found by reading, not by the benchmark, and stopped: **the sewers' lamps were lit under the street for a player walking on
+it**. Their light is kept off everything over the ground, but up to eight point lights still stood within 52 m of the eye in every quarter
+with power, each sorted and looked at for the surfaces near it. `SewerLampDirector` now lights none unless the eye is in the sewers
+(`SewerPlan.DarknessAt` over 0); the glows are still drawn, since one shows down an open manhole. Not measured (a build of the benchmark
+is a quarter of an hour): `SewerLampLevelPlayTests` holds it.
+
+Not done this night, still the likeliest places to look: what the tunnels' fittings (ribs, pipes, railings in every tunnel since
+2026-12-09) added to every chunk's mesh, which is drawn whether or not the eye is under the ground; and the three kinds of stop the
+flight profile of 2026-12-07 named.
