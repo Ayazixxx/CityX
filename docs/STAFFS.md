@@ -132,3 +132,43 @@ built new in the same spirit: a beam of light, not a jet.
 Owner: "create staff of healing that functions like mercy's staff from overwatch but without the damage boost part". `healing_staff`,
 `/equip healstaff` (or `healing`, `heal`). docs/HEALING.md has the beam's rules; the look is `StaffBeam`'s healing style (gold, narrower,
 slow); the model, white wood, gold and a warm yellow orb.
+
+## The Lava Staff (2026-12-10)
+
+Owner: "make a Lava staff that works like the water staff that sprays liquid but this liquid doesnt cause knockback it does more damage
+and causes burn damage. create a good spraying liquid lava effect use the water staff as an example to work from", then "research video
+game lava and how to achieve a good looking video game lava". `lava_staff`, `/equip lavastaff` (or `lava`, `magma`). Rare.
+
+- **What it does** (`LavaJetRules`, every number mine): held, a pour of lava from the staff's head along the crosshair. Whoever it is held
+  on takes **8 every 0.3 s** (27 a second; the water's is 10, the flame staff's 36) and is **set alight**, burning on **5 s** after it
+  leaves them (the fire's own afterburn, 4 a second, docs/FIRE.md: water, rain or the water staff put them out). **Nobody is shoved or
+  thrown.** It reaches **12 m** (the water's 16: lava is heavy) and drinks **9 mana a second**. Gasoline it lands in catches; bare ground
+  only glows. Rain does not weaken it.
+- **Shared with the water staff**: the two are one thing with a different liquid in it. `LiquidJetCaster` is the holding, the mana, the
+  ticking and what other players are told; `LiquidJet` the arc, the core's tube and the particles' making. `WaterJetCaster`/`WaterJet` and
+  `LavaJetCaster`/`LavaJet` are only what each liquid does and looks like. The water staff is unchanged by it.
+- **Other players** see the pour on the wearer's copy of the staff, and the bodies in it alight (for show: the pourer's machine deals the
+  burning).
+
+### What makes lava read as lava (the research, and what was done with each)
+
+Sources: Nature Manufacture on their lava pack ([80.lv](https://80.lv/articles/making-lava-for-games/)), Roblox's volcano effects
+tutorial ([create.roblox.com](https://create.roblox.com/docs/tutorials/use-case-tutorials/vfx/create-volcanoes)), a three-colour lava
+shader ([godotshaders.com](https://godotshaders.com/shader/lava-shader-animated/)), a heat-haze devlog
+([moddb.com](https://www.moddb.com/games/blockadillo/news/devlog-about-lava-and-heat-haze-effect)).
+
+| What games do | Here (`LavaJet`) |
+|---|---|
+| **Colour is heat, on one ramp**: white-yellow, orange, red, dark crust. Never one flat orange | `LavaJet.Heat`: everything is coloured by it |
+| **It cools**: thrown lava goes dark as it flies; a flow carries a cooled crust on top | Blobs start orange-yellow and are dark red by the end of their flight; the core is flecked with islands of crust; what lands glows, crusts over dark with its **cracks still glowing** (a second layer over each pool: the seams between a scatter of plates), then is gone in 5 to 7 s |
+| **The glow is brightness past white, taken by the bloom**, and lava lights what is round it | The materials' colours are 1.6 times white; a soft halo along the stream; a real orange light where it lands, flickering, held a little off the surface (no hard ring) |
+| **The dark is what makes the bright read** | Crust on the core, cooled blobs, dark pools, dark smoke off the landing |
+| **Thick and heavy**: slow, few big drops | 20 m/s where the water's is 26, falling at 0.4 of gravity (0.3), a thicker core that stays whole down its length and snakes a little, 240 blobs a second (the water sheds 900 drops), a low splash thrown out more than up |
+| **Embers and smoke** | Sparks drifting up off the stream and the landing; smoke rolling off where it lands |
+| **Heat haze** (the air bending over it) | **Not done**: it needs a pass that bends what is behind it, which the game does not have |
+
+Pools are left only on the world: on a body, or a thing that moves, one would hang in the air behind it. The sound is made in code
+(`LavaSounds`: a low roar, bubbling, spitting). The model: black basalt for a shaft, dark iron, a brazier holding a molten orange orb.
+
+Tests: `LavaJetTests`, `LavaStaffPlayTests`, `HeldStreamManaPlayTests` (its lava cases); `LavaStaffCapture` renders
+`Logs/CityShots/lava-staff-*.png` by day and night with the game's bloom.

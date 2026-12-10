@@ -146,6 +146,9 @@ PrefabInstance:
       addedObject: {fileID: 8965555455454973}
     - targetCorrespondingSourceObject: {fileID: 8412405609517267180, guid: c573dea59fa2558478b70344c659896a, type: 3}
       insertIndex: -1
+      addedObject: {fileID: 8687345762142426854}
+    - targetCorrespondingSourceObject: {fileID: 8412405609517267180, guid: c573dea59fa2558478b70344c659896a, type: 3}
+      insertIndex: -1
       addedObject: {fileID: 1696504587457014762}
     - targetCorrespondingSourceObject: {fileID: 8412405609517267180, guid: c573dea59fa2558478b70344c659896a, type: 3}
       insertIndex: -1
@@ -215,7 +218,7 @@ PrefabInstance:
       addedObject: {fileID: 6609228567548558024}
     - targetCorrespondingSourceObject: {fileID: 8412405609517267180, guid: c573dea59fa2558478b70344c659896a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7635004632448078464}
+      addedObject: {fileID: 6297914759963947909}
   m_SourcePrefab: {fileID: 100100000, guid: c573dea59fa2558478b70344c659896a, type: 3}
 --- !u!1 &5771231832799346164 stripped
 GameObject:
@@ -568,6 +571,8 @@ MonoBehaviour:
     Prefab: {fileID: 5361302414723898761, guid: 8ec0966d5c20e284493421fc948fac78, type: 3}
   - ItemId: flame_staff
     Prefab: {fileID: 4099777963986266089, guid: 95d3fc867c7dcaf46ada659e5d4ae063, type: 3}
+  - ItemId: lava_staff
+    Prefab: {fileID: 6870844929144027769, guid: bffd4e7c0d64a144298672c67ec00418, type: 3}
   - ItemId: arcane_beam_staff
     Prefab: {fileID: 9062226436208654046, guid: a528b041a0c2f054ba7836b7a4364708, type: 3}
   - ItemId: healing_staff
@@ -1016,6 +1021,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d78d5d7d8d3c3c04ea2dd2b1dc14256e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.WaterJetCaster
+--- !u!114 &8687345762142426854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5771231832799346164}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4280784219e517043b8a1a55d05985b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.LavaJetCaster
 --- !u!114 &1696504587457014762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1318,7 +1335,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a919571c41435f49a262b5d9cb4a57a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.BulletRicochet
---- !u!114 &7635004632448078464
+--- !u!114 &6297914759963947909
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

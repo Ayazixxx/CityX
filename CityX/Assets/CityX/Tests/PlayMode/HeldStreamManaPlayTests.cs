@@ -25,11 +25,17 @@ namespace CityX.Tests
         {
             public int Hits;
 
+            /// <summary>Only hits this hard are the staff's own (the lava's burning ticks on beside its pour, far weaker).</summary>
+            public float Least;
+
             public bool IsAlive => true;
 
             public HitResponse ApplyHit(float amount, Vector3 fromPosition, float hitstunSeconds)
             {
-                Hits++;
+                if (amount >= Least)
+                {
+                    Hits++;
+                }
                 return HitResponse.Landed;
             }
         }
@@ -43,12 +49,21 @@ namespace CityX.Tests
             public float ManaPerSecond;
             public float TickSeconds;
             public bool Heals;
+
+            /// <summary>The least one of the staff's own ticks does (0: every hit is its own).</summary>
+            public float LeastTick;
         }
 
         private static readonly Held Water = new Held
         {
             StaffPrefab = "Assets/CityX/Weapons/WaterStaff.prefab", Caster = typeof(WaterJetCaster), StoppedKind = WaterJetCaster.JetStopped,
             ManaPerSecond = WaterJetRules.ManaPerSecond, TickSeconds = WaterJetRules.TickSeconds,
+        };
+
+        private static readonly Held Lava = new Held
+        {
+            StaffPrefab = "Assets/CityX/Weapons/LavaStaff.prefab", Caster = typeof(LavaJetCaster), StoppedKind = LiquidJetCaster.JetStopped,
+            ManaPerSecond = LavaJetRules.ManaPerSecond, TickSeconds = LavaJetRules.TickSeconds, LeastTick = LavaJetRules.DamagePerTick * 0.5f,
         };
 
         private static readonly Held Flame = new Held
@@ -97,7 +112,7 @@ namespace CityX.Tests
             }
             _made.Clear();
             foreach (StaffBeam beam in Object.FindObjectsByType<StaffBeam>(FindObjectsSortMode.None)) Object.Destroy(beam.gameObject);
-            foreach (WaterJet jet in Object.FindObjectsByType<WaterJet>(FindObjectsSortMode.None)) Object.Destroy(jet.gameObject);
+            foreach (LiquidJet jet in Object.FindObjectsByType<LiquidJet>(FindObjectsSortMode.None)) Object.Destroy(jet.gameObject);
             foreach (FrostSpray spray in Object.FindObjectsByType<FrostSpray>(FindObjectsSortMode.None)) Object.Destroy(spray.gameObject);
         }
 
@@ -159,6 +174,7 @@ namespace CityX.Tests
                 post.transform.localScale = new Vector3(0.6f, 1.0f, 0.6f);
                 _made.Add(post);
                 Dummy dummy = post.AddComponent<Dummy>();
+                dummy.Least = held.LeastTick;
                 stand.Ticks = () => dummy.Hits;
                 aimAt = post.transform.position;
             }
@@ -241,6 +257,9 @@ namespace CityX.Tests
         public IEnumerator OutOfManaTheFlameStaysOffUntilItsManaIsBack() => StaysOffUntilItsManaIsBack(Flame);
 
         [UnityTest]
+        public IEnumerator OutOfManaTheLavaStaysOffUntilItsManaIsBack() => StaysOffUntilItsManaIsBack(Lava);
+
+        [UnityTest]
         public IEnumerator OutOfManaTheFrostSprayStaysOffUntilItsManaIsBack() => StaysOffUntilItsManaIsBack(Frost);
 
         [UnityTest]
@@ -254,6 +273,9 @@ namespace CityX.Tests
 
         [UnityTest]
         public IEnumerator TappingTheFlameHitsNoOftenerThanHoldingIt() => TappingHitsNoOftenerThanHolding(Flame);
+
+        [UnityTest]
+        public IEnumerator TappingTheLavaHitsNoOftenerThanHoldingIt() => TappingHitsNoOftenerThanHolding(Lava);
 
         [UnityTest]
         public IEnumerator TappingTheFrostSprayHitsNoOftenerThanHoldingIt() => TappingHitsNoOftenerThanHolding(Frost);

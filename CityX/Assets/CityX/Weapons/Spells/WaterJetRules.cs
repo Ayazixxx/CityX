@@ -38,20 +38,23 @@ namespace CityX.Weapons
         /// <summary>A body that cannot be thrown (just back on its feet, unhurtable for a moment) is still shoved this fast.</summary>
         public const float ShoveSpeed = 6.0f;
 
-        /// <summary>How often other players are told where the jet points while it is held, seconds.</summary>
-        public const float AimSendSeconds = 0.1f;
-
         /// <summary>Whether <paramref name="point"/> is in a jet from <paramref name="from"/> along <paramref name="direction"/>: within reach, and within the stream's width and angle of its line.</summary>
-        public static bool InStream(Vector3 from, Vector3 direction, Vector3 point)
+        public static bool InStream(Vector3 from, Vector3 direction, Vector3 point) => InStream(from, direction, point, Range, StreamRadius, ConeDegrees);
+
+        /// <summary>
+        /// Whether <paramref name="point"/> is in a stream of any liquid from <paramref name="from"/> along <paramref name="direction"/>:
+        /// within <paramref name="range"/>, and within <paramref name="radius"/> or <paramref name="coneDegrees"/> of its line.
+        /// </summary>
+        public static bool InStream(Vector3 from, Vector3 direction, Vector3 point, float range, float radius, float coneDegrees)
         {
             Vector3 to = point - from;
             float along = Vector3.Dot(to, direction.normalized);
-            if (along <= 0.0f || along > Range)
+            if (along <= 0.0f || along > range)
             {
                 return false;
             }
             float off = (to - direction.normalized * along).magnitude;
-            return off <= StreamRadius || Vector3.Angle(direction, to) <= ConeDegrees;
+            return off <= radius || Vector3.Angle(direction, to) <= coneDegrees;
         }
 
         /// <summary>The throw a body in the jet gets: along the jet, lifted a little (so it leaves the ground and goes limp cleanly).</summary>

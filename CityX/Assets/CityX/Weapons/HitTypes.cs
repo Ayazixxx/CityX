@@ -61,6 +61,7 @@ namespace CityX.Weapons
             [ItemRegistry.RPG] = "Explosive",
             // Magic: the element is the type
             [ItemRegistry.FlameStaff] = "Fire",
+            [ItemRegistry.LavaStaff] = "Fire",
             [ItemRegistry.FireballStaff] = "Fire",
             [ItemRegistry.Flamethrower] = "Fire",
             [ItemRegistry.IceShardStaff] = "Ice",

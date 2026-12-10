@@ -20,6 +20,7 @@ namespace CityX.WeaponsEditor
         public const string IceShardPrefabPath = "Assets/CityX/Weapons/IceShardStaff.prefab";
         public const string WaterPrefabPath = "Assets/CityX/Weapons/WaterStaff.prefab";
         public const string FlamePrefabPath = "Assets/CityX/Weapons/FlameStaff.prefab";
+        public const string LavaPrefabPath = "Assets/CityX/Weapons/LavaStaff.prefab";
         public const string ArcaneBeamPrefabPath = "Assets/CityX/Weapons/ArcaneBeamStaff.prefab";
         public const string HealingPrefabPath = "Assets/CityX/Weapons/HealingStaff.prefab";
         public const string FrostPrefabPath = "Assets/CityX/Weapons/FrostStaff.prefab";
@@ -84,6 +85,7 @@ namespace CityX.WeaponsEditor
             BuildFireball();
             BuildIceShard();
             BuildWater();
+            BuildLava();
             BuildFlame();
             BuildArcaneBeam();
             BuildHealing();
@@ -124,6 +126,13 @@ namespace CityX.WeaponsEditor
         {
             Name = "FlameStaff", Wood = new Color(0.1f, 0.07f, 0.06f), Metal = new Color(0.28f, 0.24f, 0.22f),
             Crystal = new Color(1.0f, 0.42f, 0.08f), CrystalGlow = 1.3f, Cup = BrazierProfile,
+        });
+
+        /// <summary>The lava staff (2026-12-10): black basalt for a shaft, dark iron, a brazier holding an orb of molten orange.</summary>
+        public static GameObject BuildLava() => Build<LavaStaff>(LavaPrefabPath, new Look
+        {
+            Name = "LavaStaff", Wood = new Color(0.07f, 0.06f, 0.065f), Metal = new Color(0.2f, 0.17f, 0.16f),
+            Crystal = new Color(1.0f, 0.5f, 0.06f), CrystalGlow = 1.8f, Cup = BrazierProfile,
         });
 
         /// <summary>The water staff (2026-10-28): sea-green wood, steel, a pale blue orb of water.</summary>

@@ -214,6 +214,10 @@ namespace CityX.Weapons
                     Held(card, "Water jet", WaterJetRules.DamagePerTick / WaterJetRules.TickSeconds, WaterJetRules.ManaPerSecond);
                     card.Note("Shoves bodies back and knocks them down");
                     break;
+                case LavaStaff _:
+                    Held(card, "Lava", LavaJetRules.DamagePerTick / LavaJetRules.TickSeconds, LavaJetRules.ManaPerSecond);
+                    card.Note("Sets what it touches alight");
+                    break;
                 case HealingStaff _:
                     card.Add("Casts", "Healing beam, held");
                     card.Add("Heals", HealingBeamRules.HealPerSecond, HealingBeamRules.HealPerSecond.ToString("0") + "/s");

@@ -116,6 +116,7 @@ namespace CityX.Items
             [ItemRegistry.ArcaneBeamStaff] = Rarity.Rare,
             [ItemRegistry.HealingStaff] = Rarity.Rare,
             [ItemRegistry.WaterStaff] = Rarity.Rare,
+            [ItemRegistry.LavaStaff] = Rarity.Rare,
             [ItemRegistry.AngelWings] = Rarity.VeryRare,
             [ItemRegistry.ClawSkull] = Rarity.VeryRare,   // my placement: it is meant as a lucky drop from the Crimson Claw
             [ItemRegistry.WraithStaff] = Rarity.VeryRare,   // one wild Wraith in 33 leaves one (my placement: not on the owner's list)

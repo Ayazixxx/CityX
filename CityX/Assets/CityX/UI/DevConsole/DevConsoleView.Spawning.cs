@@ -562,6 +562,10 @@ namespace CityX.UI
                 case "water_staff":
                 case "hose":
                 case "water": return ItemRegistry.WaterStaff;
+                case "lavastaff":
+                case "lava_staff":
+                case "lava":
+                case "magma": return ItemRegistry.LavaStaff;
                 case "bow": return ItemRegistry.Bow;
                 case "crossbow":
                 case "xbow": return ItemRegistry.Crossbow;

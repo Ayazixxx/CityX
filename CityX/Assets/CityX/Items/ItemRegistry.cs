@@ -159,6 +159,7 @@ namespace CityX.Items
         public const string ArcaneStaff = "arcane_staff";
         public const string WaterStaff = "water_staff";
         public const string FlameStaff = "flame_staff";
+        public const string LavaStaff = "lava_staff";
         public const string JerryCan = "jerry_can";
         public const string Bow = "bow";
         public const string Crossbow = "crossbow";
@@ -321,6 +322,8 @@ namespace CityX.Items
             [WaterStaff] = new ItemDefinition(WaterStaff, "Water Staff", "weapon", EquipSlots.Primary, 1),
             // The flame staff (2026-10-28): a flamethrower of a staff, held to burn, paid in mana (docs/STAFFS.md).
             [FlameStaff] = new ItemDefinition(FlameStaff, "Flame Staff", "weapon", EquipSlots.Primary, 1),
+            // The lava staff (2026-12-10): the water staff's hose pouring lava, which burns and sets alight and shoves nobody (docs/STAFFS.md).
+            [LavaStaff] = new ItemDefinition(LavaStaff, "Lava Staff", "weapon", EquipSlots.Primary, 1),
             // The gas can (2026-10-28, docs/FIRE.md): held to pour gasoline on the ground, for any fire to light. Shown as "Gas Can"
             // (owner, 2026-10-29: "just rename the item to Gas Can"); its id stays jerry_can so what is saved still loads.
             [JerryCan] = new ItemDefinition(JerryCan, "Gas Can", "tool", EquipSlots.Primary, 1),
