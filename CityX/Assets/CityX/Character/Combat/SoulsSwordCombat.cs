@@ -1248,7 +1248,7 @@ namespace CityX.Character
                 return ChainAirAttack;
             }
             float height = _locomotion != null ? _locomotion.StandingHeight : 1.8f;
-            return ChainRules.SomeoneDownAhead(transform.position, yawDegrees, height, transform, TargetLayers, _overlap) ? ChainGroundAttack : LightAttack(index);
+            return ChainRules.SomeoneDownAhead(transform.position, yawDegrees, height, transform, TargetLayers, ref _overlap) ? ChainGroundAttack : LightAttack(index);
         }
 
         private int _pendingChainIndex;

@@ -59,7 +59,7 @@ namespace CityX.UI
                          : Color.Lerp(new Color(0.9f, 0.2f, 0.15f), new Color(0.95f, 0.85f, 0.2f), share * 2.0f);
 
         private static readonly Vector2 DesignResolution = new Vector2(1152.0f, 648.0f);
-        private static readonly Collider[] Around = new Collider[256];
+        private static Collider[] Around = new Collider[256];
 
         [Tooltip("The camera the plates are placed for. Empty: the main camera.")]
         public Camera View;
@@ -186,7 +186,7 @@ namespace CityX.UI
             PlayerVitals own = player.GetComponentInParent<PlayerVitals>();
             _playerLevel = own != null ? own.Level : 1;
             _seen.Clear();
-            int count = Physics.OverlapSphereNonAlloc(player.position, LockOn.Range, Around, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Sphere(player.position, LockOn.Range, ref Around, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider hit = Around[i];

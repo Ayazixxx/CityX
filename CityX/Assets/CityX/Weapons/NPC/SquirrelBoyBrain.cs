@@ -67,7 +67,7 @@ namespace CityX.Weapons
         private bool _pinned;
         private bool _grudge;
         private float _lastGrounded = -10.0f;
-        private readonly RaycastHit[] _wallHits = new RaycastHit[16];
+        private RaycastHit[] _wallHits = new RaycastHit[16];
         private PlayerLocomotion _locomotion;
         private PlayerVitals _vitals;
         private Ragdoll _ragdoll;
@@ -358,7 +358,7 @@ namespace CityX.Weapons
         private bool NearestNotHim(Vector3 from, Vector3 way, float reach, out RaycastHit nearest)
         {
             nearest = default;
-            int count = Physics.RaycastNonAlloc(from, way, _wallHits, reach, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from, way, ref _wallHits, reach, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             for (int i = 0; i < count; i++)
             {

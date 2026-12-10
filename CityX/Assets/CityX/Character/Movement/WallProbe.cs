@@ -121,7 +121,7 @@ namespace CityX.Character
             return true;
         }
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         /// <summary>The nearest hit along a ray that is not part of <paramref name="self"/> (a plain raycast when there is no self).</summary>
         private static bool FirstHitPast(Transform self, Vector3 origin, Vector3 direction, out RaycastHit nearest)
@@ -132,7 +132,7 @@ namespace CityX.Character
             }
             nearest = default;
             bool found = false;
-            int count = Physics.RaycastNonAlloc(origin, direction, Hits, Reach, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(origin, direction, ref Hits, Reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider c = Hits[i].collider;

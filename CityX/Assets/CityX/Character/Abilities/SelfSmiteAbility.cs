@@ -54,7 +54,7 @@ namespace CityX.Character
 
         public float CooldownRemaining => Mathf.Max(0.0f, _cooldown);
 
-        private static readonly Collider[] Overlaps = new Collider[128];
+        private static Collider[] Overlaps = new Collider[128];
 
         private readonly HashSet<IDamageable> _boltHit = new HashSet<IDamageable>();
         private readonly HashSet<IDamageable> _blasted = new HashSet<IDamageable>();
@@ -250,7 +250,7 @@ namespace CityX.Character
             Vector3 from = head + Vector3.up * _tipAbove;
             Vector3 to = head + Vector3.up * tip;
             _tipAbove = tip;
-            int count = Physics.OverlapCapsuleNonAlloc(from, to, SelfSmiteMove.BoltRadius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Capsule(from, to, SelfSmiteMove.BoltRadius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = TargetOf(Overlaps[i]);
@@ -271,7 +271,7 @@ namespace CityX.Character
         {
             Vector3 centre = Middle;
             FireScene.Ignite(centre, SelfSmiteMove.BlastRadius, true, gameObject);   // lightning lights gasoline, not pavement (docs/FIRE.md)
-            int count = Physics.OverlapSphereNonAlloc(centre, SelfSmiteMove.BlastRadius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Sphere(centre, SelfSmiteMove.BlastRadius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = TargetOf(Overlaps[i]);

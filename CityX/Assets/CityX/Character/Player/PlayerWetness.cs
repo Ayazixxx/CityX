@@ -72,7 +72,7 @@ namespace CityX.Character
         public const float SunlightSeconds = 0.25f;
         public const float SunlightReach = 400.0f;
 
-        private readonly RaycastHit[] _sunHits = new RaycastHit[16];
+        private RaycastHit[] _sunHits = new RaycastHit[16];
         private float _sunlightTimer;
 
         /// <summary>0..1: 0 dry, 1 soaked to the skin.</summary>
@@ -143,7 +143,7 @@ namespace CityX.Character
 
         private bool SomethingBetween(Vector3 from, Vector3 towardSun)
         {
-            int count = Physics.RaycastNonAlloc(from, towardSun, _sunHits, SunlightReach, Physics.DefaultRaycastLayers,
+            int count = CityX.Core.Casts.Ray(from, towardSun, ref _sunHits, SunlightReach, Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {

@@ -27,7 +27,7 @@ namespace CityX.Weapons
         public const float GuardHeightShare = 0.62f;
         public const float GuardReach = 0.6f;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         private PlayerVitals _vitals;
         private PlayerLocomotion _locomotion;
@@ -103,7 +103,7 @@ namespace CityX.Weapons
         /// <summary>Traces a way (Ricochet.Probe): where the bullet would end, and whether what it ends on may be hit.</summary>
         private bool Safe(Vector3 origin, Vector3 direction, out Vector3 end)
         {
-            int count = Physics.RaycastNonAlloc(origin, direction, Hits, Ricochet.Range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(origin, direction, ref Hits, Ricochet.Range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             _ended = null;
             float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)

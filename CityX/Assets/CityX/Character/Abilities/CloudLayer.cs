@@ -19,7 +19,7 @@ namespace CityX.Character
         /// <summary>How far down the ground is looked for, metres; with nothing under (a void), the ground is taken as where the point is.</summary>
         public const float GroundSearchMetres = 3000.0f;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         /// <summary>
         /// The cloud base's height for somebody at <paramref name="y"/> over ground at <paramref name="groundY"/>: <see cref="HeightMetres"/>
@@ -43,7 +43,7 @@ namespace CityX.Character
         /// </summary>
         public static float GroundUnder(Vector3 point, Transform ignore = null)
         {
-            int count = Physics.RaycastNonAlloc(point + Vector3.up * 0.5f, Vector3.down, Hits, GroundSearchMetres, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(point + Vector3.up * 0.5f, Vector3.down, ref Hits, GroundSearchMetres, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             float ground = point.y;
             for (int i = 0; i < count; i++)

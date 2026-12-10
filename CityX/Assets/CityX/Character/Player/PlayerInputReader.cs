@@ -193,7 +193,7 @@ namespace CityX.Character
         /// <summary>How far the crosshair is looked along for what it rests on (past it, the line runs to this point).</summary>
         public const float CrosshairReach = 300.0f;
 
-        private static readonly RaycastHit[] CrosshairHits = new RaycastHit[32];
+        private static RaycastHit[] CrosshairHits = new RaycastHit[32];
 
         /// <summary>
         /// From <paramref name="origin"/> (a staff's head) toward what the crosshair is ON: the first thing the camera's line meets past the
@@ -217,7 +217,7 @@ namespace CityX.Character
             float pastBody = Mathf.Max(0.0f, Vector3.Dot(origin - eye, look));
             Vector3 aimPoint = eye + look * CrosshairReach;
             float nearest = CrosshairReach;
-            int count = Physics.RaycastNonAlloc(eye, look, CrosshairHits, CrosshairReach, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(eye, look, ref CrosshairHits, CrosshairReach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = CrosshairHits[i];

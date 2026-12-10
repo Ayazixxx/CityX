@@ -143,13 +143,13 @@ namespace CityX.Character
         /// <summary>The most faces that are tried, nearest first.</summary>
         private const int MaxFaces = 8;
 
-        private static readonly RaycastHit[] SphereHits = new RaycastHit[8];
+        private static RaycastHit[] SphereHits = new RaycastHit[8];
 
         /// <summary>The nearest solid thing a sphere sweeps into that is not this body or a person (a sphere that starts inside something is skipped).</summary>
         private static bool SolidSphereHit(Vector3 origin, float sphereRadius, Vector3 direction, float distance, Transform self, out RaycastHit best)
         {
             best = default;
-            int count = Physics.SphereCastNonAlloc(origin, sphereRadius, direction, SphereHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(origin, sphereRadius, direction, ref SphereHits, distance, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)
@@ -567,7 +567,7 @@ namespace CityX.Character
             return sweep;
         }
 
-        private static readonly Collider[] OpeningOverlaps = new Collider[8];
+        private static Collider[] OpeningOverlaps = new Collider[8];
 
         /// <summary>
         /// True when the air over the top, from a hand's width above it up to the least passable height, across the top's depth and the passage's
@@ -587,7 +587,7 @@ namespace CityX.Character
         /// <summary>Whether a box holds nothing solid, this body and people aside.</summary>
         private static bool NothingSolidIn(Vector3 centre, Vector3 half, Quaternion frame, Transform self)
         {
-            int count = Physics.OverlapBoxNonAlloc(centre, half, OpeningOverlaps, frame, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Box(centre, half, ref OpeningOverlaps, frame, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider c = OpeningOverlaps[i];

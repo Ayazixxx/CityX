@@ -63,7 +63,7 @@ namespace CityX.View
         }
 
         private readonly List<Walker> _walkers = new List<Walker>();
-        private readonly RaycastHit[] _ground = new RaycastHit[8];
+        private RaycastHit[] _ground = new RaycastHit[8];
         /// <summary>The prints are one mesh of this component's own, a quad each, laid along the way the body walks: a particle's turn in three axes came out sideways.</summary>
         private readonly Vector3[] _printVertices = new Vector3[MaxPrints * 4];
         private readonly Color32[] _printColours = new Color32[MaxPrints * 4];
@@ -218,7 +218,7 @@ namespace CityX.View
         {
             point = foot;
             normal = Vector3.up;
-            int count = Physics.RaycastNonAlloc(foot + Vector3.up * GroundCheckAbove, Vector3.down, _ground, GroundCheckAbove + GroundCheckBelow, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(foot + Vector3.up * GroundCheckAbove, Vector3.down, ref _ground, GroundCheckAbove + GroundCheckBelow, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)

@@ -30,7 +30,7 @@ namespace CityX.Character
         private float _footIkFallSpeed;
         private Vector3 _groundNormal = Vector3.up;
         private float _strideScale = 1.0f;
-        private static readonly RaycastHit[] FootHits = new RaycastHit[8];
+        private static RaycastHit[] FootHits = new RaycastHit[8];
         private static readonly string[] GaitTrees = { "Locomotion", "SwordLocomotion", "Sword1HLocomotion", "GunLocomotion" };
 
         /// <summary>The planting bookkeeping (locks, hip drop), for tests and captures.</summary>
@@ -488,7 +488,7 @@ namespace CityX.Character
         private bool GroundUnder(Vector3 origin, float length, out RaycastHit best)
         {
             best = default;
-            int count = Physics.RaycastNonAlloc(origin, Vector3.down, FootHits, length, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);   // bodies walk through broken glass
+            int count = CityX.Core.Casts.Ray(origin, Vector3.down, ref FootHits, length, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);   // bodies walk through broken glass
             float nearest = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)

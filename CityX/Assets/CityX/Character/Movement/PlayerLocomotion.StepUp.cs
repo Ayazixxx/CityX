@@ -145,7 +145,7 @@ namespace CityX.Character
             _stepUpOver = up && over;
         }
 
-        private static readonly RaycastHit[] GroundHits = new RaycastHit[8];
+        private static RaycastHit[] GroundHits = new RaycastHit[8];
 
         /// <summary>
         /// The height of what the body stands on: a sphere a little narrower than the body swept down from the middle of its rounded bottom, its
@@ -156,7 +156,7 @@ namespace CityX.Character
         {
             float radius = _controller.radius * BodyScale;
             Vector3 from = feet + Vector3.up * (radius + 0.02f * BodyScale);
-            int count = Physics.SphereCastNonAlloc(from, radius * 0.95f, Vector3.down, GroundHits, 0.3f * BodyScale, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(from, radius * 0.95f, Vector3.down, ref GroundHits, 0.3f * BodyScale, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             float y = float.MinValue;
             for (int i = 0; i < count; i++)
@@ -180,7 +180,7 @@ namespace CityX.Character
         private float RestingStepOffset =>
             Mathf.Min(Mathf.Min(0.4f, StandingHeight * 0.25f) * BodyScale, (_controller != null ? _controller.height : StandingHeight) * 0.9f);
 
-        private static readonly RaycastHit[] CeilingHits = new RaycastHit[8];
+        private static RaycastHit[] CeilingHits = new RaycastHit[8];
 
         /// <summary>
         /// UNDER A LOW CEILING THE CONTROLLER'S STEP IS CUT TO THE ROOM OVER THE HEAD. Before every sideways move the CharacterController lifts the
@@ -216,7 +216,7 @@ namespace CityX.Character
         private float FreeOverPatch(Vector3 from, float halfWidth, float most)
         {
             var half = new Vector3(halfWidth, 0.01f, halfWidth);
-            int count = Physics.BoxCastNonAlloc(from, half, Vector3.up, CeilingHits, Quaternion.Euler(0.0f, transform.eulerAngles.y, 0.0f), most,
+            int count = CityX.Core.Casts.Box(from, half, Vector3.up, ref CeilingHits, Quaternion.Euler(0.0f, transform.eulerAngles.y, 0.0f), most,
                 CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
             float free = most;
             for (int i = 0; i < count; i++)

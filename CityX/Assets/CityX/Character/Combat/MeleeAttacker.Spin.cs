@@ -225,7 +225,7 @@ namespace CityX.Character
                 return false;
             }
             Vector3 from = transform.position + Vector3.up * 0.4f;
-            int count = Physics.RaycastNonAlloc(from, Vector3.down, GroundProbe, 0.4f + AirborneClearanceMetres, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from, Vector3.down, ref GroundProbe, 0.4f + AirborneClearanceMetres, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (!GroundProbe[i].collider.transform.IsChildOf(transform))
@@ -239,7 +239,7 @@ namespace CityX.Character
         /// <summary>How far above the ground the body must be for a press of 2 to count as an aerial spin.</summary>
         private const float AirborneClearanceMetres = 0.35f;
 
-        private static readonly RaycastHit[] GroundProbe = new RaycastHit[8];
+        private static RaycastHit[] GroundProbe = new RaycastHit[8];
 
         /// <summary>After the last blow of an aerial spin, how long gravity takes to come back to normal.</summary>
         private const float AirGravityReturnSeconds = 0.4f;

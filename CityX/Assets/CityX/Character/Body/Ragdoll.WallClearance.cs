@@ -27,7 +27,7 @@ namespace CityX.Character
         private const float WallSkin = 0.005f;
 
         private Collider[] _wallParts;
-        private static readonly Collider[] WallHits = new Collider[16];
+        private static Collider[] WallHits = new Collider[16];
 
         /// <summary>
         /// Each wall the arms and head reach into: the way out of it along the ground and how far, written into <paramref name="into"/>;
@@ -48,7 +48,7 @@ namespace CityX.Character
                     continue;
                 }
                 Transform bone = part.transform;
-                int hits = Physics.OverlapSphereNonAlloc(bone.TransformPoint(CentreOf(part)), ReachOf(part), WallHits, ~0, QueryTriggerInteraction.Ignore);
+                int hits = CityX.Core.Overlaps.Sphere(bone.TransformPoint(CentreOf(part)), ReachOf(part), ref WallHits, ~0, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < hits && outs < into.Length; i++)
                 {
                     Collider other = WallHits[i];

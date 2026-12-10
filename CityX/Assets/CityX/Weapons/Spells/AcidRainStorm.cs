@@ -150,7 +150,7 @@ namespace CityX.Weapons
 
         private readonly List<Landing> _landings = new List<Landing>();
         private float _dropDebt;
-        private static readonly RaycastHit[] Below = new RaycastHit[8];
+        private static RaycastHit[] Below = new RaycastHit[8];
 
         /// <summary>The drops' particle system, for tests.</summary>
         public ParticleSystem Rain => _rain;
@@ -160,8 +160,8 @@ namespace CityX.Weapons
         private float _audioBase;
 
         /// <summary>Room for every collider in a 60 m column 1.5 km tall: the city's own colliders fill a good part of it before any body does.</summary>
-        private static readonly Collider[] Overlaps = new Collider[1024];
-        private static readonly RaycastHit[] Above = new RaycastHit[16];
+        private static Collider[] Overlaps = new Collider[1024];
+        private static RaycastHit[] Above = new RaycastHit[16];
         private readonly HashSet<IDamageable> _seen = new HashSet<IDamageable>();
 
         public static AcidRainStorm Spawn(GameObject prefab, Vector3 centre, float strength, Collider[] ignore, bool cosmetic = false, GameObject striker = null)
@@ -268,7 +268,7 @@ namespace CityX.Weapons
         /// <summary>How far down a drop from <paramref name="start"/> falls before it hits something, at most <paramref name="most"/>.</summary>
         private static float FirstSurfaceBelow(Vector3 start, float most, out bool lands)
         {
-            int count = Physics.RaycastNonAlloc(start, Vector3.down, Below, most, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(start, Vector3.down, ref Below, most, ~0, QueryTriggerInteraction.Ignore);
             float nearest = most;
             lands = false;
             for (int i = 0; i < count; i++)
@@ -390,7 +390,7 @@ namespace CityX.Weapons
             Vector3 centre = transform.position;
             Vector3 bottom = centre + Vector3.down * AcidRain.Depth;
             Vector3 top = centre + Vector3.up * AcidRain.CloudHeight;
-            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, AcidRain.Radius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Capsule(bottom, top, AcidRain.Radius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             _seen.Clear();
             float amount = CombatTuning.DamageFor(AcidRain.BurnPerCheck, _strength);
             for (int i = 0; i < count; i++)
@@ -434,7 +434,7 @@ namespace CityX.Weapons
             {
                 return false;
             }
-            int count = Physics.RaycastNonAlloc(head + Vector3.up * 0.05f, Vector3.up, Above, reach, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(head + Vector3.up * 0.05f, Vector3.up, ref Above, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider hit = Above[i].collider;

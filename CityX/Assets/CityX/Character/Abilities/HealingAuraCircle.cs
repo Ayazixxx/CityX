@@ -34,7 +34,7 @@ namespace CityX.Character
         private static Material _ringMaterial;
         private static Material _innerMaterial;
         private static Material _moteMaterial;
-        private static readonly RaycastHit[] GroundBuffer = new RaycastHit[8];
+        private static RaycastHit[] GroundBuffer = new RaycastHit[8];
 
         private Transform _body;
         private Transform _rings;
@@ -112,7 +112,7 @@ namespace CityX.Character
             float scale = Mathf.Max(0.01f, _body.lossyScale.y);
             Vector3 feet = _body.position;
             Vector3 at = feet;
-            int count = Physics.RaycastNonAlloc(feet + Vector3.up * 0.5f * scale, Vector3.down, GroundBuffer, (GroundSearch + 0.5f) * scale, ~0,
+            int count = CityX.Core.Casts.Ray(feet + Vector3.up * 0.5f * scale, Vector3.down, ref GroundBuffer, (GroundSearch + 0.5f) * scale, ~0,
                 QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             for (int i = 0; i < count; i++)

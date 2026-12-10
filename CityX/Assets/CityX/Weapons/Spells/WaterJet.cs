@@ -63,7 +63,7 @@ namespace CityX.Weapons
         private static readonly Color Foam = new Color(1.0f, 1.0f, 1.0f, 1.0f);
         private static readonly Color Water = new Color(0.8f, 0.92f, 1.0f, 1.0f);
         private static readonly Color MistColour = new Color(0.95f, 0.98f, 1.0f, 0.45f);
-        private static readonly RaycastHit[] HitBuffer = new RaycastHit[16];
+        private static RaycastHit[] HitBuffer = new RaycastHit[16];
         private static Material _coreMaterial;
         private static Material _dropMaterial;
         private static Material _mistMaterial;
@@ -319,7 +319,7 @@ namespace CityX.Weapons
             {
                 return false;
             }
-            int count = Physics.RaycastNonAlloc(a, step / length, HitBuffer, length, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(a, step / length, ref HitBuffer, length, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)

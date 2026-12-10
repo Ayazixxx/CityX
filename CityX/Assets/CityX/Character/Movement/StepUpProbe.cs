@@ -69,8 +69,8 @@ namespace CityX.Character
         /// <summary>The room check's capsule is this much thinner than the body's, so a jamb the body only brushes does not refuse the step.</summary>
         private const float RoomRadiusFactor = 0.9f;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
-        private static readonly Collider[] Overlaps = new Collider[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
+        private static Collider[] Overlaps = new Collider[16];
 
         /// <summary>The highest step a body of <paramref name="standingHeight"/> takes in its stride, metres.</summary>
         public static float MaxRise(float standingHeight)
@@ -165,7 +165,7 @@ namespace CityX.Character
             float roomRadius = radius * RoomRadiusFactor;
             Vector3 low = new Vector3(landing.x, topY + roomRadius + 0.04f, landing.z);
             Vector3 high = new Vector3(landing.x, topY + standingHeight - roomRadius - 0.02f, landing.z);
-            int count = Physics.OverlapCapsuleNonAlloc(low, high, roomRadius, Overlaps, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Capsule(low, high, roomRadius, ref Overlaps, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (!IsIgnored(Overlaps[i], self))
@@ -190,7 +190,7 @@ namespace CityX.Character
         {
             best = default;
             // Not broken glass: bodies run through it (GlassFracture.LetThrough), so a falling piece is no step to climb.
-            int count = Physics.RaycastNonAlloc(origin, direction, Hits, distance, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(origin, direction, ref Hits, distance, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)

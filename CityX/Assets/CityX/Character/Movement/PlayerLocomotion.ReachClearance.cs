@@ -43,7 +43,7 @@ namespace CityX.Character
         private readonly Vector3[] _aheadContacts = new Vector3[8];
         // Room for a crowd: a line a metre long through bodies pressed together crosses dozens of their parts, a list of 16 was filled with
         // them in no order, and the wall behind was among what did not fit (SwordsmenAtAWallPlayTests).
-        private static readonly RaycastHit[] ReachHits = new RaycastHit[128];
+        private static RaycastHit[] ReachHits = new RaycastHit[128];
 
         /// <summary>
         /// Each wall a hand or a fingertip has gone into, found from the body's middle: the way out of it along the ground and how far, written
@@ -229,7 +229,7 @@ namespace CityX.Character
             Vector3 direction = line / left;
             for (int ledge = 0; ledge <= PastLedges && left > 0.0f; ledge++)
             {
-                int hits = Physics.RaycastNonAlloc(from, direction, ReachHits, left, ~0, QueryTriggerInteraction.Ignore);
+                int hits = CityX.Core.Casts.Ray(from, direction, ref ReachHits, left, ~0, QueryTriggerInteraction.Ignore);
                 bool found = false;
                 for (int i = 0; i < hits; i++)
                 {

@@ -33,7 +33,7 @@ namespace CityX.Weapons
         private readonly StreamTicks _ticks = new StreamTicks();
         private StreamFeed _feed;
         private readonly List<IDamageable> _inStream = new List<IDamageable>();
-        private static readonly RaycastHit[] HitBuffer = new RaycastHit[16];
+        private static RaycastHit[] HitBuffer = new RaycastHit[16];
         private PlayerVitals _vitals;
         private PlayerLocomotion _locomotion;
         private WaterJet _jet;
@@ -187,7 +187,7 @@ namespace CityX.Weapons
         /// <summary>Where the jet first meets the world (not this body, not a trigger), within its reach.</summary>
         private bool Landing(Vector3 from, Vector3 direction, out Vector3 point, out Vector3 normal)
         {
-            int count = Physics.RaycastNonAlloc(from, direction, HitBuffer, WaterJetRules.Range, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from, direction, ref HitBuffer, WaterJetRules.Range, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             point = from + direction * WaterJetRules.Range;
             normal = Vector3.up;

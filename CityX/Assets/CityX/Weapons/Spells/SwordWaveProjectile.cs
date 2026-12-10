@@ -32,8 +32,8 @@ namespace CityX.Weapons
         private Vector3 _lastCentre;
         private bool _hasLast;
         private readonly System.Collections.Generic.HashSet<IDamageable> _hit = new System.Collections.Generic.HashSet<IDamageable>();
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
-        private static readonly Collider[] Overlaps = new Collider[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
+        private static Collider[] Overlaps = new Collider[16];
 
         /// <summary>True for the copy another player's machine shows of a wave they threw: it flies and stops at the world the same, but hurts nothing.</summary>
         public bool Cosmetic { get; private set; }
@@ -91,7 +91,7 @@ namespace CityX.Weapons
             bool blocked = false;
 
             // Standing in something solid (thrown from inside a wall).
-            int overlapping = Physics.OverlapSphereNonAlloc(centre, WorldCheckRadius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int overlapping = CityX.Core.Overlaps.Sphere(centre, WorldCheckRadius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < overlapping && !blocked; i++)
             {
                 blocked = StopsTheWave(Overlaps[i]);
@@ -102,7 +102,7 @@ namespace CityX.Weapons
             float distance = travel.magnitude;
             if (!blocked && distance > 0.0001f)
             {
-                int count = Physics.SphereCastNonAlloc(_lastCentre, WorldCheckRadius, travel / distance, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+                int count = CityX.Core.Casts.Sphere(_lastCentre, WorldCheckRadius, travel / distance, ref Hits, distance, ~0, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count && !blocked; i++)
                 {
                     blocked = StopsTheWave(Hits[i].collider);

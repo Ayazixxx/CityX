@@ -129,7 +129,7 @@ namespace CityX.Character
         /// <summary>Ground this level or more is walked up (45 degrees).</summary>
         private const float WalkableNormalY = 0.7f;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[32];
+        private static RaycastHit[] Hits = new RaycastHit[32];
 
         /// <summary>
         /// Metres clear along <paramref name="yawDegrees"/>, up to <paramref name="reach"/>, for a body with this controller. Slopes and stairs are
@@ -167,7 +167,7 @@ namespace CityX.Character
                 Vector3 low = self.position + Vector3.up * (StepMetres + radius), high = self.position + Vector3.up * Mathf.Max(StepMetres + radius, height - radius);
                 Vector3 along = new Vector3(way.x, gradient, way.z);
                 float stretch = along.magnitude;
-                int count = Physics.CapsuleCastNonAlloc(low, high, radius, along / stretch, Hits, reach * stretch, Solid, QueryTriggerInteraction.Ignore);
+                int count = CityX.Core.Casts.Capsule(low, high, radius, along / stretch, ref Hits, reach * stretch, Solid, QueryTriggerInteraction.Ignore);
                 nearest = default;
                 float room = reach;
                 bool touching = false;

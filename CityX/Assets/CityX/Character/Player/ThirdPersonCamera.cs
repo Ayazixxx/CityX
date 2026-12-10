@@ -233,7 +233,7 @@ namespace CityX.Character
         /// <summary>The pivot moving further than this in a frame is a teleport: the arm and the room framing start again where they are.</summary>
         private const float TeleportMetres = 8.0f;
 
-        private static readonly RaycastHit[] ProbeHits = new RaycastHit[16];
+        private static RaycastHit[] ProbeHits = new RaycastHit[16];
 
         private float _indoorBlend;
         private float _arm = -1.0f;
@@ -246,7 +246,7 @@ namespace CityX.Character
         /// <summary>Whether a ray from <paramref name="origin"/> meets the world (not a body, not the player, not what the camera passes through) within <paramref name="metres"/>.</summary>
         private bool Blocked(Vector3 origin, Vector3 direction, float metres)
         {
-            int count = Physics.RaycastNonAlloc(origin, direction, ProbeHits, metres, CollisionLayers & CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(origin, direction, ref ProbeHits, metres, CollisionLayers & CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Transform hit = ProbeHits[i].transform;
@@ -280,7 +280,7 @@ namespace CityX.Character
         }
 
         /// <summary>What stands between the body and where the camera wants to be is read into this each frame, not into a new array.</summary>
-        private static readonly RaycastHit[] WallHits = new RaycastHit[64];
+        private static RaycastHit[] WallHits = new RaycastHit[64];
 
         private readonly List<Renderer> _bodyRenderers = new List<Renderer>();
         private readonly List<UnityEngine.Rendering.ShadowCastingMode> _bodyShadows = new List<UnityEngine.Rendering.ShadowCastingMode>();
@@ -969,8 +969,8 @@ namespace CityX.Character
             // last few centimetres in front of the actual camera unchecked.
             float wantedDistance = Vector3.Distance(pivot, wanted);
             Vector3 direction = (wanted - pivot).normalized;
-            int hitCount = Physics.SphereCastNonAlloc(
-                pivot, 0.25f * scale, direction, WallHits, wantedDistance, CollisionLayers & CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);   // falling glass does not push the camera in
+            int hitCount = CityX.Core.Casts.Sphere(
+                pivot, 0.25f * scale, direction, ref WallHits, wantedDistance, CollisionLayers & CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);   // falling glass does not push the camera in
 
             float nearest = wantedDistance;
             for (int i = 0; i < hitCount; i++)

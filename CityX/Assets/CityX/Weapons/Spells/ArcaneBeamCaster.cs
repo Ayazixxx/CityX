@@ -30,7 +30,7 @@ namespace CityX.Weapons
 
         public event System.Action<AbilityEvent> Fired;
 
-        private static readonly RaycastHit[] HitBuffer = new RaycastHit[16];
+        private static RaycastHit[] HitBuffer = new RaycastHit[16];
         private PlayerVitals _vitals;
         private PlayerLocomotion _locomotion;
         private StaffBeam _beam;
@@ -149,7 +149,7 @@ namespace CityX.Weapons
         /// </summary>
         public static bool FirstHit(Vector3 from, Vector3 direction, Transform self, out Vector3 end, out Collider what)
         {
-            int count = Physics.SphereCastNonAlloc(from, ArcaneBeamRules.HitRadius, direction, HitBuffer, ArcaneBeamRules.Range, ~0,
+            int count = CityX.Core.Casts.Sphere(from, ArcaneBeamRules.HitRadius, direction, ref HitBuffer, ArcaneBeamRules.Range, ~0,
                 QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             end = from + direction * ArcaneBeamRules.Range;

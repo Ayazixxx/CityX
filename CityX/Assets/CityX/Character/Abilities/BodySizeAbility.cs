@@ -74,7 +74,7 @@ namespace CityX.Character
         private float _applied = 1.0f;
         private float _baseSkin = 0.03f;
         private bool _wasDead;
-        private static readonly Collider[] Overlaps = new Collider[32];
+        private static Collider[] Overlaps = new Collider[32];
         private static AudioClip _growSound;
         private static AudioClip _shrinkSound;
 
@@ -210,7 +210,7 @@ namespace CityX.Character
             Vector3 feet = transform.position + Vector3.up * baseY;
             Vector3 bottom = feet + Vector3.up * (radius + height * FootClearanceFraction);
             Vector3 top = feet + Vector3.up * Mathf.Max(radius + height * FootClearanceFraction, height - radius);
-            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Capsule(bottom, top, radius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider c = Overlaps[i];

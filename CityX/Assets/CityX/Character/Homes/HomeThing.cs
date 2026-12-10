@@ -27,7 +27,7 @@ namespace CityX.Character
         /// <summary>Its doors, drawers and lids, opened while somebody here looks into it.</summary>
         public readonly List<LootContainer> Parts = new List<LootContainer>();
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         private bool IsFound => string.IsNullOrEmpty(OwnerId);
 
@@ -88,7 +88,7 @@ namespace CityX.Character
             var locomotion = player.GetComponent<PlayerLocomotion>();
             Vector3 eyes = player.position + Vector3.up * ((locomotion != null ? locomotion.StandingHeight : 2.6f) * LootSearcher.EyeShare);
             Vector3 to = Centre - eyes;
-            int count = Physics.RaycastNonAlloc(eyes, to.normalized, Hits, to.magnitude, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(eyes, to.normalized, ref Hits, to.magnitude, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Transform hit = Hits[i].transform;

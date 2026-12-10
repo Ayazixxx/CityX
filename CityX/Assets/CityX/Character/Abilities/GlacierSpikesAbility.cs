@@ -37,7 +37,7 @@ namespace CityX.Character
         /// <summary>The soft-particle light material the mist and glitter are made from (PlayerAbilityWiring), so they fade into the street.</summary>
         public Material LightMaterial;
 
-        private static readonly Collider[] Nearby = new Collider[64];
+        private static Collider[] Nearby = new Collider[64];
 
         private readonly GlacierSpikesPath _aim = new GlacierSpikesPath();
         private readonly GlacierSpikesPath _struckAlong = new GlacierSpikesPath();
@@ -267,7 +267,7 @@ namespace CityX.Character
             float reach = cast.Length * 0.5f + GlacierSpikesRules.ImpactRadius + GlacierSpikesRules.BodyMargin;
             Vector3 middle = cast.Start + cast.Direction * (cast.Length * 0.5f) + Vector3.up * 1.0f;
             var half = new Vector3(GlacierSpikesRules.ImpactRadius + GlacierSpikesRules.BodyMargin, GlacierSpikesRules.ReachAbove + 2.0f, reach);
-            int count = Physics.OverlapBoxNonAlloc(middle, half, Nearby, Quaternion.LookRotation(cast.Direction), ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Box(middle, half, ref Nearby, Quaternion.LookRotation(cast.Direction), ~0, QueryTriggerInteraction.Ignore);
             float damage = CombatTuning.DamageFor(GlacierSpikesRules.Damage, _spellPower);
             for (int i = 0; i < count; i++)
             {

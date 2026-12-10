@@ -52,7 +52,7 @@ namespace CityX.Weapons
         public static readonly Color FlashColour = new Color(1.0f, 0.85f, 0.6f);
         public static readonly Color RingColour = new Color(1.0f, 0.8f, 0.5f, 0.8f);
 
-        private static readonly Collider[] Overlaps = new Collider[256];
+        private static Collider[] Overlaps = new Collider[256];
         private static readonly HashSet<IDamageable> Struck = new HashSet<IDamageable>();
         private static readonly HashSet<Rigidbody> Pushed = new HashSet<Rigidbody>();
         private static Material _fireMaterial;
@@ -118,7 +118,7 @@ namespace CityX.Weapons
         private static int Hurt(Vector3 at, GameObject source)
         {
             Struck.Clear();
-            int count = Physics.OverlapSphereNonAlloc(at, GrenadeRules.Radius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Sphere(at, GrenadeRules.Radius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             int hurt = 0;
             for (int i = 0; i < count; i++)
             {
@@ -190,7 +190,7 @@ namespace CityX.Weapons
         {
             Pushed.Clear();
             float reach = GrenadeRules.Radius * GrenadeRules.PushReachShare;
-            int count = Physics.OverlapSphereNonAlloc(at, reach, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Sphere(at, reach, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Rigidbody rigidbody = Overlaps[i] != null ? Overlaps[i].attachedRigidbody : null;

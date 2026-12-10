@@ -61,7 +61,7 @@ namespace CityX.Character
             }
         }
 
-        private static readonly RaycastHit[] Under = new RaycastHit[16];
+        private static RaycastHit[] Under = new RaycastHit[16];
         private static CharacterController[] _people = new CharacterController[0];
         private static int _peopleFoundOnFrame = -1;
 
@@ -189,7 +189,7 @@ namespace CityX.Character
             float underside = _collider.Raycast(upFromBelow, out RaycastHit own, bounds.size.y + 2.0f) ? own.point.y : bounds.min.y;
             const float above = 0.02f;
             float reach = SupportReach * _scale + above;
-            int count = Physics.RaycastNonAlloc(new Vector3(middle.x, underside + above, middle.z), Vector3.down, Under, reach, ~0,
+            int count = CityX.Core.Casts.Ray(new Vector3(middle.x, underside + above, middle.z), Vector3.down, ref Under, reach, ~0,
                 QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {

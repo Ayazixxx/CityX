@@ -56,7 +56,7 @@ namespace CityX.Character
 
         public bool IsPlaying => _source != null && _source.isPlaying;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         private readonly VoiceJitterBuffer _buffer = new VoiceJitterBuffer();
         private readonly float[] _samples = new float[VoiceCodec.FrameSamples];
@@ -168,7 +168,7 @@ namespace CityX.Character
             {
                 return 0;
             }
-            int count = Physics.RaycastNonAlloc(ear, line / length, Hits, length, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(ear, line / length, ref Hits, length, ~0, QueryTriggerInteraction.Ignore);
             int walls = 0;
             for (int i = 0; i < count && walls < VoiceHearing.MaxWalls; i++)
             {

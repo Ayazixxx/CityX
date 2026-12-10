@@ -24,7 +24,7 @@ namespace CityX.Character
         /// <summary>A jut smaller than this is ignored (the wall's own relief, a frame): the capsule's standoff already clears it.</summary>
         public const float Ignore = 0.03f;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[24];
+        private static RaycastHit[] Hits = new RaycastHit[24];
 
         /// <summary>How far out from the wall the body should hang for a jut of this depth: all of it, or none when it is too deep to lean round.</summary>
         public static float LeanFor(float jut)
@@ -56,7 +56,7 @@ namespace CityX.Character
             float reach = MaxLean + 0.6f;
             Vector3 origin = centre + n * reach;
             var halfExtents = new Vector3(BodyWidth * 0.5f, (top - bottom) * 0.5f, 0.02f);
-            int count = Physics.BoxCastNonAlloc(origin, halfExtents, -n, Hits, Quaternion.LookRotation(-n, Vector3.up), reach + 0.2f,
+            int count = CityX.Core.Casts.Box(origin, halfExtents, -n, ref Hits, Quaternion.LookRotation(-n, Vector3.up), reach + 0.2f,
                 ~0, QueryTriggerInteraction.Ignore);
             float jut = 0.0f;
             for (int i = 0; i < count; i++)

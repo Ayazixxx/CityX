@@ -237,7 +237,7 @@ namespace CityX.Character
         private float _lastGroundedY;
         private float _lastGroundedTime = -10.0f;
         private bool _autoNeedsRelease;
-        private static readonly Collider[] DoorOverlaps = new Collider[16];
+        private static Collider[] DoorOverlaps = new Collider[16];
 
         /// <summary>True while the recent walk has been up stairs or a ramp (so an automatic climb is held off).</summary>
         public bool RecentlyOnStairs => _stairTimer > 0.0f;
@@ -320,7 +320,7 @@ namespace CityX.Character
         /// <summary>True when a door is within <see cref="DoorRadiusMetres"/> of the player (doors have trigger volumes, so triggers count).</summary>
         private bool NearDoor()
         {
-            int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up, DoorRadiusMetres, DoorOverlaps, ~0, QueryTriggerInteraction.Collide);
+            int count = CityX.Core.Overlaps.Sphere(transform.position + Vector3.up, DoorRadiusMetres, ref DoorOverlaps, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 if (DoorOverlaps[i] != null && DoorOverlaps[i].GetComponentInParent<IOpenableDoor>() != null)

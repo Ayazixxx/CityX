@@ -63,8 +63,8 @@ namespace CityX.Weapons
         private ParticleSystem[] _particles;
         private Light _light;
         private float _lightBase;
-        private static readonly RaycastHit[] Hits = new RaycastHit[8];
-        private static readonly Collider[] Overlaps = new Collider[48];
+        private static RaycastHit[] Hits = new RaycastHit[8];
+        private static Collider[] Overlaps = new Collider[48];
 
         public static PoisonGasCloud Spawn(GameObject prefab, Vector3 origin, Vector3 velocity, float casterStrength, Collider[] ignoreColliders,
             bool cosmetic = false)
@@ -144,7 +144,7 @@ namespace CityX.Weapons
             }
             Vector3 direction = _velocity / (distance / deltaTime);
             // Stops against anything solid (a wall, the ground, a car), but not against people: gas goes round and through them.
-            int count = Physics.SphereCastNonAlloc(transform.position, 0.4f, direction, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(transform.position, 0.4f, direction, ref Hits, distance, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider hit = Hits[i].collider;
@@ -188,7 +188,7 @@ namespace CityX.Weapons
 
         private void Poison()
         {
-            int count = Physics.OverlapSphereNonAlloc(transform.position, Radius * 0.9f, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Sphere(transform.position, Radius * 0.9f, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             _seen.Clear();
             for (int i = 0; i < count; i++)
             {

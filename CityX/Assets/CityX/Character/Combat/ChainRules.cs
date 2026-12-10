@@ -32,12 +32,12 @@ namespace CityX.Character
         /// swung at as ever, whoever lies at their feet). Owner, 2026-11-22: "similar to how in gta 5 all the melee weapons have their normal
         /// swinging animations but when their is a corpse next to you it automates to the a corpse attack version where it goes downward".
         /// </summary>
-        public static bool SomeoneDownAhead(Vector3 feet, float yawDegrees, float bodyHeight, Transform self, LayerMask layers, Collider[] scratch)
+        public static bool SomeoneDownAhead(Vector3 feet, float yawDegrees, float bodyHeight, Transform self, LayerMask layers, ref Collider[] scratch)
         {
             Quaternion facing = Quaternion.Euler(0.0f, yawDegrees, 0.0f);
             Vector3 centre = feet + Vector3.up * (bodyHeight * 0.5f) + facing * Vector3.forward * (DownedReachMetres * 0.5f + 0.15f);
             var half = new Vector3(DownedHalfWidth, bodyHeight * 0.5f, DownedReachMetres * 0.5f);
-            int count = Physics.OverlapBoxNonAlloc(centre, half, scratch, facing, layers, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Box(centre, half, facing, ref scratch, layers, QueryTriggerInteraction.Ignore);
             bool down = false;
             for (int i = 0; i < count; i++)
             {

@@ -179,7 +179,7 @@ namespace CityX.View
         private Transform _player;
         private CharacterController _playerBody;
 
-        private static readonly Collider[] Overlaps = new Collider[16];
+        private static Collider[] Overlaps = new Collider[16];
 
         /// <summary>
         /// Builds the leaf and hangs it. <paramref name="startOpen"/> restores
@@ -547,7 +547,7 @@ namespace CityX.View
         /// <param name="motionSign">+1 / -1 for the way the leaf is turning (only bodies ahead of it count), 0 for any body at all.</param>
         private bool AnyBodyIn(Vector3 centre, Vector3 halfExtents, Quaternion boxRotation, float motionSign, Quaternion leafRotation)
         {
-            int count = Physics.OverlapBoxNonAlloc(centre, halfExtents, Overlaps, boxRotation, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Box(centre, halfExtents, ref Overlaps, boxRotation, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider collider = Overlaps[i];

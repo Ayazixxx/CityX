@@ -27,7 +27,7 @@ namespace CityX.Character
             public bool Cosmetic;
         }
 
-        private static readonly Collider[] Overlaps = new Collider[256];
+        private static Collider[] Overlaps = new Collider[256];
         private readonly Dictionary<IDamageable, BurningBody> _burning = new Dictionary<IDamageable, BurningBody>();
         private readonly List<IDamageable> _out = new List<IDamageable>();
         private float _bodyTickDue;
@@ -123,7 +123,7 @@ namespace CityX.Character
                 return;
             }
             Vector3 half = bounds.extents + new Vector3(FireRules.CellMetres, 2.5f, FireRules.CellMetres);
-            int count = Physics.OverlapBoxNonAlloc(bounds.center + Vector3.up * 1.2f, half, Overlaps, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Box(bounds.center + Vector3.up * 1.2f, half, ref Overlaps, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = Overlaps[i] != null ? Overlaps[i].GetComponentInParent<IDamageable>() : null;

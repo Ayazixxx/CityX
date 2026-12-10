@@ -14,12 +14,12 @@ namespace CityX.Character
         /// <summary>A thing narrower than this both ways across, metres, is a prop the ice passes, not a wall or the ground.</summary>
         public const float PropWidth = 1.2f;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         public bool TryGround(Vector3 above, float depth, out float y)
         {
             y = above.y;
-            int count = Physics.RaycastNonAlloc(above, Vector3.down, Hits, depth, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(above, Vector3.down, ref Hits, depth, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
@@ -42,7 +42,7 @@ namespace CityX.Character
                 return distance;
             }
             float clear = distance;
-            int count = Physics.RaycastNonAlloc(from, way / distance, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from, way / distance, ref Hits, distance, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (Hits[i].distance < clear && !PassedThrough(Hits[i].collider))

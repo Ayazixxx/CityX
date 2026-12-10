@@ -28,7 +28,7 @@ namespace CityX.Weapons
 
         private static Material _flameMaterial;
         private static Material _smokeMaterial;
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         private GameObject _shooter;
         private Vector3 _velocity;
@@ -173,7 +173,7 @@ namespace CityX.Weapons
             {
                 return false;
             }
-            int count = Physics.SphereCastNonAlloc(from, RocketRules.Radius, step / distance, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(from, RocketRules.Radius, step / distance, ref Hits, distance, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)

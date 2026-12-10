@@ -74,7 +74,7 @@ namespace CityX.Character
 
         private float _seconds = VaultSeconds;
 
-        private static readonly Collider[] PaneOverlaps = new Collider[16];
+        private static Collider[] PaneOverlaps = new Collider[16];
 
         /// <summary>
         /// How flat a body has to go to fit under <paramref name="headroom"/> of air over the top, 0 (upright vault) to 1 (a dive), and where the feet's path
@@ -189,7 +189,7 @@ namespace CityX.Character
         {
             Vector3 centre = Vector3.Lerp(vault.NearEdge, vault.FarEdge, 0.5f) + Vector3.up * (standingHeight * 0.5f);
             var half = new Vector3(0.9f, standingHeight * 0.5f, 0.9f);
-            int count = Physics.OverlapBoxNonAlloc(centre, half, PaneOverlaps, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
+            int count = CityX.Core.Overlaps.Box(centre, half, ref PaneOverlaps, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 Collider c = PaneOverlaps[i];

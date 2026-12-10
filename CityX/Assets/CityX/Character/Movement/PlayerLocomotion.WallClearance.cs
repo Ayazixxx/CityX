@@ -156,15 +156,15 @@ namespace CityX.Character
         private const float ReachLow = 0.4f, ReachHigh = 0.85f, ReachOut = 0.22f, ReachAround = 0.13f;
 
         private System.Predicate<Vector3> _wallStillBeside;
-        private static readonly Collider[] BesideHits = new Collider[16];
+        private static Collider[] BesideHits = new Collider[16];
 
         /// <summary>Whether anything of the world is still within the arms' reach on the side a wall's way out (<paramref name="wayOut"/>) points from.</summary>
         private bool WallStillBeside(Vector3 wayOut)
         {
             float height = WorldHeight;
             Vector3 side = transform.position - wayOut * (ReachOut * height);
-            int hits = Physics.OverlapCapsuleNonAlloc(side + Vector3.up * (ReachLow * height), side + Vector3.up * (ReachHigh * height),
-                ReachAround * height, BesideHits, ~0, QueryTriggerInteraction.Ignore);
+            int hits = CityX.Core.Overlaps.Capsule(side + Vector3.up * (ReachLow * height), side + Vector3.up * (ReachHigh * height),
+                ReachAround * height, ref BesideHits, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < hits; i++)
             {
                 Collider c = BesideHits[i];

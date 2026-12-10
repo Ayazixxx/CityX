@@ -29,7 +29,7 @@ namespace CityX.Character
         public const string CrouchStateName = "Crouched";
 
         private readonly CrouchHull _crouch = new CrouchHull();
-        private static readonly Collider[] RoomHits = new Collider[16];
+        private static Collider[] RoomHits = new Collider[16];
         private int _crouchLayer = -2;
         private int _crouchTickedFrame = -1;
 
@@ -139,7 +139,7 @@ namespace CityX.Character
             float height = StandingHeight * scale;
             Vector3 bottom = feet + Vector3.up * (radius + _controller.skinWidth * scale + 0.02f);
             Vector3 top = feet + Vector3.up * (height - radius);
-            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, RoomHits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Capsule(bottom, top, radius, ref RoomHits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (!RoomHits[i].transform.IsChildOf(transform))

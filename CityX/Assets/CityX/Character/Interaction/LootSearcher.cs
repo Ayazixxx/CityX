@@ -73,7 +73,7 @@ namespace CityX.Character
         /// <summary>Eye height on the body, as a share of its standing height.</summary>
         public const float EyeShare = 0.85f;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         /// <summary>
         /// Nothing but the container itself between the body's eyes and its front: a drawer on the far side of a wall is not in reach because the
@@ -89,7 +89,7 @@ namespace CityX.Character
             {
                 return true;
             }
-            int count = Physics.RaycastNonAlloc(eyes, toFront / distance, Hits, distance + 0.05f, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(eyes, toFront / distance, ref Hits, distance + 0.05f, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             Collider first = null;
             for (int i = 0; i < count; i++)

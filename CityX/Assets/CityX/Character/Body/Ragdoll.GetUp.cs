@@ -329,7 +329,7 @@ namespace CityX.Character
         {
             float scale = transform.lossyScale.y;
             var from = new Vector3(at.x, Mathf.Max(at.y, transform.position.y) + FloorProbeAbove * scale, at.z);
-            int hits = Physics.RaycastNonAlloc(from, Vector3.down, GroundHits, (FloorProbeAbove + FloorProbeDown) * scale, ~0, QueryTriggerInteraction.Ignore);
+            int hits = CityX.Core.Casts.Ray(from, Vector3.down, ref GroundHits, (FloorProbeAbove + FloorProbeDown) * scale, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < hits; i++)
             {

@@ -130,7 +130,7 @@ namespace CityX.Character
         {
             const float Above = 0.3f;   // from a little above: a torso sunk a hair into the floor would not see the floor from inside it
             const float Reach = 50.0f;
-            int count = Physics.RaycastNonAlloc(from + Vector3.up * Above, Vector3.down, GroundHits, Reach, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from + Vector3.up * Above, Vector3.down, ref GroundHits, Reach, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.PositiveInfinity;
             float ground = from.y - Reach;
             for (int i = 0; i < count; i++)
@@ -145,7 +145,7 @@ namespace CityX.Character
             return ground;
         }
 
-        private static readonly RaycastHit[] GroundHits = new RaycastHit[16];
+        private static RaycastHit[] GroundHits = new RaycastHit[16];
 
         /// <summary>True from BeginStandingUp until the get-up clip finishes -- see FinishStandingUp.</summary>
         public bool IsStandingUp => _standingUpElapsed >= 0.0f;
@@ -521,7 +521,7 @@ namespace CityX.Character
         }
 
         /// <summary>What a body's box overlaps is read into this, not into a new array a call: every limp body asks at every physics step. Main thread only.</summary>
-        private static readonly Collider[] Overlaps = new Collider[64];
+        private static Collider[] Overlaps = new Collider[64];
 
         private Rigidbody[] _colliderBodies;
         private Collider[] _bodyColliders;
@@ -530,7 +530,7 @@ namespace CityX.Character
         private static int OverlapsOf(Collider self)
         {
             Bounds bounds = self.bounds;
-            return Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents, Overlaps, self.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            return CityX.Core.Overlaps.Box(bounds.center, bounds.extents, ref Overlaps, self.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>Body <paramref name="index"/>'s own collider, looked up once and again only if the body or the collider has gone; null with none.</summary>

@@ -36,6 +36,13 @@ namespace CityX.Core
             return count;
         }
 
+        /// <summary>The same, with the arguments in Unity's own order (the list before the box's turn).</summary>
+        public static int Box(Vector3 centre, Vector3 halfExtents, ref Collider[] found, Quaternion turned, int layers = ~0,
+            QueryTriggerInteraction triggers = QueryTriggerInteraction.Ignore)
+        {
+            return Box(centre, halfExtents, turned, ref found, layers, triggers);
+        }
+
         /// <summary>The colliders touching a box, into <paramref name="found"/> (grown if it must be): how many.</summary>
         public static int Box(Vector3 centre, Vector3 halfExtents, Quaternion turned, ref Collider[] found, int layers = ~0,
             QueryTriggerInteraction triggers = QueryTriggerInteraction.Ignore)

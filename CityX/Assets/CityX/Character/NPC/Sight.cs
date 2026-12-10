@@ -5,7 +5,7 @@ namespace CityX.Character
     /// <summary>What an enemy's eyes are stopped by: walls, floors and glass, never a body or something loose.</summary>
     public static class Sight
     {
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         /// <summary>
         /// Something solid between two points: not a collider under <paramref name="self"/> or <paramref name="alsoIgnore"/>, not a body that can be
@@ -19,7 +19,7 @@ namespace CityX.Character
             {
                 return false;
             }
-            int count = Physics.RaycastNonAlloc(from, along / distance, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from, along / distance, ref Hits, distance, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider c = Hits[i].collider;

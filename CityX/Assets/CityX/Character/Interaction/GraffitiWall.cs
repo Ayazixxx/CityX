@@ -231,7 +231,7 @@ namespace CityX.Character
             }
         }
 
-        private static readonly RaycastHit[] PastPeople = new RaycastHit[8];
+        private static RaycastHit[] PastPeople = new RaycastHit[8];
 
         /// <summary>A body (the painter's, anyone's, anything that walks or is thrown about), not part of the city.</summary>
         private static bool IsPerson(Collider c, Transform painter, Dictionary<Collider, bool> known)
@@ -253,7 +253,7 @@ namespace CityX.Character
         private static bool FaceBehindPeople(RaycastCommand ray, Transform painter, Dictionary<Collider, bool> known, out RaycastHit first)
         {
             first = default;
-            int n = Physics.RaycastNonAlloc(ray.from, ray.direction, PastPeople, ray.distance, ~0, QueryTriggerInteraction.Ignore);
+            int n = CityX.Core.Casts.Ray(ray.from, ray.direction, ref PastPeople, ray.distance, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             for (int i = 0; i < n; i++)
             {

@@ -88,7 +88,7 @@ namespace CityX.Weapons
 
         /// <summary>A flying arrow has landed (not a cosmetic one, and not a shot whose hit was decided at the loose).</summary>
         public event System.Action<Landing> Landed;
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         /// <summary>
         /// Looses an arrow: a hitscan from <paramref name="traceFrom"/> (the camera, as a gun's: what the crosshair is on is hit) along
@@ -154,7 +154,7 @@ namespace CityX.Weapons
         public static float? SeenAlong(Vector3 eye, Vector3 look, Vector3 nock, float reach, Collider[] ignore)
         {
             float ahead = Vector3.Dot(nock - eye, look) + AheadOfTheBow;
-            int count = Physics.RaycastNonAlloc(eye, look, Hits, reach, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(eye, look, ref Hits, reach, ~0, QueryTriggerInteraction.Ignore);
             RaycastHit[] hits = Hits;
             if (count >= hits.Length)
             {

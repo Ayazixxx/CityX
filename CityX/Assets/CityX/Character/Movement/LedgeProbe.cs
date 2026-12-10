@@ -55,8 +55,8 @@ namespace CityX.Character
         /// <summary>Heights (fractions of standing height above the ledge) at which the way over the lip must be clear.</summary>
         private static readonly float[] PathHeights = { 0.15f, 0.4f, 0.7f, 0.95f };
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[8];
-        private static readonly Collider[] Overlaps = new Collider[16];
+        private static RaycastHit[] Hits = new RaycastHit[8];
+        private static Collider[] Overlaps = new Collider[16];
 
         public static bool TryFind(Vector3 feet, Vector3 outward, float standingHeight, float radius, Transform self, out Ledge ledge)
         {
@@ -432,7 +432,7 @@ namespace CityX.Character
             float r = radius * 0.9f;
             Vector3 bottom = feet + Vector3.up * (radius + 0.06f);
             Vector3 top = feet + Vector3.up * (standingHeight - radius);
-            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, r, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Capsule(bottom, top, r, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider c = Overlaps[i];
@@ -449,7 +449,7 @@ namespace CityX.Character
         internal static bool SolidHit(Vector3 origin, Vector3 direction, float distance, Transform self, out RaycastHit best)
         {
             best = default;
-            int count = Physics.RaycastNonAlloc(origin, direction, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(origin, direction, ref Hits, distance, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)

@@ -80,7 +80,7 @@ namespace CityX.Weapons
 
         private readonly ShootaMind _mind = new ShootaMind(System.Environment.TickCount);
         private readonly NpcSteering _steering = new NpcSteering();
-        private static readonly RaycastHit[] Hits16 = new RaycastHit[16];
+        private static RaycastHit[] Hits16 = new RaycastHit[16];
 
         private PlayerLocomotion _locomotion;
         private PlayerVitals _vitals;
@@ -577,7 +577,7 @@ namespace CityX.Weapons
         private bool Trace(Vector3 origin, Vector3 direction, float range, out RaycastHit nearest)
         {
             nearest = default;
-            int count = Physics.RaycastNonAlloc(origin, direction, Hits16, range, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(origin, direction, ref Hits16, range, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)
@@ -726,7 +726,7 @@ namespace CityX.Weapons
         private bool GroundBelow(Vector3 above, out Vector3 point)
         {
             point = above;
-            int count = Physics.RaycastNonAlloc(above, Vector3.down, Hits16, 6.0f, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(above, Vector3.down, ref Hits16, 6.0f, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             bool found = false;
             for (int i = 0; i < count; i++)

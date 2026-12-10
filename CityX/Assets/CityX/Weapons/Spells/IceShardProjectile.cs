@@ -61,8 +61,8 @@ namespace CityX.Weapons
         private float _age;
         private Vector3 _stuckScale = Vector3.one;
         private TrailRenderer _trail;
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
-        private static readonly Collider[] Overlaps = new Collider[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
+        private static Collider[] Overlaps = new Collider[16];
 
         /// <summary>
         /// True for the copy another player's machine shows of a shard they fired: it flies and sticks (and ages) exactly the same, in a wall or
@@ -155,7 +155,7 @@ namespace CityX.Weapons
 
         private bool TryOverlap(Vector3 position, out Collider inside)
         {
-            int count = Physics.OverlapSphereNonAlloc(position, Radius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Sphere(position, Radius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
             inside = null;
             for (int i = 0; i < count; i++)
             {
@@ -170,7 +170,7 @@ namespace CityX.Weapons
 
         private bool TrySweep(Vector3 from, Vector3 direction, float distance, out RaycastHit nearest)
         {
-            int count = Physics.SphereCastNonAlloc(from, Radius, direction, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(from, Radius, direction, ref Hits, distance, ~0, QueryTriggerInteraction.Ignore);
             nearest = default;
             float best = float.MaxValue;
             bool found = false;

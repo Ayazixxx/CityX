@@ -509,14 +509,14 @@ namespace CityX.Weapons
             }
         }
 
-        private readonly RaycastHit[] _groundHits = new RaycastHit[8];
+        private RaycastHit[] _groundHits = new RaycastHit[8];
 
         /// <summary>The ground's height under the chain: the first thing under the fist that is not the body itself; far below, with nothing there.</summary>
         private float GroundUnder(Vector3 fist)
         {
             Vector3 from = fist + _thrown * (ChainRules.SwungLength * 0.5f * BodyScale);
             from.y = Mathf.Max(from.y, fist.y) + 0.5f;
-            int count = Physics.RaycastNonAlloc(from, Vector3.down, _groundHits, GroundProbeMetres, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from, Vector3.down, ref _groundHits, GroundProbeMetres, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float best = float.NegativeInfinity;
             for (int i = 0; i < count; i++)
             {

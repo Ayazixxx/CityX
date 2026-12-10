@@ -39,7 +39,7 @@ namespace CityX.Weapons
         [Tooltip("Its own sound on striking anyone or anything, played instead of the made thud, knock and bang (the Iron Spiked one's). Set by BoomerangBuilder.")]
         public AudioClip ImpactSound;
 
-        private readonly RaycastHit[] _hits = new RaycastHit[32];
+        private RaycastHit[] _hits = new RaycastHit[32];
         private readonly Dictionary<IDamageable, float> _struckAt = new Dictionary<IDamageable, float>();
 
         private BoomerangFlight _flight;
@@ -253,7 +253,7 @@ namespace CityX.Weapons
             Vector3 way = path / length;
             bool returning = _flight.Returning;
             bool heavy = _profile.Heavy;
-            int count = Physics.SphereCastNonAlloc(from, _profile.HitRadius, way, _hits, length, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(from, _profile.HitRadius, way, ref _hits, length, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(_hits, 0, count, NearestFirst.Instance);   // going out, the nearest body is the one it meets first
             for (int i = 0; i < count; i++)
             {
@@ -320,7 +320,7 @@ namespace CityX.Weapons
         /// <summary>The nearest wall (not a body) its thin blade meets this frame, as an index into the hits, or -1.</summary>
         private int FirstWall(Vector3 from, Vector3 way, float length)
         {
-            int count = Physics.SphereCastNonAlloc(from, _profile.WallRadius, way, _hits, length, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(from, _profile.WallRadius, way, ref _hits, length, ~0, QueryTriggerInteraction.Ignore);
             int first = -1;
             float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)

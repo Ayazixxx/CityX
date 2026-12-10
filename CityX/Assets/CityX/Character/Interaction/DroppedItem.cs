@@ -51,7 +51,7 @@ namespace CityX.Character
         /// <summary>True while it hangs where it was dropped, waiting for ground to land on.</summary>
         public bool WaitingForGround { get; private set; }
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         private DroppedItems _record;
         private Vector3 _droppedAt;
@@ -233,7 +233,7 @@ namespace CityX.Character
         /// <summary>Something to land on below: the street, a roof, a floor (not a body, not this item).</summary>
         private bool GroundBelow()
         {
-            int count = Physics.RaycastNonAlloc(_droppedAt + Vector3.up * 0.5f, Vector3.down, Hits, GroundSearchMetres, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(_droppedAt + Vector3.up * 0.5f, Vector3.down, ref Hits, GroundSearchMetres, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider hit = Hits[i].collider;

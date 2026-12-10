@@ -33,7 +33,7 @@ namespace CityX.Character
         private static Texture2D[] _textures;
         private static Material _material;
         private static Mesh _quad;
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         /// <summary>How many splats are on the ground and the walls right now.</summary>
         public static int Count => Live.Count;
@@ -116,7 +116,7 @@ namespace CityX.Character
         public static bool Surface(Vector3 origin, Vector3 direction, float reach, Transform body, out RaycastHit best)
         {
             best = default;
-            int count = Physics.RaycastNonAlloc(origin, direction, Hits, reach, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(origin, direction, ref Hits, reach, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)
             {

@@ -52,7 +52,7 @@ namespace CityX.Character
 
         public Transform CameraTransform => _camera != null ? _camera.transform : null;
 
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static RaycastHit[] Hits = new RaycastHit[16];
 
         private PlayerInputReader _reader;
         private DroppedItemPicker _picker;
@@ -175,7 +175,7 @@ namespace CityX.Character
             Shot = ShotFor(item);
         }
 
-        private static readonly Collider[] Overlaps = new Collider[8];
+        private static Collider[] Overlaps = new Collider[8];
 
         /// <summary>
         /// The shot of the item: the card on the viewer's right unless a wall is there, then on the left, else over the item (the owner,
@@ -195,7 +195,7 @@ namespace CityX.Character
             }
             Vector3 back = shot.CameraPosition - shot.Focus;
             float distance = back.magnitude;
-            int count = Physics.SphereCastNonAlloc(shot.Focus, WallRadius, back / distance, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(shot.Focus, WallRadius, back / distance, ref Hits, distance, ~0, QueryTriggerInteraction.Ignore);
             float nearest = distance;
             for (int i = 0; i < count; i++)
             {
@@ -212,7 +212,7 @@ namespace CityX.Character
         /// <summary>Whether anything solid but the item itself or this body stands where the card would (a wall, a cupboard, a window).</summary>
         private bool CardMeetsAWall(InspectShot shot, DroppedItem item)
         {
-            int count = Physics.OverlapBoxNonAlloc(shot.CardPosition, InspectShot.CardHalfExtents, Overlaps, shot.CardRotation, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Overlaps.Box(shot.CardPosition, InspectShot.CardHalfExtents, ref Overlaps, shot.CardRotation, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Transform hit = Overlaps[i].transform;

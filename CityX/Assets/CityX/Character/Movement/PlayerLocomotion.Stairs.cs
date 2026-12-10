@@ -20,7 +20,7 @@ namespace CityX.Character
         private readonly float[] _glideGround = new float[GroundGlide.SampleAlong.Length];
         private StairSteps.GroundAt _stairGround;
         private bool _glideRead;
-        private static readonly RaycastHit[] StickHits = new RaycastHit[8];
+        private static RaycastHit[] StickHits = new RaycastHit[8];
 
         /// <summary>The stepping feet on a stair (StairSteps), for tests and captures.</summary>
         public StairSteps StairSteps => _stairSteps;
@@ -59,7 +59,7 @@ namespace CityX.Character
             float radius = _controller.radius * BodyScale;
             Vector3 from = transform.position + Vector3.up * (radius + 0.02f * BodyScale);
             float reach = StickToGroundMetres * BodyScale;
-            int count = Physics.SphereCastNonAlloc(from, radius * 0.95f, Vector3.down, StickHits, reach, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Sphere(from, radius * 0.95f, Vector3.down, ref StickHits, reach, CityX.World.GlassFracture.AllButShards, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)
             {

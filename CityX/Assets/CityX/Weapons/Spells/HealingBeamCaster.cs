@@ -33,7 +33,7 @@ namespace CityX.Weapons
 
         public event System.Action<AbilityEvent> Fired;
 
-        private static readonly RaycastHit[] SightBuffer = new RaycastHit[16];
+        private static RaycastHit[] SightBuffer = new RaycastHit[16];
         private PlayerVitals _vitals;
         private PlayerLocomotion _locomotion;
         private StaffBeam _beam;
@@ -183,7 +183,7 @@ namespace CityX.Weapons
             {
                 return true;
             }
-            int count = Physics.RaycastNonAlloc(from, along / length, SightBuffer, length, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from, along / length, ref SightBuffer, length, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Transform hit = SightBuffer[i].collider != null ? SightBuffer[i].collider.transform : null;

@@ -20,7 +20,7 @@ namespace CityX.Character
         /// <summary>How far from those bones the parts on them reach, metres on a body of the player's size: the head's 0.14, and a little more.</summary>
         private const float PartReach = 0.2f;
 
-        private static readonly Collider[] NearHits = new Collider[64];
+        private static Collider[] NearHits = new Collider[64];
 
         private Transform[] _outermostBones;
 
@@ -68,7 +68,7 @@ namespace CityX.Character
                 low = Vector3.Min(low, Vector3.Min(blade.BladeBaseWorld, blade.BladeTipWorld));
                 high = Vector3.Max(high, Vector3.Max(blade.BladeBaseWorld, blade.BladeTipWorld));
             }
-            int hits = Physics.OverlapBoxNonAlloc((low + high) * 0.5f, (high - low) * 0.5f, NearHits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            int hits = CityX.Core.Overlaps.Box((low + high) * 0.5f, (high - low) * 0.5f, ref NearHits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             if (hits == NearHits.Length)
             {
                 return true;   // a crowd, and there may be a wall among what did not fit

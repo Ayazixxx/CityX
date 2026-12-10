@@ -325,7 +325,7 @@ namespace CityX.View
             float radius = controller.radius * 0.9f, lift = controller.stepOffset + 0.1f;
             Vector3 feet = player.transform.position + controller.center - Vector3.up * (controller.height * 0.5f);
             Vector3 low = feet + Vector3.up * (radius + lift), high = feet + Vector3.up * Mathf.Max(radius + lift, controller.height - radius);
-            int count = Physics.CapsuleCastNonAlloc(low, high, radius, moved / far, Swept, far, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Capsule(low, high, radius, moved / far, ref Swept, far, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider met = Swept[i].collider;
@@ -338,7 +338,7 @@ namespace CityX.View
             return false;
         }
 
-        private static readonly RaycastHit[] Swept = new RaycastHit[16];
+        private static RaycastHit[] Swept = new RaycastHit[16];
 
         /// <summary>
         /// Whether what is under a body <paramref name="above"/> a train's roof is that roof: whoever stands on a bridge or a floor
@@ -349,7 +349,7 @@ namespace CityX.View
             // (A ball, not a line: a body at the roof's very edge still has the roof under its feet.)
             const float From = 0.45f, Ball = 0.3f, Past = 0.5f;
             Vector3 feet = player.transform.position;
-            int count = Physics.SphereCastNonAlloc(feet + Vector3.up * From, Ball, Vector3.down, Swept, From + Mathf.Max(0.0f, above) + Past,
+            int count = CityX.Core.Casts.Sphere(feet + Vector3.up * From, Ball, Vector3.down, ref Swept, From + Mathf.Max(0.0f, above) + Past,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float least = float.MaxValue;
             bool roof = false;
