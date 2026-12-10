@@ -215,7 +215,7 @@ PrefabInstance:
       addedObject: {fileID: 6609228567548558024}
     - targetCorrespondingSourceObject: {fileID: 8412405609517267180, guid: c573dea59fa2558478b70344c659896a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2504345874477435322}
+      addedObject: {fileID: 7635004632448078464}
   m_SourcePrefab: {fileID: 100100000, guid: c573dea59fa2558478b70344c659896a, type: 3}
 --- !u!1 &5771231832799346164 stripped
 GameObject:
@@ -554,6 +554,10 @@ MonoBehaviour:
     Prefab: {fileID: 2817321308248323972, guid: e58aa9855bb3bee4c9628fe6705534b5, type: 3}
   - ItemId: plastic_bottle
     Prefab: {fileID: 5419038803757913248, guid: 86df99afedd66014fabf2dea2f1b883f, type: 3}
+  - ItemId: phizz_two_litre
+    Prefab: {fileID: 2385640330220782087, guid: 662f48c8bad4e9541bc9c295943898bb, type: 3}
+  - ItemId: two_litre_bottle
+    Prefab: {fileID: 5188416560208089291, guid: 4cc70a47507a79347beded2a030ac7a4, type: 3}
   - ItemId: arcane_staff
     Prefab: {fileID: 3468880142499063071, guid: 54afee851d426e540a538ff4e5800caf, type: 3}
   - ItemId: fireball_staff
@@ -1314,7 +1318,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a919571c41435f49a262b5d9cb4a57a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.BulletRicochet
---- !u!114 &2504345874477435322
+--- !u!114 &7635004632448078464
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

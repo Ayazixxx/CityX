@@ -113,6 +113,53 @@ namespace CityX.Tests
 #endif
         }
 
+        [UnityTest]
+        public IEnumerator RenderTheTwoLitreDrink() => RenderDrinking("Assets/CityX/Weapons/Cans/phizz_two_litre.prefab", "two-litre-drink");
+
+        /// <summary>
+        /// The two-litre PHIZZ standing: the small plastic bottle for size, the two-litre full, half drunk, and its empty, from in
+        /// front and from the back: two-litre-*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RenderTheTwoLitre()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            LogAssert.ignoreFailingMessages = true;
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0.0f, -0.5f, 0.0f);
+            ground.transform.localScale = new Vector3(40.0f, 1.0f, 40.0f);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.3f;
+            sun.transform.rotation = Quaternion.Euler(35.0f, 160.0f, 0.0f);
+            var camera = new GameObject("Cam").AddComponent<Camera>();
+            camera.fieldOfView = 30.0f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.62f, 0.68f, 0.76f);
+            var made = new System.Collections.Generic.List<GameObject> { ground, sun.gameObject, camera.gameObject };
+            GameObject Stand(string path, float x)
+            {
+                GameObject thing = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path), new Vector3(x, 0.0f, 0.0f), Quaternion.identity);   // (the label toward the camera)
+                if (thing.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
+                made.Add(thing);
+                return thing;
+            }
+            Stand("Assets/CityX/Weapons/Cans/phizz_plastic_bottle.prefab", -0.9f);
+            Stand("Assets/CityX/Weapons/Cans/phizz_two_litre.prefab", -0.3f);
+            Stand("Assets/CityX/Weapons/Cans/phizz_two_litre.prefab", 0.3f).GetComponent<HeldDrink>().SetDrunk(0.5f);
+            Stand("Assets/CityX/Weapons/Cans/two_litre_bottle.prefab", 0.9f);
+            yield return null;
+            yield return null;
+            var middle = new Vector3(0.0f, 0.42f, 0.0f);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "two-litre-front", middle + new Vector3(0.0f, 0.2f, 4.6f), middle);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "two-litre-back", middle + new Vector3(0.0f, 0.2f, -4.6f), middle);
+            foreach (GameObject thing in made) Object.Destroy(thing);
+#else
+            yield break;
+#endif
+        }
+
         private static IEnumerator RenderDrinking(string prefabPath, string prefix)
         {
             CaptureGuard.NeedsGraphics();

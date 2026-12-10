@@ -57,6 +57,8 @@ namespace CityX.CharacterEditor
             (ItemRegistry.PhizzBottle, "Assets/CityX/Weapons/Cans/phizz_bottle.prefab"),
             (ItemRegistry.PhizzPlasticBottle, "Assets/CityX/Weapons/Cans/phizz_plastic_bottle.prefab"),
             (ItemRegistry.PlasticBottle, "Assets/CityX/Weapons/Cans/plastic_bottle.prefab"),
+            (ItemRegistry.PhizzTwoLitre, "Assets/CityX/Weapons/Cans/phizz_two_litre.prefab"),
+            (ItemRegistry.TwoLitreBottle, "Assets/CityX/Weapons/Cans/two_litre_bottle.prefab"),
             (ItemRegistry.ArcaneStaff, "Assets/CityX/Weapons/ArcaneStaff.prefab"),
             (ItemRegistry.FireballStaff, "Assets/CityX/Weapons/FireballStaff.prefab"),
             (ItemRegistry.IceShardStaff, "Assets/CityX/Weapons/IceShardStaff.prefab"),

@@ -185,3 +185,28 @@ our games style graphics, you can use the phizz can model, and make it one of th
 - Tests: `AdvertPicturePlayTests`, `RoofBillboardTests.SomeBoardsCarryAPicture...`, `MonorailTrainPlayTests`. Pictures:
   `AdvertPictureCapture` (advert-*.png), `MonorailCapture` 11 and 12.
 - A second advert is a new picture, a new number beside `RoofBillboards.Phizz` and its own ground colour in `AdvertArt`.
+
+## The two-litre PHIZZ (2026-12-10)
+
+Owner, with a picture of a two-litre soda bottle: "make a phizz 2 liter plastic bottle version, make it drinkable with moving liquid
+and turn into an empty plastic bottle after". `phizz_two_litre` ("PHIZZ 2 Liter", a drink, Uncommon) and `two_litre_bottle`
+("2 Liter Plastic Bottle", a thing only carried, Common; plastic to a Plastivore, as the full one is). `/give phizz2l` (or `2liter`,
+`twoliter`), `/give bottle2l`.
+
+- **The shape** (`TwoLitreBottleShape`, drawn in code): a real two-litre's size against the small plastic bottle (a third taller,
+  three quarters wider), a footed base, a wide lower body, long shoulders to the same neck and screw cap. **Its waist is pinched in
+  to the small bottle's width**: the fist that holds a drink is closed round that width and would stand open off a straight
+  two-litre's side. The waist stands as much higher than the small bottle's grip as the whole bottle is taller, and the bottle hangs
+  that much lower in the hand (`PhizzTwoLitre.Hold`), so its mouth comes to the lips and its cap to the other hand exactly where
+  the small bottle's do: **the one drinking animation serves both**, untouched.
+- **The drink in it** is `BottledDrink`'s, as in the other bottles: seen through the wall, level as the bottle tips, moving as it is
+  moved, going down as it is drunk.
+- A violet band round its upper body with PHIZZ's label printed on it front and back (the picture's own label is another company's
+  and is not copied: only the kind of bottle is), a white cap. 3,040 triangles.
+- **Mine, for the owner to change:** it is drunk in one go, as every drink is, and heals twice the small bottle's over twice the
+  time (`PhizzTwoLitre.Heal`, `Seconds`); the band's colour; the cap's; its empty is an item of its own (a big bottle, not the small
+  one's empty); it opens with the bottles' sound.
+
+Tests: `PhizzTwoLitreTests`, `PhizzTwoLitrePlayTests` (its mouth is where the small bottle's is from the hand; drunk, the cap comes
+off, the drink moves and goes down, it heals, its empty goes in the bag and nothing is left in the hand). Pictures:
+`PhizzCanCapture.RenderTheTwoLitre` and `RenderTheTwoLitreDrink` (`two-litre-*.png`).

@@ -75,6 +75,10 @@ namespace CityX.Items
         public const string PhizzPlasticBottle = "phizz_plastic_bottle";
         public const string PlasticBottle = "plastic_bottle";
 
+        /// <summary>Two litres of PHIZZ in a big plastic bottle, and that bottle emptied (docs/PHIZZ_CAN.md).</summary>
+        public const string PhizzTwoLitre = "phizz_two_litre";
+        public const string TwoLitreBottle = "two_litre_bottle";
+
         /// <summary>
         /// Whether a thing is plastic: what a Plastivore takes in trade (owner, 2026-12-09: "bargaining tools when trading with
         /// plastivores"). The cutlery whole and snapped, the plastic bottle full and empty, the plastic bag.
@@ -91,6 +95,8 @@ namespace CityX.Items
                 case BrokenPlasticKnife:
                 case PhizzPlasticBottle:
                 case PlasticBottle:
+                case PhizzTwoLitre:
+                case TwoLitreBottle:
                 case PlasticBag:
                     return true;
                 default:
@@ -291,6 +297,8 @@ namespace CityX.Items
             [PhizzBottle] = new ItemDefinition(PhizzBottle, "PHIZZ Bottle", DrinkCategory, EquipSlots.Primary, EndlessStack),
             [PhizzPlasticBottle] = new ItemDefinition(PhizzPlasticBottle, "PHIZZ Plastic Bottle", DrinkCategory, EquipSlots.Primary, EndlessStack),
             [PlasticBottle] = new ItemDefinition(PlasticBottle, "Plastic Bottle", JunkCategory, string.Empty, BrokenPlasticStack),
+            [PhizzTwoLitre] = new ItemDefinition(PhizzTwoLitre, "PHIZZ 2 Liter", DrinkCategory, EquipSlots.Primary, EndlessStack),
+            [TwoLitreBottle] = new ItemDefinition(TwoLitreBottle, "2 Liter Plastic Bottle", JunkCategory, string.Empty, BrokenPlasticStack),
             // Hats and helmets on the head; the face (the mask slot) is worn beside them.
             [KnightHelmet] = new ItemDefinition(KnightHelmet, "Knight Helmet", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
             // A wide straw hat: Meshy's, cut off its figure (Wearables/FarmerHat).
