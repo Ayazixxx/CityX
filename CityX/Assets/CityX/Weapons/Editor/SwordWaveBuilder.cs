@@ -5,20 +5,14 @@ using UnityEngine;
 namespace CityX.WeaponsEditor
 {
     /// <summary>
-    /// The sword wave prefab: a SWOOSH, not a solid crescent -- a curved ribbon whose texture is bright streaks of broken brush strokes running along
-    /// it, thin and trailing at one end, wide and blunt and blazing at the other, with two thinner copies trailing behind it for motion. Unlit and
-    /// additive so it glows (white for now; the colour is one number on the material), a trigger on a gravity-free rigid body, and a small light
-    /// riding with it.
+    /// The sword wave prefab: a gravity-free rigid body with the wave's flight on it (SwordWaveProjectile) and, tilted like a slash that came down
+    /// across the body, its hitbox and its look (SwordWaveLook, drawn in code as the game runs). Also paints the streak texture the blades'
+    /// trails share (SwordSlashMaterialBuilder).
     /// </summary>
     public static class SwordWaveBuilder
     {
         private const string PrefabPath = "Assets/CityX/Weapons/SwordWave.prefab";
         private const string TexturePath = "Assets/CityX/Weapons/SwordWaveStreaks.png";
-        private const string MaterialPath = "Assets/CityX/Weapons/SwordWave.mat";
-
-        /// <summary>The wave's colour: white for now. Above 1 per channel so the post-process bloom makes it glow.</summary>
-        public static readonly Color WaveColour = new Color(1.0f, 1.0f, 1.0f, 1.0f);
-        private const float Intensity = 1.7f;
 
         [MenuItem("CityX/Rebuild Sword Wave")]
         public static GameObject Build()
@@ -26,25 +20,14 @@ namespace CityX.WeaponsEditor
             var root = new GameObject("SwordWave");
             try
             {
-                Material material = EnsureMaterial(EnsureTexture());
+                EnsureTexture();
 
                 // A little diagonal, like a slash that came down across the body, not a perfectly upright arc.
-                var visual = new GameObject("Visual");   // (also carries the hitbox, below)
+                var visual = new GameObject("Visual");
                 visual.transform.SetParent(root.transform, false);
                 visual.transform.localRotation = Quaternion.Euler(0.0f, 0.0f, 18.0f);
 
-                AddLayer(visual.transform, "Main", BuildSwoosh(1.9f, 74.0f, 0.95f, 0.0f, "SwordWaveMain"), material);
-                AddLayer(visual.transform, "TrailA", BuildSwoosh(1.8f, 66.0f, 0.55f, 0.45f, "SwordWaveTrailA"), material);
-                AddLayer(visual.transform, "TrailB", BuildSwoosh(1.7f, 58.0f, 0.35f, 0.95f, "SwordWaveTrailB"), material);
-
-                var lightObject = new GameObject("Glow");
-                lightObject.transform.SetParent(root.transform, false);
-                Light light = lightObject.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = new Color(0.9f, 0.95f, 1.0f);
-                light.range = 7.0f;
-                light.intensity = 3.0f;
-                light.shadows = LightShadows.None;
+                visual.AddComponent<SwordWaveLook>();
 
                 // THE WHOLE CRESCENT IS THE HITBOX for enemies: a trigger box round all of it (its full height and depth, on the tilted visual so it
                 // leans with it). It hurts what it touches and never stops the wave: only the CENTRE of the wave meets the world (see
@@ -68,68 +51,6 @@ namespace CityX.WeaponsEditor
             {
                 Object.DestroyImmediate(root);
             }
-        }
-
-        private static void AddLayer(Transform parent, string name, Mesh mesh, Material material)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-        }
-
-        /// <summary>
-        /// A ribbon along an arc standing upright in the YZ plane, the arc bulging along +Z (the way it flies). u runs along it from the thin trailing
-        /// tip (0) to the blunt blazing head (1); v across it from the inner edge (0) to the leading outer edge (1). The ribbon is nothing at the
-        /// tip and widest at the head, where it stops dead.
-        /// </summary>
-        private static Mesh BuildSwoosh(float radius, float halfAngleDegrees, float width, float setBack, string name)
-        {
-            const int segments = 36;
-            var vertices = new Vector3[(segments + 1) * 2];
-            var uvs = new Vector2[vertices.Length];
-            var triangles = new int[segments * 12];   // both faces
-            float half = halfAngleDegrees * Mathf.Deg2Rad;
-            for (int i = 0; i <= segments; i++)
-            {
-                float u = (float)i / segments;
-                float angle = Mathf.Lerp(-half, half, u);
-                float w = width * Mathf.Pow(u, 1.15f);   // thin tail, wide head
-                var edge = new Vector3(0.0f, radius * Mathf.Sin(angle), radius * Mathf.Cos(angle) - radius * 0.6f - setBack);
-                vertices[i * 2] = edge - new Vector3(0.0f, 0.0f, w);   // inner
-                vertices[i * 2 + 1] = edge;                            // outer, leading
-                uvs[i * 2] = new Vector2(u, 0.0f);
-                uvs[i * 2 + 1] = new Vector2(u, 1.0f);
-            }
-            int k = 0;
-            for (int i = 0; i < segments; i++)
-            {
-                int a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-                triangles[k++] = a; triangles[k++] = c; triangles[k++] = b;
-                triangles[k++] = b; triangles[k++] = c; triangles[k++] = d;
-                triangles[k++] = a; triangles[k++] = b; triangles[k++] = c;
-                triangles[k++] = b; triangles[k++] = d; triangles[k++] = c;
-            }
-
-            string path = $"Assets/CityX/Weapons/{name}.asset";
-            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (mesh == null)
-            {
-                mesh = new Mesh();
-                AssetDatabase.CreateAsset(mesh, path);
-            }
-            mesh.Clear();
-            mesh.name = name;
-            mesh.vertices = vertices;
-            mesh.uv = uvs;
-            mesh.triangles = triangles;
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            EditorUtility.SetDirty(mesh);
-            return mesh;
         }
 
         // ---- the streaks ----
@@ -218,24 +139,6 @@ namespace CityX.WeaponsEditor
             importer.sRGBTexture = true;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
-        }
-
-        private static Material EnsureMaterial(Texture2D streaks)
-        {
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Legacy Shaders/Particles/Additive"));
-                AssetDatabase.CreateAsset(material, MaterialPath);
-            }
-            // Additive: the glow is added to what is behind. (This shader draws 2 x tint x texture, so the tint is half the wanted brightness.)
-            material.shader = Shader.Find("Legacy Shaders/Particles/Additive");
-            material.SetTexture("_MainTex", streaks);
-            var tint = new Color(WaveColour.r * Intensity * 0.5f, WaveColour.g * Intensity * 0.5f, WaveColour.b * Intensity * 0.5f, 1.0f);
-            material.SetColor("_TintColor", tint);
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            EditorUtility.SetDirty(material);
-            return material;
         }
     }
 }

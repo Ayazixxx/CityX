@@ -4,7 +4,9 @@ using UnityEngine;
 namespace CityX.Weapons
 {
     /// <summary>
-    /// A crescent of light in flight. It flies straight (no gravity), CUTS THROUGH whatever it hurts (each thing once) and is stopped by the world.
+    /// A crescent of energy in flight (its look: <see cref="SwordWaveLook"/>). It flies straight (no gravity), CUTS THROUGH whatever it hurts
+    /// (each thing once) and is stopped by the world. It leaves the blade with a flash and its sound, flashes where it cuts through a body,
+    /// and bursts where the world stops it; a copy of another player's does all of that too, and hurts nothing.
     ///
     /// TWO DIFFERENT SHAPES. The WHOLE crescent is the hitbox for enemies (a trigger that spans all of it, see SwordWaveBuilder). But only a small
     /// sphere at its CENTRE meets the world: asked for because a crescent that is stopped the instant any edge of it touches the ground dies
@@ -19,6 +21,13 @@ namespace CityX.Weapons
 
         /// <summary>The radius of the part of the wave that is stopped by the world: its centre only.</summary>
         public const float WorldCheckRadius = 0.3f;
+
+        /// <summary>How wide the flash is as it leaves the blade, where it cuts through a body, and its burst where the world stops it, metres.</summary>
+        public const float ReleaseFlashMetres = 1.6f;
+
+        public const float CutFlashMetres = 0.9f;
+
+        public const float BurstMetres = 4.5f;
 
         private Rigidbody _rigidbody;
         /// <summary>Points in the caster's Melee Damage (a sword technique: 2% a point), and how much of the target's armour and block it ignores.</summary>
@@ -58,6 +67,7 @@ namespace CityX.Weapons
             wave._ignore = ignoreColliders;
             wave._rigidbody = instance.GetComponent<Rigidbody>();
             wave._rigidbody.linearVelocity = velocity;
+            ArcaneBurst.Spawn(origin, ReleaseFlashMetres, SwordWaveSounds.Cast, 0.8f, SwordWaveLook.Palette);
             return wave;
         }
 
@@ -112,6 +122,7 @@ namespace CityX.Weapons
 
             if (blocked)
             {
+                ArcaneBurst.Spawn(centre, BurstMetres, SwordWaveSounds.Burst, 0.9f, SwordWaveLook.Palette);
                 Destroy(gameObject);
             }
         }
@@ -141,12 +152,13 @@ namespace CityX.Weapons
             {
                 return;
             }
-            if (Cosmetic)
+            var target = other.GetComponentInParent<IDamageable>();
+            if (target == null || !(target.IsAlive || Dismemberer.TakesCorpseHits(target)) || !_hit.Add(target))
             {
                 return;
             }
-            var target = other.GetComponentInParent<IDamageable>();
-            if (target != null && (target.IsAlive || Dismemberer.TakesCorpseHits(target)) && _hit.Add(target))
+            ArcaneBurst.Spawn(other.bounds.ClosestPoint(transform.position), CutFlashMetres, null, 1.0f, SwordWaveLook.Palette);
+            if (!Cosmetic)
             {
                 float damage = CombatTuning.DamageFor(BaseDamage, _casterStrength);
                 using (DamageContext.Cutting(true))   // a crescent of the blade's edge: it cuts

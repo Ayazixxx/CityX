@@ -18,7 +18,7 @@ equipped (primary first, else secondary) and drawn. Otherwise it goes into stora
 **Sword wave, key 7** with the sword in hand (`Character/ISwordWaveCaster`, `Weapons/Spells/SwordWaveCaster`, `SwordWaveProjectile`, `Editor/SwordWaveBuilder`): the sword does a
 light-attack swing and 0.18 s later a white swoosh (three layered streaky ribbons, additive, a small light) leaves the blade down the crosshair like the fireball
 (`ConvergedDirection`). It flies 34 m/s for 1.6 s, cuts through what it hurts (40 damage, each target once) and stops on the world. Colour: `SwordWaveBuilder.WaveColour`
-(white for now). `CityX/Capture Sword Wave` renders it to Logs/CityShots. Not done: a dedicated slash animation (it reuses the light attack), impact effect, sound.
+(white then; its look since 2026-12-10 is below). Not done: a dedicated slash animation (it reuses the light attack).
 
 **Spawn:** the scene bakes a spawn for the scale it was built at, so `CityStreamer.PlaceAtSpawn` re-places the player (and the Old Guy) at the spawn of the world actually made.
 
@@ -62,3 +62,29 @@ panels show: the inventory's equipped row (I) reads HELMET, MASK, TORSO, GLOVES,
 for shoes, gloves and back slots in the inventory; its row had kept Godot's own keys (hat, hands, feet), which nothing is registered under, so a hat or a jetpack
 worn showed nowhere in it. Shoes, gloves and the mask have no item yet. `EquipSlotTests` checks every wearable item has a slot on both panels;
 `InventoryPanelCapture` renders the panel.
+
+## The wave's look (2026-12-10)
+
+Owner: "work on the sword slash projectile attack make it look cooler like ichigos getsuga tenshou". What it does is unchanged (34 m/s,
+1.6 s, 40 damage to each thing once, the same hitbox, stopped by the world at its centre); how it looks and sounds is new, drawn and made
+in code (`SwordWaveLook`, `SwordWaveSounds`; the prefab is only the rigid body, the hitbox and those).
+
+**What was wrong:** it was a flat ribbon of white streaks standing in the plane it flew in, so from behind the one who threw it, where
+the camera is, it was a thin line; and nothing happened when it left the blade or landed, in silence.
+
+| | |
+|---|---|
+| The blade | A crescent WITH BODY: 3.7 m tip to tip, 0.95 m deep and 0.8 m thick through its middle, sharp at both edges and both tips, so it is a tall blade from behind and a crescent from the side. Blue, brighter than white for the bloom; a white-hot line along its leading edge; its trailing edge torn into tongues that crawl along it |
+| Its dark heart | A near-black crescent inside it, drawn over what is behind: light alone is lost against a bright sky, and it is what the blade is from behind |
+| What it leaves | Streaks of energy torn off its trailing edge and left behind in the air (650 a second, each gone in a quarter of a second), a soft glow round it, sparks off its edge, a blue light on the ground and the bodies it passes |
+| The ground | Where its lower tip runs along the ground: a glowing cut left on it for 1.1 s, dust and sparks thrown up |
+| Leaving the blade | A flash at the blade and its sound (the blade's ring, air tearing open, a low swell) |
+| Through a body | A flash where it cuts through |
+| On the world | A burst 4.5 m across and its sound (a deep thump and a crackle) |
+
+A copy of another player's wave shows all of it and hurts nothing. The colour is `SwordWaveLook.Blue` and `Hot` (one line each to
+change); a black wave with a red edge is those two and `Heart`. `SwordWaveStreaks.png` is still painted by `SwordWaveBuilder`: the
+blades' trails share it. Tests: `SwordWaveProjectilePlayTests` (a crescent with body inside its hitbox, the flashes and the burst, a
+copy's, the ground cut and what is left going after it). `SwordWaveCapture` (PlayMode, `-Graphics`) throws it for real and renders
+`Logs/CityShots/sword-wave-*.png` from behind, from the side, through a body, on a wall and by night; it replaces the editor menu's
+capture of the old prefab.
