@@ -84,6 +84,28 @@ namespace CityX.World
     /// The special kinds of building the plan hands out (BuildingParams.SpecialType), built by their own builders rather than the ordinary
     /// walls-windows-rooms generator (CityMeshBuilder.Parking.cs, CityMeshBuilder.Mall.cs).
     /// </summary>
+    /// <summary>
+    /// A facade a building's SHAPE asks of one of its blocks (BuildingParams.FacadeIndex, from Massing), in place of the one its own roll
+    /// would give it: the stone stages and the glass box of a terraced block, the dark slab, the white frame and the glass wing of a framed one.
+    /// </summary>
+    public static class FacadeKinds
+    {
+        /// <summary>The building's own, by its roll.</summary>
+        public const int Own = 0;
+
+        /// <summary>Tan stone panels with small windows punched in a grid.</summary>
+        public const int StoneGrid = 1;
+
+        /// <summary>Glass from floor to ceiling: a curtain wall.</summary>
+        public const int GlassBox = 2;
+
+        /// <summary>Dark metal cladding with windows in a grid: the slab that stands like a tower beside a framed block.</summary>
+        public const int DarkSlab = 3;
+
+        /// <summary>White walls with bands of glass: the framed block.</summary>
+        public const int WhiteFrame = 4;
+    }
+
     public static class SpecialTypes
     {
         /// <summary>A multi-storey car park: open decks, ramps, bays, abandoned cars.</summary>

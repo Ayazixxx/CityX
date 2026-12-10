@@ -648,7 +648,10 @@ namespace CityX.Tests
                     if (Plan.BuildingAt(middle.X, middle.Y, 1.0) >= 0 || OnACarPark(middle)) continue;   // under one of its lot's own wings, or a car park's own asphalt
                     float paving = (float)(Plan.GroundHeight(middle.X, middle.Y) + PlanBuildings.PavingRise);
                     // (Within half a metre: on a bank beside a levelled road the mesh, straight between its corners, lies a hand off the ground it follows.)
-                    Assert.IsTrue(StairLaneTests.SurfaceNear(World, built, middle, paving - 0.5f, paving + 0.5f, false),
+                    // Where an expressway's ramp comes down onto the ground the ramp is the ground (the paving and the patches are cut away under a
+                    // deck lying low, CitySurfaceBuilder.RampFeet): its surface, with the roads', within a metre.
+                    Assert.IsTrue(StairLaneTests.SurfaceNear(World, built, middle, paving - 0.5f, paving + 0.5f, false)
+                        || Plan.Data.Expressways.Covers(middle, 1.0) && StairLaneTests.SurfaceNear(World, built, middle, paving - 1.0f, paving + 1.0f, true),
                         $"no ground at the middle of the {patch.Use} patch at {middle}: a hole where it was cut out of the paving");
                     laid++;
                 }

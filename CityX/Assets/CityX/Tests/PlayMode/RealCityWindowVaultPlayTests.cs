@@ -141,13 +141,18 @@ namespace CityX.Tests
             return VaultProbe.TryFind(c.Outside, c.Inward, BodyRig.StandingHeight, 0.3f, null, out vault);
         }
 
-        /// <summary>True when a body can walk from 1.3 m outside the pane to right in front of it without hitting anything (the glass is further in).</summary>
+        /// <summary>
+        /// True when a body can walk from 1.3 m outside the pane to right in front of it without hitting anything (the glass is further in),
+        /// and stands in nothing where it starts: a cast does not see what it begins inside, and a body put down in the foot of an outside
+        /// stair is pushed up onto it (building 4597 of the classic city's third laying-out).
+        /// </summary>
         internal static bool ApproachClear(Candidate c)
         {
             Vector3 start = c.Outside - c.Inward * 0.6f;
             Vector3 bottom = start + Vector3.up * 0.45f;
             Vector3 top = start + Vector3.up * (BodyRig.StandingHeight - 0.35f);
-            return !Physics.CapsuleCast(bottom, top, 0.28f, c.Inward, 0.9f, ~0, QueryTriggerInteraction.Ignore);
+            return !Physics.CheckCapsule(bottom, top, 0.28f, ~0, QueryTriggerInteraction.Ignore)
+                && !Physics.CapsuleCast(bottom, top, 0.28f, c.Inward, 0.9f, ~0, QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>Everything solid between a body and the wall, for a failure message.</summary>

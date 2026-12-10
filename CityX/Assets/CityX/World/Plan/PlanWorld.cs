@@ -1088,7 +1088,7 @@ namespace CityX.World.Plan
                     }
 
                     var volumeParameters = new BuildingParams(true, (float)vol.Width, (float)vol.Height, (float)vol.Depth,
-                        0.0f, 0.0f, volumeRoof, 0, volumeSpecial, v == 0 && basement, volumeMass);
+                        0.0f, 0.0f, volumeRoof, vol.Facade, volumeSpecial, v == 0 && basement, volumeMass);
 
                     double cx = centre.X + vol.CentreX * axisX - vol.CentreZ * axisZ;
                     double cz = centre.Y + vol.CentreX * axisZ + vol.CentreZ * axisX;

@@ -227,6 +227,130 @@ namespace CityX.Tests
             Assert.Greater(plain, winged, "plain boxes are still the most common building");
         }
 
+        /// <summary>
+        /// Owner, 2026-12-10, with a picture of a stone office that steps up to a glass tower: a terraced block is stages of stone, each
+        /// standing on the one under it and cut back from the same end (the other end's wall runs straight up), two storeys each at
+        /// least, with a glass box on the last, and all of it as tall as the building was to be.
+        /// </summary>
+        [Test]
+        public void ATerracedBlockStepsBackFromOneEndUnderAGlassBox()
+        {
+            int terraced = 0;
+            foreach (var s in Samples(40000))
+            {
+                if (s.form != BuildingForm.Terraced)
+                {
+                    continue;
+                }
+                terraced++;
+                string what = $"seed {s.seed} ({s.w:F0} x {s.d:F0} x {s.h:F0})";
+                int last = s.volumes.Count - 1;
+                Assert.GreaterOrEqual(last, 2, $"{what}: fewer than two stages under the box");
+                double total = 0.0;
+                bool leftStraight = true, rightStraight = true;
+                for (int i = 0; i <= last; i++)
+                {
+                    MassVolume v = s.volumes[i];
+                    Assert.AreEqual(i - 1, v.Support, $"{what}: stage {i} does not stand on the one under it");
+                    Assert.GreaterOrEqual(v.Height, Massing.MinHeight - 1e-6, $"{what}: stage {i} is under two storeys");
+                    Assert.AreEqual(i == last ? FacadeKinds.GlassBox : FacadeKinds.StoneGrid, v.Facade, $"{what}: stage {i} wears the wrong facade");
+                    total += v.Height;
+                    if (i > 0 && i < last)
+                    {
+                        MassVolume under = s.volumes[i - 1];
+                        Assert.Less(v.Width, under.Width - 1.0, $"{what}: stage {i} is no narrower than the one under it");
+                        leftStraight &= Math.Abs(v.X0 - under.X0) < 1e-6;
+                        rightStraight &= Math.Abs(v.X1 - under.X1) < 1e-6;
+                        Assert.LessOrEqual(v.Z1, under.Z1 + 1e-6, $"{what}: stage {i} comes forward of the one under it");
+                    }
+                }
+                Assert.IsTrue(leftStraight ^ rightStraight, $"{what}: the stages do not step back from one end and one only");
+                Assert.AreEqual(s.h, total, 1e-6, $"{what}: its stages do not add up to its height");
+                MassVolume box = s.volumes[last], top = s.volumes[last - 1];
+                Assert.IsTrue(box.X0 > top.X0 && box.X1 < top.X1 && box.Z0 > top.Z0 && box.Z1 < top.Z1, $"{what}: the glass box is not set in from its stage's edges");
+            }
+            Assert.Greater(terraced, 30, "too few terraced blocks to check");
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-10, with a picture of one at dusk: a framed block is three side by side along the street, filling the lot's width:
+        /// a dark slab at one end, the lot's full depth and taller than the rest; the white main block; and a low glass wing at the other end.
+        /// </summary>
+        [Test]
+        public void AFramedBlockIsADarkSlabAWhiteBlockAndALowGlassWing()
+        {
+            int framed = 0;
+            foreach (var s in Samples(40000))
+            {
+                if (s.form != BuildingForm.Framed)
+                {
+                    continue;
+                }
+                framed++;
+                string what = $"seed {s.seed} ({s.w:F0} x {s.d:F0} x {s.h:F0})";
+                Assert.AreEqual(3, s.volumes.Count, what);
+                MassVolume main = s.volumes[0], slab = s.volumes[1], wing = s.volumes[2];
+                Assert.AreEqual(FacadeKinds.WhiteFrame, main.Facade, what);
+                Assert.AreEqual(FacadeKinds.DarkSlab, slab.Facade, what);
+                Assert.AreEqual(FacadeKinds.GlassBox, wing.Facade, what);
+                Assert.IsFalse(main.Wing, $"{what}: the main block is a wing");
+                Assert.IsTrue(slab.Wing && wing.Wing, $"{what}: the slab and the glass wing are second blocks");
+                foreach (MassVolume v in s.volumes)
+                {
+                    Assert.AreEqual(-1, v.Support, $"{what}: a block of it stands on another");
+                }
+                Assert.Greater(slab.Height, main.Height, $"{what}: the slab does not stand over the main block");
+                Assert.AreEqual(s.d, slab.Depth, 1e-6, $"{what}: the slab is not the lot's depth");
+                Assert.Less(wing.Height, main.Height - Massing.Storey, $"{what}: the glass wing is not low");
+                Assert.Less(slab.Width, main.Width, $"{what}: the slab is wider than the block it stands beside");
+                Assert.AreEqual(s.w, main.Width + slab.Width + wing.Width, 1e-6, $"{what}: the three do not fill the lot's width");
+                bool slabFirst = slab.X1 <= main.X0 + 1e-6 && main.X1 <= wing.X0 + 1e-6, wingFirst = wing.X1 <= main.X0 + 1e-6 && main.X1 <= slab.X0 + 1e-6;
+                Assert.IsTrue(slabFirst || wingFirst, $"{what}: the main block is not between the slab and the wing");
+            }
+            Assert.Greater(framed, 30, "too few framed blocks to check");
+        }
+
+        /// <summary>A block whose shape asks for a facade wears it, whatever its own roll: the windows' style and the walls' material.</summary>
+        [Test]
+        public void ABlockWearsTheFacadeItsShapeAsksFor()
+        {
+            for (int seed = 0; seed < 60; seed++)
+            {
+                BuildingParams With(int facade) => new BuildingParams(true, 30.0f, 40.0f, 24.0f, 0.0f, 0.0f, "parapet", facade, "", false, BuildingMass.MidRise);
+                Assert.AreEqual(FacadeStyle.Punched, WindowGrid.PlanFor(seed, ZoneKind.Core, With(FacadeKinds.StoneGrid)).Style, "stone with small windows");
+                Assert.AreEqual(FacadeStyle.Curtain, WindowGrid.PlanFor(seed, ZoneKind.Residential, With(FacadeKinds.GlassBox)).Style, "a glass box");
+                Assert.AreEqual(FacadeStyle.Ribbon, WindowGrid.PlanFor(seed, ZoneKind.OldTown, With(FacadeKinds.WhiteFrame)).Style, "white with bands of glass");
+                BuildingLook own = BuildingLook.For(seed, ZoneKind.Core, BuildingMass.MidRise, FacadeStyle.Punched);
+                Assert.AreEqual(own.Wall, own.Dressed(FacadeKinds.Own).Wall, "none asked: its own");
+                Assert.AreEqual(WallMaterial.Stone, own.Dressed(FacadeKinds.StoneGrid).Wall);
+                BuildingLook slab = own.Dressed(FacadeKinds.DarkSlab), frame = own.Dressed(FacadeKinds.WhiteFrame);
+                Assert.Less(slab.WallTint.maxColorComponent, 0.3f, "the slab is not dark");
+                Assert.Greater(Mathf.Min(frame.WallTint.r, Mathf.Min(frame.WallTint.g, frame.WallTint.b)), 0.8f, "the frame is not white");
+                Assert.AreEqual(own.GlassTint, slab.GlassTint, "its glass stays its building's own");
+            }
+        }
+
+        /// <summary>Both of the new shapes stand in the game's city: found by the facades they ask for.</summary>
+        [Test]
+        public void TheCityHasTerracedAndFramedBlocks()
+        {
+            int stone = 0, slabs = 0, frames = 0;
+            for (int id = 0; id < World.BuildingCount; id++)
+            {
+                BuildingSite site = World.Building(id);
+                switch (site.Params.FacadeIndex)
+                {
+                    case FacadeKinds.StoneGrid: if (!site.OnRoof) stone++; break;
+                    case FacadeKinds.DarkSlab: slabs++; break;
+                    case FacadeKinds.WhiteFrame: frames++; break;
+                }
+            }
+            Debug.Log($"CityX shapes: {stone} terraced blocks, {frames} framed blocks ({slabs} slabs) of {World.BuildingCount} volumes");
+            Assert.Greater(stone, 10, "terraced blocks in the city");
+            Assert.Greater(frames, 10, "framed blocks in the city");
+            Assert.AreEqual(frames, slabs, "every framed block has its slab");
+        }
+
         [Test]
         public void NoWindowLooksIntoAnotherBlockOfTheSameBuilding()
         {

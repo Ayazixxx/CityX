@@ -37,15 +37,19 @@ namespace CityX.World.Plan
         /// <summary>0 for a box; otherwise round, a regular polygon of this many sides whose corners are on the circle <see cref="Width"/> across (BuildingSite.Sides).</summary>
         public readonly int Sides;
 
+        /// <summary>The facade its shape asks of it (FacadeKinds), or 0: its building's own.</summary>
+        public readonly int Facade;
+
         public MassVolume(double x0, double x1, double z0, double z1, double height)
             : this((x0 + x1) * 0.5, (z0 + z1) * 0.5, x1 - x0, z1 - z0, height, 1.0, 0.0, -1, false, false)
         {
         }
 
         public MassVolume(double centreX, double centreZ, double width, double depth, double height,
-            double turnX, double turnZ, int support, bool shell, bool wing, int sides = 0)
+            double turnX, double turnZ, int support, bool shell, bool wing, int sides = 0, int facade = 0)
         {
             Sides = sides;
+            Facade = facade;
             CentreX = centreX;
             CentreZ = centreZ;
             Width = width;
@@ -66,7 +70,11 @@ namespace CityX.World.Plan
         public bool Turned => TurnX != 1.0 || TurnZ != 0.0;
 
         public MassVolume StandingOn(int support) =>
-            new MassVolume(CentreX, CentreZ, Width, Depth, Height, TurnX, TurnZ, support, Shell, Wing, Sides);
+            new MassVolume(CentreX, CentreZ, Width, Depth, Height, TurnX, TurnZ, support, Shell, Wing, Sides, Facade);
+
+        /// <summary>The same block in a facade its shape asks for (FacadeKinds); <paramref name="wing"/>, a second block at street level.</summary>
+        public MassVolume Dressed(int facade, bool wing = false) =>
+            new MassVolume(CentreX, CentreZ, Width, Depth, Height, TurnX, TurnZ, Support, Shell, Wing || wing, Sides, facade);
 
         /// <summary>Its four corners in the lot frame.</summary>
         public void Corners(double[] xs, double[] zs)
@@ -113,6 +121,10 @@ namespace CityX.World.Plan
         Cantilever = 8,
         /// <summary>A round or many-sided tower (6 to 20 sides), sometimes with narrower round crowns on top.</summary>
         Round = 9,
+        /// <summary>Stages of stone that step back from one end as they climb, like a stair, and a glass box on the top one.</summary>
+        Terraced = 10,
+        /// <summary>A dark slab like a tower at one end, a white framed block beside it, and a low glass wing at the other end.</summary>
+        Framed = 11,
     }
 
     /// <summary>
@@ -153,6 +165,12 @@ namespace CityX.World.Plan
         /// weird stacked buildings super uncommon like 1% chance or something even if its just 1 stack".
         /// </summary>
         public const double OddStackChance = 0.01;
+
+        /// <summary>Of the taller blocks of the city proper that are not sculpted and have no wings, this share step up in terraces (<see cref="Terraced"/>).</summary>
+        public const double TerracedChance = 0.10;
+
+        /// <summary>Of the low and mid-rise blocks that have wings, this share are a slab, a framed block and a glass wing instead (<see cref="Framed"/>).</summary>
+        public const double FramedChance = 0.11;
 
         /// <summary>How far one stage of a twisted tower turns from the one below: tan of 4..9 degrees.</summary>
         private static readonly double[] TwistTangents = { 0.0699268119, 0.0874886635, 0.1051042353, 0.1227845609, 0.1405408347, 0.1583844403 };
@@ -361,14 +379,35 @@ namespace CityX.World.Plan
                 }
                 else
                 {
-                    winged = Staggered(width, depth, height, shapeRng, scale);
-                    form = BuildingForm.Staggered;
+                    // The last of them a slab, a frame and a glass wing where the lot and the height take one; a staggered pair where not.
+                    if (pickRoll >= 1.0 - FramedChance)
+                    {
+                        winged = Framed(width, depth, height, new DeterministicRandom((int)(pickRoll * int.MaxValue)), scale);   // (its own dice: the pair's stay as they were)
+                        form = BuildingForm.Framed;
+                    }
+                    if (winged == null)
+                    {
+                        winged = Staggered(width, depth, height, shapeRng, scale);
+                        form = BuildingForm.Staggered;
+                    }
                 }
                 if (winged != null)
                 {
                     return winged;
                 }
                 form = BuildingForm.Box;
+            }
+
+            // Terraces: a taller block of the city proper that steps back from one end as it climbs, a glass box on its top stage.
+            bool canTerrace = !plainZone && (mass == BuildingMass.MidRise || mass == BuildingMass.Slab || mass == BuildingMass.Tower) && rh >= 38.0 && rh <= 120.0;
+            if (canTerrace && formRoll >= sculptChance + wingChance * (1.0 - sculptChance) && pickRoll >= 1.0 - TerracedChance)
+            {
+                List<MassVolume> terraced = Terraced(width, depth, height, shapeRng, scale);
+                if (terraced != null)
+                {
+                    form = BuildingForm.Terraced;
+                    return terraced;
+                }
             }
 
             List<MassVolume> stack = Split(zone, mass, width, depth, height, rng, out hasPodium, scale, heightScale);
@@ -489,6 +528,87 @@ namespace CityX.World.Plan
                 : new MassVolume(-hx, xSplit, -hz, hz - setback, otherHeight);
             back = new MassVolume(back.CentreX, back.CentreZ, back.Width, back.Depth, back.Height, 1.0, 0.0, -1, false, true);
             return new List<MassVolume> { forward, back };
+        }
+
+        /// <summary>
+        /// Stages that step back from one end as they climb, like a stair seen from the street, each a little back from the front too, and a
+        /// glass box standing on the last (owner, 2026-12-10, with a picture of a stone office stepping up to a glass tower). Each stage and
+        /// the box are two storeys at least; the stone is the stages' (FacadeKinds.StoneGrid), the glass the box's.
+        /// </summary>
+        private static List<MassVolume> Terraced(double width, double depth, double height, DeterministicRandom rng, double scale)
+        {
+            double min = MinSide * scale;
+            int stages = Math.Min(4, (int)Math.Floor(height / MinHeight) - 1);
+            double step = (3.5 + 4.0 * rng.NextDouble()) * scale;
+            double front = (0.8 + 1.6 * rng.NextDouble()) * scale;
+            bool fromLeft = rng.NextDouble() < 0.5;
+            // The top stage carries the box, set in from its edges: it keeps the width and depth for that.
+            double inset = 1.6 * scale;
+            while (stages >= 2 && (width - (stages - 1) * step < min + 2.0 * inset || depth - (stages - 1) * front < min + 2.0 * inset))
+            {
+                stages--;
+            }
+            if (stages < 2)
+            {
+                return null;
+            }
+            double crown = MinHeight + (height >= MinHeight * (stages + 2) ? Storey : 0.0);
+            double each = Math.Floor((height - crown) / stages / Storey) * Storey;
+            if (each < MinHeight)
+            {
+                return null;
+            }
+            double hx = width * 0.5, hz = depth * 0.5;
+            var volumes = new List<MassVolume>(stages + 1);
+            double x0 = -hx, x1 = hx, z1 = hz;
+            for (int i = 0; i < stages; i++)
+            {
+                double stageHeight = i == stages - 1 ? height - crown - each * (stages - 1) : each;
+                volumes.Add(new MassVolume(x0, x1, -hz, z1, stageHeight).StandingOn(i - 1).Dressed(FacadeKinds.StoneGrid));
+                if (i < stages - 1)
+                {
+                    if (fromLeft) x0 += step; else x1 -= step;
+                    z1 -= front;
+                }
+            }
+            volumes.Add(new MassVolume(x0 + inset, x1 - inset, -hz + inset, z1 - inset, crown).StandingOn(stages - 1).Dressed(FacadeKinds.GlassBox));
+            return volumes;
+        }
+
+        /// <summary>
+        /// Three blocks side by side along the street (owner, 2026-12-10, with a picture of one at dusk): a dark slab at one end, the full
+        /// depth of the lot and a storey taller than the rest, like a tower; beside it the main block, white, with bands of glass, standing
+        /// back a little; and at the other end a low wing of glass, two or three storeys, its roof a terrace. Null on a lot too narrow for
+        /// three blocks or a building under four storeys.
+        /// </summary>
+        private static List<MassVolume> Framed(double width, double depth, double height, DeterministicRandom rng, double scale)
+        {
+            double min = MinSide * scale;
+            if (height < MinHeight + 2.0 * Storey)
+            {
+                return null;
+            }
+            double slab = Math.Min(Math.Max(min, width * 0.2), min * 1.4);
+            double wing = Math.Max(min, width * (0.24 + 0.10 * rng.NextDouble()));
+            double main = width - slab - wing;
+            double back = (1.5 + 2.5 * rng.NextDouble()) * scale;
+            double wingDepth = Math.Max(min, depth * (0.65 + 0.2 * rng.NextDouble()));
+            if (main < min * 1.3 || depth - back < min || wingDepth > depth)
+            {
+                return null;
+            }
+            double wingHeight = Storeys(height * 0.35, height - 2.0 * Storey);
+            bool slabLeft = rng.NextDouble() < 0.5;
+            double hx = width * 0.5, hz = depth * 0.5;
+            double a = slabLeft ? -hx : hx - slab;                    // the slab's low edge
+            double m = slabLeft ? -hx + slab : -hx + wing;            // the main block's
+            double w = slabLeft ? hx - wing : -hx;                    // the wing's
+            return new List<MassVolume>
+            {
+                new MassVolume(m, m + main, -hz, hz - back, height).Dressed(FacadeKinds.WhiteFrame),
+                new MassVolume(a, a + slab, -hz, hz, height + Storey).Dressed(FacadeKinds.DarkSlab, true),
+                new MassVolume(w, w + wing, hz - wingDepth, hz, wingHeight).Dressed(FacadeKinds.GlassBox, true),
+            };
         }
 
         // ------------------------------------------------------------------ sculpted towers

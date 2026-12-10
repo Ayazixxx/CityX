@@ -15,8 +15,9 @@ namespace CityX.World
         /// would be found in another building. Raised by one with such a change, where the seed itself is kept: what was saved under
         /// the laying-out before is set aside, exactly as another seed's is.
         /// 1 (2026-12-05): the monorail on a strip of its own, the lots along it cut back (docs/LAYERED_CITY_PLAN.md).
+        /// 3 (2026-12-10): two more shapes of building, terraced and framed, in place of some stepped and staggered ones (docs/BUILDING_SHAPES.md).
         /// </summary>
-        public const int PlanRevision = 2;
+        public const int PlanRevision = 3;
 
         /// <summary>
         /// The number a thing saved in a seed's city is kept under: the seed itself for the first laying-out (what was saved before

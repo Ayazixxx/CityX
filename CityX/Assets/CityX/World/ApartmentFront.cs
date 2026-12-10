@@ -130,7 +130,8 @@ namespace CityX.World
         /// </summary>
         public static ApartmentFront For(BuildingSite site, in WindowPlan plan)
         {
-            if (!site.Exists || site.Params.IsSpecial || site.Shell || site.OnRoof || site.Wing || site.Sides >= 3)
+            // (Nor a block whose shape says what it is made of: the stone stages and the framed block of FacadeKinds have no balconies.)
+            if (!site.Exists || site.Params.IsSpecial || site.Shell || site.OnRoof || site.Wing || site.Sides >= 3 || site.Params.FacadeIndex != FacadeKinds.Own)
             {
                 return None;
             }

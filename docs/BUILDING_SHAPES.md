@@ -106,3 +106,36 @@ Tests: `RoofTerraceTests` (each kind's furniture; on 400 random roofs with thing
 over what was there; the biggest clear rectangle; which roofs in the city, and more where a block stands back). `ExteriorDetailTests`
 and `RoofBillboardTests` know a terrace's lights are on the roof. `RoofTerraceCapture` (PlayMode, `-Graphics`) renders one of each and a
 setback's, by day and night, to `Logs/CityShots/roof-terrace-*.png`.
+
+## Terraced and framed blocks (2026-12-10)
+
+Owner, with the roof pictures, one of a tan stone office stepping up to a glass tower, and later one of a modern block at dusk ("another
+image of a building shape i like its the one with the purple sunset"). Two more forms in `Massing.Compose`, and for the first time a shape
+that says what its blocks are MADE OF.
+
+| Form | What it is | Who gets it |
+|---|---|---|
+| **Terraced** | two to four stages of tan stone with small windows in a grid, each standing on the one under it and cut back from the SAME end by 3.5 to 7.5 m (the other end's wall runs straight up) and a little from the front, a glass box set in on the last. A stair seen from the street; every stage's roof a setback, so a terrace as often as not | a tenth (`TerracedChance`) of the taller blocks of the city proper (mid-rise, slab, tower; 38 to 120 m at the classic scale) that are neither sculpted nor winged |
+| **Framed** | three blocks side by side filling the lot's width: a dark metal slab at one end, the lot's full depth and a storey taller, like a tower; the white main block with bands of glass, standing back 1.5 to 4 m; a low glass wing at the other end, a third of the height, coming forward to the street | 11 % (`FramedChance`) of the low and mid-rise blocks that have wings, in place of a staggered pair, where the lot takes three blocks and the building is four storeys or more (a staggered pair, as before, where not) |
+
+- **A shape's facades** (`FacadeKinds`, carried on `MassVolume.Facade` into `BuildingParams.FacadeIndex`, which nothing used): stone
+  grid, glass box, dark slab, white frame. `WindowGrid.PlanFor` gives the block that window style whatever its own roll (punched,
+  curtain, punched, ribbon: never scattered, which the city has none of) and `BuildingLook.Dressed` those walls (tan stone, dark metal, white plaster); its glass, roof, trim and
+  wear stay its building's own, and all the blocks of one building share one seed as the stages of a stepped tower do.
+- **The plan changed** for the buildings that became these (and for no others: the framed block rolls its own dice, so a staggered pair
+  that stays one is the pair it was), so `CitySeed.PlanRevision` is 3. The seed is the same.
+- In the classic test city: 88 terraced and 47 framed blocks of 12,482 buildings. In the game's: 943 more volumes (37,013).
+- **No balconies** on a block whose shape says what it is made of (`ApartmentFront`): the pictures have none.
+- **The spawn**: the game's own city starts where it did (`tools/cityplan -- tutoriallot`: the same node, the same tutorial lot).
+  The CLASSIC city's spawn moved about a hundred metres (the spawn is the junction with the most building volumes round it, and
+  there are more), so every test that samples "near the spawn" looks at another neighbourhood. Three met something new there and
+  were made to know it: an expressway's ramp lying on the ground is the ground under it (`BlockInteriorTests`); a window with the
+  foot of an outside stair before it is not one to walk a body into (`RealCityWindowVaultPlayTests.ApproachClear`); and 31 % of
+  balcony doors there have the stairs just inside, where 29 % had (`BalconyDoorsTests`, its bound a third now).
+- Not built of the pictures: the chamfered corners and the glass atrium cut diagonally through the stone block (every shape is boxes);
+  the louvres and the bridge of the framed one; its plaza of steps is the forecourts' (docs/OPEN_SPACE.md).
+
+Tests: `BuildingShapeTests` (`ATerracedBlockStepsBackFromOneEndUnderAGlassBox`, `AFramedBlockIsADarkSlabAWhiteBlockAndALowGlassWing`,
+`ABlockWearsTheFacadeItsShapeAsksFor`, `TheCityHasTerracedAndFramedBlocks`, and the rules every form keeps: inside the lot, standing on
+what is under it, touching and not overlapping). `TerracedAndFramedCapture` (PlayMode, `-Graphics`) rebuilds three of each alone above the
+city, `Logs/CityShots/shape-terraced-*.png`, `shape-framed-*.png`.

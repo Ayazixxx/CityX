@@ -186,7 +186,27 @@ namespace CityX.World
 
         public static BuildingLook For(BuildingSite site, FacadeStyle style)
         {
-            return For(site.Seed, site.Zone, site.Params.Mass, style);
+            return For(site.Seed, site.Zone, site.Params.Mass, style).Dressed(site.Params.FacadeIndex);
+        }
+
+        /// <summary>
+        /// The same look in the walls a block's shape asks for (FacadeKinds): tan stone panels, dark metal cladding, or white; its glass,
+        /// roof, trim and wear stay its building's own. A glass box, or none asked, is the look as it is.
+        /// </summary>
+        public BuildingLook Dressed(int facade)
+        {
+            WallMaterial wall;
+            Color tint;
+            switch (facade)
+            {
+                case FacadeKinds.StoneGrid: wall = WallMaterial.Stone; tint = new Color(0.74f, 0.61f, 0.49f); break;
+                case FacadeKinds.DarkSlab: wall = WallMaterial.Metal; tint = new Color(0.17f, 0.18f, 0.20f); break;
+                case FacadeKinds.WhiteFrame: wall = WallMaterial.Plaster; tint = new Color(0.90f, 0.90f, 0.87f); break;
+                default: return this;
+            }
+            float wear = Mathf.Min(WallWear, 0.5f);
+            return new BuildingLook(wall, tint, wear, wall, Scale(tint, 0.88f), Mathf.Min(BaseWear, 0.6f), TrimTint, RoofTint, RoofWear, UvOffset, GlassTint,
+                FrameTint, wall, tint, 0.0f);
         }
 
         /// <summary>

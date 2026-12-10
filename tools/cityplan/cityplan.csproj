@@ -25,6 +25,7 @@
     <Compile Include="..\..\CityX\Assets\CityX\World\StepStreets.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\PedestrianStreets.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\OpenSpace.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\OpenPropSizes.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.Furnishing.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.CarParks.cs" />

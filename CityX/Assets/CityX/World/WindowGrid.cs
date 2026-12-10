@@ -179,6 +179,14 @@ namespace CityX.World
             else
             {
                 style = PickStyle(WorldHash.Unit01(0, 0, StyleSalt, s), zone, building.Mass, BuildingTypes.For(seed, zone, building));
+                // A block whose shape asks for a facade wears it (FacadeKinds), whatever its roll.
+                switch (building.FacadeIndex)
+                {
+                    case FacadeKinds.StoneGrid: style = FacadeStyle.Punched; break;
+                    case FacadeKinds.GlassBox: style = FacadeStyle.Curtain; break;
+                    case FacadeKinds.DarkSlab: style = FacadeStyle.Punched; break;
+                    case FacadeKinds.WhiteFrame: style = FacadeStyle.Ribbon; break;
+                }
             }
 
             // Detail draws: independent streams so retuning one never moves another.
