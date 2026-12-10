@@ -219,3 +219,19 @@ about 32 and 10.8), so one is the other made **1.5 times bigger every way** (1.5
 build was 1.33 times the small bottle's height and 1.73 times its width, and stood squat beside it. It is now the small plastic
 bottle's height and width times 1.5 exactly (`TwoLitreBottleShape.TimesTheSmall`), with the small bottle's own neck, ring and cap.
 The waist for the hand and the hold are worked out from that, so the drinking animation still fits untouched.
+
+### No waist: the picture's shape (2026-12-10)
+
+Owner, of the one with a waist for the hand: "the 2 liter bottle shouldnt have that skinny part in the middle use the inca kola
+image i sent as a guide for shape". It is the picture's now: a footed base, **straight sides** all the way up the body, the label's
+band round the middle of it, a long round shoulder like a bullet's nose up to the neck.
+
+- **Its size, worked out again from real bottles**, since "1.5 times the small one every way" made a tall slim bottle (the small
+  plastic bottle here is slimmer than a real 20 oz): a real two-litre stands 316 mm against a 20 oz's 222, so it is **1.42 times
+  the small bottle's height** (`TimesAsTall`), and it is **2.9 times as tall as it is wide**, as the picture's and a real one are
+  (`TallToWide`). That makes it nearly twice the small bottle's width. Same neck and cap.
+- **The hand** cannot close round that, and no longer has a waist to: the bottle stands further off the palm by how much wider it is
+  (`PhizzTwoLitre.Wider`, 8 cm), and the fingers and thumb bend less by as much, opened to lie round its side
+  (`HeldDrink.FingerKnuckle`, `FingerTip`, the thumb's folds). Measured on the skin by `CanGripPlayTests`, which the two-litre is in
+  now: the palm and thumb on the bottle, the fingertips 6 mm in. Its mouth is that 8 cm to the side of where the small bottle's is
+  at the lips; the drinking animation is still untouched.

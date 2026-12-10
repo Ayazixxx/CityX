@@ -311,16 +311,21 @@ namespace CityX.Weapons
         public FingerAmounts StrongHandGrip => new FingerAmounts(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, ThumbTurn)
         {
             Authored = 1.0f,
-            IndexRootDegrees = FingerKnuckleDegrees,
-            IndexTipDegrees = FingerTipDegrees,
-            FingerRootDegrees = FingerKnuckleDegrees,
-            FingerTipDegrees = FingerTipDegrees,
+            IndexRootDegrees = FingerKnuckle,
+            IndexTipDegrees = FingerTip,
+            FingerRootDegrees = FingerKnuckle,
+            FingerTipDegrees = FingerTip,
             ThumbRootDegrees = ThumbRootFold,
             ThumbTipDegrees = ThumbTipFold,
         };
 
         public const float FingerKnuckleDegrees = 30.0f;
         public const float FingerTipDegrees = 5.0f;
+
+        /// <summary>How far the fingers bend at the knuckle and at the tip round this drink, degrees: the can's, unless it is wider (the two-litre).</summary>
+        protected virtual float FingerKnuckle => FingerKnuckleDegrees;
+
+        protected virtual float FingerTip => FingerTipDegrees;
 
         /// <summary>
         /// The thumb: turned away from the fingers, and folded at its root and tip, degrees. The can's thumb lies along its side to the lid; the bottle's

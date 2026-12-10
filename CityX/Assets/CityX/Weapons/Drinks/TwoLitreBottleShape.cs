@@ -4,63 +4,84 @@ namespace CityX.Weapons
 {
     /// <summary>
     /// THE SHAPE OF A TWO-LITRE PLASTIC BOTTLE (docs/PHIZZ_CAN.md "The two-litre PHIZZ"; owner, 2026-12-10, with a picture of one: "make
-    /// a phizz 2 liter plastic bottle version"; then: "figure out how much larger the 2 liter bottle should be in comparison to the 20oz
-    /// and make it look right"). TWO LITRES IS 3.38 TIMES TWENTY OUNCES (591 ml), and real bottles of the two sizes are the same shape
-    /// near enough (a 20 oz about 22 cm by 7.3, a two-litre about 32 by 10.8), so one is the other made <see cref="TimesTheSmall"/>
-    /// times bigger every way: 1.5, whose cube is 3.375. This is the small plastic bottle's height and width times that, with the same
-    /// neck, ring and screw cap (the two sizes take one cap), standing on its foot at the origin, drawn as much bigger than life as
-    /// the small bottles are (their Scale).
+    /// a phizz 2 liter plastic bottle version"; "figure out how much larger the 2 liter bottle should be in comparison to the 20oz and
+    /// make it look right"; and of a first one with a waist for the hand: "the 2 liter bottle shouldnt have that skinny part in the
+    /// middle use the inca kola image i sent as a guide for shape"). As the picture: a footed base, STRAIGHT SIDES all the way up the
+    /// body with the label's band round the middle of it, and a long round shoulder like a bullet's nose up to the neck.
     ///
-    /// ITS WAIST IS THE HAND'S: the fist that holds a drink is closed round the small bottle's body, and would stand open inches off a
-    /// straight two-litre's side, so this one is pinched in at the middle to that size (as the ones with a grip moulded in are). The
-    /// waist stands <see cref="Taller"/> higher than the small bottle's ribbed half, which is how much taller the whole bottle is: held
-    /// there, its mouth comes to the lips, and its cap to the other hand, exactly where the small bottle's do, so the one drinking
-    /// animation serves both.
+    /// ITS SIZE: a real two-litre stands about 316 mm against a 20 oz bottle's 222, so this one is <see cref="TimesAsTall"/> times
+    /// the small plastic bottle's height; and it is as stout as the picture's, <see cref="TallToWide"/> times as tall as it is wide (a
+    /// real one is 316 by 108). That is wider against the small bottle than a real two-litre is against a real 20 oz, the small
+    /// bottle here being a slim one. The neck, ring and screw cap are the small bottle's own: the two sizes take one cap. Standing on
+    /// its foot at the origin, drawn as much bigger than life as the small bottles are (their Scale).
+    ///
+    /// THE HAND holds it as much higher than the small bottle's grip as the whole bottle is taller (<see cref="Taller"/>), so its mouth
+    /// comes to the lips and its cap to the other hand where the small bottle's do; and, the bottle being about twice as wide, further
+    /// off the palm by the difference, with the fingers opened to lie round it (PhizzTwoLitre).
     /// </summary>
     public static class TwoLitreBottleShape
     {
         public static float Scale => PlasticBottleShape.Scale;
 
-        /// <summary>How many times the small (20 oz) bottle it is, each way: the cube root of two litres over 591 ml.</summary>
-        public const float TimesTheSmall = 1.5f;
+        /// <summary>How many times the small (20 oz) bottle's height it is: a real two-litre's 316 mm over a real 20 oz's 222.</summary>
+        public const float TimesAsTall = 316.0f / 222.0f;
 
-        /// <summary>Its height without its cap, the radius of its body, of the waist the hand goes round, and of its neck.</summary>
-        public const float Height = PlasticBottleShape.Height * TimesTheSmall, BodyRadius = PlasticBottleShape.BodyRadius * TimesTheSmall,
-            WaistRadius = PlasticBottleShape.BodyRadius, NeckRadius = PlasticBottleShape.NeckRadius;
+        /// <summary>How many times as tall as it is wide: the picture's, and a real one's.</summary>
+        public const float TallToWide = 2.9f;
+
+        /// <summary>Its height without its cap, the radius of its body, and of its neck.</summary>
+        public const float Height = PlasticBottleShape.Height * TimesAsTall, BodyRadius = Height / TallToWide * 0.5f, NeckRadius = PlasticBottleShape.NeckRadius;
+
+        /// <summary>How many times the small bottle's width it is: how much flatter its side lies in the hand.</summary>
+        public const float TimesAsWide = BodyRadius / PlasticBottleShape.BodyRadius;
 
         /// <summary>How much taller than the small plastic bottle it is: how far lower in the hand its foot hangs.</summary>
         public const float Taller = Height - PlasticBottleShape.Height;
 
-        /// <summary>The waist's straight, from and to.</summary>
-        public const float WaistFrom = PlasticBottleShape.RibsFrom + Taller, WaistTo = PlasticBottleShape.RibsTo + Taller;
+        /// <summary>Where the hand goes round it, from and to: the small bottle's grip, as much higher as this bottle is taller.</summary>
+        public const float HandFrom = PlasticBottleShape.RibsFrom + Taller, HandTo = PlasticBottleShape.RibsTo + Taller;
 
-        /// <summary>How high it is filled: into the shoulders.</summary>
-        public const float FilledTo = 0.305f;
+        /// <summary>Where the straight of its body ends and its shoulder begins.</summary>
+        public const float ShoulderFrom = Height * 0.72f;
 
-        /// <summary>The label's band round the upper body, from and to, and how far round each of its two prints goes (as wide as it is tall).</summary>
-        public const float LabelFrom = 0.229f, LabelTo = 0.295f, LabelRadius = PlasticBottleShape.LabelRadius * TimesTheSmall;
+        /// <summary>How high it is filled: into the shoulder.</summary>
+        public const float FilledTo = Height * 0.84f;
+
+        /// <summary>The label's band round the middle of the body, from and to, and how far round each of its two prints goes (as wide as it is tall).</summary>
+        public const float LabelFrom = Height * 0.34f, LabelTo = Height * 0.70f, LabelRadius = BodyRadius + 0.0015f;
         public static float LabelArcDegrees => (LabelTo - LabelFrom) / LabelRadius * Mathf.Rad2Deg;
 
         /// <summary>The bottle's wall: (radius, height) from the middle of its foot up to its lip.</summary>
-        public static readonly Vector2[] Profile =
-        {
-            // The foot: pushed up in the middle, standing on a ring of feet.
-            new Vector2(0.0000f, 0.0090f), new Vector2(0.0160f, 0.0050f), new Vector2(0.0330f, 0.0000f), new Vector2(0.0425f, 0.0060f),
-            new Vector2(BodyRadius, 0.0200f),
-            // The lower body, and in to the waist.
-            new Vector2(BodyRadius, 0.1000f), new Vector2(0.0425f, 0.1160f), new Vector2(0.0360f, 0.1280f), new Vector2(0.0316f, 0.1360f),
-            new Vector2(WaistRadius, WaistFrom), new Vector2(WaistRadius, WaistTo),
-            // Out again to the upper body, with the label's band on it.
-            new Vector2(0.0316f, 0.2100f), new Vector2(0.0370f, 0.2180f), new Vector2(0.0440f, 0.2250f),
-            new Vector2(LabelRadius, LabelFrom), new Vector2(LabelRadius, LabelTo),
-            // The shoulders up to the neck, its ring, and the lip: the small bottle's, as much higher as this one is taller.
-            new Vector2(0.0455f, 0.3010f), new Vector2(0.0390f, 0.3140f), new Vector2(0.0280f, 0.3250f), new Vector2(0.0190f, 0.3300f),
-            new Vector2(0.0140f, 0.2120f + Taller), new Vector2(0.0172f, 0.2140f + Taller), new Vector2(0.0172f, 0.2170f + Taller),
-            new Vector2(NeckRadius, 0.2190f + Taller), new Vector2(NeckRadius, 0.2360f + Taller), new Vector2(0.0120f, Height), new Vector2(0.0105f, Height),
-        };
+        public static readonly Vector2[] Profile = BuildProfile();
 
         /// <summary>The cap on it: the small bottle's, as much higher as this one is taller.</summary>
         public static readonly Vector2[] Cap = Raised(PlasticBottleShape.Cap);
+
+        private static Vector2[] BuildProfile()
+        {
+            float r = BodyRadius, neckFoot = 0.2120f + Taller;
+            var profile = new System.Collections.Generic.List<Vector2>
+            {
+                // The foot: pushed up in the middle, standing on a ring of feet.
+                new Vector2(0.0f, 0.010f), new Vector2(r * 0.38f, 0.006f), new Vector2(r * 0.74f, 0.0f), new Vector2(r * 0.95f, 0.007f), new Vector2(r, 0.022f),
+                // The body, straight, with the label's band on it.
+                new Vector2(r, LabelFrom - 0.005f), new Vector2(LabelRadius, LabelFrom), new Vector2(LabelRadius, LabelTo), new Vector2(r, LabelTo + 0.005f),
+            };
+            // The shoulder: round like a bullet's nose from the body's width in to the neck's ring (a quarter of an ellipse).
+            const int steps = 6;
+            for (int i = 0; i <= steps; i++)
+            {
+                float turn = i / (float)steps * Mathf.PI * 0.5f;
+                profile.Add(new Vector2(0.0170f + (r - 0.0170f) * Mathf.Cos(turn), ShoulderFrom + (neckFoot - 0.002f - ShoulderFrom) * Mathf.Sin(turn)));
+            }
+            // The neck's ring and the lip: the small bottle's, as much higher as this one is taller.
+            profile.AddRange(new[]
+            {
+                new Vector2(0.0140f, neckFoot), new Vector2(0.0172f, 0.2140f + Taller), new Vector2(0.0172f, 0.2170f + Taller),
+                new Vector2(NeckRadius, 0.2190f + Taller), new Vector2(NeckRadius, 0.2360f + Taller), new Vector2(0.0120f, Height), new Vector2(0.0105f, Height),
+            });
+            return profile.ToArray();
+        }
 
         private static Vector2[] Raised(Vector2[] profile)
         {

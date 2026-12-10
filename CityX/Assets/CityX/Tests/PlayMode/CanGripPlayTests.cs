@@ -27,11 +27,20 @@ namespace CityX.Tests
         /// <summary>The thumb lies on the can: its tip no further off it than this.</summary>
         private const float ThumbMostOff = 0.012f;
 
-        private static readonly string[] Drinks = { "Assets/CityX/Weapons/Cans/phizz_can.prefab", "Assets/CityX/Weapons/Cans/phizz_bottle.prefab" };
+        private static readonly string[] Drinks =
+        {
+            "Assets/CityX/Weapons/Cans/phizz_can.prefab", "Assets/CityX/Weapons/Cans/phizz_bottle.prefab", "Assets/CityX/Weapons/Cans/phizz_two_litre.prefab",
+        };
 
         /// <summary>The drink's radius at a height above its base, the game's metres: the can's outline, or the soda bottle's profile.</summary>
         private static float RadiusAt(HeldDrink drink, float height)
         {
+            if (drink is PhizzTwoLitre)
+            {
+                // A bottle half as wide again as the others, held with the hand opened round it (PhizzTwoLitre.Hold).
+                float h2 = height / TwoLitreBottleShape.Scale;
+                return h2 < 0.0f || h2 > TwoLitreBottleShape.Height ? 0.0f : BottleMesh.RadiusAt(TwoLitreBottleShape.Profile, h2, 0.006f) * TwoLitreBottleShape.Scale;
+            }
             if (drink is FullBottle)
             {
                 BottleShape shape = BottleShape.For(GlassBottleKinds.Soda);

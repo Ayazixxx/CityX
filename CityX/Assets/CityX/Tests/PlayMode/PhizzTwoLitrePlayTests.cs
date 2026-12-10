@@ -10,8 +10,8 @@ namespace CityX.Tests
 {
     /// <summary>
     /// TWO LITRES OF PHIZZ DRUNK (docs/PHIZZ_CAN.md "The two-litre PHIZZ"; owner, 2026-12-10: "make a phizz 2 liter plastic bottle
-    /// version, make it drinkable with moving liquid and turn into an empty plastic bottle after"): on the game's own body it is held by
-    /// its waist with its mouth where the small bottle's is (so the one animation brings it to the lips), a click drinks it, its cap
+    /// version, make it drinkable with moving liquid and turn into an empty plastic bottle after"): on the game's own body it is held
+    /// round its body with its mouth where the small bottle's is (so the one animation brings it to the lips), a click drinks it, its cap
     /// comes off, the drink in it moves and goes down, it heals; it is never thrown; and drunk it leaves its big empty bottle in the
     /// bag, a plastic thing to trade, and nothing in the hand.
     /// </summary>
@@ -21,7 +21,7 @@ namespace CityX.Tests
         private static GameObject Load(string path) => UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
 
         [UnityTest]
-        public IEnumerator HeldByItsWaistDrunkItsDrinkMovesAndGoesDownAndItsEmptyGoesInTheBag()
+        public IEnumerator HeldRoundItsBodyDrunkItsDrinkMovesAndGoesDownAndItsEmptyGoesInTheBag()
         {
             Time.captureFramerate = 60;
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -58,7 +58,11 @@ namespace CityX.Tests
                 var bottle = inventory.EquippedInstance(inventory.ActiveWeaponSlot)?.GetComponent<PhizzTwoLitre>();
                 Assert.IsNotNull(bottle, "no two-litre bottle in the hand");
                 Vector3 mouth = bottle.transform.parent.InverseTransformPoint(bottle.transform.TransformPoint(Vector3.up * (TwoLitreBottleShape.Height * TwoLitreBottleShape.Scale)));
-                Assert.Less(Vector3.Distance(smallMouth, mouth), 0.01f, "its mouth is not where the small bottle's is from the hand: the drinking animation would not bring it to the lips");
+                // Its mouth is where the small bottle's is from the hand, but for how much wider it is (it stands that much further off
+                // the palm): the drinking animation brings it to the lips.
+                Assert.AreEqual(PhizzTwoLitre.Wider, Vector3.Distance(smallMouth, mouth), 0.01f, "its mouth is not where the small bottle's is from the hand: the drinking animation would not bring it to the lips");
+                Assert.Less(PhizzTwoLitre.Wider, 0.1f);
+                Assert.AreEqual((TwoLitreBottleShape.LabelRadius - PlasticBottleShape.BodyRadius) * TwoLitreBottleShape.Scale, PhizzTwoLitre.Wider, 0.01f);
                 Assert.AreSame(bottle, body.GetComponent<PlayerInputReader>().EquippedDrink, "a click would not reach the bottle");
                 Assert.IsFalse(bottle.CanThrow, "the two-litre can be thrown: it is no weapon");
                 yield return null;

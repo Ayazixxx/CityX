@@ -30,28 +30,35 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void ItIsOneAndAHalfTimesTheSmallBottleEveryWayWithAWaistTheSameHandGoesRound()
+        public void ItIsARealTwoLitresHeightAgainstTheSmallBottleAndAsStoutAsThePicturesWithStraightSides()
         {
-            // Two litres is 3.38 times 20 oz (591 ml), and the two bottles are one shape: the cube root, 1.5 times each way (owner,
-            // 2026-12-10: "figure out how much larger the 2 liter bottle should be in comparison to the 20oz and make it look right").
-            Assert.AreEqual(2000.0f / 591.0f, Mathf.Pow(TwoLitreBottleShape.TimesTheSmall, 3.0f), 0.05f);
-            Assert.AreEqual(PlasticBottleShape.Height * TwoLitreBottleShape.TimesTheSmall, TwoLitreBottleShape.Height, 1e-5f);
-            Assert.AreEqual(PlasticBottleShape.BodyRadius * TwoLitreBottleShape.TimesTheSmall, TwoLitreBottleShape.BodyRadius, 1e-5f);
+            // A real two-litre stands 316 mm against a 20 oz bottle's 222, and is about 2.9 times as tall as it is wide, as the
+            // owner's picture of one is (2026-12-10: "figure out how much larger the 2 liter bottle should be in comparison to the
+            // 20oz and make it look right"; "use the inca kola image i sent as a guide for shape").
+            Assert.AreEqual(PlasticBottleShape.Height * 316.0f / 222.0f, TwoLitreBottleShape.Height, 1e-4f);
+            Assert.AreEqual(2.9f, TwoLitreBottleShape.Height / (TwoLitreBottleShape.BodyRadius * 2.0f), 0.01f);
+            Assert.Greater(TwoLitreBottleShape.TimesAsWide, 1.8f, "it is hardly wider than the small bottle");
             Assert.AreEqual(PlasticBottleShape.NeckRadius, TwoLitreBottleShape.NeckRadius, 1e-6f, "the two sizes do not take one cap");
-            Assert.AreEqual(PlasticBottleShape.BodyRadius, TwoLitreBottleShape.WaistRadius, 1e-6f, "the fist closed round the small bottle does not fit its waist");
-            // The waist is where the hand is: the small bottle's ribbed half, as much higher as the bottle is taller.
-            Assert.AreEqual(PlasticBottleShape.RibsFrom + TwoLitreBottleShape.Taller, TwoLitreBottleShape.WaistFrom, 1e-6f);
-            Assert.AreEqual(PlasticBottleShape.RibsTo + TwoLitreBottleShape.Taller, TwoLitreBottleShape.WaistTo, 1e-6f);
-            // The wall goes up all the way, never wider than its body, and is at its waist's radius all down the waist.
-            float last = -1.0f, widest = 0.0f;
+            // The hand is where the small bottle's is, as much higher as the bottle is taller: on the label's band.
+            Assert.AreEqual(PlasticBottleShape.RibsFrom + TwoLitreBottleShape.Taller, TwoLitreBottleShape.HandFrom, 1e-6f);
+            Assert.GreaterOrEqual(TwoLitreBottleShape.HandFrom, TwoLitreBottleShape.LabelFrom);
+            Assert.LessOrEqual(TwoLitreBottleShape.HandTo, TwoLitreBottleShape.LabelTo);
+            // No waist (owner: "shouldnt have that skinny part in the middle"): from its foot to its shoulder the wall is nowhere
+            // narrower than its body; above, it only narrows, up to the neck.
+            float last = -1.0f, widest = 0.0f, above = float.MaxValue;
             foreach (Vector2 point in TwoLitreBottleShape.Profile)
             {
                 Assert.GreaterOrEqual(point.y, last - 0.0101f, "the wall doubles back down");
                 last = Mathf.Max(last, point.y);
                 widest = Mathf.Max(widest, point.x);
-                if (point.y >= TwoLitreBottleShape.WaistFrom && point.y <= TwoLitreBottleShape.WaistTo)
+                if (point.y >= 0.022f && point.y <= TwoLitreBottleShape.ShoulderFrom)
                 {
-                    Assert.AreEqual(TwoLitreBottleShape.WaistRadius, point.x, 1e-6f);
+                    Assert.GreaterOrEqual(point.x, TwoLitreBottleShape.BodyRadius - 1e-6f, $"the body is pinched in at {point.y} m");
+                }
+                else if (point.y > TwoLitreBottleShape.ShoulderFrom && point.y < 0.2120f + TwoLitreBottleShape.Taller)
+                {
+                    Assert.LessOrEqual(point.x, above + 1e-6f, "the shoulder widens again on its way to the neck");
+                    above = point.x;
                 }
             }
             Assert.AreEqual(TwoLitreBottleShape.LabelRadius, widest, 1e-6f);
