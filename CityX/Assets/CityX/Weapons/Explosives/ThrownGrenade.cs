@@ -1,3 +1,4 @@
+using CityX.Character;
 using UnityEngine;
 
 namespace CityX.Weapons
@@ -139,7 +140,7 @@ namespace CityX.Weapons
         /// <summary>
         /// SEMTEX STICKS (owner, 2026-11-11: "a semtex sticky grenade that is just the grenade that just sticks to whatever surface it touches,
         /// it sticks to players and enemies too wherever it contacts them"): on its first touch it stops dead, flat against what it hit, and is
-        /// carried by it: a body's nearest bone to where it landed (so it rides an arm or a back as they move), a moving thing, or the city.
+        /// carried by it: the bone of a body whose skin it landed on (so it rides an arm or a back as they move), a moving thing, or the city.
         /// </summary>
         private void OnCollisionEnter(Collision collision)
         {
@@ -186,7 +187,10 @@ namespace CityX.Weapons
             }
         }
 
-        /// <summary>What a stuck grenade rides: a body's bone nearest the point (a body's capsule is its whole self), else what it hit.</summary>
+        /// <summary>
+        /// What a stuck grenade rides: the bone of a body whose skin the point is on (a body's capsule is its whole self; PosedBodyBone), a
+        /// body of another build's nearest joint, else what it hit.
+        /// </summary>
         private static Transform AnchorFor(Collider surface, Vector3 point)
         {
             Animator animator = surface.GetComponentInParent<Animator>();
@@ -196,7 +200,11 @@ namespace CityX.Weapons
             }
             if (animator != null && animator.isHuman)
             {
-                Transform nearest = null;
+                Transform nearest = PosedBodyBone.Nearest(animator, point);
+                if (nearest != null)
+                {
+                    return nearest;
+                }
                 float best = float.MaxValue;
                 foreach (HumanBodyBones bone in Carriers)
                 {

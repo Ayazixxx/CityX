@@ -122,6 +122,45 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// It rides the bone whose SKIN it landed on. A thigh's bone is at the hip, as near the lower belly as the hips' own bone, so by the
+        /// nearest joint one stuck low on the belly rode a leg and swung with every stride.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ItRidesTheBoneWhoseSkinItLandedOn()
+        {
+#if UNITY_EDITOR
+            Ground();
+            GameObject body = Object.Instantiate(Load("Assets/CityX/Character/Player.prefab"), new Vector3(0.0f, 0.05f, 4.0f), Quaternion.identity);
+            body.GetComponent<PlayerInputReader>().enabled = false;
+            _made.Add(body);
+            yield return null;
+            Animator animator = body.GetComponentInChildren<Animator>();
+            Vector3 Bone(HumanBodyBones bone) => animator.GetBoneTransform(bone).position;
+            float radius = body.GetComponent<CharacterController>().radius;
+
+            // Low on the belly, in the middle of the front: a hand's width under the hips' bone, where the two thighs' bones are as near.
+            Vector3 belly = Bone(HumanBodyBones.Hips) + Vector3.down * 0.2f + Vector3.back * radius;
+            Transform under = PosedBodyBone.Nearest(animator, belly);
+            Assert.IsTrue(under == animator.GetBoneTransform(HumanBodyBones.Hips) || under == animator.GetBoneTransform(HumanBodyBones.Spine),
+                $"low on the belly it rides {under.name}, not the trunk");
+
+            // And a limb's skin is the limb's: the middle of a shin, the back of a forearm, the top of the head.
+            Vector3 shin = Vector3.Lerp(Bone(HumanBodyBones.RightLowerLeg), Bone(HumanBodyBones.RightFoot), 0.5f) + Vector3.back * 0.1f;
+            Assert.AreEqual(animator.GetBoneTransform(HumanBodyBones.RightLowerLeg), PosedBodyBone.Nearest(animator, shin), "on a shin");
+            Vector3 forearm = Vector3.Lerp(Bone(HumanBodyBones.LeftLowerArm), Bone(HumanBodyBones.LeftHand), 0.4f) + Vector3.left * 0.1f;
+            Assert.AreEqual(animator.GetBoneTransform(HumanBodyBones.LeftLowerArm), PosedBodyBone.Nearest(animator, forearm), "on a forearm");
+            Assert.AreEqual(animator.GetBoneTransform(HumanBodyBones.Head), PosedBodyBone.Nearest(animator, Bone(HumanBodyBones.Head) + Vector3.up * 0.4f), "on the head");
+
+            // The grenade itself, put there, rides the same.
+            ThrownGrenade semtex = ThrownGrenade.Spawn(Thrown(), belly + Vector3.back * 0.5f, Vector3.zero, null, false);
+            semtex.Stick(body.GetComponent<CharacterController>(), belly, Vector3.back);
+            Assert.AreEqual(under, semtex.StuckTo, "the grenade stuck low on the belly");
+#else
+            yield break;
+#endif
+        }
+
         /// <summary>On another player's screen the throw is Semtex too, and sticks the same way.</summary>
         [UnityTest]
         public IEnumerator AnotherPlayersCopyIsSemtexToo()
