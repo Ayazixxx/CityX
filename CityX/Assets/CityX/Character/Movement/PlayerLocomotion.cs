@@ -509,6 +509,23 @@ namespace CityX.Character
         /// bridging the two, the same shape CityX.Core.PlaySession already
         /// uses to bridge the title and world scenes.
         /// </summary>
+        /// <summary>
+        /// Whether a body this far down is standing in something built down here: the sewers' old works reach 25 m and more under the
+        /// lowest ground over them (docs/SEWERS.md), which under low ground is below <see cref="FallThroughWorldY"/>, and a body in a
+        /// hall there was put back on the street every step. Asked only of a body already below that height.
+        /// </summary>
+        private bool InTheSewersDownHere()
+        {
+            CityWorld world = CurrentWorld.Instance;
+            if (world == null)
+            {
+                return false;
+            }
+            // (From the chest: the feet of a body wading a hall's basin are under its floor.)
+            Vector3 chest = transform.position + Vector3.up * (WorldHeight * 0.5f);
+            return SewerPlan.For(world.Plan).DarknessAt(chest.x, chest.y, chest.z) > 0.0;
+        }
+
         private void RecoverFromFallingThroughTheWorld()
         {
             TerrainField terrain = CurrentWorld.Instance?.Terrain;
@@ -1273,7 +1290,7 @@ namespace CityX.Character
             // Tick, unconditionally -- cheap when it never fires (which is
             // every ordinary frame), and it must run before anything below
             // that assumes the body is somewhere real.
-            if (transform.position.y < FallThroughWorldY)
+            if (transform.position.y < FallThroughWorldY && !InTheSewersDownHere())
             {
                 RecoverFromFallingThroughTheWorld();
             }
