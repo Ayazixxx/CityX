@@ -635,6 +635,14 @@ namespace CityX.UI
                 case "phizzbottle":
                 case "full_bottle":
                     return ItemRegistry.PhizzBottle;
+                case "plasticphizz":
+                case "phizzplastic":
+                case "phizz_plastic_bottle":
+                    return ItemRegistry.PhizzPlasticBottle;
+                case "plasticbottle":
+                case "emptybottle":
+                case "plastic_bottle":
+                    return ItemRegistry.PlasticBottle;
                 case "ak":
                 case "ak47":
                 case "ak-47":

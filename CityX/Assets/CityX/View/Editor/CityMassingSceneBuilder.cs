@@ -309,6 +309,7 @@ namespace CityX.ViewEditor
             GameObject sprayCanPrefab = CityX.WeaponsEditor.SprayCanBuilder.Build();
             GameObject phizzCanPrefab = CityX.WeaponsEditor.PhizzCanBuilder.Build();
             GameObject phizzBottlePrefab = CityX.WeaponsEditor.FullBottleBuilder.Build();
+            GameObject phizzPlasticBottlePrefab = CityX.WeaponsEditor.PhizzPlasticBottleBuilder.Build(out GameObject plasticBottlePrefab);
             GameObject knightHelmetPrefab = CityX.WearablesEditor.KnightHelmetBuilder.Build();
             GameObject farmerHatPrefab = CityX.WearablesEditor.FarmerHatBuilder.Build();
             GameObject plasticBagPrefab = CityX.WearablesEditor.PlasticBagBuilder.Build();
@@ -685,6 +686,10 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.PhizzCan, Prefab = phizzCanPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.PhizzBottle, Prefab = phizzBottlePrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.PhizzPlasticBottle, Prefab = phizzPlasticBottlePrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.PlasticBottle, Prefab = plasticBottlePrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.ArcaneStaff, Prefab = arcaneStaffPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

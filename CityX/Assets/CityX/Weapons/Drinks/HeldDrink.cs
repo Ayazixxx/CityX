@@ -150,7 +150,10 @@ namespace CityX.Weapons
 
         private bool BeingDrunk => Holder != null && Holder.GetComponent<Drinker>() is Drinker drinker && drinker.Drinking;
 
-        public bool CanThrow => !_throwing && !BeingDrunk;
+        /// <summary>Whether it is thrown at all: a drink that is no weapon is not (the plastic PHIZZ bottle).</summary>
+        protected virtual bool Throwable => true;
+
+        public bool CanThrow => Throwable && !_throwing && !BeingDrunk;
 
         public bool IsThrowing => _throwing;
 

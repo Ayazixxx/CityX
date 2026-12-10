@@ -64,6 +64,55 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator RenderTheBottleDrink() => RenderDrinking("Assets/CityX/Weapons/Cans/phizz_bottle.prefab", "bottle-drink");
 
+        /// <summary>The plastic PHIZZ bottle drunk the same way: plastic-bottle-drink-*.png (the cap off, the drink moving and going down).</summary>
+        [UnityTest]
+        public IEnumerator RenderThePlasticBottleDrink() => RenderDrinking("Assets/CityX/Weapons/Cans/phizz_plastic_bottle.prefab", "plastic-bottle-drink");
+
+        /// <summary>
+        /// The plastic PHIZZ bottle standing: full, half drunk, and the empty one kept to trade, with the glass bottle beside them for
+        /// size, from in front and from the side: plastic-bottle-*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RenderThePlasticBottle()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            LogAssert.ignoreFailingMessages = true;
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0.0f, -0.5f, 0.0f);
+            ground.transform.localScale = new Vector3(40.0f, 1.0f, 40.0f);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.3f;
+            sun.transform.rotation = Quaternion.Euler(35.0f, 160.0f, 0.0f);
+            var camera = new GameObject("Cam").AddComponent<Camera>();
+            camera.fieldOfView = 30.0f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.62f, 0.68f, 0.76f);
+            var made = new System.Collections.Generic.List<GameObject> { ground, sun.gameObject, camera.gameObject };
+            GameObject Stand(string path, float x)
+            {
+                GameObject thing = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path), new Vector3(x, 0.0f, 0.0f), Quaternion.Euler(0.0f, 90.0f, 0.0f));
+                if (thing.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
+                made.Add(thing);
+                return thing;
+            }
+            Stand("Assets/CityX/Weapons/Cans/phizz_bottle.prefab", -0.75f);
+            Stand("Assets/CityX/Weapons/Cans/phizz_plastic_bottle.prefab", -0.25f);
+            Stand("Assets/CityX/Weapons/Cans/phizz_plastic_bottle.prefab", 0.25f).GetComponent<HeldDrink>().SetDrunk(0.5f);
+            Stand("Assets/CityX/Weapons/Cans/plastic_bottle.prefab", 0.75f);
+            yield return null;
+            yield return null;
+            var middle = new Vector3(0.0f, 0.32f, 0.0f);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "plastic-bottle-front", middle + new Vector3(0.0f, 0.15f, 3.6f), middle);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "plastic-bottle-back", middle + new Vector3(0.0f, 0.15f, -3.6f), middle);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "plastic-bottle-close", new Vector3(0.0f, 0.42f, 0.0f) + new Vector3(0.4f, 0.1f, 1.7f), new Vector3(0.0f, 0.38f, 0.0f));
+            foreach (GameObject thing in made) Object.Destroy(thing);
+#else
+            yield break;
+#endif
+        }
+
         private static IEnumerator RenderDrinking(string prefabPath, string prefix)
         {
             CaptureGuard.NeedsGraphics();

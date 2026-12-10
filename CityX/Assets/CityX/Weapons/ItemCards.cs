@@ -54,7 +54,7 @@ namespace CityX.Weapons
             {
                 card.Kind = "Junk";
                 card.Hands = "In the bag";
-                card.Note("Snapped: it will not fight again");
+                card.Note(itemId == ItemRegistry.PlasticBottle ? "Empty: nothing left to drink" : "Snapped: it will not fight again");
                 return card;
             }
             if (card.Kind == "Item" && known)

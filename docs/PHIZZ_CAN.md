@@ -93,6 +93,40 @@ Owner, 2026-11-23: "make the glass bottle full of piss yellow liquid and when yo
   comes out of the bag (as grenades do). The empty bottle goes in the bag while there are more to drink, stays in the hand after the last (set down at
   the feet if the bag is full). `/spawn` and `/equip` hand out 6.
 
+## The plastic PHIZZ bottle (`PhizzPlasticBottle`, `phizz_plastic_bottle`; 2026-12-09)
+
+Owner, with a picture of a half-litre plastic drinks bottle: "make a plastic bottle version of phizz complete with drinking animation
+and moving liquid on the inside. reuse the same opening sound from the glass bottle for now". And while it was being built: "the
+plastic bottle isnt a weapon its a bargaining tool you can collect for trading with plastivores".
+
+- **A drink, never a weapon.** Held, drunk and stacked as the glass bottle is (the same clip, `bottle_drink`: the left hand pulls its cap
+  off with the glass bottle's opening sound, the drink goes down, it heals), and it goes on the hotbar. It is not thrown
+  (`HeldDrink.Throwable`), has no thrown copy, and is in no list of weapons. It heals the glass bottle's 100 over 10 s (mine, until the
+  owner says). Uncommon. Console: `plasticphizz`.
+- **Emptied it is a Plastic Bottle** (`plastic_bottle`, `ItemRegistry.JunkCategory`): into the bag (20 to a slot), or down at the feet if
+  the bag is full; nothing can hold it. The hand is left empty after the last one. It is for trading with the Plastivores; what it is
+  worth is the owner's to say. Console: `plasticbottle`.
+- **The model** (`PlasticBottleShape`, `PhizzPlasticBottleBuilder`): a moulded foot, four ribs round the lower half where the fist goes, a
+  waist, a smooth panel with PHIZZ's label front and back, shoulders, a neck with its ring, a yellow screw cap. The glass soda bottle's
+  height and size exactly, and no thicker where it is held, so the same hold and the same clip fit it. 2,248 triangles. The picture
+  sent was another company's bottle: only what any such bottle has was taken from it, nothing of its label or its moulded mark.
+- **Its wall is opaque** like the glass bottle's (a see-through thing gets no black line): pale where no drink is behind it, the drink's
+  yellow below the level.
+- **The drink moves** (`LiquidSlosh`, `BottledDrink`, `_CityXLiquidTilt` in `CityXLiquid.hlsl`): the surface leans as the bottle is
+  moved. A push piles the drink up on the side the bottle is leaving; it swings back past level about 1.2 times a second and settles
+  in a few swings; never steeper than 1 in 2. Worked out from the bottle's own place frame by frame, on each machine for itself. **The
+  glass PHIZZ bottle has it too**: both are a `BottledDrink` now (the cap, the level and the lean are shared; `FullBottle` keeps what
+  is the glass one's: it is thrown, it shatters, and emptied it is the soda bottle, a weapon).
+- Struck or shot where it lies it splashes and is gone (plastic does not shatter; nothing is left).
+
+Tests: `LiquidSloshTests`, `PhizzPlasticBottleTests` (EditMode); `PhizzPlasticBottlePlayTests` (a click to the end, twice: the cap, the
+drink moving and going down, the heal, an empty in the bag each time, the hand empty, never thrown). Pictures:
+`PhizzCanCapture.RenderThePlasticBottle` (`plastic-bottle-*.png`: empty, half, full, the glass one beside them) and
+`RenderThePlasticBottleDrink` (`plastic-bottle-drink-*.png`).
+
+Not yet: bubbles in the drink; a crushed or crumpled empty; a label of the plastic bottle's own (it wears the glass bottle's, small);
+the empty left lying where a full one is shot.
+
 ## Thrown, splashed, shot (2026-11-23)
 
 Owner: "in inventory primary or secondary and you hold it in hand, click to drink hold right click to aim and click to throw when aiming", "make a yellow

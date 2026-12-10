@@ -47,9 +47,10 @@ namespace CityX.Weapons
                     DroppedLeftover(holder, leftover);
                 }
             }
-            else if (!string.IsNullOrEmpty(leftover))
+            else if (!string.IsNullOrEmpty(leftover) && !inventory.EquipItemId(leftover, holder))
             {
-                inventory.EquipItemId(leftover, holder);
+                // What is left is nothing to hold (the plastic bottle, emptied: a thing only carried): into the bag, or down at the feet.
+                inventory.AddOrSetDown(leftover, Items.ItemInstanceData.None);
             }
         }
 
@@ -57,6 +58,11 @@ namespace CityX.Weapons
         private static void DroppedLeftover(GameObject holder, string leftover)
         {
             var inventory = holder.GetComponent<Inventory>();
+            if (inventory != null && Items.ItemRegistry.TryGet(leftover, out Items.ItemDefinition what) && string.IsNullOrEmpty(what.EquipSlot))
+            {
+                inventory.AddOrSetDown(leftover, Items.ItemInstanceData.None);   // a thing only carried lies as a dropped thing does, to be picked up
+                return;
+            }
             GameObject prefab = inventory != null ? inventory.PrefabForItem(leftover) : null;
             if (prefab != null)
             {

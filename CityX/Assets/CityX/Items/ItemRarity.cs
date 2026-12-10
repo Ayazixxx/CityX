@@ -93,6 +93,8 @@ namespace CityX.Items
             [ItemRegistry.SprayCan] = Rarity.Common,
             [ItemRegistry.PhizzCan] = Rarity.Uncommon,
             [ItemRegistry.PhizzBottle] = Rarity.Uncommon,
+            [ItemRegistry.PhizzPlasticBottle] = Rarity.Uncommon,
+            [ItemRegistry.PlasticBottle] = Rarity.Common,
             [ItemRegistry.Flashlight] = Rarity.Common,
             [ItemRegistry.JerryCan] = Rarity.Common,
             [ItemRegistry.HoodedCloak] = Rarity.Uncommon,

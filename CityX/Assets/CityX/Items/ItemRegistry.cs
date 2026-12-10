@@ -67,6 +67,13 @@ namespace CityX.Items
         public const string BrokenPlasticSpoon = "broken_plastic_spoon";
         public const string BrokenPlasticKnife = "broken_plastic_knife";
 
+        /// <summary>
+        /// PHIZZ in a plastic bottle (docs/PHIZZ_CAN.md; owner, 2026-12-09): a drink, never a weapon; and the bottle emptied, a thing only
+        /// carried, to trade (owner: "a bargaining tool you can collect for trading with plastivores").
+        /// </summary>
+        public const string PhizzPlasticBottle = "phizz_plastic_bottle";
+        public const string PlasticBottle = "plastic_bottle";
+
         /// <summary>The plastic cutlery, whole.</summary>
         public static readonly string[] PlasticCutlery = { PlasticFork, PlasticSpoon, PlasticKnife };
 
@@ -257,6 +264,8 @@ namespace CityX.Items
             [SprayCan] = new ItemDefinition(SprayCan, "Spray Can", "tool", EquipSlots.Primary, 1),
             [PhizzCan] = new ItemDefinition(PhizzCan, "PHIZZ Banana Soda", DrinkCategory, EquipSlots.Primary, EndlessStack),
             [PhizzBottle] = new ItemDefinition(PhizzBottle, "PHIZZ Bottle", DrinkCategory, EquipSlots.Primary, EndlessStack),
+            [PhizzPlasticBottle] = new ItemDefinition(PhizzPlasticBottle, "PHIZZ Plastic Bottle", DrinkCategory, EquipSlots.Primary, EndlessStack),
+            [PlasticBottle] = new ItemDefinition(PlasticBottle, "Plastic Bottle", JunkCategory, string.Empty, BrokenPlasticStack),
             // Hats and helmets on the head; the face (the mask slot) is worn beside them.
             [KnightHelmet] = new ItemDefinition(KnightHelmet, "Knight Helmet", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
             // A wide straw hat: Meshy's, cut off its figure (Wearables/FarmerHat).
