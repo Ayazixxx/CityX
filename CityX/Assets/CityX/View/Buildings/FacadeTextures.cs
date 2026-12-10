@@ -18,7 +18,7 @@ namespace CityX.View
     /// A pixel is shaded from four things the same way for every material: albedo, smoothness, and a relief height in MILLIMETRES, from
     /// which the normal map is derived. Everything is built from periodic noise and wrapped distances, so a tile meets itself.
     /// </summary>
-    public static class FacadeTextures
+    public static partial class FacadeTextures
     {
         public const int Size = 512;
         public const int Columns = 4;
@@ -85,32 +85,37 @@ namespace CityX.View
             var tile = new Tile(size);
             float tx = TileMetresX[slice];
             float ty = TileMetresY[slice];
+            // Drawn on a grid of TexelsAcross (FacadeTextures.Grit.cs): a bigger tile repeats each texel.
+            int texel = Mathf.Max(1, size / TexelsAcross);
+            int texels = size / texel;
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float u = (x + 0.5f) / size;
-                    float v = (y + 0.5f) / size;
+                    int px = x / texel, py = y / texel;
+                    float u = (px + 0.5f) / texels;
+                    float v = (py + 0.5f) / texels;
                     float r, g, b, s, h;
                     switch (slice)
                     {
-                        case 0: Concrete(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 1: Brick(u, v, x, y, RedBrick, out r, out g, out b, out s, out h); break;
-                        case 2: Plaster(u, v, x, y, out r, out g, out b, out s, out h); break;
-                        case 3: Metal(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 4: Stone(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 5: Ceramic(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 6: Spandrel(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 7: Roof(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 8: Paving(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 9: Asphalt(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 10: Earth(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 11: Setts(u, v, x, y, tx, ty, out r, out g, out b, out s, out h); break;
-                        case 12: Brick(u, v, x, y, GreyBrick, out r, out g, out b, out s, out h); break;
-                        case 13: Brick(u, v, x, y, BlueBrick, out r, out g, out b, out s, out h); break;
-                        case 14: Brick(u, v, x, y, StockBrick, out r, out g, out b, out s, out h); break;
-                        default: Brick(u, v, x, y, MossBrick, out r, out g, out b, out s, out h); break;
+                        case 0: Concrete(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 1: Brick(u, v, px, py, RedBrick, out r, out g, out b, out s, out h); break;
+                        case 2: Plaster(u, v, px, py, out r, out g, out b, out s, out h); break;
+                        case 3: Metal(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 4: Stone(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 5: Ceramic(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 6: Spandrel(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 7: Roof(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 8: Paving(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 9: Asphalt(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 10: Earth(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 11: Setts(u, v, px, py, tx, ty, out r, out g, out b, out s, out h); break;
+                        case 12: Brick(u, v, px, py, GreyBrick, out r, out g, out b, out s, out h); break;
+                        case 13: Brick(u, v, px, py, BlueBrick, out r, out g, out b, out s, out h); break;
+                        case 14: Brick(u, v, px, py, StockBrick, out r, out g, out b, out s, out h); break;
+                        default: Brick(u, v, px, py, MossBrick, out r, out g, out b, out s, out h); break;
                     }
+                    Weather(slice, u, v, px, py, tx, ty, ref r, ref g, ref b, ref s, ref h);
                     int i = y * size + x;
                     tile.R[i] = Mathf.Clamp01(r);
                     tile.G[i] = Mathf.Clamp01(g);
@@ -119,6 +124,7 @@ namespace CityX.View
                     tile.Height[i] = h;
                 }
             }
+            Finish(tile, slice, texel);
             return tile;
         }
 

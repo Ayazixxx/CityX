@@ -38,6 +38,52 @@ namespace CityX.ViewEditor
             Build(true);
         }
 
+        /// <summary>
+        /// Where sets of the two atlases are kept to go back to (outside Assets, so nothing imports them): one folder a set. The first:
+        /// <see cref="ClassicSet"/>, the clean set the city had until the grit (owner, 2026-12-09: "keep these current textures saved
+        /// somewhere incase i want to go back").
+        /// </summary>
+        public const string KeptDirectory = "SourceArt/CityTextures";
+
+        public const string ClassicSet = "Classic-2026-12-09";
+
+        /// <summary>The clean set from before the grit put back as the city's textures (the grit: Regenerate).</summary>
+        [MenuItem("CityX/City Textures/Go back to the classic set")]
+        public static void RestoreClassic()
+        {
+            RestoreKept(ClassicSet);
+        }
+
+        /// <summary>The grit drawn again (after going back to the classic set).</summary>
+        [MenuItem("CityX/City Textures/Draw the gritty set")]
+        public static void DrawGritty()
+        {
+            Build(true);
+        }
+
+        /// <summary>A kept set's two atlases copied over the city's, and imported as they are.</summary>
+        public static void RestoreKept(string set)
+        {
+            string project = Directory.GetParent(Application.dataPath).FullName;
+            string from = Path.Combine(project, KeptDirectory, set);
+            foreach (string assetPath in new[] { AlbedoPath, NormalPath })
+            {
+                string kept = Path.Combine(from, Path.GetFileName(assetPath));
+                if (!File.Exists(kept))
+                {
+                    Debug.LogError($"CityX: no {Path.GetFileName(assetPath)} is kept in {from}.");
+                    return;
+                }
+                File.Copy(kept, Absolute(assetPath), true);
+            }
+            AssetDatabase.Refresh();
+            Configure(AlbedoPath, false);
+            Configure(NormalPath, true);
+            EnsureMaterial();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"CityX: the city's textures are the kept set {set}.");
+        }
+
         public static void Build(bool overwrite)
         {
             Directory.CreateDirectory(Path.Combine(Directory.GetParent(Application.dataPath).FullName, Directory_));

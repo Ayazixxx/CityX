@@ -293,12 +293,16 @@ namespace CityX.Tests
                 // How different the pixels either side of the wrap are, against how different neighbouring pixels are anywhere else in the
                 // tile: a seam would be a cliff, an ordinary joint or grain is not.
                 double across = 0.0, within = 0.0, up = 0.0, withinUp = 0.0;
+                var steps = new double[size - 1];
+                var stepsUp = new double[size - 1];
                 for (int y = 0; y < size; y++)
                 {
                     across += Mathf.Abs(Luma(tile, 0, y) - Luma(tile, size - 1, y));
                     for (int x = 0; x < size - 1; x++)
                     {
-                        within += Mathf.Abs(Luma(tile, x, y) - Luma(tile, x + 1, y));
+                        float step = Mathf.Abs(Luma(tile, x, y) - Luma(tile, x + 1, y));
+                        within += step;
+                        steps[x] += step;
                     }
                 }
                 for (int x = 0; x < size; x++)
@@ -306,15 +310,72 @@ namespace CityX.Tests
                     up += Mathf.Abs(Luma(tile, x, 0) - Luma(tile, x, size - 1));
                     for (int y = 0; y < size - 1; y++)
                     {
-                        withinUp += Mathf.Abs(Luma(tile, x, y) - Luma(tile, x, y + 1));
+                        float step = Mathf.Abs(Luma(tile, x, y) - Luma(tile, x, y + 1));
+                        withinUp += step;
+                        stepsUp[y] += step;
                     }
+                }
+                // A joint painted lit on one side and dark on the other (FacadeTextures.Grit: Bevel) is a step wherever it is, and one
+                // lies on the tile's edge: the wrap may be as rough as the roughest joint inside the tile, and no rougher.
+                double roughest = 0.0, roughestUp = 0.0;
+                for (int i = 0; i < size - 1; i++)
+                {
+                    roughest = System.Math.Max(roughest, steps[i]);
+                    roughestUp = System.Math.Max(roughestUp, stepsUp[i]);
                 }
                 within /= size - 1;
                 withinUp /= size - 1;
                 // Either as smooth as the rest of the tile, or a small absolute step: a tile of separate ceramic squares steps between
                 // two of them anywhere, and that is not a seam. A real one is a cliff of 0.1 and more.
-                Assert.That(across < within * 2.5 + 0.5 || across / size < 0.06, $"{FacadeTextures.SliceNames[slice]}: horizontal seam ({across / size:F3} per row)");
-                Assert.That(up < withinUp * 2.5 + 0.5 || up / size < 0.06, $"{FacadeTextures.SliceNames[slice]}: vertical seam ({up / size:F3} per column)");
+                Assert.That(across < within * 2.5 + 0.5 || across / size < 0.06 || across <= roughest * 1.15,
+                    $"{FacadeTextures.SliceNames[slice]}: horizontal seam ({across / size:F3} per row, the roughest inside {roughest / size:F3})");
+                Assert.That(up < withinUp * 2.5 + 0.5 || up / size < 0.06 || up <= roughestUp * 1.15,
+                    $"{FacadeTextures.SliceNames[slice]}: vertical seam ({up / size:F3} per column, the roughest inside {roughestUp / size:F3})");
+            }
+        }
+
+        /// <summary>
+        /// The grit (owner, 2026-12-09: "make them look cooler look at half life textures keep that early 2000s game look") keeps every
+        /// slice the average colour it had, so a building tinted over it is the colour it was; a tile is drawn on a grid of
+        /// TexelsAcross whatever size it is stored at; and its colours are a short palette.
+        /// </summary>
+        [Test]
+        public void TheGritKeepsEachSlicesColourAndIsDrawnInBigTexelsOfFewColours()
+        {
+            // Each slice's average in the set kept from before (SourceArt/CityTextures/Classic-2026-12-09), as measured from its atlas.
+            float[,] before =
+            {
+                { 0.481f, 0.477f, 0.462f }, { 0.520f, 0.313f, 0.259f }, { 0.748f, 0.737f, 0.696f }, { 0.459f, 0.459f, 0.459f },
+                { 0.564f, 0.542f, 0.508f }, { 0.777f, 0.777f, 0.759f }, { 0.221f, 0.242f, 0.270f }, { 0.157f, 0.157f, 0.164f },
+                { 0.576f, 0.573f, 0.558f }, { 0.202f, 0.202f, 0.210f }, { 0.376f, 0.341f, 0.292f }, { 0.361f, 0.353f, 0.342f },
+                { 0.355f, 0.365f, 0.349f }, { 0.276f, 0.306f, 0.358f }, { 0.437f, 0.407f, 0.306f }, { 0.237f, 0.295f, 0.236f },
+            };
+            for (int slice = 0; slice < FacadeTextures.Columns * FacadeTextures.Rows; slice++)
+            {
+                FacadeTextures.Tile tile = FacadeTextures.Generate(slice, FacadeTextures.Size);
+                string name = FacadeTextures.SliceNames[slice];
+                double r = 0.0, g = 0.0, b = 0.0;
+                var colours = new HashSet<int>();
+                int scale = FacadeTextures.Size / FacadeTextures.TexelsAcross;
+                for (int y = 0; y < tile.Size; y++)
+                {
+                    for (int x = 0; x < tile.Size; x++)
+                    {
+                        int i = y * tile.Size + x;
+                        r += tile.R[i];
+                        g += tile.G[i];
+                        b += tile.B[i];
+                        int texel = (y / scale * scale) * tile.Size + x / scale * scale;
+                        Assert.AreEqual(tile.R[texel], tile.R[i], $"{name}: a texel is not one colour at {x},{y}");
+                        colours.Add(Mathf.RoundToInt(tile.R[i] * FacadeTextures.PaletteSteps));
+                        Assert.AreEqual(Mathf.Round(tile.G[i] * FacadeTextures.PaletteSteps), tile.G[i] * FacadeTextures.PaletteSteps, 1e-3f, $"{name}: a colour off the palette");
+                    }
+                }
+                int count = tile.R.Length;
+                Assert.AreEqual(before[slice, 0], (float)(r / count), 0.02f, $"{name}: its red is not what it was");
+                Assert.AreEqual(before[slice, 1], (float)(g / count), 0.02f, $"{name}: its green is not what it was");
+                Assert.AreEqual(before[slice, 2], (float)(b / count), 0.02f, $"{name}: its blue is not what it was");
+                Assert.LessOrEqual(colours.Count, FacadeTextures.PaletteSteps + 1);
             }
         }
 
