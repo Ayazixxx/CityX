@@ -1204,7 +1204,10 @@ namespace CityX.View
             // mast is left out beside it.
             TowerTop top = TowerTop.For(site);
             Rect topGround = top.Exists ? AddTowerTop(buffer, lit, top, x0, x1, z0, z1, roofY, looks, far) : Rect.zero;
-            AddRoofPlant(buffer, site, x0, x1, z0, z1, roofY, looks, hatch, boardGround, topGround, false, top.Exists, RoofStairLanding(stair, x0, x1, z0, z1));
+            // A terrace (World/RoofTerrace) on the biggest clear rectangle of the roof; the plant keeps to the rest.
+            Rect landing = RoofStairLanding(stair, x0, x1, z0, z1);
+            Rect terrace = AddRoofTerrace(buffer, lit, site, x0, x1, z0, z1, roofY, hatch, boardGround, topGround, landing, far);
+            AddRoofPlant(buffer, site, x0, x1, z0, z1, roofY, looks, hatch, boardGround, topGround, false, top.Exists, landing, terrace);
             buffer.Look = saved;
         }
 
@@ -1272,11 +1275,11 @@ namespace CityX.View
         /// The plant on a flat roof: the signature piece of the roof's type (BuildingParams.Roof) and some ordinary units, placed off the hatch,
         /// a billboard's ground (<paramref name="keepClear"/>), a tower top's (<paramref name="keepClear2"/>) and whatever stands on the roof.
         /// <paramref name="sparse"/> (a flat roof with eaves) keeps only a few ordinary units; <paramref name="hasTop"/> leaves out the "antenna"
-        /// type's own mast, the tower's top being one.
+        /// type's own mast, the tower's top being one. <paramref name="keepClear4"/> is the roof's terrace.
         /// </summary>
         private static void AddRoofPlant(MeshBuffer buffer, BuildingSite site, float x0, float x1, float z0, float z1, float roofY,
             SiteLooks looks, Rect hatch, Rect keepClear = default, Rect keepClear2 = default, bool sparse = false, bool hasTop = false,
-            Rect keepClear3 = default)
+            Rect keepClear3 = default, Rect keepClear4 = default)
         {
             var rng = new DeterministicRandom(unchecked((ulong)(uint)site.Seed), RoofStream);
             float margin = ParapetWallThickness + 0.9f;
@@ -1303,6 +1306,10 @@ namespace CityX.View
             if (keepClear3.width > 0.0f)
             {
                 taken.Add(keepClear3);
+            }
+            if (keepClear4.width > 0.0f)
+            {
+                taken.Add(Grown(keepClear4, 0.4f));
             }
             if (site.HasRoofObstacle)
             {

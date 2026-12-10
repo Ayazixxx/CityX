@@ -188,10 +188,13 @@ namespace CityX.Tests
                     // A floodlit billboard on the roof (World/RoofBillboards, 2026-10-15) lights its own face and lamps at night: over the roof, not a
                     // window (seed 45678679's building 483).
                     bool board = RoofBillboards.For(site).Exists;
+                    // And a roof terrace's fire, pool, lanterns and pavilion (World/RoofTerrace, 2026-12-10) glow on the roof's deck: what a
+                    // terrace is at night, as its pictures are, and no window either.
+                    bool terrace = RoofTerraces.KindFor(site) != RoofTerraceKind.None;
                     float roof = site.BaseHeight + site.Params.Height;
                     foreach (Vector3 v in lit.Vertices)
                     {
-                        if (board && v.y >= roof - 0.05f) continue;
+                        if ((board || terrace) && v.y >= roof - 0.05f) continue;
                         Assert.Less(v.y, site.BaseHeight + 12.0f,
                             $"building {site.Id} ({(far ? "far" : "near")}): something lit {v.y - site.BaseHeight:0.0} m up that no switch turned on");
                     }
