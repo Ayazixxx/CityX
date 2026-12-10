@@ -490,6 +490,20 @@ namespace CityX.UI
                 case "butter":
                 case "butterknife":
                 case "butter_knife": return ItemRegistry.ButterKnife;
+                case "fork":
+                case "plasticfork":
+                case "plastic_fork": return ItemRegistry.PlasticFork;
+                case "spoon":
+                case "plasticspoon":
+                case "plastic_spoon": return ItemRegistry.PlasticSpoon;
+                case "plasticknife":
+                case "plastic_knife": return ItemRegistry.PlasticKnife;
+                case "brokenfork":
+                case "broken_plastic_fork": return ItemRegistry.BrokenPlasticFork;
+                case "brokenspoon":
+                case "broken_plastic_spoon": return ItemRegistry.BrokenPlasticSpoon;
+                case "brokenknife":
+                case "broken_plastic_knife": return ItemRegistry.BrokenPlasticKnife;
                 case "crowbar":
                 case "metalcrowbar":
                 case "metal_crowbar": return ItemRegistry.MetalCrowbar;

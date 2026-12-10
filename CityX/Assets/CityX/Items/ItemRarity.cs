@@ -37,6 +37,12 @@ namespace CityX.Items
             [ItemRegistry.Slingshot] = Rarity.Common,
             [ItemRegistry.MagicWand] = Rarity.Common,
             [ItemRegistry.ButterKnife] = Rarity.Common,
+            [ItemRegistry.PlasticFork] = Rarity.Common,
+            [ItemRegistry.PlasticSpoon] = Rarity.Common,
+            [ItemRegistry.PlasticKnife] = Rarity.Common,
+            [ItemRegistry.BrokenPlasticFork] = Rarity.Common,
+            [ItemRegistry.BrokenPlasticSpoon] = Rarity.Common,
+            [ItemRegistry.BrokenPlasticKnife] = Rarity.Common,
             [ItemRegistry.KitchenKnife] = Rarity.Common,
             [ItemRegistry.Machete] = Rarity.Common,   // my placement: a farm tool, beside the kitchen knife
             [ItemRegistry.CombatSword] = Rarity.Uncommon,

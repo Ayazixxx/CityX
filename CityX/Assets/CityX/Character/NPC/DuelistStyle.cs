@@ -193,6 +193,9 @@ namespace CityX.Character
             {
                 case ItemRegistry.KitchenKnife:
                 case ItemRegistry.ButterKnife:
+                case ItemRegistry.PlasticFork:
+                case ItemRegistry.PlasticSpoon:
+                case ItemRegistry.PlasticKnife:
                     return Knife;
                 case ItemRegistry.Chain:
                     return Chain;

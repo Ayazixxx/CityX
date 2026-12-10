@@ -21,7 +21,7 @@ namespace CityX.Weapons
     /// dispatch (gated on CanThrow first) will never actually reach.
     /// </summary>
     [RequireComponent(typeof(SphereCollider))]
-    public sealed class SwordWeapon : MonoBehaviour, IEquippableItem, IEquippableWeapon, ISwordBlade, ICosmeticMountable
+    public sealed partial class SwordWeapon : MonoBehaviour, IEquippableItem, IEquippableWeapon, ISwordBlade, ICosmeticMountable
     {
         /// <summary>
         /// Godot has no separate sword damage constant at all -- player.gd's
@@ -434,7 +434,8 @@ namespace CityX.Weapons
                 && GroundPickup.Take(player, gameObject, _itemId);
         }
 
-        public float GetMeleeDamage() => _spear ? SpearRules.BaseDamage : _knife ? (_dull ? KnifeRules.DullDamage : KnifeRules.BaseDamage)
+        public float GetMeleeDamage() => _spear ? SpearRules.BaseDamage
+            : _knife ? (_plastic ? KnifeRules.PlasticDamage : _dull ? KnifeRules.DullDamage : KnifeRules.BaseDamage)
             : _oneHanded && IsEdged ? CombatTuning.OneHandedSwordDamage : BaseMeleeDamage;
 
         public float MeleeCooldownSeconds => MeleeCooldownSecondsConst;
@@ -443,9 +444,10 @@ namespace CityX.Weapons
 
         public ComboStage? HeavyStage => CombatTuning.SwordHeavyAttack;
 
-        /// <summary>Nothing to track between hits -- a sword doesn't degrade with use.</summary>
+        /// <summary>A sword does not degrade with use; a brittle thing counts its blows (SwordWeapon.Brittle.cs).</summary>
         public void RegisterLandedMeleeHit()
         {
+            LandedABrittleBlow();
         }
 
         public bool CanThrow() => false;
@@ -513,10 +515,12 @@ namespace CityX.Weapons
                 }
                 deflector.Bat = this;
             }
+            TakeUpBrittle(player, instanceData);   // SwordWeapon.Brittle.cs
         }
 
         public void OnUnequip(GameObject player)
         {
+            PutDownBrittle();
             var batDeflector = player.GetComponent<BatDeflector>();
             if (batDeflector != null && ReferenceEquals(batDeflector.Bat, this))
             {
@@ -588,6 +592,6 @@ namespace CityX.Weapons
         {
         }
 
-        public ItemInstanceData GetInstanceData() => ItemInstanceData.None;
+        public ItemInstanceData GetInstanceData() => IsBrittle && _blowsLanded > 0 ? new ItemInstanceData { HasDurability = true, Durability = _blowsLanded } : ItemInstanceData.None;   // (unused, it stacks with the others)
     }
 }

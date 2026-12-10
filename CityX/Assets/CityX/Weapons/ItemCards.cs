@@ -50,6 +50,13 @@ namespace CityX.Weapons
                 else if (prefab.GetComponent<FlashlightItem>() != null) Gear(card, "Flashlight", OneHand, "F or a click switches it; it points where you look");
                 else if (prefab.GetComponent<JerryCanItem>() != null) Gear(card, "Gas can", OneHand, "Held, it pours gasoline for any fire to light");
             }
+            if (known && definition.Category == ItemRegistry.JunkCategory)
+            {
+                card.Kind = "Junk";
+                card.Hands = "In the bag";
+                card.Note("Snapped: it will not fight again");
+                return card;
+            }
             if (card.Kind == "Item" && known)
             {
                 card.Kind = definition.Category == "tool" ? "Tool" : "Weapon";
@@ -105,6 +112,10 @@ namespace CityX.Weapons
             if (sword.Dull)
             {
                 card.Note("No edge: it bruises, and cuts nothing off");
+            }
+            if (sword.IsBrittle)
+            {
+                card.Note("Snaps after " + sword.BlowsToSnap + " blows, or the first it blocks");
             }
         }
 

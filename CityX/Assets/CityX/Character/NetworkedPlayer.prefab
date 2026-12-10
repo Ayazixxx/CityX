@@ -215,7 +215,7 @@ PrefabInstance:
       addedObject: {fileID: 6609228567548558024}
     - targetCorrespondingSourceObject: {fileID: 8412405609517267180, guid: c573dea59fa2558478b70344c659896a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 497316357236487167}
+      addedObject: {fileID: 7343994403679615103}
   m_SourcePrefab: {fileID: 100100000, guid: c573dea59fa2558478b70344c659896a, type: 3}
 --- !u!1 &5771231832799346164 stripped
 GameObject:
@@ -514,6 +514,18 @@ MonoBehaviour:
     Prefab: {fileID: 7746254663578898335, guid: 0b0407cf948881a46ac449408aecbe2b, type: 3}
   - ItemId: butter_knife
     Prefab: {fileID: 4148005082028973073, guid: 849b7230a80ed2c4ab320b0497d9afd5, type: 3}
+  - ItemId: plastic_fork
+    Prefab: {fileID: 8820123376301047107, guid: 5be1fdabab82da94cb514f21dc8890db, type: 3}
+  - ItemId: plastic_spoon
+    Prefab: {fileID: 1073724739502466635, guid: c5f484b108f4aa4478779a778c659e13, type: 3}
+  - ItemId: plastic_knife
+    Prefab: {fileID: 1017456396148855272, guid: 69c5ecb5c872e5444a922d6fc27ea26b, type: 3}
+  - ItemId: broken_plastic_fork
+    Prefab: {fileID: 2905639913146262575, guid: 6d5d0457d77f5e348828d57d75e5b1e1, type: 3}
+  - ItemId: broken_plastic_spoon
+    Prefab: {fileID: 3572996175242847030, guid: e5f2995dd9cbd684e8d163b1f1634613, type: 3}
+  - ItemId: broken_plastic_knife
+    Prefab: {fileID: 5411791272930846057, guid: 3bb3bcc9d3926c2419f96c37cb9aa015, type: 3}
   - ItemId: flamethrower
     Prefab: {fileID: 8108801630605861456, guid: ec74bb0ff03d4944ba0469e6b93ad465, type: 3}
   - ItemId: ak47
@@ -1294,7 +1306,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a919571c41435f49a262b5d9cb4a57a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CityX.Weapons::CityX.Weapons.BulletRicochet
---- !u!114 &497316357236487167
+--- !u!114 &7343994403679615103
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

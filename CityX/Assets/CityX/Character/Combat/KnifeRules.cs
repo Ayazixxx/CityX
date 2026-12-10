@@ -21,6 +21,14 @@ namespace CityX.Character
         /// <summary>A dull knife's blow (the butter knife): a rounded blade that bruises more than it cuts, and cuts nothing off.</summary>
         public const float DullDamage = 4.0f;
 
+        /// <summary>
+        /// A plastic fork's, spoon's or knife's blow (owner, 2026-12-09: "very low damage like the butter knife but slightly less"). They snap
+        /// after <see cref="PlasticBlows"/> blows landed, or on the first blow they stop (owner, same day: "break after 3 hits", "make them
+        /// also break after 1 block").
+        /// </summary>
+        public const float PlasticDamage = 3.0f;
+        public const int PlasticBlows = 3;
+
         /// <summary>How many times the stamina a blow on a held guard costs with a knife: a thin blade stops little, and breaks sooner.</summary>
         public const float GuardStaminaShare = 1.6f;
 

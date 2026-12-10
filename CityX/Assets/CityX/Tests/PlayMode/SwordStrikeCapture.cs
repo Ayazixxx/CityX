@@ -336,6 +336,31 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator RenderTheGrips()
         {
+            yield return RenderTheGripsOf(new[]
+            {
+                ("spike", "Assets/CityX/Weapons/SpikeSword.prefab"),
+                ("1h", "Assets/CityX/Weapons/CombatSword.prefab"),
+                ("crowbar", "Assets/CityX/Weapons/MetalCrowbar.prefab"),
+                ("bat", "Assets/CityX/Weapons/BaseballBat.prefab"),
+                ("hammer", "Assets/CityX/Weapons/Sledgehammer.prefab"),
+                ("knife", "Assets/CityX/Weapons/KitchenKnife.prefab"),
+            });
+        }
+
+        /// <summary>The plastic fork, spoon and knife in the fist (docs/PLASTIC_CUTLERY.md): grip-plastic-*.png.</summary>
+        [UnityTest]
+        public IEnumerator RenderThePlasticCutleryInTheHand()
+        {
+            yield return RenderTheGripsOf(new[]
+            {
+                ("plastic-fork", "Assets/CityX/Weapons/PlasticFork.prefab"),
+                ("plastic-spoon", "Assets/CityX/Weapons/PlasticSpoon.prefab"),
+                ("plastic-knife", "Assets/CityX/Weapons/PlasticKnife.prefab"),
+            });
+        }
+
+        private IEnumerator RenderTheGripsOf((string Label, string Path)[] swords)
+        {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
             Time.captureFramerate = 60;
@@ -355,15 +380,7 @@ namespace CityX.Tests
             camera.nearClipPlane = 0.02f;
 
             var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab");
-            foreach ((string swordLabel, string swordPath) in new[]
-            {
-                ("spike", "Assets/CityX/Weapons/SpikeSword.prefab"),
-                ("1h", "Assets/CityX/Weapons/CombatSword.prefab"),
-                ("crowbar", "Assets/CityX/Weapons/MetalCrowbar.prefab"),
-                ("bat", "Assets/CityX/Weapons/BaseballBat.prefab"),
-                ("hammer", "Assets/CityX/Weapons/Sledgehammer.prefab"),
-                ("knife", "Assets/CityX/Weapons/KitchenKnife.prefab"),
-            })
+            foreach ((string swordLabel, string swordPath) in swords)
             {
                 var swordPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(swordPath);
                 var player = Object.Instantiate(playerPrefab, new Vector3(0, 0.05f, 0), Quaternion.identity);

@@ -342,6 +342,10 @@ namespace CityX.Character
             }
 
             string slot = definition.EquipSlot;
+            if (string.IsNullOrEmpty(slot))
+            {
+                return false;   // a thing only carried (a snapped plastic fork): it has a model to lie on the ground, and no slot
+            }
             bool weapon = IsWeaponSlot(slot);
             bool drawNow = true;
             if (weapon)

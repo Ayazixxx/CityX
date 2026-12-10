@@ -56,6 +56,10 @@ namespace CityX.ViewEditor
         private const float PavementDrySmoothness = 0.05f;
         private const float ConcreteDrySmoothness = 0.04f;
 
+        /// <summary>One of the plastic cutlery's prefabs (whole or snapped) as the bag's list has it.</summary>
+        private static CityX.Character.Inventory.ItemPrefabEntry PlasticCutlery(string itemId) =>
+            new CityX.Character.Inventory.ItemPrefabEntry { ItemId = itemId, Prefab = CityX.WeaponsEditor.PlasticCutleryBuilder.Prefab(itemId) };
+
         [MenuItem("CityX/Rebuild Massing Scene")]
         public static void Build()
         {
@@ -292,6 +296,7 @@ namespace CityX.ViewEditor
             GameObject chainPrefab = CityX.WeaponsEditor.ChainBuilder.Build();
             GameObject kitchenKnifePrefab = CityX.WeaponsEditor.KitchenKnifeBuilder.Build();
             GameObject butterKnifePrefab = CityX.WeaponsEditor.KitchenKnifeBuilder.BuildButterKnife();
+            CityX.WeaponsEditor.PlasticCutleryBuilder.BuildAll();   // the fork, the spoon and the knife, whole and snapped
             GameObject flamethrowerPrefab = CityX.WeaponsEditor.FlamethrowerBuilder.Build();
             GameObject ak47Prefab = CityX.WeaponsEditor.AK47Builder.Build();
             GameObject shotgunPrefab = CityX.WeaponsEditor.ShotgunBuilder.Build();
@@ -622,6 +627,9 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.KitchenKnife, Prefab = kitchenKnifePrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.ButterKnife, Prefab = butterKnifePrefab },
+                    PlasticCutlery(CityX.Items.ItemRegistry.PlasticFork), PlasticCutlery(CityX.Items.ItemRegistry.PlasticSpoon),
+                    PlasticCutlery(CityX.Items.ItemRegistry.PlasticKnife), PlasticCutlery(CityX.Items.ItemRegistry.BrokenPlasticFork),
+                    PlasticCutlery(CityX.Items.ItemRegistry.BrokenPlasticSpoon), PlasticCutlery(CityX.Items.ItemRegistry.BrokenPlasticKnife),
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.MetalCrowbar, Prefab = metalCrowbarPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

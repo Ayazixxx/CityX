@@ -55,6 +55,35 @@ namespace CityX.Items
         public const string Chain = "chain";
         public const string KitchenKnife = "kitchen_knife";
         public const string ButterKnife = "butter_knife";
+
+        /// <summary>
+        /// Plastic cutlery (docs/PLASTIC_CUTLERY.md; owner, 2026-12-09): each a weapon that snaps after three blows or one block, and what
+        /// is left of it, which is only carried (<see cref="JunkCategory"/>). <see cref="BrokenOf"/> pairs them.
+        /// </summary>
+        public const string PlasticFork = "plastic_fork";
+        public const string PlasticSpoon = "plastic_spoon";
+        public const string PlasticKnife = "plastic_knife";
+        public const string BrokenPlasticFork = "broken_plastic_fork";
+        public const string BrokenPlasticSpoon = "broken_plastic_spoon";
+        public const string BrokenPlasticKnife = "broken_plastic_knife";
+
+        /// <summary>The plastic cutlery, whole.</summary>
+        public static readonly string[] PlasticCutlery = { PlasticFork, PlasticSpoon, PlasticKnife };
+
+        /// <summary>What a thing that snaps leaves (null: it does not snap).</summary>
+        public static string BrokenOf(string itemId)
+        {
+            switch (itemId)
+            {
+                case PlasticFork: return BrokenPlasticFork;
+                case PlasticSpoon: return BrokenPlasticSpoon;
+                case PlasticKnife: return BrokenPlasticKnife;
+                default: return null;
+            }
+        }
+
+        /// <summary>How many plastic forks (spoons, knives) a bag slot takes whole, and snapped.</summary>
+        public const int PlasticStack = 10, BrokenPlasticStack = 20;
         public const string Flamethrower = "flamethrower";
         public const string AK47 = "ak47";
 
@@ -72,6 +101,9 @@ namespace CityX.Items
 
         /// <summary>What a drink is (its card's category): a drink goes on the hotbar (Hotbar.IsBarItem).</summary>
         public const string DrinkCategory = "drink";
+
+        /// <summary>A thing only carried: nothing holds or wears it (a snapped plastic fork). Its slot is empty.</summary>
+        public const string JunkCategory = "junk";
 
         /// <summary>Drinks stack without end (owner, 2026-11-23: "they stack infinitely").</summary>
         public const int EndlessStack = int.MaxValue;
@@ -206,6 +238,13 @@ namespace CityX.Items
             [KitchenKnife] = new ItemDefinition(KitchenKnife, "Kitchen Knife", "weapon", EquipSlots.Primary, 1),
             // A dull knife: the kitchen knife's moves, softer blows, no edge.
             [ButterKnife] = new ItemDefinition(ButterKnife, "Butter Knife", "weapon", EquipSlots.Primary, 1),
+            // Plastic cutlery: the butter knife's moves, softer still, and it snaps (KnifeRules.PlasticDamage, SwordWeapon.Brittle.cs).
+            [PlasticFork] = new ItemDefinition(PlasticFork, "Plastic Fork", "weapon", EquipSlots.Primary, PlasticStack),
+            [PlasticSpoon] = new ItemDefinition(PlasticSpoon, "Plastic Spoon", "weapon", EquipSlots.Primary, PlasticStack),
+            [PlasticKnife] = new ItemDefinition(PlasticKnife, "Plastic Knife", "weapon", EquipSlots.Primary, PlasticStack),
+            [BrokenPlasticFork] = new ItemDefinition(BrokenPlasticFork, "Broken Plastic Fork", JunkCategory, string.Empty, BrokenPlasticStack),
+            [BrokenPlasticSpoon] = new ItemDefinition(BrokenPlasticSpoon, "Broken Plastic Spoon", JunkCategory, string.Empty, BrokenPlasticStack),
+            [BrokenPlasticKnife] = new ItemDefinition(BrokenPlasticKnife, "Broken Plastic Knife", JunkCategory, string.Empty, BrokenPlasticStack),
             [Flamethrower] = new ItemDefinition(Flamethrower, "Flamethrower", "weapon", EquipSlots.Primary, 1),
             // Automatic; its handling is Weapons/FirearmProfile.AK47.
             [AK47] = new ItemDefinition(AK47, "AK-47", "weapon", EquipSlots.Primary, 1),
