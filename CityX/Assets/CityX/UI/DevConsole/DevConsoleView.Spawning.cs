@@ -654,6 +654,9 @@ namespace CityX.UI
                 case "farmer_hat":
                 case "farmerhat":
                 case "strawhat": return ItemRegistry.FarmerHat;
+                case "bag":
+                case "plasticbag":
+                case "plastic_bag": return ItemRegistry.PlasticBag;
                 case "claw_skull":
                 case "clawskull": return ItemRegistry.ClawSkull;
                 case "squirrel_mask":

@@ -311,6 +311,7 @@ namespace CityX.ViewEditor
             GameObject phizzBottlePrefab = CityX.WeaponsEditor.FullBottleBuilder.Build();
             GameObject knightHelmetPrefab = CityX.WearablesEditor.KnightHelmetBuilder.Build();
             GameObject farmerHatPrefab = CityX.WearablesEditor.FarmerHatBuilder.Build();
+            GameObject plasticBagPrefab = CityX.WearablesEditor.PlasticBagBuilder.Build();
             GameObject clawSkullPrefab = CityX.WearablesEditor.ClawSkullBuilder.Build();
             GameObject squirrelMaskPrefab = CityX.WearablesEditor.SquirrelMaskBuilder.Build();
             GameObject threeDGlassesPrefab = CityX.WearablesEditor.ThreeDGlassesBuilder.Build();
@@ -650,6 +651,8 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.KnightHelmet, Prefab = knightHelmetPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.FarmerHat, Prefab = farmerHatPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.PlasticBag, Prefab = plasticBagPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.ClawSkull, Prefab = clawSkullPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

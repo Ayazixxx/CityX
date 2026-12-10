@@ -77,6 +77,7 @@ namespace CityX.CharacterEditor
             (ItemRegistry.Slingshot, "Assets/CityX/Weapons/Slingshot.prefab"),
             (ItemRegistry.KnightHelmet, "Assets/CityX/Wearables/KnightHelmet.prefab"),
             (ItemRegistry.FarmerHat, "Assets/CityX/Wearables/FarmerHat.prefab"),
+            (ItemRegistry.PlasticBag, "Assets/CityX/Wearables/PlasticBag.prefab"),
             (ItemRegistry.ClawSkull, "Assets/CityX/Wearables/ClawSkull.prefab"),
             (ItemRegistry.SquirrelMask, "Assets/CityX/Wearables/SquirrelMask.prefab"),
             (ItemRegistry.ThreeDGlasses, "Assets/CityX/Wearables/ThreeDGlasses.prefab"),

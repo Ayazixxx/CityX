@@ -86,6 +86,7 @@ namespace CityX.Items
             [ItemRegistry.GreySneakers] = Rarity.Common,
             [ItemRegistry.WornBoots] = Rarity.Common,   // a boot a homeless person would wear (the owner's words): my placement
             [ItemRegistry.FarmerHat] = Rarity.Common,
+            [ItemRegistry.PlasticBag] = Rarity.Common,
             [ItemRegistry.ThreeDGlasses] = Rarity.Common,
             [ItemRegistry.RoundShield] = Rarity.Common,
             [ItemRegistry.RiotShield] = Rarity.Uncommon,

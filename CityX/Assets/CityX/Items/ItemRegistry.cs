@@ -112,6 +112,7 @@ namespace CityX.Items
         public const int HandedOutOfEndless = 6;
         public const string KnightHelmet = "knight_helmet";
         public const string FarmerHat = "farmer_hat";
+        public const string PlasticBag = "plastic_bag";
         public const string ClawSkull = "claw_skull";
         public const string SquirrelMask = "squirrel_mask";
         public const string ThreeDGlasses = "3d_glasses";
@@ -260,6 +261,8 @@ namespace CityX.Items
             [KnightHelmet] = new ItemDefinition(KnightHelmet, "Knight Helmet", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
             // A wide straw hat: Meshy's, cut off its figure (Wearables/FarmerHat).
             [FarmerHat] = new ItemDefinition(FarmerHat, "Farmer Hat", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
+            // A shopping bag pulled down over the head (Wearables/PlasticBag, drawn in code): it covers the whole head, so a helmet.
+            [PlasticBag] = new ItemDefinition(PlasticBag, "Plastic Bag", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
             // The Crimson Claw's own head, worn (Wearables/ClawSkull).
             [ClawSkull] = new ItemDefinition(ClawSkull, "Claw Skull", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
             // The owner's furry mask for their superhero Squirrel Boy (Wearables/SquirrelMask): it covers the whole head, ears on top, so a helmet.
