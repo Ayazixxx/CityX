@@ -440,11 +440,8 @@ namespace CityX.Character
             // same split car.gd's own Input.get_axis reads already have
             // from player.gd's own input handling.
             //
-            // A BENCH OWNS THE FRAME THE SAME WAY, with no WASD reading of
-            // its own -- BenchSeat.Update() polls E/WASD only to decide when
-            // to stand back up, not to move anything, so there is genuinely
-            // nothing for this class to do while seated, same as the car.
-            if (_seatedCar != null || _seatedBench != null)
+            // A SEAT OWNS THE FRAME THE SAME WAY: PlayerSitting reads E and the movement keys only to stand the body up again.
+            if (_seatedCar != null || _onASeat)
             {
                 return;
             }

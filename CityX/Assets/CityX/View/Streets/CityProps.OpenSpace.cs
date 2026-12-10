@@ -73,6 +73,12 @@ namespace CityX.View
                 AddTurnedBox(b, cx, cz, 0.62f, 0.32f, cos, sin, y + 0.40f, y + 0.45f);
             }
             b.Look = saved;
+            // Two places along it, each sat on from either long side.
+            foreach (float lx in new[] { -0.3f, 0.3f })
+            {
+                Seat(b, SeatSites.Seat, cx, cz, cos, sin, lx, 0.3f, y + 0.45f, 0.0f, 1.0f);
+                Seat(b, SeatSites.Seat, cx, cz, cos, sin, lx, -0.3f, y + 0.45f, 0.0f, -1.0f);
+            }
         }
 
         /// <summary>A shade sail: three steel posts round a point and a canted triangle of fabric between their tops; torn means the posts stand bare.</summary>
@@ -161,6 +167,7 @@ namespace CityX.View
                 AddTurnedBox(b, cx, cz, 0.22f, 0.22f, cos, sin, y + 0.44f, y + 0.48f);
                 float bx = -0.21f;
                 AddTurnedBox(b, cx + bx * cos, cz + bx * sin, 0.02f, 0.22f, cos, sin, y + 0.48f, y + 0.90f);
+                Seat(b, SeatSites.Chair, cx, cz, cos, sin, 0.22f, 0.0f, y + 0.48f, 1.0f, 0.0f);
             }
             else
             {
@@ -191,6 +198,9 @@ namespace CityX.View
             {
                 float lz = side * 0.62f;
                 AddTurnedBox(b, cx - lz * sin, cz + lz * cos, 0.9f, 0.15f, cos, sin, y + 0.44f, y + 0.48f);
+                // Two to a bench, facing the table: the bench's edge on the table's side is its front.
+                Seat(b, SeatSites.Bench, cx, cz, cos, sin, -0.45f, lz - side * 0.15f, y + 0.48f, 0.0f, -side);
+                Seat(b, SeatSites.Bench, cx, cz, cos, sin, 0.45f, lz - side * 0.15f, y + 0.48f, 0.0f, -side);
             }
             b.Look = DarkMetal;
             for (int end = -1; end <= 1; end += 2)
@@ -215,6 +225,11 @@ namespace CityX.View
             b.Look = SurfaceLook.Pack(CubeColours[(int)(Hash(seed, 9, 61) % (uint)CubeColours.Length)], (int)WallMaterial.Metal, 0.45f);
             AddTurnedBox(b, cx, cz, 0.225f, 0.225f, cos, sin, y, y + 0.45f);
             b.Look = saved;
+            // Sat on from any of its four sides.
+            Seat(b, SeatSites.Seat, cx, cz, cos, sin, 0.225f, 0.0f, y + 0.45f, 1.0f, 0.0f);
+            Seat(b, SeatSites.Seat, cx, cz, cos, sin, -0.225f, 0.0f, y + 0.45f, -1.0f, 0.0f);
+            Seat(b, SeatSites.Seat, cx, cz, cos, sin, 0.0f, 0.225f, y + 0.45f, 0.0f, 1.0f);
+            Seat(b, SeatSites.Seat, cx, cz, cos, sin, 0.0f, -0.225f, y + 0.45f, 0.0f, -1.0f);
         }
 
         /// <summary>A bollard light 0.9 m tall with a band that glows at night on a powered block (into <paramref name="lit"/>), dark otherwise.</summary>
@@ -287,6 +302,7 @@ namespace CityX.View
                 AddTurnedBox(b, cx + c * radius, cz + s * radius, segment, 0.24f, -s, c, y, y + 0.40f);
                 b.Look = Wood;
                 AddTurnedBox(b, cx + c * radius, cz + s * radius, segment, 0.26f, -s, c, y + 0.40f, y + 0.46f);
+                SeatSites.Note(b, SeatSites.Bench, cx + c * (radius + 0.26f), y + 0.46f, cz + s * (radius + 0.26f), c, s);   // back to the tree
             }
             b.Look = Earth;
             AddTurnedBox(b, cx, cz, 0.7f, 0.7f, 1.0f, 0.0f, y, y + 0.3f);

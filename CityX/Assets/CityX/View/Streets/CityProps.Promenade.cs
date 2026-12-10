@@ -22,6 +22,9 @@ namespace CityX.View
 
         private static readonly float[] ArcAngles = { -0.42f, -0.21f, 0.0f, 0.21f, 0.42f };
 
+        /// <summary>A sitter takes this much of a long seat, metres.</summary>
+        private const float SeatStride = 1.1f;
+
         /// <summary>
         /// A long bed of trees: a concrete kerb half a metre high round dry earth, two dead trees standing in it, and a timber seat along each
         /// long side. <paramref name="halfLength"/> along its own +x, <paramref name="halfWidth"/> out to the seats' edges.
@@ -36,6 +39,12 @@ namespace CityX.View
             {
                 float lz = side * (bed + 0.18f);
                 AddTurnedBox(b, cx - lz * sin, cz + lz * cos, halfLength - 0.25f, 0.2f, cos, sin, y + 0.52f, y + 0.6f, true);
+                // A place every stride along the seat, back to the bed.
+                int places = Mathf.Max(1, Mathf.FloorToInt((halfLength - 0.25f) * 2.0f / SeatStride));
+                for (int k = 0; k < places; k++)
+                {
+                    Seat(b, SeatSites.Bench, cx, cz, cos, sin, (k - (places - 1) * 0.5f) * SeatStride, lz + side * 0.2f, y + 0.6f, 0.0f, side);
+                }
             }
             b.Look = saved;
             foreach (float along in new[] { -0.5f, 0.5f })
@@ -59,6 +68,10 @@ namespace CityX.View
             foreach (float side in new[] { -0.86f, 0.86f })
             {
                 AddTurnedBox(b, cx - side * sin, cz + side * cos, 1.0f, 0.22f, cos, sin, y, y + 0.6f);
+                // Two to a bench, facing the table: the bench's edge on the table's side is its front.
+                float front = side - Mathf.Sign(side) * 0.22f;
+                Seat(b, SeatSites.Bench, cx, cz, cos, sin, -0.5f, front, y + 0.6f, 0.0f, -Mathf.Sign(side));
+                Seat(b, SeatSites.Bench, cx, cz, cos, sin, 0.5f, front, y + 0.6f, 0.0f, -Mathf.Sign(side));
             }
             b.Look = saved;
         }
@@ -76,6 +89,7 @@ namespace CityX.View
                 AddTurnedBox(b, cx + 0.02f * cos - side * sin, cz + 0.02f * sin + side * cos, 0.36f, 0.05f, cos, sin, y + 0.48f, y + 0.74f);
             }
             b.Look = saved;
+            Seat(b, SeatSites.LoungeChair, cx, cz, cos, sin, 0.45f, 0.0f, y + 0.48f, 1.0f, 0.0f);
         }
 
         /// <summary>
@@ -97,6 +111,8 @@ namespace CityX.View
                 AddTurnedBox(b, px, pz, half, 0.2f, c, s, y, y + 0.5f);
                 b.Look = Wood;
                 AddTurnedBox(b, px, pz, half, 0.3f, c, s, y + 0.5f, y + 0.6f, true);
+                // The length's own -z is its front: the inside of the curve.
+                Seat(b, SeatSites.Bench, cx, cz, cos, sin, lx - 0.3f * Mathf.Sin(angle), lz - 0.3f * Mathf.Cos(angle), y + 0.6f, -Mathf.Sin(angle), -Mathf.Cos(angle));
             }
             b.Look = saved;
         }

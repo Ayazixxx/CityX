@@ -27,7 +27,7 @@ namespace CityX.View
     /// one-line assignment per spawned book; DefaultTitle/DefaultBody below
     /// are an obvious placeholder, not invented "prepared" content.
     ///
-    /// OWNS ITS OWN PROXIMITY, same shape as BenchSeat/Radio/BuildingDoor --
+    /// OWNS ITS OWN PROXIMITY, same shape as Radio/BuildingDoor --
     /// see Radio's own doc comment on why there is no shared "nearby
     /// interactable" registry in this project.
     ///
@@ -69,7 +69,7 @@ namespace CityX.View
         private PlayerInputReader _nearby;
         private IBookPanel _panel;
 
-        /// <summary>For tests, same purpose as BenchSeat's own identically-shaped property.</summary>
+        /// <summary>For tests: a player stands in its trigger.</summary>
         public bool HasNearbyPlayer => _nearby != null;
 
         /// <summary>
@@ -147,7 +147,7 @@ namespace CityX.View
 
         private void Update()
         {
-            // Same staleness guard BenchSeat/Radio already use: a collider
+            // Same staleness guard Radio already uses: a collider
             // disabled while still inside the trigger never fires
             // OnTriggerExit (e.g. Ragdoll.Activate turning off the
             // CharacterController on death while merely standing near a book).

@@ -63,6 +63,16 @@ namespace CityX.View
             }
         }
 
+        /// <summary>
+        /// Notes a place to sit on the piece being drawn (SeatSites): the middle of its front edge at (<paramref name="lx"/>,
+        /// <paramref name="lz"/>) of the piece's own frame (its +x along (cos, sin)), the seat's top at <paramref name="top"/>, the sitter
+        /// facing (<paramref name="fx"/>, <paramref name="fz"/>) of that frame.
+        /// </summary>
+        private static void Seat(MeshBuffer b, string name, float cx, float cz, float cos, float sin, float lx, float lz, float top, float fx, float fz)
+        {
+            SeatSites.Note(b, name, cx + lx * cos - lz * sin, top, cz + lx * sin + lz * cos, fx * cos - fz * sin, fx * sin + fz * cos);
+        }
+
         public static void AddTurnedBox(MeshBuffer b, float cx, float cz, float hx, float hz, float cos, float sin, float y0, float y1, bool bottom = false)
         {
             Vector3 P(float x, float z, float y) => new Vector3(cx + x * cos - z * sin, y, cz + x * sin + z * cos);
@@ -131,6 +141,8 @@ namespace CityX.View
             float bz = -0.24f;
             AddTurnedBox(b, cx - bz * sin, cz + bz * cos, 1.1f, 0.04f, cos, sin, y + 0.58f, y + 1.05f);
             b.Look = saved;
+            Seat(b, SeatSites.Bench, cx, cz, cos, sin, -0.5f, 0.26f, y + 0.58f, 0.0f, 1.0f);
+            Seat(b, SeatSites.Bench, cx, cz, cos, sin, 0.5f, 0.26f, y + 0.58f, 0.0f, 1.0f);
         }
 
         /// <summary>A concrete planter, dry earth in it (nothing has grown on Terraplex 9 since the rapture).</summary>

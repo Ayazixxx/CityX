@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace CityX.Character
 {
     /// <summary>
-    /// SITTING DOWN: getting into and out of a car (the camera pulled back while driving) and onto and off a bench.
+    /// SITTING DOWN: getting into and out of a car (the camera pulled back while driving) and onto and off a seat.
     /// </summary>
     public sealed partial class PlayerInputReader
     {
@@ -20,15 +20,10 @@ namespace CityX.Character
         private GameObject _seatedCar;
 
         /// <summary>
-        /// The BenchSeat this body is sitting on, or null. Same "something
-        /// else owns the frame right now" shape as _seatedCar, but its own
-        /// separate field rather than reusing that one: a bench needs none
-        /// of the car's own extra machinery (no camera-distance widening, no
-        /// transition-in-progress polling), and naming the field after a
-        /// car while a bench uses it would read as a bug to the next person
-        /// touching this file. See BenchSeat.cs's own doc comment.
+        /// The body sits on a seat (PlayerSitting). The same "something else owns the frame right now" as _seatedCar, with none of a
+        /// car's machinery: no wider camera, no transition to wait out.
         /// </summary>
-        private GameObject _seatedBench;
+        private bool _onASeat;
 
         private float _savedCameraDistance;
 
@@ -93,30 +88,20 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>
-        /// Called by BenchSeat the instant a player sits down -- no
-        /// transition-in-progress step to wait out, unlike
-        /// BeginCarTransition, since PlayerLocomotion.ApplySittingPose
-        /// bends the leg bones directly every frame rather than waiting on
-        /// an Animator clip to finish.
-        /// </summary>
-        public void BeginBenchSeat(GameObject bench)
+        /// <summary>The body sat down (PlayerSitting, which poses it and stands it up again): it takes no keys of its own until it is up.</summary>
+        public void BeginSeat()
         {
-            _seatedBench = bench;
-            if (_locomotion != null)
+            _onASeat = true;
+            if (_orbitCamera != null)
             {
-                _locomotion.SetSitting(true);
+                _orbitCamera.IsAiming = false;
+                _orbitCamera.IsSprinting = false;
             }
         }
 
-        /// <summary>Called by BenchSeat the instant a player stands back up.</summary>
-        public void EndBenchSeat()
+        public void EndSeat()
         {
-            _seatedBench = null;
-            if (_locomotion != null)
-            {
-                _locomotion.SetSitting(false);
-            }
+            _onASeat = false;
         }
     }
 }

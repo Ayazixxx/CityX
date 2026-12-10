@@ -29,14 +29,15 @@ namespace CityX.Character
         public bool InCarSeat;
 
         /// <summary>
-        /// Sitting on a BenchSeat -- see that class's own doc comment.
-        /// Gated into LateUpdate's hips/spine reset and ClampFeetAboveGround
-        /// exactly like InCarSeat: ApplySittingPose bends the real leg
-        /// bones into a seated shape every frame, and freezing hips to
-        /// identity or clamping feet to the ground would fight that shape
-        /// exactly the way it would fight a car's own seated pose.
+        /// Sitting on a seat (PlayerSitting). Gated into LateUpdate's hips/spine reset and ClampFeetAboveGround exactly like InCarSeat:
+        /// ApplySittingPose puts the hips on the seat and bends the legs every frame, and freezing the hips or clamping the feet to the
+        /// ground would fight that shape as it would a car's seated pose.
         /// </summary>
         public bool IsSitting;
+
+        /// <summary>The point of the seat's top the body sits on, and the height of the floor its feet go down to.</summary>
+        private Vector3 _seatPoint;
+        private float _seatFloor;
 
         /// <summary>
         /// First-pass guess, not yet checked against a real hands-on-a-
@@ -112,18 +113,21 @@ namespace CityX.Character
         }
 
         /// <summary>
-        /// Sets/clears IsSitting -- just the flag; ApplySittingPose's own
-        /// procedural leg bend (LateUpdate) is what actually shows it. NOT
-        /// a swapped Animator state: Visual finding (see
-        /// ApplySittingPose's own doc comment) that reusing entering_car's
-        /// baked hip/leg pose for a bench looked broken no matter how the
-        /// root was positioned -- that clip's own shape is built for
-        /// reaching a car's wheel, not sitting upright. Bending the real
-        /// leg bones directly gives full control over the result instead.
+        /// Sits the body on a seat whose top is at <paramref name="seat"/>, its feet to a floor at <paramref name="floor"/>: only the
+        /// pose (ApplySittingPose, in LateUpdate); PlayerSitting moves the body there and tells the other players. Not a swapped Animator
+        /// state: the rig's one seated clip is entering_car, shaped for reaching a car's wheel, and it looked broken on a bench however
+        /// the root was placed.
         /// </summary>
-        public void SetSitting(bool sitting)
+        public void Sit(Vector3 seat, float floor)
         {
-            IsSitting = sitting;
+            IsSitting = true;
+            _seatPoint = seat;
+            _seatFloor = floor;
+        }
+
+        public void StandUp()
+        {
+            IsSitting = false;
         }
 
         /// <summary>
@@ -176,28 +180,28 @@ namespace CityX.Character
             _handR.localRotation = _drivingHandBaseR * offset;
         }
 
-        /// <summary>
-        /// How far below dead-horizontal the thigh's TARGET direction
-        /// points -- purely horizontal reads as the leg floating with no
-        /// weight actually on the seat; a slight downward cant looks like
-        /// the thigh genuinely resting on the cushion.
-        /// </summary>
-        private const float SittingThighDownwardDegrees = 8.0f;
+        /// <summary>The hips' joint is this far over the seat's top (the thigh's own thickness), and the ankle this far over the sole, at the body's own size.</summary>
+        private const float HipsAboveSeat = BodyRig.LegRadius + 0.01f, AnkleAboveSole = BodyRig.FootY;
 
         /// <summary>
-        /// Bends the real leg bones into a seated shape every frame while
-        /// IsSitting -- Visual finding, not a guess: a scratch
-        /// capture showed BenchSeat's original design (reusing
-        /// entering_car.fbx, this rig's only existing "seated" clip)
-        /// looking broken no matter where the root was placed, because
-        /// that clip's own hip/leg shape is built for reaching a car's low
-        /// wheel with legs stretched flat, not sitting upright with knees
-        /// bent -- Feedback confirmed it: "make him sit on his
-        /// but[t]." Rotating LeftUpperLeg/RightUpperLeg/LeftLowerLeg/
-        /// RightLowerLeg directly gives a real "seated, knees bent, feet
-        /// down" silhouette instead, the same additive-on-top-of-the-live-
-        /// Animator-pose idiom ApplyCastingPose/ApplyDrivingWheelPose
-        /// already use for the identical reason ("no real clip fits").
+        /// The thighs slope down to bring the soles to the floor, no further than this (on a seat higher than that the feet hang, as a
+        /// short-legged body's do); on a low seat the knees come up, no further than that. Degrees.
+        /// </summary>
+        private const float ThighDownMost = 24.0f, ThighUpMost = 20.0f;
+
+        /// <summary>
+        /// Each knee stands this far out from straight ahead, degrees; a hand lies on its own kneecap: this far along the thigh, this far
+        /// over the thigh's bone and this far to the outside of it, the elbow behind it so the forearm lies along the thigh. Further up
+        /// the thigh, or with the elbows out, the two hands turned in and met in the lap (owner, 2026-12-10: "it looks like the hands are
+        /// holding the crotch find another position for them").
+        /// </summary>
+        private const float KneesApartDegrees = 12.0f, HandAlongThigh = 0.95f, HandOverThigh = BodyRig.LegRadius + 0.03f, HandOutside = 0.09f;
+
+        /// <summary>
+        /// Puts the hips on the seat and bends the real leg bones into a seated shape every frame while IsSitting: thighs forward, shins
+        /// hanging, the hands resting on the thighs (hanging at the sides they went through the seat). The hips are moved, not the body's
+        /// root, which stands on the floor at the seat: the pose is the same whatever the idle clip is doing to the hips and at any
+        /// body size, and the body is on its floor again the moment it gets up.
         ///
         /// TARGETS AN ABSOLUTE WORLD DIRECTION PER LIMB (BendLimbToward),
         /// NOT a fixed "rotate by N degrees" delta -- a first version used
@@ -220,15 +224,35 @@ namespace CityX.Character
                 return;
             }
 
-            Vector3 thighTarget = Quaternion.AngleAxis(SittingThighDownwardDegrees, transform.right) * transform.forward;
-            BendLimbToward(_leftUpperLeg, _leftLowerLeg.position, thighTarget);
-            BendLimbToward(_rightUpperLeg, _rightLowerLeg.position, thighTarget);
+            float size = transform.lossyScale.y;
+            if (_hips != null)
+            {
+                _hips.position = _seatPoint + Vector3.up * (HipsAboveSeat * size);
+            }
+            float thigh = Vector3.Distance(_leftUpperLeg.position, _leftLowerLeg.position), shin = Vector3.Distance(_leftLowerLeg.position, _leftFoot.position);
+            float drop = _leftUpperLeg.position.y - (_seatFloor + AnkleAboveSole * size) - shin;
+            float slope = thigh > 1e-4f ? Mathf.Asin(Mathf.Clamp(drop / thigh, -1.0f, 1.0f)) * Mathf.Rad2Deg : 0.0f;
+            Vector3 ahead = Quaternion.AngleAxis(Mathf.Clamp(slope, -ThighUpMost, ThighDownMost), transform.right) * transform.forward;
+            BendLimbToward(_leftUpperLeg, _leftLowerLeg.position, Quaternion.AngleAxis(-KneesApartDegrees, Vector3.up) * ahead);
+            BendLimbToward(_rightUpperLeg, _rightLowerLeg.position, Quaternion.AngleAxis(KneesApartDegrees, Vector3.up) * ahead);
 
             // Read AFTER the thigh bend above -- _leftFoot/_rightFoot are
             // grandchildren of the thigh, so their world positions already
             // reflect the thigh's new rotation by the time these run.
             BendLimbToward(_leftLowerLeg, _leftFoot.position, Vector3.down);
             BendLimbToward(_rightLowerLeg, _rightFoot.position, Vector3.down);
+            RestHandOnThigh(_leftUpperArm, _leftLowerArm, _handL, _leftUpperLeg, _leftLowerLeg, -1.0f, size);
+            RestHandOnThigh(_rightUpperArm, _rightLowerArm, _handR, _rightUpperLeg, _rightLowerLeg, 1.0f, size);
+        }
+
+        private void RestHandOnThigh(Transform upper, Transform lower, Transform hand, Transform thigh, Transform knee, float side, float size)
+        {
+            if (upper == null || lower == null || hand == null)
+            {
+                return;
+            }
+            Vector3 rest = Vector3.Lerp(thigh.position, knee.position, HandAlongThigh) + Vector3.up * (HandOverThigh * size) + transform.right * (side * HandOutside * size);
+            TwoBoneIK.Solve(upper, lower, hand, rest, -transform.forward + transform.right * (side * 0.2f) + Vector3.down * 0.2f);
         }
     }
 }

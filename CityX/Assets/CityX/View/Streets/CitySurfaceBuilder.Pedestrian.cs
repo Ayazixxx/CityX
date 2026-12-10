@@ -245,7 +245,7 @@ namespace CityX.View
             float cos = (float)p.Dir.X, sin = (float)p.Dir.Y;
             // Drawn at life size and then grown about its foot to the player's (OpenPropSizes).
             float size = (float)OpenPropSizes.Of(p.Kind);
-            int drawnFrom = structures.Vertices.Count, litFrom = lit != null ? lit.Vertices.Count : 0;
+            int drawnFrom = structures.Vertices.Count, litFrom = lit != null ? lit.Vertices.Count : 0, seatsFrom = SeatSites.Noted;
             switch (p.Kind)
             {
                 case OpenProp.Bench: CityProps.AddBench(structures, at.x, at.z, y, cos, sin); break;
@@ -287,6 +287,7 @@ namespace CityX.View
                 var foot = new Vector3(at.x, y, at.z);
                 CityProps.Grow(structures, drawnFrom, foot, size);
                 if (lit != null) CityProps.Grow(lit, litFrom, foot, size);
+                SeatSites.Grow(seatsFrom, foot, size);
             }
         }
     }

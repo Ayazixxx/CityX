@@ -136,10 +136,12 @@ namespace CityX.View
         /// <summary>A thing of the open spaces, drawn at life size and grown about its foot to the player's as it is in a plaza (OpenPropSizes).</summary>
         private static void Grown(MeshBuffer buffer, in TerracePiece piece, float y, OpenProp kind, System.Action draw)
         {
-            int from = buffer.Vertices.Count;
+            int from = buffer.Vertices.Count, seatsFrom = SeatSites.Noted;
             draw();
             // (What the buffer holds is already where its frame put it: so is the point it grows about.)
-            CityProps.Grow(buffer, from, buffer.FramePoint(new Vector3(piece.X, y, piece.Z)), (float)OpenPropSizes.Of(kind));
+            Vector3 foot = buffer.FramePoint(new Vector3(piece.X, y, piece.Z));
+            CityProps.Grow(buffer, from, foot, (float)OpenPropSizes.Of(kind));
+            SeatSites.Grow(seatsFrom, foot, (float)OpenPropSizes.Of(kind));
         }
     }
 }

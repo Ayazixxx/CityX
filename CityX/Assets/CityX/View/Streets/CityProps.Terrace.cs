@@ -66,6 +66,7 @@ namespace CityX.View
             for (int seat = -1; seat <= 1; seat++)
             {
                 Part(b, cx, cz, cos, sin, 0.1f, seat * 0.73f, 0.38f, 0.34f, y + 0.38f, y + 0.6f);
+                Seat(b, SeatSites.Sofa, cx, cz, cos, sin, 0.48f, seat * 0.73f, y + 0.6f, 1.0f, 0.0f);
                 Part(b, cx, cz, cos, sin, -0.22f, seat * 0.73f, 0.08f, 0.32f, y + 0.6f, y + 1.05f);
             }
             b.Look = saved;

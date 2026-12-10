@@ -76,6 +76,7 @@ namespace CityX.View
             Emit(root.transform, "Structure", structure, materials.Structure, true, true);
             Emit(root.transform, "Furniture", furniture, materials.Structure, true, true);
             Containers(root.transform, materials.Structure);
+            Seats(root.transform);
             FuseBox(root.transform, materials.Structure);
             Panes(root.transform, materials);
             FrontDoor(root.transform, materials.Structure);
@@ -622,6 +623,25 @@ namespace CityX.View
                 plank.transform.localRotation = lay * Quaternion.Euler(0, 0, tilt);
                 plank.AddComponent<BoxCollider>().size = half * 2.0f;
                 plank.AddComponent<BoardedPlank>().Piece = i;
+            }
+        }
+
+        /// <summary>The places to sit on the house's furniture (FurnitureSeats), each a thing E works on (docs/SITTING.md).</summary>
+        private static void Seats(Transform root)
+        {
+            var parent = new GameObject("Seats").transform;
+            parent.SetParent(root, false);
+            foreach (House.Furniture piece in House.FurnitureList)
+            {
+                Quaternion turn = Quaternion.Euler(0, piece.Yaw, 0);
+                foreach (SeatPlace place in FurnitureSeats.Of(piece.Kind))
+                {
+                    var seat = new GameObject(piece.Kind.ToString());
+                    seat.transform.SetParent(parent, false);
+                    seat.transform.localPosition = piece.Position + turn * place.At;
+                    seat.transform.localRotation = turn * Quaternion.Euler(0, place.Yaw, 0);
+                    seat.AddComponent<SeatTarget>().Name = CityX.Items.FurnitureItems.NameOf(HomeFurniture.IdOf(piece.Kind));
+                }
             }
         }
 

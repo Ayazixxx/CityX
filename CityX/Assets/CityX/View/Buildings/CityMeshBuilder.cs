@@ -46,6 +46,8 @@ namespace CityX.View
             //
             // far builds the DISTANT version of the chunk: the same silhouette, ground and glass, but a building that is only its
             // shell (see BuildBuildingShell) and none of the small street furniture.
+            // The seats the chunk draws (benches, chairs, a terrace's sofas) are noted as they are drawn, for whoever would sit (SeatSites).
+            SeatSites.Begin(origin, includeSurface && !far);
             if (includeSurface)
             {
                 CitySurfaceBuilder.Build(world, chunkX, chunkY, origin, ground, flatConcrete, structures,
@@ -65,6 +67,7 @@ namespace CityX.View
             if (includeSurface)
             {
                 WallLampSites.Report(chunkX, chunkY, _litWallLamps);
+                SeatSites.End(chunkX, chunkY);
             }
             _litWallLamps = null;
         }

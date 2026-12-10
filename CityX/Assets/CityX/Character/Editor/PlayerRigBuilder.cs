@@ -1043,7 +1043,7 @@ namespace CityX.CharacterEditor
             outOfExiting.exitTime = 1.0f;
         }
 
-        // Sitting on a BenchSeat (View/Interactables/BenchSeat.cs) does NOT get an
+        // Sitting on a seat (PlayerSitting) does NOT get an
         // Animator state here -- a first version reused entering_car.fbx's
         // own held pose (a real Bool state, matching Dance/Breakdance's
         // toggle shape rather than AddCarSeatStates' one-shot Triggers),

@@ -8,6 +8,7 @@ namespace CityX.Character
     /// <summary>
     /// A piece of furniture standing in the world (docs/HOMES.md), found or somebody's: what it is called when looked at and what E does. One's own:
     /// E looks into it (opening its doors and drawers), E held takes it up. A found bed: E makes the room one's own. Anything found: E held takes it.
+    /// A seat, anybody's: E sits down on it (FurnitureSeats, PlayerSitting).
     /// </summary>
     public sealed class HomeThing : HoverTarget
     {
@@ -35,6 +36,9 @@ namespace CityX.Character
 
         private bool IsBed => HomeFurniture.Find(ItemId)?.IsBed ?? false;
 
+        /// <summary>Where one sits on it, in its own frame; none on what is no seat.</summary>
+        private IReadOnlyList<SeatPlace> Seats => FurnitureSeats.OfItem(ItemId);
+
         public override Vector3 Centre => transform.TransformPoint(LookPoint);
 
         public override string Label => IsFound || IsMine ? FurnitureItems.NameOf(ItemId) : $"{FurnitureItems.NameOf(ItemId)} ({OwnerName}'s)";
@@ -43,6 +47,7 @@ namespace CityX.Character
         {
             get
             {
+                if (Seats.Count > 0) return IsFound || IsMine ? "[E] Sit     [hold E] Take" : "[E] Sit";
                 if (!IsFound && !IsMine) return string.Empty;
                 if (IsFound && IsBed) return Homes.Mine == null ? "[E] Claim this room     [hold E] Take" : "[hold E] Take";
                 return !IsFound && FurnitureItems.SlotsOf(ItemId) > 0 ? "[E] Open     [hold E] Take" : "[hold E] Take";
@@ -63,13 +68,45 @@ namespace CityX.Character
 
         public override void Use(GameObject player)
         {
-            if (IsFound && IsBed)
+            if (Seats.Count > 0)
+            {
+                SitDown(player);
+            }
+            else if (IsFound && IsBed)
             {
                 Homes.Claim(Room, Piece);
             }
             else if (IsMine && FurnitureItems.SlotsOf(ItemId) > 0)
             {
                 HomeStorage.Open(player.GetComponent<Inventory>(), transform, Room, Piece, ItemId);
+            }
+        }
+
+        /// <summary>Sits <paramref name="player"/> on the free place of it nearest to where they stand.</summary>
+        private void SitDown(GameObject player)
+        {
+            if (!PlayerSitting.CanSit(player))
+            {
+                return;
+            }
+            bool any = false;
+            Vector3 best = default, facing = default;
+            float nearest = float.MaxValue;
+            foreach (SeatPlace place in Seats)
+            {
+                Vector3 front = transform.TransformPoint(place.At), faces = transform.rotation * Quaternion.Euler(0.0f, place.Yaw, 0.0f) * Vector3.forward;
+                float away = (front - player.transform.position).sqrMagnitude;
+                if (away < nearest && !PlayerSitting.IsTaken(PlayerSitting.RestOn(front, faces, player.transform.lossyScale.y)))
+                {
+                    any = true;
+                    nearest = away;
+                    best = front;
+                    facing = faces;
+                }
+            }
+            if (any)
+            {
+                player.GetComponent<PlayerSitting>().Sit(best, facing);
             }
         }
 

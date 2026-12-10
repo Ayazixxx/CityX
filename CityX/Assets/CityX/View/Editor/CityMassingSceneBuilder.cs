@@ -1068,6 +1068,7 @@ namespace CityX.ViewEditor
             streamer.WindowLightMaterial = EnsureWindowLightMaterial();
             // Every room's light switch (E at the switch), and keeping everyone's switches the same in a session.
             streamerObject.AddComponent<LightSwitchInteractor>();
+            streamerObject.AddComponent<SeatTargets>();   // the benches and chairs near the player, as things E sits on
             streamerObject.AddComponent<CityX.Character.RoomLightsNetwork>();
             // Claimed rooms (2026-12-02, docs/HOMES.md): the furniture in them and the found furniture, putting it down, the same on every machine.
             streamerObject.AddComponent<HomeFurnitureView>().Streamer = streamer;

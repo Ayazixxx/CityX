@@ -12,10 +12,9 @@ namespace CityX.Tests
     /// Requested: "add books and when you press E on them it opens a
     /// page on screen with text ive prepared but just make the system for
     /// now." Through the REAL PlayerInputReader.Update()-independent Book.
-    /// Update() dispatch (Book polls Keyboard directly, same as BenchSeat),
+    /// Update() dispatch (Book polls Keyboard directly),
     /// with a real simulated keyboard (InputTestFixture) and a real
-    /// CharacterController walked in via Move() -- same overall shape as
-    /// BenchSeatPlayTests.
+    /// CharacterController walked in via Move().
     ///
     /// A FAKE IBookPanel, NOT the real BookPanelView, stands in for the
     /// scene-built reading panel -- BookPanelView only exists once
@@ -73,8 +72,8 @@ namespace CityX.Tests
         }
 
         // [UnityTearDown], not the plain [TearDown] InputTestFixture already
-        // declares -- see BenchSeatPlayTests' own identical comment on why
-        // shadowing that name breaks device cleanup between tests.
+        // declares: shadowing that name breaks its device cleanup between tests
+        // (a later test's Press() fails with "does not have an associated state").
         [UnityTearDown]
         public IEnumerator UnityTearDown()
         {
@@ -98,7 +97,10 @@ namespace CityX.Tests
 #endif
         }
 
-        /// <summary>Same fixed-step walk BenchSeatPlayTests.WalkToBench uses, and for the same reason.</summary>
+        /// <summary>
+        /// Walked in on plain frames by a fixed step (Time.fixedDeltaTime): a batch run's own frames are about 0.4 ms, which moves the
+        /// controller centimetres, and WaitForFixedUpdate with InputTestFixture's keyboard makes the next Press() throw.
+        /// </summary>
         private IEnumerator WalkToBook()
         {
             Vector3 toward = (_bookObject.transform.position - _player.transform.position).normalized;
