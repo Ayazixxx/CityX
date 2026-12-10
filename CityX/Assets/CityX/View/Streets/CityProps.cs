@@ -51,6 +51,18 @@ namespace CityX.View
         /// (the direction (<paramref name="cos"/>, <paramref name="sin"/>)), half <paramref name="hz"/> across, from <paramref name="y0"/> up to
         /// <paramref name="y1"/>. The bottom is left out unless asked for (it is on the ground, or on another box).
         /// </summary>
+        /// <summary>
+        /// Every vertex a buffer has been given since <paramref name="from"/> moved <paramref name="size"/> times as far from a point: a
+        /// thing drawn at life size grown about its foot to the player's size (OpenPropSizes).
+        /// </summary>
+        public static void Grow(MeshBuffer buffer, int from, Vector3 about, float size)
+        {
+            for (int i = from; i < buffer.Vertices.Count; i++)
+            {
+                buffer.Vertices[i] = about + (buffer.Vertices[i] - about) * size;
+            }
+        }
+
         public static void AddTurnedBox(MeshBuffer b, float cx, float cz, float hx, float hz, float cos, float sin, float y0, float y1, bool bottom = false)
         {
             Vector3 P(float x, float z, float y) => new Vector3(cx + x * cos - z * sin, y, cz + x * sin + z * cos);

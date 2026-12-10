@@ -57,8 +57,9 @@ namespace CityX.World
             Kind = kind;
             At = at;
             Dir = dir;
-            HalfX = halfX;
-            HalfZ = halfZ;
+            // (Given at life size, and grown with the thing: OpenPropSizes.)
+            HalfX = halfX * OpenPropSizes.Of(kind);
+            HalfZ = halfZ * OpenPropSizes.Of(kind);
             Seed = seed;
             Fallen = fallen;
             Blocks = blocks;
@@ -346,6 +347,7 @@ namespace CityX.World
                 bool offSpines = true, double kerbMargin = KerbMargin)
             {
                 var piece = new OpenPiece(kind, at, dir, halfX, halfZ, seed, fallen, blocks, extra);
+                halfZ = piece.HalfZ;   // (the room it is given as it is made: grown with it, OpenPropSizes)
                 Vec2 a = piece.A, b = piece.B;
                 if (!Inside(_ring, a, kerbMargin + halfZ) || !Inside(_ring, b, kerbMargin + halfZ) || !Inside(_ring, at, kerbMargin + halfZ)) return false;
                 if (blocks)
