@@ -458,3 +458,40 @@ textures clipping on eachother".
   edges). (2) Where a ramp comes down beside its street over a yard, the paving and the yard lay a few centimetres under the deck: they are
   cut away there now (`LowDeckCuts`). (3) A burn barrel was two boxes, one turned on the other, with their tops at one height: an
   eight-sided drum now. In the game's city round the expressways near the spawn, two points remain (a kerb's corner).
+
+## 13. Built 2026-12-10: patterned paving, long tree beds, block tables, lounge chairs, curved benches
+
+Owner, with the pictures of October again (the tiled boulevard with trees in long beds, the school square of block tables under sails,
+the pocket park of lawns with red chairs and curved benches, the station forecourt, the corner cafe plaza): "work on pedestrian
+plazas/zones/walkways, i included a bunch of images of pedestrians areas that look good to me, i want you to use them as reference."
+What those pictures have that the city did not: a PATTERN in the ground, trees in long beds, and seating in groups.
+
+- **A pattern in the paving** (`OpenSpace.PavingOf`, 4.3 at last, as geometry): a civic square is a field of slabs 7.2 m across between
+  dark joints 0.45 m wide, a quiet court of 5.4 m slabs, a promenade is banded across its walk every 4.5 m; a pocket park, a bare yard
+  and a vacant lot stay plain. A **pedestrian street**'s setts are crossed by a band of pale stone every 4.5 m with one down each side
+  (`PedestrianStreets.BandEvery`, `EdgeBand`). Laid by the block's long side from its middle; near only (far off, one tone).
+- **Laid IN the paving, not over it** (`CitySurfaceBuilder.Pedestrian.cs`, `LayInPaving`): a joint is cut out of the block's paving
+  and laid in the cut, each of the block's triangles cut on the terrain's grid exactly as the paving is, so the two share their corner
+  points and meet at one height. The first try laid bands 12 mm over the paving and they sank under it wherever the ground curved (the
+  paving and the band were cut at different points of a curved surface). **The dry lawns had the same fault** and are laid the same way
+  now: a pocket park's lawn had a pale hole in its middle on any hill (seen 2026-11-30, section 10). A street's bands are its ribbon
+  itself laid as a grid of smaller pieces (`LayBandedRibbon`), each at the height the one piece had there.
+- **Four bigger pieces** (`CityProps.Promenade.cs`, drawn at the player's size):
+
+| Piece | What | Where |
+|---|---|---|
+| **Tree bed** | a kerbed bed 5.6 x 1.5 m of dry earth, two dead trees in it, a timber seat 0.6 m up along each long side | down the middle of a pedestrian street wide enough to walk past it (a single planter where not), and in the promenade's two rows in place of single planters |
+| **Block table** | a concrete table a metre high on two block legs, a block bench either side | two in a square's seating court, between its rows of seat blocks, under the sails |
+| **Lounge chair** | a low moulded chair in red (one in four orange) | one in three of a pocket park's and a lawn room's loose chairs |
+| **Curved bench** | five lengths of timber bench round an arc, no back, facing the lawn | at each end of a pocket park's lawns, beside a square's lawn room |
+
+- In the classic test city: 131 tree beds on pedestrian streets, 20 in blocks, 21 block tables, 64 lounge chairs, 8 curved benches.
+- As the world is: the trees are dead and the beds dry (section 3). The pictures are green; say so if the city should be.
+- **Not built of the pictures:** forecourt steps with planters and lights before a building (4.5); a corner plaza made of road space
+  with planter boxes along its kerb (4.4, a plan change); the station's escalators and canopy; lamp posts (the owner took the street
+  lamps out).
+
+Tests: `OpenPavingTests` (which block gets which pattern; a square's joints and a lawn laid in the paving at the paving's own height,
+with no paving left where the lawn is; the new pieces in the city, a walk kept beside every bed), `PedestrianStreetTests` (setts,
+banded), `GroundFlickerTests` (no ground laid twice: a joint is not laid across a lawn, nor twice where two cross). `OpenSpaceCapture`
+and `PedestrianStreetCapture` for the pictures; `PropSizeCapture` has the four pieces beside the player (`prop-sizes-promenade-after.png`).

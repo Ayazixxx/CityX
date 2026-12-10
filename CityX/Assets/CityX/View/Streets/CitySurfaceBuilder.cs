@@ -119,7 +119,50 @@ namespace CityX.View
                     grounds = GroundsHere(ctx, blockIndex, withGrounds);
                     if (grounds != null) blockCuts = withGrounds;
                 }
+                // A plaza's paving has a pattern (OpenSpace.PavingOf: the joints of a square's slabs, a promenade's bands), cut out of its
+                // paving and laid in the cuts (CitySurfaceBuilder.Pedestrian.cs). Near only: far off it is one tone.
+                // So have its dry lawns: all of them cut out of the paving and laid in the cuts, at the paving's own points and height.
+                List<Vec2[]> joints = null, crossing = null, lawns = null;
+                if (block.Plaza && block.Paved && !far)
+                {
+                    OpenSpaceLayout layout = OpenSpace.LayoutFor(plan, blockIndex);
+                    if (layout != null)
+                    {
+                        OpenPaving pattern = OpenSpace.PavingOf(block, layout.Role);
+                        joints = pattern.Patterned ? PavingJointsOf(block.Inner, pattern, out crossing) : null;
+                        lawns = layout.Lawns.Count > 0 ? LawnPiecesOf(layout) : null;
+                    }
+                    if (joints != null || lawns != null)
+                    {
+                        blockCuts = new List<Vec2[]>(blockCuts);
+                        if (joints != null)
+                        {
+                            blockCuts.AddRange(joints);
+                            blockCuts.AddRange(crossing);
+                        }
+                        if (lawns != null) blockCuts.AddRange(lawns);
+                    }
+                }
                 BuildBlockPaving(ctx, block, blockIndex, pavement, step, blockCuts, far);
+                if (lawns != null)
+                {
+                    LayInPaving(ctx, block, lawns, DryGrass, pavement, step, pavingCuts);
+                }
+                if (joints != null)
+                {
+                    // (Not across a lawn: the grass is laid there.)
+                    List<Vec2[]> notOnLawns = pavingCuts;
+                    if (lawns != null)
+                    {
+                        notOnLawns = new List<Vec2[]>(pavingCuts);
+                        notOnLawns.AddRange(lawns);
+                    }
+                    LayInPaving(ctx, block, joints, DarkJoint, pavement, step, notOnLawns);
+                    // (Nor twice where two joints cross.)
+                    var notOnJoints = new List<Vec2[]>(notOnLawns);
+                    notOnJoints.AddRange(joints);
+                    LayInPaving(ctx, block, crossing, DarkJoint, pavement, step, notOnJoints);
+                }
                 BuildGrounds(ctx, block, grounds, pavement, structures, laneDividers, lit, step, pavingCuts, far);
                 BuildKerbCorners(ctx, block, ground, pavement);
                 if (block.Plaza && !far)
@@ -738,8 +781,14 @@ namespace CityX.View
                 var quad = new List<Vec2> { ca + perp, cb + perp, cb - perp, ca - perp };
                 Bounds(quad, out double mx, out double mz, out double Mx, out double Mz);
                 if (!ctx.Rect.Overlaps(mx, mz, Mx, Mz)) continue;
-                List<Vec2> clipped = Clip(quad, ctx.Rect);
-                Fan(ctx, buffer, clipped, height);
+                if (walk && step <= TerrainStep)
+                {
+                    LayBandedRibbon(ctx, g, buffer, ta, tb, height);   // CitySurfaceBuilder.Pedestrian.cs: the setts, banded with pale stone (near)
+                }
+                else
+                {
+                    Fan(ctx, buffer, Clip(quad, ctx.Rect), height);
+                }
                 // Its two edges' skirts, down to the ground the terrain is cut back to (a bridge's deck has its own sides).
                 if (!g.Edge.Bridge)
                 {

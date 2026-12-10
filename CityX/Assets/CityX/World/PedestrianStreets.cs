@@ -27,6 +27,12 @@ namespace CityX.World
         /// <summary>Furniture every this many metres down the middle.</summary>
         public const double FurnitureEvery = 9.0;
 
+        /// <summary>A street's setts are crossed by a band of pale stone this wide, every so far along it, metres; and one runs down each side of it.</summary>
+        public const double BandWidth = 0.5, BandEvery = 4.5, EdgeBand = 0.35;
+
+        /// <summary>A long bed of trees (TreeBed) down the middle needs this much of the street: half its length along, and its half width across.</summary>
+        public const double BedHalfLength = 2.4, BedHalfWidth = 1.1;
+
         /// <summary>How far inside each end's trim the bollard line stands.</summary>
         public const double EndInset = 1.2;
 
@@ -111,7 +117,15 @@ namespace CityX.World
                 switch (m % 3)
                 {
                     case 0:
-                        pieces.Add(new OpenPiece(OpenProp.TreePlanter, at, dir, 0.6, 0.6, seed + 200 + m));
+                        // A long bed of trees with a seat along each side where the street is wide enough to walk past it; a single planter where not.
+                        if (half - BedHalfWidth >= WalkWidth)
+                        {
+                            pieces.Add(new OpenPiece(OpenProp.TreeBed, at, dir, BedHalfLength, BedHalfWidth, seed + 200 + m));
+                        }
+                        else
+                        {
+                            pieces.Add(new OpenPiece(OpenProp.TreePlanter, at, dir, 0.6, 0.6, seed + 200 + m));
+                        }
                         break;
                     case 1:
                         if (half - 1.1 >= WalkWidth)

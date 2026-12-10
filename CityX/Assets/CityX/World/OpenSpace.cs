@@ -34,6 +34,32 @@ namespace CityX.World
 
         // The yards and alleys inside a block (BlockGrounds).
         Dumpster, Crates, Pallets, Tent, Barrel,
+
+        // The promenades' and squares' bigger pieces (2026-12-10): a long kerbed bed with trees in it and a seat along each side, a concrete
+        // table with a block bench either side, a moulded lounge chair, a curved timber bench.
+        TreeBed, BlockTable, LoungeChair, ArcBench,
+    }
+
+    /// <summary>
+    /// The pattern laid in an open block's paving: bands of darker stone <see cref="Width"/> across, every <see cref="AlongEvery"/> metres
+    /// along the block's long side (lines square to it) and every <see cref="AcrossEvery"/> the other way (0: none that way), measured
+    /// from <see cref="Origin"/> with <see cref="Along"/> the long side's direction. A grid of both is a field of big slabs.
+    /// </summary>
+    public readonly struct OpenPaving
+    {
+        public readonly Vec2 Origin, Along;
+        public readonly double AlongEvery, AcrossEvery, Width;
+
+        public OpenPaving(Vec2 origin, Vec2 along, double alongEvery, double acrossEvery, double width)
+        {
+            Origin = origin;
+            Along = along;
+            AlongEvery = alongEvery;
+            AcrossEvery = acrossEvery;
+            Width = width;
+        }
+
+        public bool Patterned => Width > 0.0 && (AlongEvery > 0.0 || AcrossEvery > 0.0);
     }
 
     /// <summary>
@@ -167,6 +193,43 @@ namespace CityX.World
                 if (target < cursor && weights[i] > 0.0) return (OpenSpaceRole)i;
             }
             return OpenSpaceRole.BareYard;
+        }
+
+        /// <summary>A civic square's slabs are this far from joint to joint, metres, and a quiet court's; a promenade's bands this far apart.</summary>
+        public const double SquareSlab = 7.2, CourtSlab = 5.4, PromenadeBand = 4.5;
+
+        /// <summary>
+        /// The pattern in a plaza block's paving (owner, 2026-12-10, with pictures of a tiled boulevard and a square of banded pavers): a
+        /// civic square is a field of big slabs between dark joints, a quiet court of smaller ones, a promenade is banded across its walk;
+        /// a pocket park, a bare yard and a vacant lot are plain. Laid by the block's long side, from its middle.
+        /// </summary>
+        public static OpenPaving PavingOf(PlanWorld plan, int blockIndex)
+        {
+            OpenSpaceLayout layout = LayoutFor(plan, blockIndex);
+            return layout != null ? PavingOf(plan.Data.Blocks[blockIndex], layout.Role) : default;
+        }
+
+        /// <summary>The same for a block whose role is known (its layout's: a promenade too square for one is a square).</summary>
+        public static OpenPaving PavingOf(PlanBlock block, OpenSpaceRole role)
+        {
+            if (!block.Plaza || block.Inner == null || block.Inner.Count < 3) return default;
+            List<Vec2> ring = block.Inner;
+            int front = 0;
+            double longest = 0.0;
+            for (int e = 0; e < ring.Count; e++)
+            {
+                double l = (ring[(e + 1) % ring.Count] - ring[e]).Length;
+                if (l > longest) { longest = l; front = e; }
+            }
+            Vec2 along = (ring[(front + 1) % ring.Count] - ring[front]).Normalized;
+            Vec2 origin = PlanMath.Centroid(ring);
+            switch (role)
+            {
+                case OpenSpaceRole.Plaza: return new OpenPaving(origin, along, SquareSlab, SquareSlab, 0.45);
+                case OpenSpaceRole.QuietCourt: return new OpenPaving(origin, along, CourtSlab, CourtSlab, 0.3);
+                case OpenSpaceRole.Promenade: return new OpenPaving(origin, along, PromenadeBand, 0.0, 0.6);
+                default: return default;
+            }
         }
 
         /// <summary>The whole layout of a plaza block (null for a block that is no plaza or has no kerb ring).</summary>
@@ -615,8 +678,11 @@ namespace CityX.World
                             {
                                 Vec2 at = centre + _u * ((U(salt + 1 + i) - 0.5) * hs * 1.5) + _v * ((U(salt + 17 + i) - 0.5) * ht * 1.5);
                                 double yaw = U(salt + 33 + i) * Math.PI * 2.0;
-                                TryPlace(OpenProp.Chair, at, new Vec2(Math.Cos(yaw), Math.Sin(yaw)), 0.26, 0.26, Seed(400 + q2 * 50 + i), fallen: U(salt + 49 + i) < 0.35);
+                                var facing = new Vec2(Math.Cos(yaw), Math.Sin(yaw));
+                                if (i % 3 == 0 && TryPlace(OpenProp.LoungeChair, at, facing, 0.3, 0.5, Seed(400 + q2 * 50 + i))) continue;
+                                TryPlace(OpenProp.Chair, at, facing, 0.26, 0.26, Seed(400 + q2 * 50 + i), fallen: U(salt + 49 + i) < 0.35);
                             }
+                            TryPlace(OpenProp.ArcBench, centre - _u * (sx * Math.Min(hs - 1.0, Math.Min(hs * 0.8, 14.0) + 1.6)), _v * sx, 1.6, 0.6, Seed(425 + q2 * 50));
                             for (int i = 0; i < 2; i++)
                             {
                                 TryPlace(OpenProp.CubeSeat, centre + _u * (sx * (hs - 1.0)) + _v * ((i - 0.5) * 1.6), _u, 0.23, 0.23, Seed(420 + q2 * 50 + i));
@@ -635,11 +701,17 @@ namespace CityX.World
                             // The sails stand OVER the seats (three thin posts a body walks between: they block nothing in the layout).
                             TryPlace(OpenProp.ShadeSail, centre + _u * (sx * Math.Max(0.0, hs - 3.2)), _u, 2.6, 2.6, Seed(450 + q2), fallen: U(salt + 2) < 0.2, blocks: false);
                             if (hs > 8.0) TryPlace(OpenProp.ShadeSail, centre - _u * (sx * (hs - 3.2)), _u, 2.6, 2.6, Seed(451 + q2), fallen: U(salt + 3) < 0.2, blocks: false);
+                            // Tables with their block benches down the middle (the school square's), rows of seat blocks either side.
                             for (int row = -1; row <= 1; row++)
                             {
                                 for (int k = -1; k <= 1; k++)
                                 {
-                                    TryPlace(OpenProp.SeatBlock, centre + _u * (k * 2.2) + _v * (row * 2.6), _u, 0.6, 0.3, Seed(440 + q2 * 50 + row * 3 + k));
+                                    if (row == 0 && k != 0
+                                        && TryPlace(OpenProp.BlockTable, centre + _u * (k * 3.4), _u, 1.0, 1.15, Seed(445 + q2 * 50 + k)))
+                                    {
+                                        continue;
+                                    }
+                                    TryPlace(OpenProp.SeatBlock, centre + _u * (k * 2.2) + _v * (row * 3.6), _u, 0.6, 0.3, Seed(440 + q2 * 50 + row * 3 + k));
                                 }
                             }
                             break;
@@ -683,7 +755,19 @@ namespace CityX.World
                 {
                     Vec2 at = P((U(0xD1 + i) - 0.5) * SpanU * 0.7, (U(0xE1 + i) - 0.5) * SpanV * 0.6);
                     double yaw = U(0xF1 + i) * Math.PI * 2.0;
-                    TryPlace(OpenProp.Chair, at, new Vec2(Math.Cos(yaw), Math.Sin(yaw)), 0.26, 0.26, Seed(100 + i), fallen: U(0x101 + i) < 0.35);
+                    var facing = new Vec2(Math.Cos(yaw), Math.Sin(yaw));
+                    // One in three a lounge chair (the park's red ones), the rest the cafe's.
+                    if (i % 3 == 0 && TryPlace(OpenProp.LoungeChair, at, facing, 0.3, 0.5, Seed(100 + i))) continue;
+                    TryPlace(OpenProp.Chair, at, facing, 0.26, 0.26, Seed(100 + i), fallen: U(0x101 + i) < 0.35);
+                }
+                // A curved bench at each end of each lawn, facing it.
+                foreach (Vec2[] lawn in Layout.Lawns)
+                {
+                    Vec2 middle = PlanMath.Centroid(lawn);
+                    double reach = 0.0;
+                    foreach (Vec2 p in lawn) reach = Math.Max(reach, Math.Abs(Vec2.Dot(p - middle, _u)));
+                    TryPlace(OpenProp.ArcBench, middle + _u * (reach + 1.8), -_v, 1.6, 0.6, Seed(110 + Layout.Pieces.Count));
+                    TryPlace(OpenProp.ArcBench, middle - _u * (reach + 1.8), _v, 1.6, 0.6, Seed(111 + Layout.Pieces.Count));
                 }
                 if (!TryPlace(OpenProp.Pergola, P(0.0, SpanV * 0.32), _u, 3.0, 2.0, Seed(6)))
                 {
@@ -703,15 +787,19 @@ namespace CityX.World
             // ---- the promenade ----
             public void Promenade()
             {
+                // Two rows down its length: long beds of trees with a seat along each side (the boulevard's), a bench between each pair.
                 double t = Math.Min(SpanV * 0.28, SpanV * 0.5 - KerbMargin - 1.2);
                 int k = 0;
-                for (double s = _su0 + 4.5; s <= _su1 - 4.5; s += 4.5, k++)
+                for (double s = _su0 + 5.5; s <= _su1 - 5.5; s += 5.5, k++)
                 {
                     for (int side = -1; side <= 1; side += 2)
                     {
                         if (k % 2 == 0)
                         {
-                            TryPlace(OpenProp.TreePlanter, P(s, side * t), _u, 0.6, 0.6, Seed(120 + k * 2 + (side + 1)));
+                            if (!TryPlace(OpenProp.TreeBed, P(s, side * t), _u, 2.4, 1.1, Seed(120 + k * 2 + (side + 1))))
+                            {
+                                TryPlace(OpenProp.TreePlanter, P(s, side * t), _u, 0.6, 0.6, Seed(120 + k * 2 + (side + 1)));
+                            }
                         }
                         else
                         {

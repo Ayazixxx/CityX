@@ -16,8 +16,8 @@ namespace CityX.View
         /// <summary>Dry grass: straw over earth (nothing has grown since the rapture).</summary>
         private static readonly Color32 DryGrass = SurfaceLook.Pack(new Color(0.64f, 0.57f, 0.33f), SurfaceLook.Earth, 0.5f);
 
-        /// <summary>A lawn stands this much over the paving (no z-fight) inside a kerb this high.</summary>
-        private const float LawnLift = 0.02f, LawnKerbHeight = 0.12f;
+        /// <summary>A lawn lies in the paving (CitySurfaceBuilder.Pedestrian.cs, LayInPaving) inside a kerb this high.</summary>
+        private const float LawnKerbHeight = 0.12f;
 
         /// <summary>The paving of an open block by its role: earth for a vacant lot, warm setts for the civic square and the quiet court, plain paving for the rest.</summary>
         private static Color32 OpenSpacePavingLook(PlanWorld plan, int blockIndex)
@@ -45,21 +45,11 @@ namespace CityX.View
             if (!ctx.Rect.Overlaps(bx0 - 1.0, bz0 - 1.0, bx1 + 1.0, bz1 + 1.0)) return;
             Func<double, double, double> height = (x, z) => ctx.Plan.GroundHeight(x, z) + RoadLift + KerbHeight;
 
-            // The lawns: straw ground a little over the paving, cut to this chunk, and the kerb round it (the segments in this chunk).
+            // The lawns' kerbs (the segments in this chunk); the straw ground itself is laid in the block's paving (CitySurfaceBuilder.Build).
             foreach (Vec2[] lawn in layout.Lawns)
             {
                 Bounds(lawn, out double lx0, out double lz0, out double lx1, out double lz1);
                 if (!ctx.Rect.Overlaps(lx0, lz0, lx1, lz1)) continue;
-                List<Vec2> piece = Clip(lawn, ctx.Rect);
-                if (piece.Count >= 3 && PlanMath.SignedArea(piece) > SliverArea)
-                {
-                    structures.Look = DryGrass;
-                    int[] t = PlanMath.Triangulate(piece);
-                    for (int k = 0; k + 2 < t.Length; k += 3)
-                    {
-                        Fan(ctx, structures, new List<Vec2> { piece[t[k]], piece[t[k + 1]], piece[t[k + 2]] }, (x, z) => height(x, z) + LawnLift);
-                    }
-                }
                 for (int i = 0; i < lawn.Length; i++)
                 {
                     Vec2 a = lawn[i], c = lawn[(i + 1) % lawn.Length];

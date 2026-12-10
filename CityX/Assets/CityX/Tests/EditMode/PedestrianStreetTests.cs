@@ -132,7 +132,7 @@ namespace CityX.Tests
                 double along = Vec2.Dot(p - g.A, g.Dir), across = Vec2.Dot(p - g.A, g.Dir.Perp);
                 return along > g.TrimA + margin && along < g.Length - g.TrimB - margin && System.Math.Abs(across) < g.HalfWidth - margin;
             }
-            int setts = 0, other = 0, paint = 0;
+            int setts = 0, bands = 0, other = 0, paint = 0;
             foreach (MeshBuffer paintBuffer in new[] { buffers[3], buffers[4] })
             {
                 foreach (Vector3 v in paintBuffer.Vertices) if (Inside(v, 0.2)) paint++;
@@ -147,7 +147,10 @@ namespace CityX.Tests
                 if (Vector3.Cross(b - a, c - a).normalized.y < 0.35f && Vector3.Cross(b - a, c - a).normalized.y > -0.35f) continue;   // a skirt
                 if (!Inside((a + b + c) / 3.0f, 0.5)) continue;
                 SurfaceLook.Unpack(buffers[0].Colors[ia], out _, out int slice, out _);
-                if (slice == SurfaceLook.Setts) setts++; else other++;
+                // Setts, banded with pale stone across them and down each side (2026-12-10): paving slabs, and nothing else.
+                if (slice == SurfaceLook.Setts) setts++;
+                else if (slice == SurfaceLook.Paving) bands++;
+                else other++;
                 foreach (Vector3 v in new[] { a, b, c })
                 {
                     double expected = Plan.GroundHeight(v.x + origin.x, v.z + origin.z) + CitySurfaceBuilder.RoadLift + CitySurfaceBuilder.KerbHeight;
@@ -156,6 +159,8 @@ namespace CityX.Tests
             }
             Assert.Greater(setts, 0, "no setts on the pedestrian street");
             Assert.AreEqual(0, other, "the pedestrian street has asphalt in it");
+            Assert.Greater(bands, 0, "the pedestrian street's setts are not banded");
+            Assert.Greater(setts, bands, "the pedestrian street is more band than setts");
             Assert.AreEqual(0, paint, "the pedestrian street has lane paint or a crossing on it");
             Assert.IsTrue(HasLook(buffers[2], CityProps.DarkMetal), "no bollards (dark metal) on the street's chunk");
         }

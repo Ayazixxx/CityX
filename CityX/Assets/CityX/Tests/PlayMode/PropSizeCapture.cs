@@ -30,6 +30,12 @@ namespace CityX.Tests
             (OpenProp.BikeRack, 10.4f), (OpenProp.ChessPiece, 12.4f), (OpenProp.BollardLight, 13.6f),
         };
 
+        /// <summary>The promenades' and squares' bigger pieces (2026-12-10): made at the player's size, so one picture.</summary>
+        private static readonly (OpenProp Kind, float X)[] Promenade =
+        {
+            (OpenProp.TreeBed, -8.0f), (OpenProp.BlockTable, -2.6f), (OpenProp.LoungeChair, 2.0f), (OpenProp.ArcBench, 5.6f),
+        };
+
         [UnityTest]
         public IEnumerator RenderThePropsBesideThePlayer()
         {
@@ -58,10 +64,11 @@ namespace CityX.Tests
             made.Add(body);
             for (int i = 0; i < 40; i++) yield return null;
 
-            foreach ((string name, (OpenProp Kind, float X)[] row) in new[] { ("seats", Seats), ("yard", Yard) })
+            foreach ((string name, (OpenProp Kind, float X)[] row) in new[] { ("seats", Seats), ("yard", Yard), ("promenade", Promenade) })
             {
                 foreach (bool grown in new[] { false, true })
                 {
+                    if (!grown && row == Promenade) continue;
                     GameObject things = Stand(row, grown);
                     yield return null;
                     yield return null;
@@ -106,6 +113,10 @@ namespace CityX.Tests
                     case OpenProp.BikeRack: CityProps.AddBikeRack(buffer, x, z, y, cos, sin); break;
                     case OpenProp.ChessPiece: CityProps.AddChessPiece(buffer, x, z, y, cos, sin, seed, false); break;
                     case OpenProp.BollardLight: CityProps.AddBollardLight(buffer, null, x, z, y, false); break;
+                    case OpenProp.TreeBed: CityProps.AddTreeBed(buffer, x, z, y, cos, sin, 2.8f, 1.1f, seed); break;
+                    case OpenProp.BlockTable: CityProps.AddBlockTable(buffer, x, z, y, cos, sin); break;
+                    case OpenProp.LoungeChair: CityProps.AddLoungeChair(buffer, x, z, y, 0.0f, -1.0f, seed); break;
+                    case OpenProp.ArcBench: CityProps.AddArcBench(buffer, x, z, y, -1.0f, 0.0f); break;
                 }
                 if (grown)
                 {
