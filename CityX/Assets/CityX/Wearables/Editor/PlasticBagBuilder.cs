@@ -8,7 +8,8 @@ namespace CityX.WearablesEditor
     /// <summary>
     /// Builds the Plastic Bag (docs/PLASTIC_BAG.md; owner, 2026-12-09: "make a plastic bag wearable on head, something like this"): the
     /// shape drawn in code (PlasticBagShape) baked to a mesh, and its crumpling drawn in a small grey picture (PlasticBagShape.Shade)
-    /// tinted the bag's pale colour, both faces drawn.
+    /// tinted the bag's pale colour. The film is a little see-through (owner, same day: "make it 90% solid 10% transparent"): how solid
+    /// is its colour's alpha, which the bag makes count as it wakes (ThinFilm).
     /// </summary>
     public static class PlasticBagBuilder
     {
@@ -20,7 +21,10 @@ namespace CityX.WearablesEditor
         /// <summary>The picture's size: round the bag, and down it.</summary>
         private const int PictureWidth = 512, PictureHeight = 256;
 
-        public static readonly Color Colour = new Color(0.86f, 0.88f, 0.9f);
+        /// <summary>How solid the film is: the rest of it is seen through.</summary>
+        public const float Opacity = 0.9f;
+
+        public static readonly Color Colour = new Color(0.86f, 0.88f, 0.9f, Opacity);
 
         /// <summary>Thin plastic: it shines a little.</summary>
         private const float Smoothness = 0.55f;

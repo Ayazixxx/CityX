@@ -19,5 +19,12 @@ namespace CityX.Wearables
 
         /// <summary>It covers the whole head, and any hair would come out through it.</summary>
         protected override bool HidesHair => true;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            Transform model = transform.Find(ModelName);
+            ThinFilm.Wear(model != null ? model.GetComponent<Renderer>() : null);   // nine parts solid, one seen through, and still outlined
+        }
     }
 }

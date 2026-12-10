@@ -55,7 +55,11 @@ namespace CityX.Tests
             Transform head = _body.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Head);
             Assert.IsTrue(worn.transform.IsChildOf(head), "the bag is not on the head");
             Assert.Less((worn.transform.position - head.position).magnitude, 0.01f, "the bag is not about the head's centre");
-            Assert.IsNotNull(worn.transform.Find(PlasticBag.ModelName).GetComponent<MeshRenderer>());
+            // Nine parts solid and one seen through, and drawn with the solid world, so the cel look's black lines go round it.
+            Material film = worn.transform.Find(PlasticBag.ModelName).GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.IsTrue(ThinFilm.Is(film), "the bag on the head is not a film: it is solid, or it has no outline");
+            Assert.AreEqual(0.9f, film.GetColor("_BaseColor").a, 1e-3f);
+            Assert.LessOrEqual(film.renderQueue, (int)UnityEngine.Rendering.RenderQueue.GeometryLast, "the bag is drawn after the black lines");
 
             Assert.IsTrue(bag.UnequipToSlot(EquipSlots.Helmet, _body));
             yield return null;

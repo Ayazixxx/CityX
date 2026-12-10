@@ -129,6 +129,8 @@ namespace CityX.Tests
             Texture texture = model.GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_BaseMap");
             Assert.IsNotNull(texture, "the bag has no picture of its crumpling");
             Assert.LessOrEqual(texture.width, 512, "the bag's picture is bigger than it needs to be");
+            // Nine parts solid, one part seen through (owner, 2026-12-09: "make it 90% solid 10% transparent"): its colour's alpha.
+            Assert.AreEqual(0.9f, model.GetComponent<MeshRenderer>().sharedMaterial.GetColor("_BaseColor").a, 1e-3f);
             var body = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/NetworkedPlayer.prefab").GetComponent<Inventory>();
             Assert.IsNotNull(body.PrefabForItem(ItemRegistry.PlasticBag), "a player's body has no plastic bag: rebuild the scene");
         }
