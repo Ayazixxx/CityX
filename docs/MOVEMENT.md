@@ -164,6 +164,12 @@ in `SwordsmenAtAWallPlayTests` (ten swordsmen at Old Guy's workshop wall, the pl
 - **The blade turns along the wall** (`KeepTheBladeOutOfWalls`): from the hand to the tip, a wall on the way turns the hand about the
   upright until the tip lies on the wall's face. Tipped toward the wall instead, a blade held low into the foot of a wall went into the
   ground. Every body, network copies too (it is only the drawn pose).
+  Two things let a blade through all the same, found 2026-12-10 with ten swordsmen pressed at a workshop's wall
+  (`SwordsmenAtAWallPlayTests`, red on and off since November): the list the line's hits were read into held 16, and a line a
+  metre long through bodies pressed together crosses dozens of their parts, in no order, so the wall behind was among what did
+  not fit (it holds 128 now); and a blade held up under a window's sill and on through the broken window over it met only the
+  sill's underside, which was looked past as a ledge is. An underside lower than 1.9 m over the feet is a sill's now, and
+  its wall is taken to face the body; higher, it is a ceiling's and still looked past.
 - **What breaks is let through:** glass and planks never hold the hands off (a fist still cracks a pane), and the blade only while a cut is
   live (a cut still takes a pane out).
 - A building is one collider and answers a line once, with the first face it meets: under a window's ledge that was the ledge's underside,

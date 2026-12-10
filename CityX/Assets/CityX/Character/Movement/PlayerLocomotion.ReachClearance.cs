@@ -25,6 +25,9 @@ namespace CityX.Character
         /// <summary>A surface whose way out is steeper than this (its share up or down) is a floor or a ceiling, not a wall.</summary>
         private const float ReachWallSteepest = 0.7f;
 
+        /// <summary>An underside this far over the feet or lower is a sill's, which a blade is kept out of; higher, a ceiling's. Metres on a body of the player's size.</summary>
+        private const float SillsBelow = 1.9f;
+
         /// <summary>How many times the blade is turned off a wall in one frame: once more for the wall it may meet turning off the first (a corner).</summary>
         private const int BladePasses = 3;
 
@@ -38,7 +41,9 @@ namespace CityX.Character
         private readonly Vector3[] _aheadNeeds = new Vector3[16];
         private readonly Vector3[] _handContacts = new Vector3[8];
         private readonly Vector3[] _aheadContacts = new Vector3[8];
-        private static readonly RaycastHit[] ReachHits = new RaycastHit[16];
+        // Room for a crowd: a line a metre long through bodies pressed together crosses dozens of their parts, a list of 16 was filled with
+        // them in no order, and the wall behind was among what did not fit (SwordsmenAtAWallPlayTests).
+        private static readonly RaycastHit[] ReachHits = new RaycastHit[128];
 
         /// <summary>
         /// Each wall a hand or a fingertip has gone into, found from the body's middle: the way out of it along the ground and how far, written
@@ -169,13 +174,16 @@ namespace CityX.Character
                 Vector3 tip = blade.BladeTipWorld;
                 Vector3 line = tip - grip;
                 float length = line.magnitude;
-                if (length < 1e-3f || !WallOnTheWay(grip, tip, swingLive, out RaycastHit hit))
+                if (length < 1e-3f || !WallOnTheWay(grip, tip, swingLive, out RaycastHit hit, root.y + SillsBelow * BodyScale))
                 {
                     return;
                 }
                 // Turned about the upright, so the blade keeps its slope: tipped toward the wall's face instead, a blade held low into the
                 // foot of a wall went down into the ground there.
-                Vector3 normal = new Vector3(hit.normal.x, 0.0f, hit.normal.z).normalized;
+                // A sill come at from below faces no way on the level: its wall is taken to face the body.
+                Vector3 normal = Mathf.Abs(hit.normal.y) <= ReachWallSteepest
+                    ? new Vector3(hit.normal.x, 0.0f, hit.normal.z).normalized
+                    : new Vector3(root.x - hit.point.x, 0.0f, root.z - hit.point.z).normalized;
                 Vector3 across = Vector3.Cross(Vector3.up, normal);
                 Vector3 flat = new Vector3(line.x, 0.0f, line.z);
                 float reach = flat.magnitude;
@@ -202,11 +210,16 @@ namespace CityX.Character
         /// The nearest wall of the world's own on the line from <paramref name="from"/> to <paramref name="to"/>: not a body, not anything loose,
         /// and not what breaks when <paramref name="skipBreakables"/>. A top or an underside on the way (a window's ledge) is looked past: a
         /// collider answers a line once, with the first face it meets, so the wall the ledge stands out from, in the same building, would never
-        /// be heard of.
+        /// be heard of. An underside met lower than <paramref name="sillsBelow"/> is the answer when no wall is found behind it: a blade
+        /// held up under a window's sill and on through the open window over it was through the sill's lip and the top of the wall
+        /// under it, and nothing said so (a swordsman pressed at a workshop's wall, for a frame: SwordsmenAtAWallPlayTests). Not a
+        /// ceiling's, which is over a head; nor ever a top: the ground under a low tip is KeepTipAboveGround's.
         /// </summary>
-        private bool WallOnTheWay(Vector3 from, Vector3 to, bool skipBreakables, out RaycastHit nearest)
+        private bool WallOnTheWay(Vector3 from, Vector3 to, bool skipBreakables, out RaycastHit nearest, float sillsBelow = float.MinValue)
         {
             nearest = default;
+            RaycastHit sill = default;
+            bool metSill = false;
             Vector3 line = to - from;
             float left = line.magnitude;
             if (left < 1e-4f)
@@ -232,18 +245,23 @@ namespace CityX.Character
                 }
                 if (!found)
                 {
-                    return false;
+                    break;
                 }
                 if (Mathf.Abs(nearest.normal.y) <= ReachWallSteepest)
                 {
                     return true;
                 }
+                if (!metSill && nearest.normal.y < -ReachWallSteepest && nearest.point.y < sillsBelow)
+                {
+                    sill = nearest;
+                    metSill = true;
+                }
                 float past = nearest.distance + LookPastLedge;
                 from += direction * past;
                 left -= past;
             }
-            nearest = default;
-            return false;
+            nearest = metSill ? sill : default;
+            return metSill;
         }
 
         /// <summary>
