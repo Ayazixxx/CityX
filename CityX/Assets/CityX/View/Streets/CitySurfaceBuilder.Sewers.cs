@@ -71,6 +71,7 @@ namespace CityX.View
                     BuildSewerRoom(ctx, buffer, room, burning);
                 }
             }
+            BuildTheOldWorks(ctx, chunkX, chunkY, buffer, sewers, burning);   // CitySurfaceBuilder.SewerHalls.cs
             SewerLampSites.Report(chunkX, chunkY, burning);   // for their glow, and the real light lent to the nearest (SewerLampDirector)
         }
 

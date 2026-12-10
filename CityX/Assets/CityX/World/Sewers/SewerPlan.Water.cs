@@ -42,7 +42,8 @@ namespace CityX.World
         {
             foreach (SewerRoom room in _rooms)
             {
-                if (room != null) room.Water = WaterDepthAt(room.Node.P);
+                // A room with a way down in its floor is dry: its water runs down it, and the tunnels' water runs to it.
+                if (room != null) room.Water = room.Drop != null ? 0.0 : WaterDepthAt(room.Node.P);
             }
             for (int edgeId = 0; edgeId < _tubes.Length; edgeId++)
             {
@@ -52,6 +53,7 @@ namespace CityX.World
                 double own = WaterDepthAt((tube.At(tube.Start) + tube.At(tube.End)) * 0.5);
                 tube.WaterStart = Room(edge.A.Id)?.Water ?? own;
                 tube.WaterEnd = Room(edge.B.Id)?.Water ?? own;
+                tube.DrainsTo = Room(edge.B.Id)?.Drop != null ? 1 : Room(edge.A.Id)?.Drop != null ? -1 : 0;
             }
             foreach (SewerOutfall outfall in AllOutfalls)
             {
@@ -71,6 +73,7 @@ namespace CityX.World
         /// <summary>The way a tunnel's water runs: downhill along it, the way its distances run where it is level (out of a mouth).</summary>
         public static Vec2 Downstream(SewerTube tube)
         {
+            if (tube.DrainsTo != 0) return tube.Dir * tube.DrainsTo;
             double fall = tube.Floors[0] - tube.Floors[tube.Floors.Length - 1];
             return fall < 0.0 ? -tube.Dir : tube.Dir;
         }
@@ -93,6 +96,21 @@ namespace CityX.World
         {
             var p = new Vec2(x, z);
             int cx = PlanWorld.ChunkOf(x), cy = PlanWorld.ChunkOf(z);
+            if (InTheOldWorks(p, y))
+            {
+                // Far under the drains, whose tunnels pass overhead: the old works' own water, or none (the neck of a way down).
+                foreach (SewerTube old in OldTubesIn(cx, cy))
+                {
+                    if (InTube(old, p, y, out _) && TryTubeWater(old, p, out surface, out bottom, out flow)) return true;
+                }
+                SewerHall hall = HallAt(x, y, z);
+                surface = bottom = 0.0;
+                flow = new Vec2(0.0, 0.0);
+                if (hall == null) return false;
+                bottom = (p - hall.Centre).Length <= hall.BasinRadius ? hall.Floor - BasinDepth : hall.Floor;
+                surface = hall.Floor - BasinWaterUnder;
+                return true;
+            }
             // The room the point is in, if it is in one: a tunnel's end runs a little way over the plate of the room it comes into, and
             // there the water is the tunnel's; but a tunnel of a street that only passes close by the junction has no part in the room.
             SewerRoom within = null;

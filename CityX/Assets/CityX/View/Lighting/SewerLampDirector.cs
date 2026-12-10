@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CityX.Character;
+using CityX.World;
 using UnityEngine;
 
 namespace CityX.View
@@ -155,6 +156,8 @@ namespace CityX.View
                 SewerLampSites.Near(_eye, ReachMetres, Near);
                 Near.Sort(NearestFirst);
                 SewerLampSites.Near(_eye, GlowReachMetres, Seen);
+                KeepToTheEyesLevel(Near);
+                KeepToTheEyesLevel(Seen);
             }
             int count = Mathf.Min(Near.Count, MaxLights);
             while (_lights.Count < count)
@@ -176,6 +179,30 @@ namespace CityX.View
             }
             Lit = count;
             Drawn = Seen.Count;
+        }
+
+        /// <summary>
+        /// Only the lamps of the level the eye is on, the drains or the old works under them (SewerPlan.Deep.cs): a hall lies straight
+        /// under tunnels of the drains, a light has no shadow to keep it out of the rock between, and a glow is drawn over whatever is
+        /// in front of it, so the lamps overhead lit a hall's ceiling and shone on it as discs (rendered, 2026-12-09).
+        /// </summary>
+        private void KeepToTheEyesLevel(List<SewerLampSite> lamps)
+        {
+            CityWorld world = CurrentWorld.Instance;
+            if (world == null || lamps.Count == 0)
+            {
+                return;
+            }
+            SewerPlan sewers = SewerPlan.For(world.Plan);
+            bool deep = sewers.InTheOldWorksAt(_eye.x, _eye.y, _eye.z);
+            for (int i = lamps.Count - 1; i >= 0; i--)
+            {
+                Vector3 at = lamps[i].At;
+                if (sewers.InTheOldWorksAt(at.x, at.y, at.z) != deep)
+                {
+                    lamps.RemoveAt(i);
+                }
+            }
         }
 
         /// <summary>How bright a lamp is this moment: steady, or wavering if it is failing.</summary>

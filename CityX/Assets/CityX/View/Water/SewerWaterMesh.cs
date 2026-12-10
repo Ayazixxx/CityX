@@ -37,6 +37,24 @@ namespace CityX.View
                 }
             }
             var near = new Vec2(centre.x, centre.y);
+            var oldTubes = new HashSet<SewerTube>();
+            var halls = new HashSet<SewerHall>();
+            for (int cx = x0; cx <= x1; cx++)
+            {
+                for (int cy = y0; cy <= y1; cy++)
+                {
+                    oldTubes.UnionWith(sewers.OldTubesIn(cx, cy));
+                    halls.UnionWith(sewers.HallsIn(cx, cy));
+                }
+            }
+            foreach (SewerTube old in oldTubes)
+            {
+                AddTube(old, near, radius, vertices, flows, triangles);
+            }
+            foreach (SewerHall hall in halls)
+            {
+                if ((hall.Centre - near).Length <= radius + hall.Radius) AddHall(hall, vertices, flows, triangles);
+            }
             foreach (int edgeId in edges)
             {
                 AddTube(sewers.Tube(edgeId), near, radius, vertices, flows, triangles);
@@ -48,7 +66,7 @@ namespace CityX.View
             foreach (int nodeId in nodes)
             {
                 SewerRoom room = sewers.Room(nodeId);
-                if (room != null && (room.Node.P - near).Length <= radius)
+                if (room != null && room.Drop == null && (room.Node.P - near).Length <= radius)
                 {
                     AddRoom(room, vertices, flows, triangles);
                 }
@@ -83,6 +101,26 @@ namespace CityX.View
                 int a = first + i * 2;
                 AddFacingUp(vertices, triangles, a, a + 1, a + 3);
                 AddFacingUp(vertices, triangles, a, a + 3, a + 2);
+            }
+        }
+
+        /// <summary>A hall's water: its basin, still.</summary>
+        private static void AddHall(SewerHall hall, List<Vector3> vertices, List<Vector2> flows, List<int> triangles)
+        {
+            float surface = (float)(hall.Floor - SewerPlan.BasinWaterUnder);
+            int hub = vertices.Count, n = hall.Plate.Length;
+            double share = hall.BasinRadius / hall.Radius * 1.01;
+            vertices.Add(new Vector3((float)hall.Centre.X, surface, (float)hall.Centre.Y));
+            flows.Add(Vector2.zero);
+            for (int i = 0; i < n; i++)
+            {
+                Vec2 p = hall.Centre + (hall.Plate[i] - hall.Centre) * share;
+                vertices.Add(new Vector3((float)p.X, surface, (float)p.Y));
+                flows.Add(Vector2.zero);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                AddFacingUp(vertices, triangles, hub, hub + 1 + i, hub + 1 + (i + 1) % n);
             }
         }
 

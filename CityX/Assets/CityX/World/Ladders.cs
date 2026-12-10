@@ -131,6 +131,10 @@ namespace CityX.World
                         Consider(Of(room.Shaft), point, ref best, ref nearest, ref found);
                     }
                 }
+                foreach (SewerHall hall in sewers.HallsIn(cx, cy))
+                {
+                    Consider(Of(hall.Drop), point, ref best, ref nearest, ref found);   // the way down from the drains
+                }
             }
             return found;
         }

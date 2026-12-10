@@ -48,6 +48,12 @@ namespace CityX.World
         /// <summary>What hangs in it: lamps, pipes, railings, ribs (SewerPlan.Fittings.cs). A mouth's tunnel has none.</summary>
         public SewerFittings Fittings = SewerFittings.None;
 
+        /// <summary>One of the old works' tunnels, from hall to hall (SewerPlan.Deep.cs), not a street's.</summary>
+        public bool Old;
+
+        /// <summary>The end its water is drawn to whatever its slope, by a way down in the room there (+1 its end, -1 its start); 0: downhill.</summary>
+        public int DrainsTo;
+
         public Vec2 At(double distance) => Origin + Dir * distance;
 
         public double Start => Stations[0];
@@ -108,6 +114,9 @@ namespace CityX.World
 
         /// <summary>The way up, where the room has space for one.</summary>
         public SewerShaft Shaft;
+
+        /// <summary>The way down through its floor to a hall of the old works, or null (SewerPlan.Deep.cs). Its water runs down it: the room is dry.</summary>
+        public SewerShaft Drop;
 
         /// <summary>How deep its water is over its floor (SewerPlan.Water.cs).</summary>
         public double Water;
@@ -316,6 +325,7 @@ namespace CityX.World
                     _rooms[j.Node.Id] = LayRoom(j);
                 }
             }
+            LayTheOldWorks();   // SewerPlan.Deep.cs
             PourWater();   // SewerPlan.Water.cs
             HangFittings();   // SewerPlan.Fittings.cs
         }
@@ -563,6 +573,7 @@ namespace CityX.World
         {
             var p = new Vec2(x, z);
             int cx = PlanWorld.ChunkOf(x), cy = PlanWorld.ChunkOf(z);
+            if (InTheOldWorks(p, y)) return 1.0;
             double best = 0.0;
             foreach (int nodeId in _plan.JunctionsIn(cx, cy))
             {

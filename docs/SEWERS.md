@@ -96,7 +96,7 @@ What was wrong: one level, every tunnel the same bare walkway under a street, no
 | Depth | What it is | What it is for | State |
 |---|---|---|---|
 | The drains, 8.6 m down | the tunnels under the streets, a room under every junction | the way in and the way about: they follow the streets, so the street over your head says where you are | built; fitted out 2026-12-09 |
-| The old works, about 25 m down | big old collectors on a layout of their own, which pays no heed to the streets, joining **halls**: cisterns, pillared tanks, pump halls | where people live: a hall is a village's ground | next |
+| The old works, about 25 m down | big old collectors on a layout of their own, which pays no heed to the streets, joining **halls**: cisterns, pillared tanks, pump halls | where people live: a hall is a village's ground | built 2026-12-09 (halls, old tunnels, the ladder way down; below) |
 | Below | the dungeon, the Organization's hidden lit rooms, the way down to the Caves | the end of the zone | later |
 
 **The ways down** are in a share of the drains' junction rooms, each a thing to find: a drop shaft with a ladder (water falling down it),
@@ -120,7 +120,7 @@ rooms come after, kind by kind.
 **What a people will need from the plan** (so it is laid now, used later): a quarter to hold, a hall to live in, doors for its rooms,
 dry ground for its camp, gates on its borders, and its lamps (a people keeps its own quarter lit).
 
-**The order to build it in:** 1. what is in a tunnel (done, below); 2. the old works: halls, the tunnels between them, the ways down;
+**The order to build it in:** 1. what is in a tunnel (done, below); 2. the old works: halls, the tunnels between them, the ways down (done, below: the ladder; the stairwell and the fallen floor not yet);
 3. doors, and the first kinds of room; 4. holders, gates and barricades; 5. the people themselves.
 
 **One thing changed that the owner should know of.** On 2026-11-09 they said "mostly pitch black aside from lights from encampments".
@@ -283,6 +283,61 @@ body as the game's camera has it, and a quarter without power.
 
 Not yet: lamps in the dark quarters' camps; shadows from a lamp (railings would throw good ones; a cost to measure); haze in a lamp's
 light; valve wheels, fuse boxes, barrels, rubble; pipes carried on across a room; niches and doors.
+
+### The old works: halls, old tunnels and the ways down (2026-12-09)
+
+The second depth of the plan above, built the same night the owner said "go ahead" to it. **Every number and shape here is mine.**
+
+**The plan** (`World/Sewers/SewerPlan.Deep.cs`, pure, laid with the rest of the sewers' plan):
+
+- **A hall** (`SewerHall`) in three quarters of the quarters (`HallShare`) that have a junction room with floor for a hole. Round, a
+  cistern: 15 to 21 m to its wall, 9 to 12 m high, its floor level and 25 m under the lowest ground over it (`DeepDepth`), so its
+  ceiling is 5 m or more under the drains' beds. A basin of water in its middle (40% of its radius, 1.5 m deep, its water 0.4 m under
+  the floor), a ring of pillars round the basin, and the dry floor between the pillars and the wall: 8 to 11 m wide all the way
+  round, the ground a camp or a market stands on.
+- **The way down** (`SewerRoom.Drop`, a `SewerShaft`): the hall hangs under the quarter's junction room nearest its middle, placed so
+  that a hole in that room's floor comes down midway across the hall's dry floor. The hole is 2 m from the room's middle, on the
+  side furthest from the tunnels' mouths; a ladder runs from the hall's floor up the neck to the room's (16 m and more). A room that
+  is flooded has none.
+- **Old tunnels** (`SewerTube.Old`): straight from a hall's wall to the wall of the hall in the quarter east and in the quarter
+  north, wherever both have one. Trunk size, brick or stone (the old works are older than the concrete), their walkways dry and
+  water only in the channel, their floors from one hall's to the other's (and down under a dip in the ground). They pay no heed to
+  the streets. Two tunnels leave a hall no nearer than 40 degrees of each other (`Wants`); a hall may have none, and is then
+  reached only by its way down.
+- **Its wall** is a ring of flat sides (`Plate`), as a junction room's is: one square across each tunnel that leaves it, the rest
+  22.5 degrees or less each. **Half the whole sides have a door** (`Door`): a shut iron door with a yellow frame, standing back in
+  the wall. These are the places a room is built behind, later (the owner: "the rooms we can add later").
+- **Its lamps** burn if its quarter has power (`PoweredAt`): one on the outside of every second pillar.
+- **Water runs to the way down**: the room over a hall is dry (its water goes down the hole), the channels of the tunnels into it
+  are full to the brim, and their current runs toward it whatever their slope (`SewerTube.DrainsTo`). No falling water is drawn in
+  the neck yet.
+
+**Built** (`View/Streets/CitySurfaceBuilder.SewerHalls.cs`): the hall into the chunk its middle is in; the old tunnels piece by
+piece with the drains' own code, fittings and all (ribs, pipes, lamps on a cable); the neck, its collar under the hall's ceiling and
+the ladder; in the room above, the hole and a yellow ring round it. `SewerWaterMesh` draws the basin and the old tunnels' channels.
+`Ladders.TryNearest` finds the ladder, `SewerPlan.TryWaterAt` and `DarknessAt` know the old works (a point in a hall is under the
+hall's water or none, never the drain's that passes overhead).
+
+**Two things found by rendering it**, both true of the drains as well:
+
+- The **sun's lens flare** is drawn on the screen where the sun would be, and shone on a hall's ceiling as a pale disc. It goes out
+  under the ground now (`DayNightCycle.FadeTheSunsFlare`).
+- **A lamp's real light has no shadow**, so the drains' lamps over a hall took its few lights. The director lights and draws only
+  the lamps of the level the eye is on (`SewerLampDirector.KeepToTheEyesLevel`, by `SewerPlan.InTheOldWorksAt`).
+
+**Not built, not checked:**
+
+- Nothing has been walked by hand: the long ladder, dropping down the hole (a fall of 16 m and more: whatever a fall that far does
+  to a body today), the camera in a hall.
+- The other two ways down of the plan (a stairwell, a fallen floor); only the ladder exists.
+- Rooms behind the doors; halls that are flooded or fallen in; anything living down there; gates between holders' quarters.
+- Nothing appears down there (the mob spawner knows the streets and the buildings only).
+- The game's own city (`CityScale.Default`) was not rendered, only the classic one the tests use; the plan is the same code.
+
+Tests: `SewerOldWorksTests` (EditMode: the same halls whenever the plan is made, each far under the drains with its way down on its
+dry floor, old tunnels from wall to wall under the drains, the water, the ladder found, the hall built with the hole over it, the
+sun's flare), `SewerLampLevelPlayTests`. Pictures: `SewerLookCapture.RenderTheOldWorks` (Explicit, `-Graphics`) writes
+`Logs/CityShots/sewer-hall-*.png`, `sewer-way-down-from-the-room.png`, `sewer-old-tunnel.png`.
 
 ### 2026-11-30: no channels in the game's city, so no mouths
 

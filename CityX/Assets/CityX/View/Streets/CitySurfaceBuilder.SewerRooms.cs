@@ -46,6 +46,7 @@ namespace CityX.View
                 }
             }
             List<Vec2[]> neck = room.Shaft == null ? null : new List<Vec2[]> { Grown(room.Shaft.Ring, room.Shaft.Centre, CollarThickness) };
+            List<Vec2[]> drop = room.Drop == null ? null : new List<Vec2[]> { room.Drop.Ring };   // the way down to a hall (SewerHalls)
 
             for (int i = 0; i < n; i++)
             {
@@ -55,7 +56,11 @@ namespace CityX.View
                 if (Math.Abs(PlanMath.SignedArea(wedge)) > 1e-4)
                 {
                     buffer.Look = SewerLook(style, SewerSurface.Walkway, salt, true, room.Tone);
-                    Fan(ctx, buffer, wedge, PlaneThrough(centre, room.CentreFloor, a, room.Floor[i], b, room.Floor[next]));
+                    Func<double, double, double> floor = PlaneThrough(centre, room.CentreFloor, a, room.Floor[i], b, room.Floor[next]);
+                    foreach (List<Vec2> part in Subtract(wedge, drop))
+                    {
+                        Fan(ctx, buffer, part, floor);
+                    }
                     buffer.Look = SewerLook(style, SewerSurface.Vault, salt, true, room.Tone);
                     Func<double, double, double> ceiling = PlaneThrough(centre, room.CentreCeiling, a, room.Ceiling[i], b, room.Ceiling[next]);
                     foreach (List<Vec2> part in Subtract(wedge, neck))
@@ -85,6 +90,10 @@ namespace CityX.View
             if (room.Shaft != null)
             {
                 BuildSewerShaft(ctx, buffer, room, style, salt);
+            }
+            if (room.Drop != null)
+            {
+                DropPaint(ctx, buffer, room);
             }
             if (room.Lamp)
             {

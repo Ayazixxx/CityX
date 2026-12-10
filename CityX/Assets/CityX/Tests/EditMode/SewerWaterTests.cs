@@ -41,6 +41,11 @@ namespace CityX.Tests
             foreach (SewerRoom room in Sewers.Rooms)
             {
                 rooms++;
+                if (room.Drop != null)
+                {
+                    Assert.AreEqual(0.0, room.Water, $"room {room.Node.Id} has a way down in its floor and holds water");   // (it runs down it: SewerOldWorksTests)
+                    continue;
+                }
                 Assert.IsTrue(room.Water == SewerPlan.AnkleDeep || room.Water == SewerPlan.WaistDeep, $"room {room.Node.Id} holds {room.Water} m");
                 if (room.Water == SewerPlan.WaistDeep) waist++;
             }
@@ -112,6 +117,12 @@ namespace CityX.Tests
 
                 // On a walkway: the water over the walkway.
                 Vec2 walkway = middle + tube.Dir.Perp * (tube.Section.ChannelHalfWidth + 0.5);
+                if (water <= 0.0)
+                {
+                    // (Between two rooms that each have a way down: the channel is full to its brim and the walkways are dry.)
+                    Assert.IsFalse(Sewers.TryWaterAt(walkway.X, floor, walkway.Y, out _, out _), "water over the walkway of a drained tunnel");
+                    continue;
+                }
                 Assert.IsTrue(Sewers.TryWaterAt(walkway.X, floor, walkway.Y, out surface, out bottom), "no water over a walkway");
                 Assert.AreEqual(floor, bottom, 1e-6);
                 Assert.AreEqual(water, surface - floor, 1e-6);
@@ -210,6 +221,12 @@ namespace CityX.Tests
                 }
                 Assert.IsTrue(Sewers.TryWaterAt(middle.X, floor, middle.Y, out _, out _, out Vec2 flow));
                 Assert.AreEqual(SewerPlan.CurrentSpeed, flow.Length, 1e-6);
+                if (tube.DrainsTo != 0)
+                {
+                    // Drawn to the way down in the room at one end, whatever its slope (SewerOldWorksTests).
+                    Assert.Greater(Vec2.Dot(flow, tube.Dir * tube.DrainsTo), 0.0, "a tunnel's water runs away from the way down at its end");
+                    continue;
+                }
                 double fall = tube.Floors[0] - tube.Floors[tube.Floors.Length - 1];
                 if (Math.Abs(fall) < 0.05) continue;
                 sloping++;

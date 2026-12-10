@@ -16,6 +16,26 @@ namespace CityX.View
         [Tooltip("The sun. Required.")]
         public Light Sun;
 
+        private UnityEngine.Rendering.LensFlareComponentSRP _sunFlare;
+        private float _sunFlareFull;
+
+        /// <summary>
+        /// The sun's lens flare goes out under the ground: it is drawn on the screen where the sun would be, and in a hall of the old
+        /// works, 25 m down, it shone on the ceiling as a pale disc (rendered, 2026-12-09).
+        /// </summary>
+        private void FadeTheSunsFlare(float aboveGround)
+        {
+            if (_sunFlare == null)
+            {
+                if (Sun == null || !Sun.TryGetComponent(out _sunFlare))
+                {
+                    return;
+                }
+                _sunFlareFull = _sunFlare.intensity;
+            }
+            _sunFlare.intensity = _sunFlareFull * aboveGround;
+        }
+
         [Tooltip("The moon, 180 degrees behind the sun. Optional.")]
         public Light Moon;
 
@@ -245,6 +265,7 @@ namespace CityX.View
             float underground = Mathf.Clamp01(Underground);
             float aboveGround = 1.0f - underground;
             Shader.SetGlobalFloat(EyeUnderground, underground);
+            FadeTheSunsFlare(aboveGround);
             Shader.SetGlobalVector(DarkTraceLight, new Vector4(DarkTrace.r, DarkTrace.g, DarkTrace.b, DarkTraceReach));
             Color baseAmbient = state.AmbientColour * aboveGround;
             Color skyTint = SkyCycle.Weathered(state.SkyTopColour, Overcast, Flash);
