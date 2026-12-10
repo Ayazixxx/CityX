@@ -63,7 +63,7 @@ namespace CityX.CharacterEditor
         /// so this creates (or updates in place, so re-running the build after
         /// a repaint picks up the change) a real .asset file for it first.
         /// </summary>
-        public static Material EnsurePainted(string name, Texture2D atlas)
+        public static Material EnsurePainted(string name, Texture2D atlas, Texture2D finish = null)
         {
             System.IO.Directory.CreateDirectory(Directory);
 
@@ -102,6 +102,26 @@ namespace CityX.CharacterEditor
             material.SetColor("_BaseColor", Color.white);
             Core.LitShader.MakeMatte(material);
             material.SetFloat("_Metallic", 0.0f);
+
+            // What the paint is made of where it has a finish (PaintFinish: a Plastivore's plastic skin), kept beside the atlas.
+            Texture2D savedFinish = null;
+            if (finish != null)
+            {
+                string finishPath = $"{Directory}/{name}Finish.asset";
+                savedFinish = AssetDatabase.LoadAssetAtPath<Texture2D>(finishPath);
+                if (savedFinish == null)
+                {
+                    AssetDatabase.CreateAsset(finish, finishPath);
+                    savedFinish = finish;
+                }
+                else if (savedFinish != finish)
+                {
+                    EditorUtility.CopySerialized(finish, savedFinish);
+                    savedFinish.name = $"{name}Finish";
+                    EditorUtility.SetDirty(savedFinish);
+                }
+            }
+            CityX.Character.PaintFinish.Wear(material, savedFinish);
             EditorUtility.SetDirty(material);
             return material;
         }

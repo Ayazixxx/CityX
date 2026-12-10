@@ -41,6 +41,9 @@ namespace CityX.View
         [Tooltip("The hobos, in HoboKinds.All's order (docs/HOBO.md).")]
         public GameObject[] HoboPrefabs = new GameObject[0];
 
+        [Tooltip("The Plastivores, in PlastivoreKinds.All's order (docs/PLASTIVORES.md).")]
+        public GameObject[] PlastivorePrefabs = new GameObject[0];
+
         [Tooltip("Off: nothing new appears.")]
         public bool Spawning = true;
 
@@ -418,7 +421,8 @@ namespace CityX.View
             {
                 return false;
             }
-            if (habitat == MobHabitat.Outdoors && HoboKinds.IsHobo(kind))
+            // (The street's own folk start on its pavement: the hobos, and the Plastivore who minds his own business.)
+            if (habitat == MobHabitat.Outdoors && (HoboKinds.IsHobo(kind) || kind == PlastivoreKinds.Civil))
             {
                 ground = OnThePavement(plan, ground, viewer);
             }
@@ -491,6 +495,11 @@ namespace CityX.View
                 {
                     int index = System.Array.IndexOf(HoboKinds.All, hobo);
                     return index >= 0 && index < HoboPrefabs.Length ? HoboPrefabs[index] : null;
+                }
+                case string plastivore when PlastivoreKinds.IsPlastivore(plastivore):
+                {
+                    int index = System.Array.IndexOf(PlastivoreKinds.All, plastivore);
+                    return index >= 0 && index < PlastivorePrefabs.Length ? PlastivorePrefabs[index] : null;
                 }
                 default: return null;
             }

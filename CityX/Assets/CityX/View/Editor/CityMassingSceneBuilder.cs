@@ -398,6 +398,10 @@ namespace CityX.ViewEditor
                 WearTheLooksHair(hoboPrefabs[i], CityX.WeaponsEditor.HoboBuilder.LookPaths[i / CityX.Character.HoboKinds.Weapons.Length]);
             }
 
+            // --- the Plastivores (2026-12-09, docs/PLASTIVORES.md): the civilized one and the feral one; /spawn plastivore, /spawn feral,
+            // --- and in the streets (MobSpawner).
+            GameObject[] plastivorePrefabs = CityX.WeaponsEditor.PlastivoreBuilder.BuildAll();
+
             // --- the giant (2026-10-29): the player's own body at the Grow spell's size, stone grey, that leaps and slams the ground. After the
             // --- player rig; spawned only by /spawn giant.
             CityX.WeaponsEditor.GiantBuilder.Build();
@@ -1083,6 +1087,7 @@ namespace CityX.ViewEditor
             mobs.CrimsonClawPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/CrimsonClaw.prefab");
             mobs.ShootaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Shoota.prefab");
             mobs.HoboPrefabs = hoboPrefabs;
+            mobs.PlastivorePrefabs = plastivorePrefabs;
             // Graffiti (2026-10-15): pieces painted with a spray can, kept the same on every machine, drawn lit (GraffitiPaint.mat).
             streamerObject.AddComponent<CityX.Character.GraffitiNetwork>().PaintMaterial = CityX.WeaponsEditor.SprayCanBuilder.EnsureGraffitiMaterial();
             // Shirt designs pressed at a heat press, and the presses themselves, the same on every machine (docs/HEAT_PRESS.md).

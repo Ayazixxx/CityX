@@ -11,6 +11,9 @@ namespace CityX.World
 
         /// <summary>A hobo (docs/HOBO.md): out of doors, minding his own business until hurt.</summary>
         Hobo,
+
+        /// <summary>A Plastivore (docs/PLASTIVORES.md): out of doors for now, civilized or feral.</summary>
+        Plastivore,
     }
 
     /// <summary>What a spot in the city is, to an enemy looking for somewhere to appear.</summary>
@@ -39,6 +42,12 @@ namespace CityX.World
 
         /// <summary>The share of the outdoor enemies that are hobos (docs/HOBO.md, mine); after the monsters, the rest are ghosts.</summary>
         public const float HoboShare = 0.4f;
+
+        /// <summary>
+        /// The share of what appears out of doors that is a Plastivore, taken from the ghosts' (mine: the owner has not said where they
+        /// live; the sewers, when things appear there).
+        /// </summary>
+        public const float PlastivoreShare = 0.12f;
 
         /// <summary>How far in from a building's outside walls an enemy appears at the least, metres, and how far out from them outdoors.</summary>
         public const double IndoorWallMarginMetres = 2.5;
@@ -222,7 +231,10 @@ namespace CityX.World
             {
                 return MobFamily.Humanoid;
             }
-            return roll < MonsterShare ? MobFamily.Monster : roll < MonsterShare + HoboShare ? MobFamily.Hobo : MobFamily.Ghost;
+            return roll < MonsterShare ? MobFamily.Monster
+                : roll < MonsterShare + HoboShare ? MobFamily.Hobo
+                : roll < MonsterShare + HoboShare + PlastivoreShare ? MobFamily.Plastivore
+                : MobFamily.Ghost;
         }
     }
 }

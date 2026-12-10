@@ -76,6 +76,9 @@ namespace CityX.UI
         [Tooltip("What /spawn squirrelboy puts down -- Squirrel Boy: the owner's squirrel boy, calm until struck, then fists; badly hurt, up a wall.")]
         public GameObject SquirrelBoyPrefab;
 
+        [Tooltip("What /spawn plastivore and /spawn feralplastivore put down, in PlastivoreKinds.All's order (docs/PLASTIVORES.md).")]
+        public GameObject[] PlastivorePrefabs = new GameObject[0];
+
         [Tooltip("What /spawn hobo puts down, in HoboKinds.All's order: the owner's two hobos, each with each weapon (docs/HOBO.md).")]
         public GameObject[] HoboPrefabs = new GameObject[0];
 

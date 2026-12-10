@@ -126,6 +126,14 @@ namespace CityX.Weapons
                     inventory.AddOrSetDown(_brokenItemId, ItemInstanceData.None);
                 }
             }
+            else if (!EnemySession.IsCopy(player) && player.GetComponent<CarriedLoot>() is CarriedLoot carried
+                && ItemRegistry.Has(_brokenItemId) && carried.Items.Count < CarriedLoot.Most)
+            {
+                // One who has a list in place of a bag (a hobo, a Plastivore): what is left goes on the end of it, to be traded or found
+                // on him, on the machine that runs him (the others are sent his list). The whole one leaves the list as his hand is
+                // found empty (SwordsmanBrain.Arming).
+                carried.Insert(carried.Items.Count, _brokenItemId);
+            }
         }
 
         /// <summary>The end that came off: a copy of that part of the model, loose, sent spinning ahead of the holder, and cleared away after a while.</summary>

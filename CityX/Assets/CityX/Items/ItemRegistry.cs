@@ -74,6 +74,29 @@ namespace CityX.Items
         public const string PhizzPlasticBottle = "phizz_plastic_bottle";
         public const string PlasticBottle = "plastic_bottle";
 
+        /// <summary>
+        /// Whether a thing is plastic: what a Plastivore takes in trade (owner, 2026-12-09: "bargaining tools when trading with
+        /// plastivores"). The cutlery whole and snapped, the plastic bottle full and empty, the plastic bag.
+        /// </summary>
+        public static bool IsPlastic(string itemId)
+        {
+            switch (itemId)
+            {
+                case PlasticFork:
+                case PlasticSpoon:
+                case PlasticKnife:
+                case BrokenPlasticFork:
+                case BrokenPlasticSpoon:
+                case BrokenPlasticKnife:
+                case PhizzPlasticBottle:
+                case PlasticBottle:
+                case PlasticBag:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>The plastic cutlery, whole.</summary>
         public static readonly string[] PlasticCutlery = { PlasticFork, PlasticSpoon, PlasticKnife };
 

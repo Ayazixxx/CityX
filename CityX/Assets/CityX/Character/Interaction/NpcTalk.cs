@@ -157,10 +157,25 @@ namespace CityX.Character
             Provoked?.Invoke(talker);
         }
 
-        public string Greeting() => HoboLines.AnyGreeting(Chance);
+        /// <summary>Whose lines he says and whose rule of trade he keeps: a hobo's (he takes any trade), or a Plastivore's (PlastivoreLines).</summary>
+        public enum Folk
+        {
+            Hobo = 0,
+            Plastivore = 1,
+        }
+
+        public Folk Kind = Folk.Hobo;
+
+        public string Greeting() => Kind == Folk.Plastivore ? PlastivoreLines.Greeting((float)Chance.NextDouble()) : HoboLines.AnyGreeting(Chance);
+
+        private int Seed => _persona != null && _persona.Settled ? _persona.Seed : 0;
 
         /// <summary>His story: the same every time, for every player.</summary>
-        public string Story => HoboLines.StoryOf(_persona != null && _persona.Settled ? _persona.Seed : 0);
+        public string Story => Kind == Folk.Plastivore ? PlastivoreLines.StoryOf(Seed) : HoboLines.StoryOf(Seed);
+
+        /// <summary>Why he will not make a trade, as the trade window says it; null if he will.</summary>
+        public string WhyNot(IList<string> give, IList<string> take) =>
+            Kind == Folk.Plastivore && !PlastivoreLines.Takes(give, take) ? PlastivoreLines.WantsPlastic : null;
 
         private static readonly List<string> Nothing = new List<string>();
 
@@ -188,6 +203,10 @@ namespace CityX.Character
             if (_carried == null)
             {
                 _carried = gameObject.AddComponent<CarriedLoot>();
+            }
+            if (WhyNot(give, take) != null)
+            {
+                return false;
             }
             List<string> after = TradeOffer.After(_carried.Items, take, give);
             if (after == null)

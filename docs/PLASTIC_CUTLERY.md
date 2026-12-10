@@ -34,10 +34,8 @@ but slightly less." And, while it was being built: "make them also break after 1
 
 ## Not yet
 
-- **Trading with Plastivores** (what the owner made them for): there are no Plastivores in the game yet. What a whole one and a snapped
-  one are worth to them is the owner's to say.
-- **Plastivores (or anybody else) fighting with them**: they are left out of `MeleeRanking`, so an NPC handed one only carries it. An
-  NPC's gear does not yet know how to lose a weapon that snaps.
+- **What a whole one and a snapped one are worth to a Plastivore** is the owner's to say. For now each plastic thing buys one thing
+  (docs/PLASTIVORES.md).
 - The broken-off piece is the whole head, though the snapped model keeps a stub of it.
 
 ## Tests

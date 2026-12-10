@@ -209,6 +209,25 @@ namespace CityX.UI
                     SpawnLog("spawned Squirrel Boy -- he leaves you alone until you hit him; then fists, and badly hurt he runs up the nearest wall");
                     return true;
 
+                case PlastivoreKinds.Civil:
+                case PlastivoreKinds.Feral:
+                case "feral":
+                {
+                    string kind = what == PlastivoreKinds.Civil ? PlastivoreKinds.Civil : PlastivoreKinds.Feral;
+                    int index = System.Array.IndexOf(PlastivoreKinds.All, kind);
+                    GameObject prefab = index >= 0 && index < PlastivorePrefabs.Length ? PlastivorePrefabs[index] : null;
+                    if (prefab == null)
+                    {
+                        Log("no plastivore prefabs wired");
+                        return false;
+                    }
+                    PutDown(kind, prefab, origin.position + origin.forward * SwordsmanSpawnDistance + offset, facing);
+                    SpawnLog(kind == PlastivoreKinds.Civil
+                        ? "spawned a Plastivore -- he minds his own business; E talks, and he trades a thing for a plastic thing"
+                        : "spawned a feral Plastivore -- he comes at you with plastic cutlery, which snaps on its third blow");
+                    return true;
+                }
+
                 case HoboKinds.Any:
                 case "hobopole":
                 case "hobobottle":

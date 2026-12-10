@@ -29,6 +29,7 @@ namespace CityX.CharacterEditor
         public const string SquirrelBoyPath = "Assets/CityX/Character/SquirrelBoy.prefab";
         public const string NetworkedSquirrelBoyPath = "Assets/CityX/Character/NetworkedSquirrelBoy.prefab";
         public const string HobosFolder = "Assets/CityX/Character/Hobos";
+        public const string PlastivoresFolder = "Assets/CityX/Character/Plastivores";
         public const string NetworkedShootaPath = "Assets/CityX/Character/NetworkedShoota.prefab";
         public const string NetworkedWraithPath = "Assets/CityX/Character/NetworkedWraith.prefab";
         public const string NetworkedGiantPath = "Assets/CityX/Character/NetworkedGiant.prefab";
@@ -56,6 +57,11 @@ namespace CityX.CharacterEditor
                     Add(kinds, HoboKinds.KindOf(look, weapon),
                         BuildBody($"{HobosFolder}/{name}.prefab", $"{HobosFolder}/Networked{name}.prefab", typeof(SwordsmanBrain)));
                 }
+            }
+            foreach (string plastivore in PlastivoreKinds.All)
+            {
+                string name = PlastivoreKinds.PrefabNameOf(plastivore);
+                Add(kinds, plastivore, BuildBody($"{PlastivoresFolder}/{name}.prefab", $"{PlastivoresFolder}/Networked{name}.prefab", typeof(SwordsmanBrain)));
             }
             Add(kinds, "shoota", BuildBody(ShootaPath, NetworkedShootaPath, typeof(ShootaBrain)));
             Add(kinds, "wraith", BuildWraith());

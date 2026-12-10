@@ -360,7 +360,12 @@ namespace CityX.WeaponsEditor
             }
             paint.Apply();
             EditorUtility.CompressTexture(paint.Atlas, TextureFormat.DXT1, TextureCompressionQuality.Best);
-            return CharacterSkin.EnsurePainted(materialName, paint.Atlas);
+            Texture2D finish = paint.HasFinish ? paint.Finish : null;
+            if (finish != null)
+            {
+                EditorUtility.CompressTexture(finish, TextureFormat.DXT5, TextureCompressionQuality.Best);   // (four materials: its alpha is one)
+            }
+            return CharacterSkin.EnsurePainted(materialName, paint.Atlas, finish);
         }
     }
 }

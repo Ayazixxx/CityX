@@ -31,6 +31,7 @@ they behave"), this is the first piece: WHERE and WHAT. Levels and new behaviour
   online"): the Crimson Claw is now shared between machines like the others, so monsters appear in sessions too.
 - **None within 120 m of Old Guy's house**: a new character starts there with nothing in its hands.
 - **Hobos** (2026-11-24, docs/HOBO.md): out of doors too, 40% of the outdoor ones (mine); calm until hurt.
+- **Plastivores** (2026-12-09, docs/PLASTIVORES.md): out of doors for now, 12% of the outdoor ones (mine, from the ghosts' share), one in three feral.
 - **No swordsmen** (owner, 2026-11-30: "turn off swordsmen spawning indoors or spawning randomly at all they were just meant to be a test
   npcs"): the swordsman is not one of the world's enemies any more (`/spawn swordsman` still makes one). Indoors that leaves the Shoota
   alone, so the indoor budget went from 6 to 2 to keep about as many gunners as there were (mine: the owner spoke of swordsmen only).

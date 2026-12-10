@@ -103,6 +103,8 @@ namespace CityX.UIEditor
             view.SwordsmanPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Swordsman.prefab");
             view.CrazyGuyPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/CrazyGuy.prefab");
             view.SquirrelBoyPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(CityX.WeaponsEditor.SquirrelBoyBuilder.PrefabPath);
+            view.PlastivorePrefabs = System.Array.ConvertAll(CityX.Character.PlastivoreKinds.All, kind =>
+                UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(CityX.WeaponsEditor.PlastivoreBuilder.PrefabPath(kind)));
             view.HoboPrefabs = System.Array.ConvertAll(CityX.Character.HoboKinds.All, kind =>
             {
                 int at = System.Array.IndexOf(CityX.Character.HoboKinds.All, kind);

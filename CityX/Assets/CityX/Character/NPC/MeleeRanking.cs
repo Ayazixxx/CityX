@@ -16,6 +16,8 @@ namespace CityX.Character
             ItemRegistry.BaseballBat, ItemRegistry.WoodPlank, ItemRegistry.MetalCrowbar, ItemRegistry.Sledgehammer, ThrowingStoneKinds.Rock,
             ItemRegistry.KitchenKnife, ThrowingStoneKinds.Brick, GlassBottleKinds.Wine, GlassBottleKinds.Classic, GlassBottleKinds.Beer, GlassBottleKinds.Soda,
             ItemRegistry.ButterKnife,
+            // Plastic cutlery, the weakest there is, and it snaps: what a Plastivore fights with (docs/PLASTIVORES.md).
+            ItemRegistry.PlasticKnife, ItemRegistry.PlasticFork, ItemRegistry.PlasticSpoon,
         };
 
         /// <summary>0 for the strongest; -1 for what is no melee weapon.</summary>

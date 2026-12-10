@@ -254,6 +254,12 @@ namespace CityX.Character
                 Outcome = "He can't carry that much";
                 return;
             }
+            string unwilling = Current.WhyNot(give, take);
+            if (unwilling != null)
+            {
+                Outcome = unwilling;
+                return;
+            }
             foreach (string token in give)
             {
                 TakeFromBag(token);
