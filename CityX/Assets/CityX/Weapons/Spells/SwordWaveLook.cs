@@ -9,8 +9,9 @@ namespace CityX.Weapons
     /// ribbon of white streaks standing in the plane it flew in, so from behind the one who threw it, where the camera is, it was a thin line.
     /// <list type="bullet">
     /// <item>THE BLADE: a crescent with BODY, thick through its middle and sharp at both edges and both tips, so it is a tall blade of light
-    /// from behind and a crescent from the side. Blue, white-hot along its leading edge, its trailing edge torn into tongues that crawl.</item>
-    /// <item>ITS DARK HEART: a near-black crescent inside it, drawn over what is behind (light alone is lost against a bright sky).</item>
+    /// from behind and a crescent from the side. White (owner, 2026-12-10, of a blue one with a black heart: "make the aura of the sword wave
+    /// just white though not blue and black"), brightest along its leading edge, its trailing edge torn into tongues that crawl.</item>
+    /// <item>ITS BODY: a solid white crescent inside it, drawn over what is behind (light alone is lost against a bright sky).</item>
     /// <item>WHAT IT LEAVES: energy torn off its trailing edge and left behind in the air, a soft glow round it, sparks, and a light.</item>
     /// <item>THE GROUND: where its lower tip runs along the ground it leaves a glowing cut that fades, and throws up dust and sparks.</item>
     /// </list>
@@ -29,8 +30,8 @@ namespace CityX.Weapons
 
         public const float Thickness = 0.4f;
 
-        /// <summary>The dark heart is this much of the blade's depth and thickness.</summary>
-        public const float HeartShare = 0.6f;
+        /// <summary>The solid body inside it is this much of the blade's depth and thickness.</summary>
+        public const float BodyShare = 0.6f;
 
         /// <summary>The white-hot line along the leading edge is this much of the blade's depth and thickness.</summary>
         public const float EdgeShare = 0.16f;
@@ -64,25 +65,29 @@ namespace CityX.Weapons
         /// <summary>How fast the torn edge's tongues crawl along the blade, lengths of it a second.</summary>
         public const float CrawlPerSecond = 0.9f;
 
-        /// <summary>How much brighter than white the blade is drawn, so the bloom takes it.</summary>
-        private const float Glow = 1.8f;
+        /// <summary>How much brighter than white the blade's light is drawn, so the bloom takes it, and its leading edge.</summary>
+        private const float Glow = 1.3f;
 
-        public static readonly Color Blue = new Color(0.1f, 0.34f, 1.0f);
-        public static readonly Color Hot = new Color(0.8f, 0.9f, 1.0f);
-        private static readonly Color Heart = new Color(0.01f, 0.02f, 0.08f, 0.85f);
+        private const float EdgeGlow = 2.0f;
+
+        /// <summary>The wave's colour: all of it, its light and what it leaves. White.</summary>
+        public static readonly Color Colour = Color.white;
+
+        /// <summary>The solid body inside the light: the same white, a little see-through.</summary>
+        private static readonly Color Body = new Color(Colour.r, Colour.g, Colour.b, 0.8f);
 
         /// <summary>The wave's light, for its flash, its burst and what it leaves.</summary>
-        public static readonly GlowPalette Palette = new GlowPalette("SwordWave", Blue, Hot);
+        public static readonly GlowPalette Palette = new GlowPalette("SwordWave", Colour, Colour);
 
         private const int Rings = 40;
         private static readonly int BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
         private static RaycastHit[] Hits = new RaycastHit[8];
         private static Mesh _blade;
-        private static Mesh _heart;
+        private static Mesh _body;
         private static Mesh _edge;
         private static Material _edgeMaterial;
         private static Material _bladeMaterial;
-        private static Material _heartMaterial;
+        private static Material _bodyMaterial;
         private static Material _dustMaterial;
 
         private MeshRenderer _bladeRenderer;
@@ -119,7 +124,7 @@ namespace CityX.Weapons
         {
             _block = new MaterialPropertyBlock();
             _bladeRenderer = Layer("Blade", _blade != null ? _blade : (_blade = Crescent("SwordWaveBlade", 1.0f, 0.0f)), BladeMaterial);
-            Layer("Heart", _heart != null ? _heart : (_heart = Crescent("SwordWaveHeart", HeartShare, 0.35f)), HeartMaterial);
+            Layer("Body", _body != null ? _body : (_body = Crescent("SwordWaveBody", BodyShare, 0.35f)), BodyMaterial);
             Layer("Edge", _edge != null ? _edge : (_edge = Crescent("SwordWaveEdge", EdgeShare, 0.0f)), EdgeMaterial);
 
             // What it leaves stays in the world where it was left: under an object of its own, gone a moment after the wave.
@@ -149,7 +154,7 @@ namespace CityX.Weapons
             _cut.widthCurve = AnimationCurve.Linear(0.0f, 1.0f, 1.0f, 0.35f);
             _cut.emitting = false;
 
-            _light = ArcaneVisuals.Light(transform, LightIntensity, LightRange, Color.Lerp(Blue, Hot, 0.4f));
+            _light = ArcaneVisuals.Light(transform, LightIntensity, LightRange, Colour);
         }
 
         private MeshRenderer Layer(string layerName, Mesh mesh, Material material)
@@ -211,17 +216,17 @@ namespace CityX.Weapons
 
         private static Material BladeMaterial => _bladeMaterial != null
             ? _bladeMaterial
-            : (_bladeMaterial = GlowShapes.Painted("SwordWaveBlade", new Color(Blue.r * Glow, Blue.g * Glow, Blue.b * Glow, 1.0f), true,
+            : (_bladeMaterial = GlowShapes.Painted("SwordWaveBlade", new Color(Colour.r * Glow, Colour.g * Glow, Colour.b * Glow, 1.0f), true,
                 GlowShapes.Paint("SwordWaveBlade", 256, TextureWrapMode.Repeat, BladeAlpha)));
 
         private static Material EdgeMaterial => _edgeMaterial != null
             ? _edgeMaterial
-            : (_edgeMaterial = GlowShapes.Painted("SwordWaveEdge", new Color(Hot.r * Glow, Hot.g * Glow, Hot.b * Glow, 1.0f), true,
+            : (_edgeMaterial = GlowShapes.Painted("SwordWaveEdge", new Color(Colour.r * EdgeGlow, Colour.g * EdgeGlow, Colour.b * EdgeGlow, 1.0f), true,
                 GlowShapes.Paint("SwordWaveEdge", 8, TextureWrapMode.Clamp, (u, v) => 1.0f)));
 
-        private static Material HeartMaterial => _heartMaterial != null
-            ? _heartMaterial
-            : (_heartMaterial = GlowShapes.Painted("SwordWaveHeart", Heart, false, GlowShapes.Paint("SwordWaveHeart", 8, TextureWrapMode.Clamp, (u, v) => 1.0f)));
+        private static Material BodyMaterial => _bodyMaterial != null
+            ? _bodyMaterial
+            : (_bodyMaterial = GlowShapes.Painted("SwordWaveBody", Body, false, GlowShapes.Paint("SwordWaveBody", 8, TextureWrapMode.Clamp, (u, v) => 1.0f)));
 
         private static Material DustMaterial => _dustMaterial != null ? _dustMaterial : (_dustMaterial = SoftGlow.Make("SwordWaveDust", new Color(0.5f, 0.47f, 0.42f, 0.4f), false));
 

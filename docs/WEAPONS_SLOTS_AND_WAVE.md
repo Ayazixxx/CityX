@@ -74,16 +74,17 @@ the camera is, it was a thin line; and nothing happened when it left the blade o
 
 | | |
 |---|---|
-| The blade | A crescent WITH BODY: 3.7 m tip to tip, 0.95 m deep and 0.8 m thick through its middle, sharp at both edges and both tips, so it is a tall blade from behind and a crescent from the side. Blue, brighter than white for the bloom; a white-hot line along its leading edge; its trailing edge torn into tongues that crawl along it |
-| Its dark heart | A near-black crescent inside it, drawn over what is behind: light alone is lost against a bright sky, and it is what the blade is from behind |
-| What it leaves | Streaks of energy torn off its trailing edge and left behind in the air (650 a second, each gone in a quarter of a second), a soft glow round it, sparks off its edge, a blue light on the ground and the bodies it passes |
+| The blade | A crescent WITH BODY: 3.7 m tip to tip, 0.95 m deep and 0.8 m thick through its middle, sharp at both edges and both tips, so it is a tall blade from behind and a crescent from the side. White, brighter than white for the bloom; a still brighter line along its leading edge; its trailing edge torn into tongues that crawl along it |
+| Its body | A solid white crescent inside it, drawn over what is behind: light alone is lost against a bright sky, and it is what the blade is from behind |
+| What it leaves | Streaks of energy torn off its trailing edge and left behind in the air (650 a second, each gone in a quarter of a second), a soft glow round it, sparks off its edge, a white light on the ground and the bodies it passes |
 | The ground | Where its lower tip runs along the ground: a glowing cut left on it for 1.1 s, dust and sparks thrown up |
 | Leaving the blade | A flash at the blade and its sound (the blade's ring, air tearing open, a low swell) |
 | Through a body | A flash where it cuts through |
 | On the world | A burst 4.5 m across and its sound (a deep thump and a crackle) |
 
-A copy of another player's wave shows all of it and hurts nothing. The colour is `SwordWaveLook.Blue` and `Hot` (one line each to
-change); a black wave with a red edge is those two and `Heart`. `SwordWaveStreaks.png` is still painted by `SwordWaveBuilder`: the
+A copy of another player's wave shows all of it and hurts nothing. **All of it is white** (owner, the same day, of a first version that
+was blue with a near-black heart: "make the aura of the sword wave just white though not blue and black"): `SwordWaveLook.Colour` is the
+one colour of the blade, its body, what it leaves, its light, its flash and its burst. `SwordWaveStreaks.png` is still painted by `SwordWaveBuilder`: the
 blades' trails share it. Tests: `SwordWaveProjectilePlayTests` (a crescent with body inside its hitbox, the flashes and the burst, a
 copy's, the ground cut and what is left going after it). `SwordWaveCapture` (PlayMode, `-Graphics`) throws it for real and renders
 `Logs/CityShots/sword-wave-*.png` from behind, from the side, through a body, on a wall and by night; it replaces the editor menu's
