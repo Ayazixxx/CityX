@@ -523,6 +523,80 @@ namespace CityX.Tests
         }
 
         /// <summary>
+        /// Owner, 2026-12-10: "i feel like the character portrait in the top left zooms out depending on either what you are wearing,
+        /// hairstyle, or weapon equipped. make it stay the same zoom i like the default zoom when you are unarmed with no outfit on keep
+        /// that". The camera stands as far from the head as it does from a bald, bare, empty-handed body's: with hair, with something tall on
+        /// the head that is no hat, and on a body that loaded with a sword in its hand and then put a helmet on (its shot is not kept until
+        /// it stands plain, so it is framed afresh each time). A plain body's is measured as its first portrait is taken: its camera is kept
+        /// from then on and its head moves a little after, as the idle settles.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheZoomIsTheBareHeadsWhateverTheHairOrWhatIsWornOrHeld()
+        {
+#if UNITY_EDITOR
+            float Zoom()
+            {
+                Assert.IsTrue(_hud.CaptureNow(), "the portrait could not be taken");
+                Renderer head = null;
+                foreach (Renderer renderer in _player.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (renderer.gameObject.name == BodySurface.HeadName) head = renderer;
+                }
+                return Vector3.Distance(_portraitCamera.transform.position, head.bounds.center);
+            }
+            IEnumerator Settle()
+            {
+                for (int i = 0; i < 60; i++)
+                {
+                    yield return null;
+                }
+            }
+
+            IEnumerator Loaded()
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    yield return null;
+                }
+            }
+
+            Build("none");
+            yield return Loaded();
+            float bare = Zoom();
+            TearDown();
+            yield return null;
+
+            Build("hair1");
+            Transform headBone = null;
+            foreach (Transform child in _player.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == "head") headBone = child;
+            }
+            var tall = GameObject.CreatePrimitive(PrimitiveType.Cube);   // hair standing half a metre over the head
+            Object.Destroy(tall.GetComponent<Collider>());
+            tall.transform.SetParent(headBone, false);
+            tall.transform.position = headBone.position + Vector3.up * 0.6f;
+            tall.transform.localScale = new Vector3(0.2f, 0.6f, 0.2f);
+            yield return Loaded();
+            Assert.AreEqual(bare, Zoom(), 0.01f, "the hair changed the portrait's zoom");
+            TearDown();
+            yield return null;
+
+            Build("hair1", withInventory: true);
+            var inventory = _player.GetComponent<Inventory>();
+            Assert.IsTrue(inventory.EquipItemId(ItemRegistry.CombatSword, _player), "the sword could not be taken out");
+            yield return Settle();
+            Assert.AreEqual(bare, Zoom(), 0.01f, "a sword in the hand changed the portrait's zoom");
+            Assert.IsTrue(inventory.EquipItemId(ItemRegistry.KnightHelmet, _player), "the helmet could not be put on");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(bare, Zoom(), 0.01f, "a helmet put on with a sword in the hand changed the portrait's zoom");
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>
         /// Owner, 2026-10-24: "why is my portrait in the top left switching poses still", "there should be no fists up pose in the portrait or
         /// any poses besides the plain one". A punch thrown as the world loaded put the fists up in the first portrait, and every later one was
         /// taken in that pose. A first shot out of the plain pose now only stands in: once the arms are down it is taken again, and that pose is

@@ -260,6 +260,13 @@ namespace CityX.UI
         /// <summary>
         /// Takes the portrait now: the head, its hair or hat, and the top of the chest, from the front.
         ///
+        /// ALWAYS AT ONE ZOOM: the bare head's (owner, 2026-12-10: "i feel like the character portrait in the top left zooms out depending on
+        /// either what you are wearing, hairstyle, or weapon equipped. make it stay the same zoom i like the default zoom when you are unarmed
+        /// with no outfit on keep that"). The frame is measured off the head alone (<see cref="Frame"/>). It used to reach up to the top of the
+        /// hair, so every hairstyle had a zoom of its own (the tallest stood the camera 18% further off than a bald head), a hat that hides
+        /// the hair zoomed in, and a body that loaded with a weapon in its hands, whose shot is not kept until it stands plain, was framed
+        /// again by whatever its head wore each time its clothes changed.
+        ///
         /// WHAT THE CAMERA SEES IS DECIDED HERE, AT THE MOMENT OF THE SHOT, not when the scene was
         /// built. The portrait camera only draws one dedicated layer, and PlayerHudBuilder used to put
         /// the renderers that existed at BUILD time on it -- so anything made while the game runs (the
@@ -295,7 +302,6 @@ namespace CityX.UI
             bool first = _portraitPose == null;
             PoseSnapshot current = first ? null : PoseSnapshot.Of(skeleton);
             Transform[] hands = HeldItemRoots(body);
-            Transform headBone = headRenderer.transform.parent;
             var moved = new List<KeyValuePair<Renderer, int>>();
             var standIns = new List<GameObject>();
             var putOut = new List<Light>();
@@ -317,8 +323,7 @@ namespace CityX.UI
                 {
                     _portraitPose.ApplyTo(skeleton);
                 }
-                float top = headRenderer.bounds.max.y;
-                Bounds headBounds = headRenderer.bounds;
+                Bounds headBounds = HeadBounds(headRenderer);
                 foreach (Renderer renderer in Target.GetComponentsInChildren<Renderer>(false))
                 {
                     if (!renderer.enabled || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer)
@@ -337,21 +342,11 @@ namespace CityX.UI
                         moved.Add(new KeyValuePair<Renderer, int>(renderer, renderer.gameObject.layer));
                         renderer.gameObject.layer = layer;
                     }
-
-                    // The hair sits at head height or above: it sets how much room the top needs. Worn items do not (owner, 2026-10-18: show
-                    // what is equipped but "dont alter the positioning of the playermodel in the portrait"), so a helmet never moves the shot; nor
-                    // does anything off the head: rain splashes left high up after a flight had the camera 66 m away (owner, 2026-12-02, of the
-                    // jetpack: "my portrait in the top left glitched out and was like zoomed out or invisible").
-                    if (renderer.bounds.center.y >= headBounds.center.y - headBounds.extents.y * 0.2f
-                        && renderer.transform.IsChildOf(headBone) && renderer.GetComponentInParent<IEquippableItem>() == null)
-                    {
-                        top = Mathf.Max(top, renderer.bounds.max.y);
-                    }
                 }
 
                 if (first)
                 {
-                    Frame(PortraitCamera, headBounds, top, body.forward);
+                    Frame(PortraitCamera, headBounds, body.forward);
                     // Kept only in the plain pose: a shot of fists up (a punch thrown as the world loaded) or of anything else stands in
                     // until the body is plain, then is taken again (Update) and that pose kept.
                     _awaitingPlainPose = !InPlainPose(body, hands);
@@ -397,6 +392,28 @@ namespace CityX.UI
             }
             PortraitsTaken++;
             return true;
+        }
+
+        /// <summary>
+        /// The frame is measured off a ball this many times the head's own size: what the head's bounds in the world came to on a body
+        /// standing plain when they were what was measured, so the zoom is the one the portrait has always had there (the owner's "default
+        /// zoom when you are unarmed with no outfit on").
+        /// </summary>
+        public const float PortraitHeadBall = 1.197f;
+
+        /// <summary>
+        /// The head as the frame measures it: a ball about its middle, <see cref="PortraitHeadBall"/> times the head, the same whichever
+        /// way the head is turned. The head's bounds in the world are a box drawn round its own box, which sits askew on its bone: they
+        /// grow and shrink as the head turns, and a body standing side-on with a sword out had a head 8% smaller by them, its portrait
+        /// that much closer.
+        /// </summary>
+        internal static Bounds HeadBounds(Renderer head)
+        {
+            Bounds local = head.localBounds;
+            // How much bigger the head is drawn than its mesh, whichever way it is turned: the cube root of the volume its matrix gives a unit cube.
+            float scale = Mathf.Pow(Mathf.Abs(head.transform.localToWorldMatrix.determinant), 1.0f / 3.0f);
+            float radius = Mathf.Max(local.extents.x, Mathf.Max(local.extents.y, local.extents.z)) * scale * PortraitHeadBall;
+            return new Bounds(head.transform.TransformPoint(local.center), Vector3.one * (radius * 2.0f));
         }
 
         /// <summary>How many portraits have been taken: for tests of when it is retaken.</summary>
@@ -464,11 +481,13 @@ namespace CityX.UI
 
         /// <summary>
         /// Puts the camera in front of the character, a little round to its right, looking level, so the frame runs from the top of
-        /// the hair (<paramref name="top"/>) down to the chin and the tops of the shoulders, centred on that stretch.
+        /// the bare <paramref name="head"/> down to the chin and the tops of the shoulders, centred on that stretch. Nothing but the head
+        /// is measured: not the hair, nor what is worn or held, so the zoom is one for every character whatever it has on.
         /// </summary>
-        public static void Frame(Camera camera, Bounds head, float top, Vector3 facing)
+        public static void Frame(Camera camera, Bounds head, Vector3 facing)
         {
             float radius = Mathf.Max(head.extents.x, Mathf.Max(head.extents.y, head.extents.z));
+            float top = head.center.y + radius;
             float bottom = head.center.y - radius * PortraitShoulderDropHeadRadii;
             float centreY = (top + bottom) * 0.5f;
             float halfHeight = (top - bottom) * 0.5f * PortraitMargin;

@@ -107,3 +107,23 @@ as well but keep the same idea".
   half, exactly on the shot at the end; no jolt at either end, longer the further round; every icon drawn with clear corners, the pin's hole,
   the person's neck). Pictures: `PlayerMenuCapture` (Explicit, -Graphics) renders `Logs/CityShots/cmenu-spin-*.png` every 0.15 s of the
   spin, then `cmenu.png` and `cmenu-player.png` (the Player fly-out open).
+
+## The portrait's zoom is one (2026-12-10)
+
+Owner: "i feel like the character portrait in the top left zooms out depending on either what you are wearing, hairstyle, or weapon
+equipped. make it stay the same zoom i like the default zoom when you are unarmed with no outfit on keep that". Measured, the camera's
+distance from the head changed with three things, and none of them now:
+
+- **The hairstyle**: the frame reached up to the top of the hair, so each style had its own zoom (a bald head 1.65 m, dreads 1.84, the
+  anime hair 1.95: 18% further off), and a hat that hides the hair zoomed in.
+- **A weapon in the hands**: the head's bounds in the world are a box drawn round its own box, which sits askew on its bone, so they
+  grew and shrank as the head turned; a body standing side-on with a sword out measured 8% smaller and its portrait stood that much
+  closer.
+- **Loading in armed**: a first portrait is only kept once the body stands plain with empty hands, so a body that loaded with a weapon
+  out was framed afresh, by both of the above, every time its clothes changed.
+
+The frame is measured off the head alone now, as a ball that is the same whichever way the head is turned (`PlayerHud.HeadBounds`,
+`PortraitHeadBall` 1.197 times the head: what the old measure came to on a plain body at load, so the zoom is the one it has always had
+there). Tall hair reaches the top edge of the picture and its very tips can be cut by it. The pose, the angle and what is shown are
+untouched. `TheZoomIsTheBareHeadsWhateverTheHairOrWhatIsWornOrHeld`. The conversation pictures of NPCs (`SpeakerPortrait`) are a
+different frame and were left alone.

@@ -89,7 +89,7 @@ namespace CityX.UIEditor
                 camera.fieldOfView = 35.0f;
                 camera.nearClipPlane = 0.05f;
                 // The same framing the game uses (head, hair, chest), not a copy of it.
-                PlayerHud.Frame(camera, headRenderer.bounds, headRenderer.bounds.max.y, player.transform.forward);
+                PlayerHud.Frame(camera, headRenderer.bounds, player.transform.forward);
 
                 target = new RenderTexture(256, 256, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
                 camera.targetTexture = target;
