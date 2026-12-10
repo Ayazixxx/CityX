@@ -190,7 +190,7 @@ namespace CityX.UI
                 case "outlines": return "/outlines <pixels> -- the black lines' width on a screen 1080 tall (2 by default; 0 draws none)";
                 case "equip": return "/equip <bottle|cloak|coat|tshirt|bloodraven|redcamo|grapple|pistol|flamethrower|jetpack|parachute|" +
                     "knight_helmet|clawskull|3dglasses|jeans|spikesword|combatsword|knife|bostaff|chain|ak47|shotgun|rpg|crowbar|machete|bat|plank|spraycan|shield|staff|firestaff|icestaff|waterstaff|flamestaff|beamstaff|" +
-                    "healstaff|froststaff|wand|magicstaff|wraithstaff|grenade|boomerang|giantboomerang|ironspiked|bow|crossbow|slingshot|gascan|flashlight|wings|darkwings>";
+                    "healstaff|froststaff|wand|magicstaff|wraithstaff|grenade|boomerang|giantboomerang|ironspiked|bow|crossbow|slingshot|gascan|flashlight|wings|darkwings|batwings>";
                 case "unequip": return "/unequip <hand_r (primary)|hand_l (secondary)|shield|legs|top|back|helmet|mask>";
                 case "home": return "/home -- teleports to your own room (a claimed one)";
                 case "furniture": return "/furniture [a piece, such as bed or dresser] -- puts one in your bag; alone, lists them";

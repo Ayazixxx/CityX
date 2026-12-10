@@ -79,6 +79,44 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>The bat wings: folded from behind and the side, open from behind, above and the front at the bottom of a beat, and gliding.</summary>
+        [UnityTest]
+        public IEnumerator RenderTheBatWings()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            (GameObject player, AngelWings wings, Camera camera) = Stage(AngelWings.BatPrefabPath, out GameObject[] made);
+            yield return Fly(player, wings, 1.0f);
+            Vector3 chest = player.transform.position + Vector3.up * 1.6f;
+            yield return Shoot(camera, "wings-bat-folded-back", chest + new Vector3(2.0f, 1.0f, -7.0f), chest);
+            yield return Shoot(camera, "wings-bat-folded-side", chest + new Vector3(7.0f, 0.5f, -0.5f), chest);
+
+            player.GetComponent<PlayerLocomotion>().SetVerticalVelocity(6.0f);
+            yield return Fly(player, wings, 0.1f);
+            yield return Fly(player, wings, 0.6f, thrust: true);
+            yield return Fly(player, wings, 1.5f);
+            yield return Until(player, wings, b => b.Phase > WingBeat.DownstrokeShare - 0.03f && b.Phase < WingBeat.DownstrokeShare + 0.03f);
+            chest = player.transform.position + Vector3.up * 1.6f;
+            yield return Shoot(camera, "wings-bat-hover-down", chest + new Vector3(5.0f, 1.5f, 9.0f), chest);
+            yield return Shoot(camera, "wings-bat-hover-behind", chest + new Vector3(0.0f, 2.5f, -9.0f), chest);
+            yield return Shoot(camera, "wings-bat-hover-above", chest + new Vector3(0.0f, 6.5f, -1.0f), chest);
+            yield return Until(player, wings, b => b.Phase > 0.97f || b.Phase < 0.03f);
+            chest = player.transform.position + Vector3.up * 1.6f;
+            yield return Shoot(camera, "wings-bat-hover-up", chest + new Vector3(5.0f, 1.5f, 9.0f), chest);
+
+            yield return Fly(player, wings, 3.0f, move: Vector2.up);
+            chest = player.transform.position + Vector3.up * 1.6f;
+            yield return Shoot(camera, "wings-bat-glide-side", chest + new Vector3(8.0f, 0.5f, 0.0f), chest);
+            yield return Shoot(camera, "wings-bat-glide-above", chest + new Vector3(0.0f, 10.0f, -1.5f), chest);
+            foreach (GameObject go in made)
+            {
+                Object.Destroy(go);
+            }
+#else
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator RenderTheWings()
         {

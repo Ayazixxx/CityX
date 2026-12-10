@@ -494,6 +494,8 @@ namespace CityX.UI
                 case "black_wings":
                 case "darkangelwings":
                 case "dark_angel_wings": return ItemRegistry.DarkAngelWings;
+                case "batwings":
+                case "bat_wings": return ItemRegistry.BatWings;
                 case "parachute": return ItemRegistry.Parachute;
                 case "grapple": return ItemRegistry.GrapplingHook;
                 case "pistol": return ItemRegistry.Pistol;

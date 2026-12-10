@@ -36,6 +36,9 @@ namespace CityX.Weapons
 
         public const string DarkPrefabPath = "Assets/CityX/Weapons/DarkAngelWings.prefab";
 
+        /// <summary>The bat wings (BatWingsBuilder): the same flight, beat and pose on a bat's wing, fingers for feathers.</summary>
+        public const string BatPrefabPath = "Assets/CityX/Weapons/BatWings.prefab";
+
         /// <summary>The longest primary, metres: the wing reaches this far past the hand (AngelWingsBuilder).</summary>
         public const float LongestPrimary = 1.15f;
 

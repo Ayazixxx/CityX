@@ -49,6 +49,30 @@ feathers are near black with a little blue in it (0.055, 0.055, 0.07) and a litt
 feather to the cel lines. Other players' copies build the same prefab (`NetworkedPlayerWiring`). Test: `AngelWingsPlayTests` (the same mesh,
 black, their own item on the back slot, folded on the ground and open in the air); pictures `AngelWingsCapture` (`wings-dark-*.png`).
 
+## The bat wings (2026-12-10)
+
+Owner, with a picture of a black bat wing: "create bat wings that function like the angel wings and darkwings". `bat_wings` ("Bat
+Wings", Very Rare as the dark wings are: my call), on the back slot; `/equip batwings` (or `bat_wings`).
+
+They are the angel wings to the game: the same `AngelWings` component on a new prefab (`BatWingsBuilder`, `BatWings.prefab`), so the
+flight, the beat, the bob, the lean, the folding, the sounds and the copies on other players' screens are all the angel wings' own,
+unchanged. What differs is the wing, drawn in code:
+
+- The same three-bone arm (the pose that turns it is shared), drawn as a thin dark limb, with a **thumb's claw** standing forward at
+  the wrist.
+- Where a bird's wing has a bone a feather (152 bones), this has a bone a **finger**: six of them. Four fan back from the wrist (the
+  longest, 1.45 m, is the wing's leading edge out to the tip), a spur stands back from the elbow and an edge from the shoulder.
+- A **black skin** is stretched from each finger to the next, its trailing edge drawn in between them in a scallop (27% of the
+  fingers' length) and hanging 5 cm. Each point of it is carried by the two fingers it lies between, so it stretches as they part.
+- The fan that opens and closes the feathers opens and closes the fingers (folded, they close to an eighth of their spread and the
+  wing hangs behind the back as the angel wings do); the twist a feather takes against the stroke billows the skin.
+- Two materials: the skin near black with a little violet in it, the arm and fingers a paler grey so they are seen on it as the
+  lines of the picture. 1,140 triangles, 18 bones (the angel wings: 4,408 and 152).
+
+Not done: sounds of their own (they whump and rustle as feathers do), a leathery texture, any attack. Test:
+`AngelWingsPlayTests.TheBatWingsFoldOpenAndBeatAsTheAngelWingsDo`; pictures `AngelWingsCapture.RenderTheBatWings`
+(`wings-bat-*.png`).
+
 ## Not yet
 
 A proper take-off animation on the body (the arms, a crouch), wind on the clothes, the wings casting a visible shadow on the body (they cast

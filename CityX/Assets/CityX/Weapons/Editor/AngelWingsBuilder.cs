@@ -301,7 +301,7 @@ namespace CityX.WeaponsEditor
             build.Quad(far[0], far[1], far[2], far[3], x, boneIndex, uv, uv, uv, uv);
         }
 
-        private static Transform Bone(string name, Transform parent, Vector3 localPosition, Quaternion localRotation, bool left, List<Transform> bones)
+        internal static Transform Bone(string name, Transform parent, Vector3 localPosition, Quaternion localRotation, bool left, List<Transform> bones)
         {
             var bone = new GameObject(name).transform;
             bone.SetParent(parent, false);
@@ -312,25 +312,31 @@ namespace CityX.WeaponsEditor
         }
 
         /// <summary>A point in a bone's own frame as built (the right wing's; the left's is the same point mirrored), in the prefab's frame.</summary>
-        private static Vector3 Local(Transform bone, Vector3 point, bool left)
+        internal static Vector3 Local(Transform bone, Vector3 point, bool left)
         {
             return bone.TransformPoint(left ? new Vector3(-point.x, point.y, point.z) : point);
         }
 
-        private static Mesh Save(MeshBuild build, List<Transform> bones, Transform root)
+        /// <summary>The built wings as a skinned mesh asset: one material's faces, or two where a second lot was drawn (the bat wings' bones).</summary>
+        internal static Mesh Save(MeshBuild build, List<Transform> bones, Transform root, string meshPath = MeshPath, string meshName = "AngelWingsMesh")
         {
-            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
             bool fresh = mesh == null;
             if (fresh)
             {
                 mesh = new Mesh();
             }
             mesh.Clear();
-            mesh.name = "AngelWingsMesh";
+            mesh.name = meshName;
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(build.Vertices);
             mesh.SetUVs(0, build.Uvs);
+            mesh.subMeshCount = build.SecondTriangles.Count > 0 ? 2 : 1;
             mesh.SetTriangles(build.Triangles, 0);
+            if (build.SecondTriangles.Count > 0)
+            {
+                mesh.SetTriangles(build.SecondTriangles, 1);
+            }
             mesh.boneWeights = build.Weights.ToArray();
             var bindposes = new Matrix4x4[bones.Count];
             for (int i = 0; i < bones.Count; i++)
@@ -342,7 +348,7 @@ namespace CityX.WeaponsEditor
             mesh.RecalculateBounds();
             if (fresh)
             {
-                AssetDatabase.CreateAsset(mesh, MeshPath);
+                AssetDatabase.CreateAsset(mesh, meshPath);
             }
             else
             {
@@ -352,38 +358,58 @@ namespace CityX.WeaponsEditor
         }
 
         /// <summary>The mesh as it is built: every quad its own four vertices (so each face shades flat where the cel line wants an edge), weighted to one bone.</summary>
-        private sealed class MeshBuild
+        internal sealed class MeshBuild
         {
             public readonly List<Vector3> Vertices = new List<Vector3>();
             public readonly List<Vector2> Uvs = new List<Vector2>();
             public readonly List<int> Triangles = new List<int>();
+
+            /// <summary>The faces of a second material, if any are drawn.</summary>
+            public readonly List<int> SecondTriangles = new List<int>();
+
             public readonly List<BoneWeight> Weights = new List<BoneWeight>();
 
             /// <summary>A quad a, b, c, d (any order round it), wound so its normal leans toward <paramref name="outward"/>.</summary>
             public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, int bone, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+            {
+                var weight = new BoneWeight { boneIndex0 = bone, weight0 = 1.0f };
+                Uvs.Add(ua);
+                Uvs.Add(ub);
+                Uvs.Add(uc);
+                Uvs.Add(ud);
+                Corners(a, b, c, d, outward, weight, weight, weight, weight, false);
+            }
+
+            /// <summary>The same, each corner carried by its own bones (a skin stretched between two), in the second material if asked.</summary>
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, BoneWeight wa, BoneWeight wb, BoneWeight wc, BoneWeight wd, bool second)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    Uvs.Add(Vector2.zero);
+                }
+                Corners(a, b, c, d, outward, wa, wb, wc, wd, second);
+            }
+
+            private void Corners(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, BoneWeight wa, BoneWeight wb, BoneWeight wc, BoneWeight wd, bool second)
             {
                 int start = Vertices.Count;
                 Vertices.Add(a);
                 Vertices.Add(b);
                 Vertices.Add(c);
                 Vertices.Add(d);
-                Uvs.Add(ua);
-                Uvs.Add(ub);
-                Uvs.Add(uc);
-                Uvs.Add(ud);
-                var weight = new BoneWeight { boneIndex0 = bone, weight0 = 1.0f };
-                for (int i = 0; i < 4; i++)
-                {
-                    Weights.Add(weight);
-                }
+                Weights.Add(wa);
+                Weights.Add(wb);
+                Weights.Add(wc);
+                Weights.Add(wd);
+                List<int> triangles = second ? SecondTriangles : Triangles;
                 bool flip = Vector3.Dot(Vector3.Cross(b - a, c - a), outward) < 0.0f;
                 if (flip)
                 {
-                    Triangles.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
+                    triangles.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
                 }
                 else
                 {
-                    Triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+                    triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
                 }
             }
         }

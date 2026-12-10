@@ -280,6 +280,46 @@ namespace CityX.Tests
             Assert.Greater(Tip(player, dark.Right, false).x, 1.2f, "open, the dark wings should reach out as far as the white ones");
         }
 
+        /// <summary>
+        /// The bat wings (owner, 2026-12-10: "create bat wings that function like the angel wings and darkwings"): an item of their own on
+        /// the back, a bat's wing (a finger where a feather is, far fewer of them, a black skin between) on the same arm, folded on the
+        /// ground, open as wide in the air, beating by the same beat, the fingers fanned open in flight and closed folded.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheBatWingsFoldOpenAndBeatAsTheAngelWingsDo()
+        {
+            AngelWings white = Wings();
+            AngelWings bat = Wings(AngelWings.BatPrefabPath);
+            Assert.AreEqual(ItemRegistry.BatWings, bat.ItemId, "the bat wings are not an item of their own");
+            Assert.IsTrue(ItemRegistry.TryGet(ItemRegistry.BatWings, out ItemDefinition definition), "the registry does not know the bat wings");
+            Assert.AreEqual(EquipSlots.Back, definition.EquipSlot, "the bat wings are not worn on the back");
+            var skin = bat.GetComponent<SkinnedMeshRenderer>();
+            Assert.AreNotSame(white.GetComponent<SkinnedMeshRenderer>().sharedMesh, skin.sharedMesh, "the bat wings are the angel wings' model");
+            Assert.AreEqual(2, skin.sharedMesh.subMeshCount, "the bat wings are not a skin and the bones in it");
+            Assert.Less(skin.sharedMaterials[0].GetColor("_BaseColor").grayscale, 0.1f, "the bat wings' skin is not black");
+            Assert.Greater(skin.sharedMaterials[1].GetColor("_BaseColor").grayscale, skin.sharedMaterials[0].GetColor("_BaseColor").grayscale,
+                "the fingers are not paler than the skin: they would not be seen on it");
+            Assert.AreEqual(6, bat.Right.Feathers.Length, "a bat's wing has a finger where a bird's has a feather: six of them");
+            Assert.AreEqual(bat.Right.Feathers.Length, bat.Left.Feathers.Length);
+            Assert.Less(skin.sharedMesh.triangles.Length / 3, 2000, "the bat wings are heavier than they need be");
+
+            GameObject player = Body(Vector3.zero);
+            bat.OnEquip(player, ItemInstanceData.None);
+            yield return Fly(player, bat, 1.0f);
+            Assert.AreEqual(1.0f, bat.Beat.Fold, 0.01f, "on the ground the bat wings should be folded");
+            // (The fingers are listed from the body out: the last four stand on the wrist, the very last the leading edge.)
+            float folded = Vector3.Angle(bat.Right.Feathers[5].right, bat.Right.Feathers[2].right);
+            yield return TakeOff(player, bat);
+            Assert.Less(bat.Beat.Fold, 0.01f, "in the air the bat wings should open");
+            Assert.Greater(Tip(player, bat.Right, false).x, 1.2f, "open, the bat wings should reach out as far as the angel wings");
+            float open = Vector3.Angle(bat.Right.Feathers[5].right, bat.Right.Feathers[2].right);
+            Assert.Greater(open, 50.0f, "open, the fingers are not fanned");
+            Assert.Less(folded, open * 0.3f, "folded, the fingers are not closed");
+            float phase = bat.Beat.Phase;
+            yield return Fly(player, bat, 0.5f);
+            Assert.AreNotEqual(phase, bat.Beat.Phase, "the bat wings do not beat");
+        }
+
         [UnityTest]
         public IEnumerator TheFlightSpeedStatMakesThemFaster()
         {

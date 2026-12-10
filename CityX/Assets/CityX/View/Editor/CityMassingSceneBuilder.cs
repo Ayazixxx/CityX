@@ -284,6 +284,7 @@ namespace CityX.ViewEditor
             // Angel wings (2026-10-28): drawn in code, a stand-in until the owner's model (docs/WINGS.md).
             GameObject angelWingsPrefab = CityX.WeaponsEditor.AngelWingsBuilder.Build();
             GameObject darkAngelWingsPrefab = CityX.WeaponsEditor.AngelWingsBuilder.BuildDark();
+            GameObject batWingsPrefab = CityX.WeaponsEditor.BatWingsBuilder.Build();
             GameObject spikeSwordPrefab = CityX.WeaponsEditor.SpikeSwordBuilder.Build();
             GameObject combatSwordPrefab = CityX.WeaponsEditor.CombatSwordBuilder.Build();
             GameObject metalCrowbarPrefab = CityX.WeaponsEditor.MetalCrowbarBuilder.Build();
@@ -625,6 +626,8 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.AngelWings, Prefab = angelWingsPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.DarkAngelWings, Prefab = darkAngelWingsPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.BatWings, Prefab = batWingsPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.SpikeSword, Prefab = spikeSwordPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

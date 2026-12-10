@@ -25,6 +25,7 @@ namespace CityX.CharacterEditor
             (ItemRegistry.Parachute, "Assets/CityX/Weapons/Parachute.prefab"),
             (ItemRegistry.AngelWings, "Assets/CityX/Weapons/AngelWings.prefab"),
             (ItemRegistry.DarkAngelWings, "Assets/CityX/Weapons/DarkAngelWings.prefab"),
+            (ItemRegistry.BatWings, "Assets/CityX/Weapons/BatWings.prefab"),
             (ItemRegistry.SpikeSword, "Assets/CityX/Weapons/SpikeSword.prefab"),
             (ItemRegistry.CombatSword, "Assets/CityX/Weapons/CombatSword.prefab"),
             (ItemRegistry.MetalCrowbar, "Assets/CityX/Weapons/MetalCrowbar.prefab"),

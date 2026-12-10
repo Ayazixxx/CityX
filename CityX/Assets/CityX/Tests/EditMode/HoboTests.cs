@@ -86,7 +86,8 @@ namespace CityX.Tests
         {
             Assert.AreEqual(MobFamily.Monster, MobHabitats.FamilyFor(MobHabitat.Outdoors, MobHabitats.MonsterShare - 0.01f));
             Assert.AreEqual(MobFamily.Hobo, MobHabitats.FamilyFor(MobHabitat.Outdoors, MobHabitats.MonsterShare + 0.01f));
-            Assert.AreEqual(MobFamily.Ghost, MobHabitats.FamilyFor(MobHabitat.Outdoors, MobHabitats.MonsterShare + MobHabitats.HoboShare + 0.01f));
+            // (After the hobos the Plastivores, then the ghosts: docs/PLASTIVORES.md.)
+            Assert.AreEqual(MobFamily.Ghost, MobHabitats.FamilyFor(MobHabitat.Outdoors, MobHabitats.MonsterShare + MobHabitats.HoboShare + MobHabitats.PlastivoreShare + 0.01f));
             Assert.AreEqual(MobFamily.Humanoid, MobHabitats.FamilyFor(MobHabitat.Indoors, 0.5f), "indoors stays the humanoids'");
             for (int i = 0; i < 20; i++)
             {

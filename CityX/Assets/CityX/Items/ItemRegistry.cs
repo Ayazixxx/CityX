@@ -42,6 +42,7 @@ namespace CityX.Items
         public const string Parachute = "parachute";
         public const string AngelWings = "angel_wings";
         public const string DarkAngelWings = "dark_angel_wings";
+        public const string BatWings = "bat_wings";
         public const string SpikeSword = "spike_sword";
         public const string CombatSword = "combat_sword";
         public const string MetalCrowbar = "metal_crowbar";
@@ -249,6 +250,7 @@ namespace CityX.Items
             [AngelWings] = new ItemDefinition(AngelWings, "Angel Wings", "tool", EquipSlots.Back, 1),
             // The same wings in black (2026-10-29, docs/WINGS.md).
             [DarkAngelWings] = new ItemDefinition(DarkAngelWings, "Dark Angel Wings", "tool", EquipSlots.Back, 1),
+            [BatWings] = new ItemDefinition(BatWings, "Bat Wings", "tool", EquipSlots.Back, 1),
             // Two-handed: fought with the greatsword's moves.
             [SpikeSword] = new ItemDefinition(SpikeSword, "Spike Sword", "weapon", EquipSlots.Primary, 1),
             // One-handed, with its own attacks and guard; the crowbar is fought with its moves, the bat with the greatsword's.
