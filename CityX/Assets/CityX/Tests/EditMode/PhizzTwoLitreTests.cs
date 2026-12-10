@@ -30,10 +30,14 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void ItIsFarBiggerThanTheSmallBottleWithAWaistTheSameHandGoesRound()
+        public void ItIsOneAndAHalfTimesTheSmallBottleEveryWayWithAWaistTheSameHandGoesRound()
         {
-            Assert.Greater(TwoLitreBottleShape.Height, PlasticBottleShape.Height * 1.25f);
-            Assert.Greater(TwoLitreBottleShape.BodyRadius, PlasticBottleShape.BodyRadius * 1.6f);
+            // Two litres is 3.38 times 20 oz (591 ml), and the two bottles are one shape: the cube root, 1.5 times each way (owner,
+            // 2026-12-10: "figure out how much larger the 2 liter bottle should be in comparison to the 20oz and make it look right").
+            Assert.AreEqual(2000.0f / 591.0f, Mathf.Pow(TwoLitreBottleShape.TimesTheSmall, 3.0f), 0.05f);
+            Assert.AreEqual(PlasticBottleShape.Height * TwoLitreBottleShape.TimesTheSmall, TwoLitreBottleShape.Height, 1e-5f);
+            Assert.AreEqual(PlasticBottleShape.BodyRadius * TwoLitreBottleShape.TimesTheSmall, TwoLitreBottleShape.BodyRadius, 1e-5f);
+            Assert.AreEqual(PlasticBottleShape.NeckRadius, TwoLitreBottleShape.NeckRadius, 1e-6f, "the two sizes do not take one cap");
             Assert.AreEqual(PlasticBottleShape.BodyRadius, TwoLitreBottleShape.WaistRadius, 1e-6f, "the fist closed round the small bottle does not fit its waist");
             // The waist is where the hand is: the small bottle's ribbed half, as much higher as the bottle is taller.
             Assert.AreEqual(PlasticBottleShape.RibsFrom + TwoLitreBottleShape.Taller, TwoLitreBottleShape.WaistFrom, 1e-6f);

@@ -210,3 +210,12 @@ and turn into an empty plastic bottle after". `phizz_two_litre` ("PHIZZ 2 Liter"
 Tests: `PhizzTwoLitreTests`, `PhizzTwoLitrePlayTests` (its mouth is where the small bottle's is from the hand; drunk, the cap comes
 off, the drink moves and goes down, it heals, its empty goes in the bag and nothing is left in the hand). Pictures:
 `PhizzCanCapture.RenderTheTwoLitre` and `RenderTheTwoLitreDrink` (`two-litre-*.png`).
+
+### Its size against the 20 oz (2026-12-10)
+
+Owner: "figure out how much larger the 2 liter bottle should be in comparison to the 20oz and make it look right". Two litres is 3.38
+times 20 oz (591 ml), and real bottles of the two sizes are nearly one shape (a 20 oz about 22 cm tall and 7.3 across, a two-litre
+about 32 and 10.8), so one is the other made **1.5 times bigger every way** (1.5 cubed is 3.375); both take the same cap. The first
+build was 1.33 times the small bottle's height and 1.73 times its width, and stood squat beside it. It is now the small plastic
+bottle's height and width times 1.5 exactly (`TwoLitreBottleShape.TimesTheSmall`), with the small bottle's own neck, ring and cap.
+The waist for the hand and the hold are worked out from that, so the drinking animation still fits untouched.
