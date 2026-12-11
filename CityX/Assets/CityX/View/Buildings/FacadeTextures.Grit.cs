@@ -33,6 +33,12 @@ namespace CityX.View
             new Color(0.355f, 0.365f, 0.349f), new Color(0.276f, 0.306f, 0.358f), new Color(0.437f, 0.407f, 0.306f), new Color(0.237f, 0.295f, 0.236f),
         };
 
+        /// <summary>
+        /// The pavement, the road and the setts: the clean look they had before the grit (owner, 2026-12-11: "return the street textures to
+        /// the previous version before i had fable improve the textures. just the streets").
+        /// </summary>
+        public static bool IsStreet(int slice) => slice == 8 || slice == 9 || slice == 11;
+
         private static readonly Color Rust = new Color(0.40f, 0.21f, 0.10f);
         private static readonly Color Damp = new Color(0.20f, 0.21f, 0.16f);
 

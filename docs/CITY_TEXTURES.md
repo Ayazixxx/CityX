@@ -54,6 +54,13 @@ night: patches of render fallen off the plaster with the brick showing (a grid o
 (they close into loops that read as drawings), cracks in the pavement (the same squiggle in every fourth flag), a trench cut along
 the road. What is left is wear that reads as texture: many small streaks and stains, none with a shape of its own.
 
+## The streets keep the classic look (2026-12-11)
+
+Owner: "return the street textures to the previous version before i had fable improve the textures. just the streets". The pavement, the
+road and the setts (`FacadeTextures.IsStreet`: slices 8, 9 and 11) are drawn clean and at full resolution again, with no wear and no short
+palette; every wall, the roofs and the bare earth keep the grit. `FacadeLookTests.TheStreetsAreDrawnAsTheyWereBeforeTheGrit` holds the
+three street tiles in both atlases to the kept classic pictures, texel for texel. Going back to the whole classic set is unchanged.
+
 ## Not done
 
 - **A second and third tile of each material**, picked by where the wall is: that is how Half-Life got away with a big stain or

@@ -352,6 +352,10 @@ namespace CityX.Tests
             };
             for (int slice = 0; slice < FacadeTextures.Columns * FacadeTextures.Rows; slice++)
             {
+                if (FacadeTextures.IsStreet(slice))
+                {
+                    continue;
+                }
                 FacadeTextures.Tile tile = FacadeTextures.Generate(slice, FacadeTextures.Size);
                 string name = FacadeTextures.SliceNames[slice];
                 double r = 0.0, g = 0.0, b = 0.0;
@@ -377,6 +381,54 @@ namespace CityX.Tests
                 Assert.AreEqual(before[slice, 2], (float)(b / count), 0.02f, $"{name}: its blue is not what it was");
                 Assert.LessOrEqual(colours.Count, FacadeTextures.PaletteSteps + 1);
             }
+        }
+
+        /// <summary>The streets' tiles in the city's atlases are the ones kept from before the grit, texel for texel (owner, 2026-12-11).</summary>
+        [Test]
+        public void TheStreetsAreDrawnAsTheyWereBeforeTheGrit()
+        {
+            string project = System.IO.Directory.GetParent(Application.dataPath).FullName;
+            foreach (string file in new[] { "FacadeAlbedo.png", "FacadeNormal.png" })
+            {
+                Texture2D now = Load(System.IO.Path.Combine(project, "Assets/CityX/View/Textures", file));
+                Texture2D before = Load(System.IO.Path.Combine(project, "SourceArt/CityTextures/Classic-2026-12-09", file));
+                Color32[] a = now.GetPixels32(), b = before.GetPixels32();
+                int size = FacadeTextures.Size, width = size * FacadeTextures.Columns;
+                for (int slice = 0; slice < FacadeTextures.Columns * FacadeTextures.Rows; slice++)
+                {
+                    int originX = slice % FacadeTextures.Columns * size, originY = (FacadeTextures.Rows - 1 - slice / FacadeTextures.Columns) * size;
+                    int differ = 0;
+                    for (int y = 0; y < size; y++)
+                    {
+                        for (int x = 0; x < size; x++)
+                        {
+                            int o = (originY + y) * width + originX + x;
+                            if (Mathf.Abs(a[o].r - b[o].r) > 1 || Mathf.Abs(a[o].g - b[o].g) > 1 || Mathf.Abs(a[o].b - b[o].b) > 1 || Mathf.Abs(a[o].a - b[o].a) > 1)
+                            {
+                                differ++;
+                            }
+                        }
+                    }
+                    string name = FacadeTextures.SliceNames[slice] + " in " + file;
+                    if (FacadeTextures.IsStreet(slice))
+                    {
+                        Assert.AreEqual(0, differ, $"{name} is not as it was");
+                    }
+                    else if (file == "FacadeAlbedo.png")
+                    {
+                        Assert.Greater(differ, size * size / 4, $"{name} lost its grit");
+                    }
+                }
+                Object.DestroyImmediate(now);
+                Object.DestroyImmediate(before);
+            }
+        }
+
+        private static Texture2D Load(string path)
+        {
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            Assert.IsTrue(texture.LoadImage(System.IO.File.ReadAllBytes(path)), path);
+            return texture;
         }
 
         [Test]

@@ -85,8 +85,9 @@ namespace CityX.View
             var tile = new Tile(size);
             float tx = TileMetresX[slice];
             float ty = TileMetresY[slice];
-            // Drawn on a grid of TexelsAcross (FacadeTextures.Grit.cs): a bigger tile repeats each texel.
-            int texel = Mathf.Max(1, size / TexelsAcross);
+            // Drawn on a grid of TexelsAcross (FacadeTextures.Grit.cs): a bigger tile repeats each texel. The streets keep the clean look.
+            bool gritty = !IsStreet(slice);
+            int texel = gritty ? Mathf.Max(1, size / TexelsAcross) : 1;
             int texels = size / texel;
             for (int y = 0; y < size; y++)
             {
@@ -115,7 +116,10 @@ namespace CityX.View
                         case 14: Brick(u, v, px, py, StockBrick, out r, out g, out b, out s, out h); break;
                         default: Brick(u, v, px, py, MossBrick, out r, out g, out b, out s, out h); break;
                     }
-                    Weather(slice, u, v, px, py, tx, ty, ref r, ref g, ref b, ref s, ref h);
+                    if (gritty)
+                    {
+                        Weather(slice, u, v, px, py, tx, ty, ref r, ref g, ref b, ref s, ref h);
+                    }
                     int i = y * size + x;
                     tile.R[i] = Mathf.Clamp01(r);
                     tile.G[i] = Mathf.Clamp01(g);
@@ -124,7 +128,10 @@ namespace CityX.View
                     tile.Height[i] = h;
                 }
             }
-            Finish(tile, slice, texel);
+            if (gritty)
+            {
+                Finish(tile, slice, texel);
+            }
             return tile;
         }
 
