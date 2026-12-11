@@ -153,9 +153,10 @@ namespace CityX.Tests
                     {
                         outdoors++;
                         Assert.GreaterOrEqual(away, MobSpawnRules.OutdoorsFromMetres - 3.0f, "an enemy appeared in the player's face");
-                        // (Hobos too, since 2026-11-24: docs/HOBO.md.)
-                        Assert.IsTrue(body.GetComponent<Wraith>() != null || body.GetComponent<CrimsonClaw>() != null || body.name.StartsWith("Hobo_"),
-                            "something other than a ghost, a monster or a hobo appeared out of doors");
+                        // (Hobos too, since 2026-11-24: docs/HOBO.md; and Plastivores, one outdoor arrival in eight since 2026-12-09:
+                        // docs/PLASTIVORES.md. Without them here this failed whenever one happened to be among the first to appear.)
+                        Assert.IsTrue(body.GetComponent<Wraith>() != null || body.GetComponent<CrimsonClaw>() != null || body.name.StartsWith("Hobo_")
+                            || body.name.Contains("Plastivore"), $"something other than a ghost, a monster, a hobo or a Plastivore appeared out of doors: {body.name}");
                         Assert.Less(_plan.BuildingAt(where.x, where.z), 0, "an outdoor enemy appeared inside a building");
                         // (The built ground can lie a little off the height the plan gives a spot: a kerb, a slope across a block. The spawner allows that much.)
                         Assert.That(where.y - (float)_plan.GroundHeight(where.x, where.z), Is.InRange(-MobSpawner.GroundHeightTolerance - 0.1f, 5.0f), "an outdoor enemy is not over the ground");
