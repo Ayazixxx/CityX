@@ -495,3 +495,49 @@ Tests: `OpenPavingTests` (which block gets which pattern; a square's joints and 
 with no paving left where the lawn is; the new pieces in the city, a walk kept beside every bed), `PedestrianStreetTests` (setts,
 banded), `GroundFlickerTests` (no ground laid twice: a joint is not laid across a lawn, nor twice where two cross). `OpenSpaceCapture`
 and `PedestrianStreetCapture` for the pictures; `PropSizeCapture` has the four pieces beside the player (`prop-sizes-promenade-after.png`).
+
+## 14. Built 2026-12-10: the open blocks are cut level into the hills (terraces)
+
+Owner, with a square on a hillside, its benches and its tower sunk into the tilted paving at one end and floating over it at the other:
+"plazas like this really shouldnt be on slanted parts of the terrain like this, part of the plaza is sunken into the terrain leaving
+other bits floating and not looking good." Then: "dont be afraid to dig into or flatten parts of the terrain to make the "manmade"
+stuff fit in and be functional thats how humans would shape the terrain in a real city", "remember this is supposed to have a layered
+chongqing look so streets with plazas below them stuff like that isnt an issue", and "just make it functional and walkable like a
+real city".
+
+**How bad it was** (`tools/cityplan -- plazaslopes`, the game's city): of 100 open blocks, 88 rose more than 0.6 m round their edge,
+half more than 2 m, a quarter more than 5 m, the steepest 60 m. Every piece stood level at its own spot on ground that was not.
+
+**What is built: the ground itself is cut level** (`World/Plan/OpenTerraces`, a second layer on the roads' grading).
+- An open block that rises 0.4 m or more round the edge of its lots is cut into **terraces**: bands across its own fall line (the slope
+  of the plane nearest its streets' heights), one for every 3.2 m it rises, none shallower than 9 m, an odd number of them (the block's
+  middle, where a square's fountain stands, is then the middle of a terrace and not a wall).
+- **Each terrace lies at the lowest its street stands along the terrace's own stretch of the edge.** So it meets the pavement there
+  with no step (a way on from the street, on every terrace), and stands under the pavement everywhere else: the street is over the
+  square, never the square over the street. Two terraces within 0.35 m of each other are one level.
+- `PlanFields.Height` (the ground as built) is the terrace's level inside the block; `StreetHeight` is the roads' grading alone, which
+  the pavement round the block keeps. Everything that asks the ground (pieces, lawns, sewers, bodies' spawn) gets the level.
+- The game's city: 96 of the 100 cut level, 61 on one level, 35 in terraces (19 on the steepest). `CitySeed.PlanRevision` is 4.
+
+**Drawn** (`CitySurfaceBuilder.Terraces.cs`): the block's paving is laid in parts (`LevelParts`): the pavement outside the lots' edge at
+its street's grade, each terrace at its one height; the terrain under the block is cut away. A **retaining wall** stands wherever the
+pavement, or the terrace above, is over a terrace, with a **parapet** along its top where the drop is 0.6 m or more (so the open
+stretch, where the terrace meets the street, is the way in). What is inside the block is asked of one triangulation by the plan and
+the paving both (`BlockTerraces.Triangles`): an inset outline can fold over itself, and two ways of asking did not agree there.
+
+**Laid out** (`OpenSpace.LayoutFor`): on the lots' edge, not the kerb, so the pavement stays clear; on a block of several terraces
+nothing stands across a wall between two or within 1.2 m of it, and no lawn lies across one (`KeepOffTheSteps`).
+
+**Not built yet** (next):
+- **Stairs.** The owner's pictures (a concrete stair on piers up a planted cliff, the Hidden Garden Steps with mosaic risers between
+  low walls, a timber zigzag with a lookout): flights hugging the walls between terraces and down from the street, so one does not
+  walk round by the street to climb a level. The stair kit is `CitySurfaceBuilder.StairLanes.cs` (`AddTreadBlock`, `AddHandrail`).
+- **A layout for each terrace.** A block of several terraces is still laid out as one square and then thinned; a terrace of its own
+  wants its own row of benches at the wall, looking out.
+- **Tall walls.** Where a steep block is too shallow for more terraces a wall is a cliff (17 m at the tallest in the game's city):
+  buttresses, a lookout, the cliff stair.
+- The courts and yards inside built blocks (`BlockGrounds`) still lie on the slope (steep blocks have none: 8 %).
+
+Tests: `OpenTerraceTests` (which blocks are cut; every terrace under its street and at grade with it at its low end; the ground inside
+a block is its terrace's level and outside it untouched; every machine cuts the same). `OpenTerraceCapture` (Explicit, `-Graphics`)
+renders three in the city that is played.

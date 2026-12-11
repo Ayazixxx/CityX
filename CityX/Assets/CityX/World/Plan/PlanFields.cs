@@ -295,8 +295,23 @@ namespace CityX.World.Plan
         /// </summary>
         public RoadGrading Grading;
 
-        /// <summary>The ground's height in metres above sea level: the land (<see cref="RawHeight"/>), graded to the roads where there are any.</summary>
-        public double Height(double x, double y) => Grading != null ? Grading.Height(x, y) : RawHeight(x, y);
+        /// <summary>
+        /// The open blocks cut level into the land (OpenTerraces), set by the plan once they are chosen: inside one, <see cref="Height"/> is
+        /// its terrace's level. Null before, and for fields made on their own.
+        /// </summary>
+        public OpenTerraces Terraces;
+
+        /// <summary>
+        /// The ground's height in metres above sea level, as built: the land (<see cref="RawHeight"/>), graded to the roads where there are
+        /// any, and cut level where an open block is terraced.
+        /// </summary>
+        public double Height(double x, double y) => Terraces != null && Terraces.TryHeight(x, y, out double level) ? level : StreetHeight(x, y);
+
+        /// <summary>
+        /// The ground as the roads grade it, with no open block cut level: what the pavement round a terraced block stands at, and what
+        /// its terraces are measured down from.
+        /// </summary>
+        public double StreetHeight(double x, double y) => Grading != null ? Grading.Height(x, y) : RawHeight(x, y);
 
         /// <summary>The land's own height, as if no road had been built on it (the water's own bed is below zero).</summary>
         public double RawHeight(double x, double y)

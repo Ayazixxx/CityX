@@ -110,8 +110,10 @@ namespace CityX.View
         /// cut at, and the two meet edge to edge at one height. Laid OVER the paving instead (a lawn two centimetres up, a band one), it
         /// sank under it wherever the ground curved: a pocket park's lawn had a pale hole in its middle.
         /// </summary>
-        private static void LayInPaving(Context ctx, PlanBlock block, List<Vec2[]> regions, Color32 look, MeshBuffer buffer, float step, List<Vec2[]> cuts)
+        private static void LayInPaving(Context ctx, PlanBlock block, List<Vec2[]> regions, Color32 look, MeshBuffer buffer, float step, List<Vec2[]> cuts,
+            TerraceShapes terraces = null)
         {
+            var levels = new List<(List<Vec2> Part, Func<double, double, double> Height)>();
             Bounds(block.Inner, out double bx0, out double bz0, out double bx1, out double bz1);
             Rect2 r = ctx.Rect;
             if (regions.Count == 0 || !r.Overlaps(bx0, bz0, bx1, bz1)) return;
@@ -119,7 +121,7 @@ namespace CityX.View
             double s = (r.X1 - r.X0) / n;
             Color32 saved = buffer.Look;
             buffer.Look = look;
-            Func<double, double, double> height = PavingHeight(ctx, step, false);
+            Func<double, double, double> height = terraces != null ? StreetPavingHeight(ctx) : PavingHeight(ctx, step, false);
             PavingFrame frame = Sidewalks.Behind(block);
             var bounds = new Rect2[regions.Count];
             for (int i = 0; i < regions.Count; i++)
@@ -158,9 +160,12 @@ namespace CityX.View
                                 inside = BetweenLines(inside, a, (b - a).Perp, 0.0, true);
                             }
                             if (inside.Count < 3 || PlanMath.SignedArea(inside) <= SliverArea) continue;
-                            foreach (List<Vec2> part in Subtract((List<Vec2>)inside, cuts))
+                            foreach (List<Vec2> whole in Subtract((List<Vec2>)inside, cuts))
                             {
-                                Fan(ctx, buffer, part, height, frame);
+                                foreach ((List<Vec2> part, Func<double, double, double> at) in LevelParts(terraces, whole, height, levels))
+                                {
+                                    Fan(ctx, buffer, part, at, frame);
+                                }
                             }
                         }
                     }

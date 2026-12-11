@@ -131,6 +131,9 @@ namespace CityX.Tests
             bool sawPlaza = false, sawPark = false, sawBare = false;
             foreach ((int index, PlanBlock block, OpenSpaceLayout layout) in Layouts())
             {
+                // (A block cut into several terraces keeps what stands clear of the walls between them: any one thing may have had no room.)
+                BlockTerraces terraces = Plan.Fields.Terraces?.Of(index);
+                if (terraces != null && terraces.Count > 1) continue;
                 var kinds = new HashSet<OpenProp>();
                 foreach (OpenPiece p in layout.Pieces) kinds.Add(p.Kind);
                 double extent = System.Math.Sqrt(System.Math.Abs(PlanMath.SignedArea(block.Inner)));

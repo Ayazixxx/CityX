@@ -237,7 +237,10 @@ namespace CityX.World
         {
             PlanBlock block = plan.Data.Blocks[blockIndex];
             if (!block.Plaza || block.Inner == null || block.Inner.Count < 3) return null;
-            var b = new Builder(plan, blockIndex, block.Inner);
+            // A block cut level into its hill is laid out on the ground that is level: inside the edge of its lots (OpenTerraces), the
+            // pavement round it left clear.
+            BlockTerraces terraces = plan.Fields.Terraces?.Of(blockIndex);
+            var b = new Builder(plan, blockIndex, terraces != null ? (IList<Vec2>)terraces.Ring : block.Inner);
             OpenSpaceRole role = RoleOf(plan, blockIndex);
             if (role == OpenSpaceRole.Promenade && b.SpanU < PromenadeAspect * b.SpanV) role = OpenSpaceRole.Plaza;
             b.Layout.Role = role;
@@ -252,7 +255,41 @@ namespace CityX.World
                 case OpenSpaceRole.VacantLot: b.VacantLot(); break;
                 default: b.QuietCourt(); break;
             }
+            if (terraces != null && terraces.Count > 1)
+            {
+                KeepOffTheSteps(b.Layout, terraces);
+            }
             return b.Layout;
+        }
+
+        /// <summary>A thing stands this far clear of the wall between two terraces, metres: a body's width to walk along it.</summary>
+        public const double OffTheTerraceWall = 1.2;
+
+        /// <summary>
+        /// On a block of several terraces, nothing stands across the line between two of them (half of it would be in the wall, or off
+        /// its edge), nor within a body's width of it; and no lawn lies across one.
+        /// </summary>
+        private static void KeepOffTheSteps(OpenSpaceLayout layout, BlockTerraces terraces)
+        {
+            bool Crosses(Vec2 at, double reach)
+            {
+                double s = Vec2.Dot(terraces.Uphill, at);
+                for (int k = 1; k < terraces.Count; k++)
+                {
+                    if (terraces.Heights[k] != terraces.Heights[k - 1] && Math.Abs(s - terraces.Edges[k]) < reach) return true;
+                }
+                return false;
+            }
+            layout.Pieces.RemoveAll(piece => Crosses(piece.At, Math.Sqrt(piece.HalfX * piece.HalfX + piece.HalfZ * piece.HalfZ) + OffTheTerraceWall));
+            layout.Lawns.RemoveAll(lawn =>
+            {
+                int first = terraces.TerraceAt(lawn[0]);
+                foreach (Vec2 corner in lawn)
+                {
+                    if (terraces.Heights[terraces.TerraceAt(corner)] != terraces.Heights[first] || Crosses(corner, 0.3)) return true;
+                }
+                return false;
+            });
         }
 
         /// <summary>

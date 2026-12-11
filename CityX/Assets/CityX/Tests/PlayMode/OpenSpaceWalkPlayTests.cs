@@ -83,22 +83,51 @@ namespace CityX.Tests
                 if (d < best) { best = d; chosen = index; layout = l; }
             }
             Assert.GreaterOrEqual(chosen, 0, "no furnished square in the city");
-            List<Vec2> ring = plan.Data.Blocks[chosen].Inner;
+            // A square cut level into its hill (OpenTerraces) is laid out inside the edge of its lots, and is walked into where its
+            // middle terrace meets the pavement; one lying as the land does, from its front kerb's middle.
+            BlockTerraces terraces = plan.Fields.Terraces?.Of(chosen);
+            IList<Vec2> ring = terraces != null ? (IList<Vec2>)terraces.Ring : plan.Data.Blocks[chosen].Inner;
             int n = ring.Count;
             Vec2 c = PlanMath.Centroid(ring);
+            int middleTerrace = terraces != null ? terraces.TerraceAt(c) : 0;
             Vec2 Door(int e)
             {
                 Vec2 a = ring[e], b = ring[(e + 1) % n];
                 return (a + b) * 0.5 + (b - a).Normalized.Perp * 1.6;
             }
-            // The side: the next kerb round from the front that is long enough to have a walk of its own.
+            bool OnTheMiddleTerrace(Vec2 p) => terraces == null || terraces.Holds(p) && terraces.Heights[terraces.TerraceAt(p)] == terraces.Heights[middleTerrace];
+            // The side: the next side round from the front that is long enough to have a walk of its own (on the middle's own terrace).
             int side = -1;
             for (int k = 1; k < n && side < 0; k++)
             {
                 int e = (layout.Front + k) % n;
-                if ((ring[(e + 1) % n] - ring[e]).Length >= 6.0) side = e;
+                if ((ring[(e + 1) % n] - ring[e]).Length >= 6.0 && OnTheMiddleTerrace(Door(e))) side = e;
             }
-            Assert.GreaterOrEqual(side, 0, "the square has only one kerb long enough to walk in from");
+            Assert.GreaterOrEqual(side, 0, "the square has only one side long enough to walk in from");
+            // The way in: the front's middle, or on a terraced square the point of its edge where the pavement stands least over
+            // the middle's terrace (which is no step at all), from the pavement outside it.
+            Vec2 wayIn = Door(layout.Front), outside = wayIn;
+            if (terraces != null)
+            {
+                double least = double.MaxValue;
+                for (int e = 0; e < n; e++)
+                {
+                    Vec2 a = ring[e], b = ring[(e + 1) % n], inward = (b - a).Normalized.Perp;
+                    for (double t = 1.5; t < (b - a).Length - 1.5; t += 0.5)
+                    {
+                        Vec2 p = a + (b - a).Normalized * t;
+                        if (!OnTheMiddleTerrace(p + inward * 1.6)) continue;
+                        double over = plan.Fields.StreetHeight(p.X, p.Y) - terraces.Heights[middleTerrace];
+                        if (over < least)
+                        {
+                            least = over;
+                            wayIn = p + inward * 1.6;
+                            outside = p - inward * 1.0;
+                        }
+                    }
+                }
+                Assert.Less(least, 0.1, $"block {chosen}: its middle terrace meets the pavement nowhere ({least:0.00} m under it at the nearest)");
+            }
 
             var go = new GameObject("Streamer");
             _made.Add(go);
@@ -116,7 +145,7 @@ namespace CityX.Tests
             Physics.SyncTransforms();
             yield return null;
 
-            Vector3 frontDoor = World(Door(layout.Front));
+            Vector3 frontDoor = World(wayIn);
             Vector3 sideDoor = World(Door(side));
             // The walks stop short of the piece in the middle: 5 m from the centre covers the widest focal piece.
             Vector3 toCentre = centre - frontDoor;
@@ -126,8 +155,9 @@ namespace CityX.Tests
             fromSide.y = 0.0f;
             Vector3 nearMiddleSide = centre - fromSide.normalized * 5.0f;
 
-            CharacterController body = Body(frontDoor + Vector3.up * 0.1f);
+            CharacterController body = Body(World(outside) + Vector3.up * 0.1f);
             float lowest = float.MaxValue;
+            yield return WalkTo(body, frontDoor, Paving, h => lowest = Mathf.Min(lowest, h));
             yield return WalkTo(body, nearMiddle, Paving, h => lowest = Mathf.Min(lowest, h));
             float reachedMiddle = Vector3.Distance(new Vector3(body.transform.position.x, 0.0f, body.transform.position.z), new Vector3(nearMiddle.x, 0.0f, nearMiddle.z));
             yield return WalkTo(body, nearMiddleSide, Paving, h => lowest = Mathf.Min(lowest, h));

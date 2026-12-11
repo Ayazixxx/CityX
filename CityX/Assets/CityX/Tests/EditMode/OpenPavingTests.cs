@@ -95,7 +95,10 @@ namespace CityX.Tests
                 count++;
                 foreach (int k in new[] { ia, ib, ic })
                 {
-                    double expected = Plan.GroundHeight(verts[k].x + origin.x, verts[k].z + origin.z) + CitySurfaceBuilder.RoadLift + CitySurfaceBuilder.KerbHeight;
+                    // (A hair in from the corner: on the very edge of a block cut level, the ground is the terrace's on one side and the
+                    // pavement's on the other.)
+                    Vector3 corner = Vector3.Lerp(verts[k], middle, 0.02f);
+                    double expected = Plan.GroundHeight(corner.x + origin.x, corner.z + origin.z) + CitySurfaceBuilder.RoadLift + CitySurfaceBuilder.KerbHeight;
                     Assert.AreEqual(expected, verts[k].y + origin.y, 0.005, $"{what} is not at the paving's height: it lies over it, or under");
                 }
             }

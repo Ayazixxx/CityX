@@ -585,6 +585,8 @@ namespace CityX.World.Plan
 
             Amenities.ChooseMalls(data, PlanNoise.Mix(seed, 0x6D616C6CU));    // "mall"
             Amenities.ChoosePlazas(data, PlanNoise.Mix(seed, 0x706C617AU));   // "plaz"
+            // The open blocks that lie on a slope are cut level into it (OpenTerraces): everything laid out after this stands on them.
+            data.Fields.Terraces = OpenTerraces.Build(data, data.Fields.StreetHeight);
             StairLanes.Choose(data, PlanNoise.Mix(seed, 0x73746169U));        // "stai"
 
             foreach (PlanBlock block in data.Blocks)

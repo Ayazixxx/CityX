@@ -87,6 +87,12 @@ namespace CityX.View
             terrainCuts.AddRange(cornerCuts);
             // ... and under every deck lying low on it: the deck is the surface there.
             terrainCuts.AddRange(ctx.LowDecks);
+            // ... and under every open block cut level into the hill (CitySurfaceBuilder.Terraces.cs): its terraces are the ground there.
+            foreach (int blockIndex in plan.BlocksIn(chunkX, chunkY))
+            {
+                TerraceShapes terraced = TerracesOf(ctx, blockIndex);
+                if (terraced != null) terrainCuts.AddRange(terraced.Ring);
+            }
             BuildTerrain(ctx, pavement, step, plan.BlocksIn(chunkX, chunkY), terrainCuts);
             // The paving likewise, under a low deck exactly along its edges, and under the low part of a ramp's mouth: the plan's kerb cut at a
             // ramp's foot is a little wider and longer than the ramp, and left the ground showing in a slot beside it.
@@ -143,10 +149,15 @@ namespace CityX.View
                         if (lawns != null) blockCuts.AddRange(lawns);
                     }
                 }
+                TerraceShapes terraces = TerracesOf(ctx, blockIndex);
                 BuildBlockPaving(ctx, block, blockIndex, pavement, step, blockCuts, far);
+                if (terraces != null)
+                {
+                    BuildTerraceWalls(ctx, terraces, pavement, far);
+                }
                 if (lawns != null)
                 {
-                    LayInPaving(ctx, block, lawns, DryGrass, pavement, step, pavingCuts);
+                    LayInPaving(ctx, block, lawns, DryGrass, pavement, step, pavingCuts, terraces);
                 }
                 if (joints != null)
                 {
@@ -157,11 +168,11 @@ namespace CityX.View
                         notOnLawns = new List<Vec2[]>(pavingCuts);
                         notOnLawns.AddRange(lawns);
                     }
-                    LayInPaving(ctx, block, joints, DarkJoint, pavement, step, notOnLawns);
+                    LayInPaving(ctx, block, joints, DarkJoint, pavement, step, notOnLawns, terraces);
                     // (Nor twice where two joints cross.)
                     var notOnJoints = new List<Vec2[]>(notOnLawns);
                     notOnJoints.AddRange(joints);
-                    LayInPaving(ctx, block, crossing, DarkJoint, pavement, step, notOnJoints);
+                    LayInPaving(ctx, block, crossing, DarkJoint, pavement, step, notOnJoints, terraces);
                 }
                 BuildGrounds(ctx, block, grounds, pavement, structures, laneDividers, lit, step, pavingCuts, far);
                 BuildKerbCorners(ctx, block, ground, pavement);
@@ -861,7 +872,10 @@ namespace CityX.View
             int n = Mathf.Max(1, Mathf.RoundToInt((float)(r.X1 - r.X0) / step));
             double s = (r.X1 - r.X0) / n;
             buffer.Look = BlockPavingLook(ctx.Plan, block, blockIndex);
-            Func<double, double, double> height = PavingHeight(ctx, step, far);
+            // (A block cut level has its pavement at its streets' own grade, and each terrace inside it at its one height.)
+            TerraceShapes terraces = TerracesOf(ctx, blockIndex);
+            Func<double, double, double> height = terraces != null ? StreetPavingHeight(ctx) : PavingHeight(ctx, step, far);
+            var levels = new List<(List<Vec2> Part, Func<double, double, double> Height)>();
             // An ordinary block's sidewalks are laid each in its own street's frame, and what lies behind them along the block's longest side
             // (CitySurfaceBuilder.Sidewalks.cs); a plaza's ground and a mall's car park are one surface from kerb to kerb, laid that way too.
             List<Sidewalk> walks = block.Plaza || block.Mall ? NoSidewalks : SidewalksOf(block);
@@ -889,16 +903,19 @@ namespace CityX.View
                         {
                             // A sliver where a triangle only grazes a cell is left out on both sides of a seam alike; where a ramp comes down
                             // onto the street the paving is cut away under it.
-                            foreach (List<Vec2> part in Subtract(piece, cuts))
+                            foreach (List<Vec2> whole in Subtract(piece, cuts))
                             {
-                                if (!far)
+                                foreach ((List<Vec2> part, Func<double, double, double> at) in LevelParts(terraces, whole, height, levels))
                                 {
-                                    LayPaving(ctx, buffer, part, height, walks, behind);
-                                    continue;
-                                }
-                                foreach (List<Vec2> half in AcrossTheDiagonal(part, r.X0 + ix * s, r.Z0 + iz * s))
-                                {
-                                    LayPaving(ctx, buffer, half, height, walks, behind);
+                                    if (!far || terraces != null)
+                                    {
+                                        LayPaving(ctx, buffer, part, at, walks, behind);
+                                        continue;
+                                    }
+                                    foreach (List<Vec2> half in AcrossTheDiagonal(part, r.X0 + ix * s, r.Z0 + iz * s))
+                                    {
+                                        LayPaving(ctx, buffer, half, at, walks, behind);
+                                    }
                                 }
                             }
                         }
