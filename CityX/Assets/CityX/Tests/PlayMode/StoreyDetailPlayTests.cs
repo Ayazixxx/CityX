@@ -224,8 +224,11 @@ namespace CityX.Tests
             // Standing a step into the room from the switch, looking at it.
             Vector3 stand = flat.ToWorld(new Vector2(lightPlan.Switch.x + lightPlan.SwitchFacing.x, lightPlan.Switch.z + lightPlan.SwitchFacing.z));
             Vector3 eye = stand + Vector3.up * 2.2f;
-            Assert.IsTrue(LightSwitchInteractor.TryFind(world, stand, eye, (at - eye).normalized, out _, out RoomLightPlan found), "no switch found by the door");
-            Assert.AreEqual(key, found.Key, "another room's switch");
+            var near = new List<(BuildingSite Site, RoomLightPlan Plan)>();
+            LightSwitchInteractor.Near(world, stand, near);
+            Assert.Greater(near.Count, 0, "no switch found by the door");
+            RoomLightPlan found = near[0].Plan;
+            Assert.AreEqual(key, found.Key, "another room's switch is the nearest");
             RoomLights.Flip(found.Key);
             RoomLightDirector.Direct(eye);
             Assert.IsTrue(room.IsLit);

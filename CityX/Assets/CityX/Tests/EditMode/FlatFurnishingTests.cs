@@ -227,7 +227,7 @@ namespace CityX.Tests
                         Assert.IsTrue(shell.Contains(new Vector2(lights.Switch.x, lights.Switch.z)), where + ": its switch is not in it");
                         Assert.AreEqual(shell.FloorY + RoomLighting.SwitchHeight, lights.Switch.y, 0.001f, where);
                         // On a wall: within a plate's depth of the side it is on.
-                        float off = Mathf.Abs((RoomShell.AlongX(shell.SwitchSide) ? lights.Switch.z : lights.Switch.x) - shell.LineOf(shell.SwitchSide));
+                        float off = Vector2.Distance(new Vector2(lights.Switch.x, lights.Switch.z), shell.SwitchAt);
                         Assert.Less(off, RoomLighting.SwitchDepth, where + ": its switch is off the wall");
                     }
                 }

@@ -108,14 +108,14 @@ namespace CityX.World
         /// <summary>One room's lights: its fittings over its main floor and over any leg big enough, its switch where its shell puts it.</summary>
         private static RoomLightPlan PlanOf(RoomShell shell, PlannedRoom room)
         {
-            if (shell.SwitchSide < 0)
+            if (!shell.HasSwitch)
             {
                 return null;
             }
             int number = InteriorPlan.RoomNumber(shell.Index);
             LightPattern pattern = PatternFor(shell.Site, shell.Floor, number, shell.Type);
-            Vector2 on = shell.PointOn(shell.SwitchSide, shell.SwitchAlong, SwitchDepth * 0.5f);
-            Vector2 into = RoomShell.Inward(shell.SwitchSide);
+            Vector2 into = shell.SwitchInto;
+            Vector2 on = shell.SwitchAt + into * (SwitchDepth * 0.5f);
             var switchAt = new Vector3(on.x, shell.FloorY + SwitchHeight, on.y);
             RoomLightPlan plan = Plan(shell.Site, shell.Floor, number, shell.Inside, null, shell.FloorY, shell.CeilingY, switchAt,
                 new Vector3(into.x, 0.0f, into.y), pattern);

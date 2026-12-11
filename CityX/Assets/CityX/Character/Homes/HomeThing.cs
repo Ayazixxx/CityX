@@ -29,8 +29,6 @@ namespace CityX.Character
         /// <summary>Its doors, drawers and lids, opened while somebody here looks into it.</summary>
         public readonly List<LootContainer> Parts = new List<LootContainer>();
 
-        private static RaycastHit[] Hits = new RaycastHit[16];
-
         private bool IsFound => string.IsNullOrEmpty(OwnerId);
 
         private bool IsMine => OwnerId == Homes.Me;
@@ -136,22 +134,7 @@ namespace CityX.Character
         }
 
         /// <summary>Nothing but itself between the body's eyes and its front: a wardrobe is not named through the wall.</summary>
-        public override bool InSight(Transform player)
-        {
-            var locomotion = player.GetComponent<PlayerLocomotion>();
-            Vector3 eyes = player.position + Vector3.up * ((locomotion != null ? locomotion.StandingHeight : 2.6f) * LootSearcher.EyeShare);
-            Vector3 to = Centre - eyes;
-            int count = CityX.Core.Casts.Ray(eyes, to.normalized, ref Hits, to.magnitude, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-            {
-                Transform hit = Hits[i].transform;
-                if (!hit.IsChildOf(player) && !hit.IsChildOf(transform) && hit.GetComponentInParent<HomeThing>() == null)
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
+        public override bool InSight(Transform player) => InteractionReach.EyesSee(player, Centre, transform);
 
         private void OnToggled(HomeStorage storage, bool open)
         {

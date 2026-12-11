@@ -468,8 +468,9 @@ namespace CityX.World
                 if (arriving != null) avoid.Add(arriving.Hole);
                 if (shaft) avoid.Add(shaftWalls);   // the stairwell lights itself
                 var hall = Rect.MinMaxRect(-halfX + wall, -halfZ + wall, halfX - wall, halfZ - wall);
-                var hallSwitch = new Vector3(BuildingInterior.EntranceWidth(site) * 0.5f + SwitchBesideDoor, floorY + SwitchHeight, halfZ - wall - SwitchDepth * 0.5f);
-                RoomLightPlan hallPlan = Plan(site, floor, 0, hall, avoid, floorY, ceilingY, hallSwitch, Vector3.back);
+                HallSwitch(site, floor, floorY, halfX, halfZ, arriving ?? flight, arriving != null, room.Exists ? room.Plan : Rect.zero,
+                    out Vector3 hallSwitch, out Vector3 hallSwitchFacing);
+                RoomLightPlan hallPlan = Plan(site, floor, 0, hall, avoid, floorY, ceilingY, hallSwitch, hallSwitchFacing);
                 float toGlass = wall - BuildingInterior.GlassSetBack;   // the window reveals in its outer walls (the corner room's plan already reaches them)
                 hallPlan.FillArea = Rect.MinMaxRect(hall.xMin - toGlass, hall.yMin - toGlass, hall.xMax + toGlass, hall.yMax + toGlass);
                 if (room.Exists) hallPlan.Cuts.Add(room.Plan);
@@ -531,6 +532,61 @@ namespace CityX.World
             }
             float sent = Mathf.PI * plan.LightIntensity * plan.LightPoints.Count;
             return Mathf.Min(sent / surfaces * RoomReflectance / (1.0f - RoomReflectance), MaxFillShare * FloorLight);
+        }
+
+        /// <summary>
+        /// Where a hall's switch is: on the ground floor beside the street door, on the inside of the front wall; on a storey above, where
+        /// somebody coming up arrives: beside the stairwell's doorway on the hall's face of its wall, or with an open stair on the outer
+        /// wall nearest where it comes out. (Until 2026-12-11 every storey's was where the ground floor's is, on the front wall over the
+        /// street door, as far from the stairs as the building is deep: owner, "they should be on the wall by the entrance like real life
+        /// light switches".)
+        /// </summary>
+        private static void HallSwitch(BuildingSite site, int floor, float floorY, float halfX, float halfZ, StairPlan stair, bool comesOutHere,
+            Rect cornerRoom, out Vector3 at, out Vector3 facing)
+        {
+            float wall = BuildingInterior.WallThickness, y = floorY + SwitchHeight, off = SwitchDepth * 0.5f;
+            at = new Vector3(BuildingInterior.EntranceWidth(site) * 0.5f + SwitchBesideDoor, y, halfZ - wall - off);
+            facing = Vector3.back;
+            if (floor == 0 || stair == null)
+            {
+                return;
+            }
+            if (stair.Enclosed)
+            {
+                Rect b = stair.Bounds;
+                float out_ = BuildingStairs.CoreWall + off + 0.01f, beside = BuildingStairs.CoreDoor * 0.5f + SwitchBesideDoor;
+                float alongZ = Mathf.Min(b.center.y + beside, b.yMax - 0.3f), alongX = Mathf.Min(b.center.x + beside, b.xMax - 0.3f);
+                switch (stair.DoorSide)
+                {
+                    case 0: at = new Vector3(b.xMin - out_, y, alongZ); facing = Vector3.left; break;
+                    case 1: at = new Vector3(b.xMax + out_, y, alongZ); facing = Vector3.right; break;
+                    case 2: at = new Vector3(alongX, y, b.yMin - out_); facing = Vector3.back; break;
+                    default: at = new Vector3(alongX, y, b.yMax + out_); facing = Vector3.forward; break;
+                }
+                return;
+            }
+            // An open stair: the outer wall nearest where it comes out on this storey, off the corner room's stretch of it.
+            Vector2 exit = comesOutHere ? stair.ExitPoint : stair.EntryPoint;
+            float inX = halfX - wall - off, inZ = halfZ - wall - off, keep = wall + 0.6f;
+            float x = Mathf.Clamp(exit.x, -halfX + keep, halfX - keep), z = Mathf.Clamp(exit.y, -halfZ + keep, halfZ - keep);
+            (Vector3 At, Vector3 Facing)[] walls =
+            {
+                (new Vector3(x, y, inZ), Vector3.back), (new Vector3(x, y, -inZ), Vector3.forward),
+                (new Vector3(inX, y, z), Vector3.left), (new Vector3(-inX, y, z), Vector3.right),
+            };
+            float nearest = float.MaxValue;
+            foreach ((Vector3 on, Vector3 into) in walls)
+            {
+                float far = new Vector2(on.x - exit.x, on.z - exit.y).sqrMagnitude;
+                bool inTheRoom = cornerRoom.width > 0.0f && on.x > cornerRoom.xMin - 0.4f && on.x < cornerRoom.xMax + 0.4f
+                    && on.z > cornerRoom.yMin - 0.4f && on.z < cornerRoom.yMax + 0.4f;
+                if (far < nearest && !inTheRoom)
+                {
+                    nearest = far;
+                    at = on;
+                    facing = into;
+                }
+            }
         }
 
         /// <summary>The room number of a floor's enclosed stairwell (0 is the hall, 1 the corner room).</summary>

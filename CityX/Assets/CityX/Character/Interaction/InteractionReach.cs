@@ -59,6 +59,30 @@ namespace CityX.Character
             return UnityEngine.Camera.main != null ? UnityEngine.Camera.main.transform : player;
         }
 
+        private static UnityEngine.RaycastHit[] SightHits = new UnityEngine.RaycastHit[16];
+
+        /// <summary>
+        /// Whether nothing of the world stands between <paramref name="player"/>'s eyes and <paramref name="point"/>: a wardrobe is not
+        /// named through the wall, a light switch not flipped from the next room. The body itself, the thing looked at
+        /// (<paramref name="own"/>) and furniture (a chair in the way hides nothing) do not count.
+        /// </summary>
+        public static bool EyesSee(UnityEngine.Transform player, UnityEngine.Vector3 point, UnityEngine.Transform own)
+        {
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            UnityEngine.Vector3 eyes = player.position + UnityEngine.Vector3.up * ((locomotion != null ? locomotion.StandingHeight : 2.6f) * LootSearcher.EyeShare);
+            UnityEngine.Vector3 to = point - eyes;
+            int count = CityX.Core.Casts.Ray(eyes, to.normalized, ref SightHits, to.magnitude, ~0, UnityEngine.QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                UnityEngine.Transform hit = SightHits[i].transform;
+                if (!hit.IsChildOf(player) && (own == null || !hit.IsChildOf(own)) && hit.GetComponentInParent<HomeThing>() == null)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         /// <summary>
         /// What every pickup asks: <paramref name="point"/> is within <paramref name="range"/> of the player's feet and inside the cone they look
         /// along (<paramref name="lookDot"/>, the cosine of its half-angle). The look's dot is given back, so the most directly looked at can win.

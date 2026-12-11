@@ -5,9 +5,10 @@ namespace CityX.View
 {
     /// <summary>
     /// ONE thing answers the interact key: the one nearest the crosshair. A door and the light switch beside it both used to act on the same press
-    /// (owner, 2026-10-09: "I keep accidentally opening and closing the door when I'm only trying to do the light switch"). Now, on the frame E is
-    /// pressed, every interactable in reach OFFERS itself with how far off the crosshair it is, and once every Update has run the closest one alone
-    /// acts. Doors (BuildingDoor) and switches (LightSwitchInteractor) take part.
+    /// (owner, 2026-10-09: "I keep accidentally opening and closing the door when I'm only trying to do the light switch"). On the frame E is
+    /// pressed, every door in reach OFFERS itself with how far off the crosshair it is, and once every Update has run the closest one alone
+    /// acts (BuildingDoor, BalconyDoorInteractor); none does while the prompt names something (ItemInspector: a light switch since
+    /// 2026-12-11, a drawer, an item), which is what E is for then.
     /// </summary>
     public static class InteractionFocus
     {
@@ -29,7 +30,8 @@ namespace CityX.View
         /// <summary>Offers an action for this frame's press; the offer nearest the crosshair is the one that runs.</summary>
         public static void Offer(float degreesOffCrosshair, Action act)
         {
-            if (act == null || Character.InteractKey.IsTaken)
+            // What the prompt names (a light switch, a drawer, an item on the floor) has the key: a door beside it does not open as well.
+            if (act == null || Character.InteractKey.IsTaken || Character.ItemInspector.NamesSomething)
             {
                 return;
             }

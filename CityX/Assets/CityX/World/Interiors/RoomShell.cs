@@ -48,13 +48,22 @@ namespace CityX.World
         /// <summary>The floor kept clear: inside its doorways, its open sides, where a leg of it begins.</summary>
         public readonly List<Rect> KeepClear = new List<Rect>();
 
-        /// <summary>A doorway of the room (its first), for the switch beside it: the side it is in and where along it. Side -1: it has none.</summary>
+        /// <summary>
+        /// The doorway the room is entered by (RoomEntrances: the one on the way from the street door, the stairs or the lift; its first
+        /// where nothing leads to it), for the switch beside it: the side it is in and where along it. Side -1: it has none.
+        /// </summary>
         public int DoorSide = -1;
         public float DoorFrom, DoorTo;
 
-        /// <summary>Where its light switch is: the side whose wall it is on and how far along it. Side -1: it has no wall to carry one.</summary>
-        public int SwitchSide = -1;
-        public float SwitchAlong;
+        /// <summary>The middle of the way in, where the plan found one (it may be in a leg of the room, on none of its four sides).</summary>
+        private Vector2? _wayIn;
+
+        /// <summary>
+        /// Its light switch: whether it has a wall to carry one, where the plate is on that wall's face and the way it faces (into the
+        /// room), in the building's frame.
+        /// </summary>
+        public bool HasSwitch;
+        public Vector2 SwitchAt, SwitchInto;
 
         public float FloorY, CeilingY;
 
@@ -215,7 +224,26 @@ namespace CityX.World
                     shell.CutOuterDoor(Front, -half, half);
                 }
             }
-            shell.PlaceSwitch();
+            // The way in, where the plan's walk from the street door and the stairs found one: the switch goes beside that, not beside
+            // whichever doorway came first.
+            PlannedSpan way = RoomEntrances.For(site, interior, floor)[index];
+            if (way.Length > 0.0f)
+            {
+                float middle = (way.From + way.To) * 0.5f;
+                shell._wayIn = way.AlongX ? new Vector2(middle, way.At) : new Vector2(way.At, middle);
+                shell.DoorSide = -1;
+                for (int side = 0; side < 4; side++)
+                {
+                    if (shell.Meets(side, lines[side], way, out float from, out float to))
+                    {
+                        shell.DoorSide = side;
+                        shell.DoorFrom = from;
+                        shell.DoorTo = to;
+                        break;
+                    }
+                }
+            }
+            shell.PlaceSwitch(plan, room, area, way, hx, hz);
             return shell;
         }
 
@@ -280,27 +308,31 @@ namespace CityX.World
         private const float SwitchBesideDoor = 0.45f, SwitchWall = 0.2f, SwitchClearAlong = 0.3f, SwitchClearDepth = 0.45f;
 
         /// <summary>
-        /// The switch goes beside the room's doorway, past either jamb; in a room with no doorway of its own (a kitchen open to its living room)
-        /// on the inner wall nearest its way in. Nothing stands in front of it.
+        /// The switch goes beside the doorway the room is entered by, past either jamb: on the room's own side, on the wall of a stair or
+        /// lift shaft that side stands against, or on the leg of the room the doorway opens into. Where there is no wall for it there (an
+        /// open side, a doorway between two others) it goes on the inner wall nearest that way in. Nothing stands in front of it.
         /// </summary>
-        private void PlaceSwitch()
+        private void PlaceSwitch(FloorPlan plan, PlannedRoom room, Rect area, PlannedSpan way, float hx, float hz)
         {
             if (DoorSide >= 0)
             {
-                if (IsWall(DoorSide, DoorTo + SwitchBesideDoor))
+                float past = DoorTo + SwitchBesideDoor, before = DoorFrom - SwitchBesideDoor;
+                if (IsWall(DoorSide, past) || IsShaftWall(plan, area, DoorSide, past))
                 {
-                    SwitchSide = DoorSide;
-                    SwitchAlong = DoorTo + SwitchBesideDoor;
+                    SetSwitch(PointOn(DoorSide, past), Inward(DoorSide));
                 }
-                else if (IsWall(DoorSide, DoorFrom - SwitchBesideDoor))
+                else if (IsWall(DoorSide, before) || IsShaftWall(plan, area, DoorSide, before))
                 {
-                    SwitchSide = DoorSide;
-                    SwitchAlong = DoorFrom - SwitchBesideDoor;
+                    SetSwitch(PointOn(DoorSide, before), Inward(DoorSide));
                 }
             }
-            if (SwitchSide < 0)
+            else if (way.Length > 0.0f)
             {
-                Vector2 near = KeepClear.Count > 0 ? KeepClear[0].center : Inside.center;
+                PlaceSwitchOnALeg(plan, room, way, hx, hz);
+            }
+            if (!HasSwitch)
+            {
+                Vector2 near = _wayIn ?? (KeepClear.Count > 0 ? KeepClear[0].center : Inside.center);
                 float best = float.MaxValue;
                 for (int side = 0; side < 4; side++)
                 {
@@ -316,15 +348,106 @@ namespace CityX.World
                         if (far < best)
                         {
                             best = far;
-                            SwitchSide = side;
-                            SwitchAlong = along;
+                            SetSwitch(PointOn(side, along), Inward(side));
                         }
                     }
                 }
             }
-            if (SwitchSide >= 0)
+            if (HasSwitch)
             {
-                KeepClear.Add(Into(SwitchSide, SwitchAlong - SwitchClearAlong, SwitchAlong + SwitchClearAlong, SwitchClearDepth));
+                Vector2 across = new Vector2(SwitchInto.y, SwitchInto.x) * SwitchClearAlong, deep = SwitchInto * SwitchClearDepth;
+                Vector2 a = SwitchAt - across, b = SwitchAt + across + deep;
+                Rect clear = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+                // (Only on the room's main floor, which is what gets furnished: a switch in a leg has the leg's own clear floor.)
+                if (clear.Overlaps(Inside))
+                {
+                    KeepClear.Add(clear);
+                }
+            }
+        }
+
+        private void SetSwitch(Vector2 at, Vector2 into)
+        {
+            HasSwitch = true;
+            SwitchAt = at;
+            SwitchInto = into;
+        }
+
+        /// <summary>
+        /// Whether a side of the room stands against the wall of a stair or lift shaft at a place along it, clear of the lift's doors: the
+        /// shaft's walls are its own (BuildingStairs, Lifts), not the plan's, and as good a wall for a switch as any.
+        /// </summary>
+        private bool IsShaftWall(FloorPlan plan, Rect area, int side, float along)
+        {
+            float line = side == Back ? area.yMin : side == Front ? area.yMax : side == Left ? area.xMin : area.xMax;
+            bool alongX = AlongX(side);
+            Vector2 range = RangeOf(side);
+            if (along < range.x + SwitchWall || along > range.y - SwitchWall)
+            {
+                return false;   // past the room's own corner: the shaft there stands against the next room
+            }
+            if (plan.LiftDoor >= 0 && plan.LiftDoor < plan.Doors.Count)
+            {
+                PlannedSpan lift = plan.Doors[plan.LiftDoor];
+                if (lift.AlongX == alongX && Mathf.Abs(lift.At - line) < 0.005f && along > lift.From - SwitchBesideDoor && along < lift.To + SwitchBesideDoor)
+                {
+                    return false;
+                }
+            }
+            foreach (PlannedRoom other in plan.Rooms)
+            {
+                if (other.Type != RoomType.Stairwell && other.Type != RoomType.LiftShaft)
+                {
+                    continue;
+                }
+                Rect o = other.Area;
+                float facing = side == Back ? o.yMax : side == Front ? o.yMin : side == Left ? o.xMax : o.xMin;
+                float from = alongX ? o.xMin : o.yMin, to = alongX ? o.xMax : o.yMax;
+                if (Mathf.Abs(facing - line) < 0.01f && along >= from + SwitchWall && along <= to - SwitchWall)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The switch beside a way in that opens into a leg of the room (an L's arm, the passage past a closet), on the leg's own wall.</summary>
+        private void PlaceSwitchOnALeg(FloorPlan plan, PlannedRoom room, PlannedSpan way, float hx, float hz)
+        {
+            // An outer wall is mostly window.
+            if (Mathf.Abs(way.At) >= (way.AlongX ? hz : hx) - 0.01f)
+            {
+                return;
+            }
+            for (int part = 1; part < room.Parts && !HasSwitch; part++)
+            {
+                Rect leg = room.Part(part), floor = Floors[part];
+                float low = way.AlongX ? leg.yMin : leg.xMin, high = way.AlongX ? leg.yMax : leg.xMax;
+                float from = way.AlongX ? leg.xMin : leg.yMin, to = way.AlongX ? leg.xMax : leg.yMax;
+                bool onLow = Mathf.Abs(way.At - low) < 0.01f;
+                if ((!onLow && Mathf.Abs(way.At - high) >= 0.01f) || way.To < from + 0.3f || way.From > to - 0.3f)
+                {
+                    continue;
+                }
+                float floorFrom = way.AlongX ? floor.xMin : floor.yMin, floorTo = way.AlongX ? floor.xMax : floor.yMax;
+                float face = way.AlongX ? (onLow ? floor.yMin : floor.yMax) : (onLow ? floor.xMin : floor.xMax);
+                for (int end = 0; end < 2 && !HasSwitch; end++)
+                {
+                    float along = end == 0 ? way.To + SwitchBesideDoor : way.From - SwitchBesideDoor;
+                    if (along - SwitchWall < floorFrom || along + SwitchWall > floorTo)
+                    {
+                        continue;
+                    }
+                    foreach (PlannedSpan wall in plan.Walls)
+                    {
+                        if (wall.AlongX == way.AlongX && Mathf.Abs(wall.At - way.At) < 0.005f && along - SwitchWall >= wall.From && along + SwitchWall <= wall.To)
+                        {
+                            SetSwitch(way.AlongX ? new Vector2(along, face) : new Vector2(face, along),
+                                way.AlongX ? new Vector2(0.0f, onLow ? 1.0f : -1.0f) : new Vector2(onLow ? 1.0f : -1.0f, 0.0f));
+                            break;
+                        }
+                    }
+                }
             }
         }
 

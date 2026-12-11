@@ -81,6 +81,15 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>The last frame this machine's player had something named under the crosshair (an item, a container, a thing E works).</summary>
+        public static int NamedOnFrame { get; private set; } = -100;
+
+        /// <summary>
+        /// Whether the prompt names something now: E is that thing's, and whatever answers the key without a prompt (a door) leaves it be.
+        /// (This frame or the last: the door's own Update may run before this one's.)
+        /// </summary>
+        public static bool NamesSomething => Time.frameCount - NamedOnFrame <= 1;
+
         private void Update()
         {
             if (IsOpen)
@@ -96,6 +105,10 @@ namespace CityX.Character
                 return;
             }
             Look();
+            if (Hovered != null || HoveredContainer != null || HoveredTarget != null)
+            {
+                NamedOnFrame = Time.frameCount;
+            }
             if (Hovered != null && GameControls.Now.Torch.Pressed)   // F, or the controller's D-pad down
             {
                 Open(Hovered);

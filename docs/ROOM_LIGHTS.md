@@ -236,3 +236,36 @@ A building laid out by a floor plan (docs/BUILDING_TYPES.md, step 3, third part)
 storey: `RoomLighting.PlansFor(site, floor)`, keyed by the room's number on its floor (16 and up). They are drawn, and in a powered
 building lit, with the storey's walls (`CityMeshBuilder.BuildStorey`, `StoreyDetailStreamer`), not with the chunk: only the storeys
 near the viewer have them. The building's own `PlansFor(site)` still gives its stairwells'.
+
+## Update: switches by the way in, named, and not through walls (2026-12-11)
+
+Owner: "there is a bunch of buildings where i am having a hard time finding the light switches they should be on the wall by the
+entrance like real life light switches and they should not be flickable through walls ive been having that glitch as well as the doors
+opening when im trying to flip the lightswitch and vise versa".
+
+- **Where a room is entered** (`World/Interiors/RoomEntrances`): on a storey with a floor plan, a walk from the street door (ground
+  floor), the stairwell's doorway and the lift's doors through every doorway and open side, nearest rooms first; the doorway it first
+  reaches a room by is that room's way in. Its switch goes beside that (`RoomShell.PlaceSwitch`): past either jamb on the room's own
+  side, on the wall of the stair or lift shaft that side stands against, or on the arm of an L-shaped room the door opens into; else on
+  the inner wall nearest the way in. Before, it went beside whichever doorway the plan listed first: for a corridor some flat's door half
+  way along it, for a hotel room a wall of the room proper and not the passage past its bathroom. In the classic city's 283 planned
+  buildings near the spawn: 9,203 of 10,007 rooms have it within 1.2 m of their way in (nine in ten within 0.5 m), and every storey's
+  first room has it by the stairwell's door (281 of 281; 78% and "the furthest 18.5 m" before).
+- **A hall above the ground** (buildings with no floor plan, `RoomLighting.HallSwitch`): beside the stairwell's doorway on the hall's
+  side of its wall, or with an open stair on the outer wall nearest where it comes out. It was on the front wall over the street door on
+  every storey: from where the stairs come out to the switch, the middle hall's was 10.3 m and is 0.9 m (nine in ten within 2.9 m, were
+  20.4 m).
+- **A switch names itself** (`LightSwitchTarget`, a `HoverTarget`): looked at from within reach, the prompt says "Light switch" with
+  `[E] On` or `[E] Off`, and E does what the prompt says, by the same look as items, drawers and seats. `LightSwitchInteractor` stands the
+  switches within 5 m of the player as targets a few times a second (there is still no object per switch).
+- **Not through a wall**: a target is in sight only if nothing of the world is between the player's eyes and the plate
+  (`InteractionReach.EyesSee`, the check furniture already made; furniture itself and the body do not count).
+- **The door stands down** while the prompt names anything (`InteractionFocus.Offer` reads `ItemInspector.NamesSomething`): a door has no
+  prompt and took every press it was in reach of, the switch beside it flipping or not.
+
+Tests: `LightSwitchPlaceTests` (EditMode: where switches are, and the door's standing down), `LightSwitchPlayTests` (the real body in a real
+storey: named and flipped from its own room, not named with its back to it, not named from the room behind its wall), `RoomLightingTests`,
+`StoreyDetailPlayTests`.
+
+Not done: a switch does not glow in the dark (found by the prompt and by day); a room has one switch even with two ways in; doors and
+balcony doors still have no prompt of their own.

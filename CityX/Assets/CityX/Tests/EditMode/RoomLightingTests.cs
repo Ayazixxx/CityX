@@ -265,12 +265,15 @@ namespace CityX.Tests
             var feet = new Vector3((float)fx, site.BaseHeight, (float)fz);
             site.LocalToWorld(hall.Switch.x, hall.Switch.z, out double sx, out double sz);
             var at = new Vector3((float)sx, hall.Switch.y, (float)sz);
-            Vector3 eye = feet + Vector3.up * 2.2f;
-            Assert.IsTrue(LightSwitchInteractor.TryFind(World, feet, eye, (at - eye).normalized, out BuildingSite found, out RoomLightPlan plan),
-                "standing at the switch, looking at it, nothing to flip");
-            Assert.AreEqual(site.Id, found.Id);
-            Assert.AreEqual(hall.Key, plan.Key);
-            Assert.IsFalse(LightSwitchInteractor.TryFind(World, feet, eye, -(at - eye).normalized, out _, out _), "flipped a switch behind the player");
+            var near = new List<(BuildingSite Site, RoomLightPlan Plan)>();
+            LightSwitchInteractor.Near(World, feet, near);
+            Assert.Greater(near.Count, 0, "standing at the switch, nothing to flip");
+            Assert.AreEqual(site.Id, near[0].Site.Id);
+            Assert.AreEqual(hall.Key, near[0].Plan.Key, "the nearest switch is not the one stood at");
+            Assert.AreEqual(at, LightSwitchInteractor.SwitchPoint(near[0].Site, near[0].Plan));
+            near.Clear();
+            LightSwitchInteractor.Near(World, feet + Vector3.up * (BuildingInterior.StoreyHeight(site.Params.Height) * 3.0f), near);
+            Assert.IsFalse(near.Exists(s => s.Plan.Key.Equals(hall.Key)), "a switch three storeys down is in reach");
         }
 
         private static List<CityMeshBuilder.RoomGlow> Glows(BuildingSite site)
