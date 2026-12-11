@@ -528,10 +528,22 @@ the paving both (`BlockTerraces.Triangles`): an inset outline can fold over itse
 **Laid out** (`OpenSpace.LayoutFor`): on the lots' edge, not the kerb, so the pavement stays clear; on a block of several terraces
 nothing stands across a wall between two or within 1.2 m of it, and no lawn lies across one (`KeepOffTheSteps`).
 
+**Stairs** (`World/Plan/TerraceStairs`, the same day; the owner's pictures: a concrete stair on piers up a planted cliff, the Hidden
+Garden Steps with mosaic risers between low walls, a timber zigzag with a lookout: "perhaps cool staircases like the images attached").
+- **Between two terraces**: a stair down every wall of 0.5 to 9 m, lying along the wall on the lower terrace, in the middle of the wall's
+  longest stretch inside the block (slid along it until the whole stair and the ground at its foot fit on that terrace).
+- **Down from the street**: on each side of a block where the pavement stands over the terrace all the way along it (a side with a
+  place where the two meet needs none), from the end where the street is higher, going down the way the street falls.
+- Each: a landing 2.2 m long at the top, level with what it comes down from, reached through a gap in the wall's parapet; steps of at
+  most 0.18 m by 0.36 m, a landing after every twelve; 2.6 m wide (the body is a metre across); a handrail down its open side; **each
+  riser tiled in one of six colours**, in an order of the stair's own. Solid: each step a block standing on the lower terrace
+  (`BuildTerraceStairs`, with the stair lanes' `AddTreadBlock` and `AddHandrail`).
+- Nothing of the square stands on a stair, within a metre of its sides or on the 2.5 m of ground at its foot (`KeepOffTheStairs`).
+- The classic test city: 146 stairs between terraces (every one of the 43 blocks with a wall between two has one), 49 down from streets.
+
 **Not built yet** (next):
-- **Stairs.** The owner's pictures (a concrete stair on piers up a planted cliff, the Hidden Garden Steps with mosaic risers between
-  low walls, a timber zigzag with a lookout): flights hugging the walls between terraces and down from the street, so one does not
-  walk round by the street to climb a level. The stair kit is `CitySurfaceBuilder.StairLanes.cs` (`AddTreadBlock`, `AddHandrail`).
+- **The rest of the pictures' stairs**: a wall over 9 m gets none (the cliff stair on piers, with switchbacks: a straight one would
+  be longer than its wall); the timber zigzag with a lookout at the top; a name plaque at the foot.
 - **A layout for each terrace.** A block of several terraces is still laid out as one square and then thinned; a terrace of its own
   wants its own row of benches at the wall, looking out.
 - **Tall walls.** Where a steep block is too shallow for more terraces a wall is a cliff (17 m at the tallest in the game's city):
@@ -539,5 +551,8 @@ nothing stands across a wall between two or within 1.2 m of it, and no lawn lies
 - The courts and yards inside built blocks (`BlockGrounds`) still lie on the slope (steep blocks have none: 8 %).
 
 Tests: `OpenTerraceTests` (which blocks are cut; every terrace under its street and at grade with it at its low end; the ground inside
-a block is its terrace's level and outside it untouched; every machine cuts the same). `OpenTerraceCapture` (Explicit, `-Graphics`)
-renders three in the city that is played.
+a block is its terrace's level and outside it untouched; every machine cuts the same), `TerraceStairTests` (every stair from the top of
+its wall to the terrace below in steps a body climbs, on that terrace inside its block; nothing standing on one),
+`TerraceStairWalkPlayTests` (the real player controller climbs one, steps onto the upper terrace through the parapet's gap, and walks
+back down), `OpenSpaceWalkPlayTests` (into a terraced square where it meets the pavement). `OpenTerraceCapture` (Explicit, `-Graphics`)
+renders three blocks and their stairs in the city that is played.

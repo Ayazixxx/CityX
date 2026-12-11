@@ -19,11 +19,12 @@ namespace CityX.View
         /// <summary>A wall is drawn in pieces this long at most, metres: its top follows the street beside it.</summary>
         private const double TerraceWallPiece = 2.0;
 
-        /// <summary>A levelled block as the paving is cut to it: its terraces, and the triangles of its ring (each counter-clockwise).</summary>
+        /// <summary>A levelled block as the paving is cut to it: its terraces, the triangles of its ring (each counter-clockwise), and its stairs.</summary>
         private sealed class TerraceShapes
         {
             public BlockTerraces Of;
             public List<Vec2[]> Ring;
+            public List<TerraceStair> Stairs;
         }
 
         private sealed partial class Context
@@ -38,7 +39,10 @@ namespace CityX.View
             BlockTerraces of = ctx.Plan.Fields.Terraces?.Of(blockIndex);
             if (of != null)
             {
-                shapes = new TerraceShapes { Of = of, Ring = new List<Vec2[]>(of.Triangles) };
+                shapes = new TerraceShapes
+                {
+                    Of = of, Ring = new List<Vec2[]>(of.Triangles), Stairs = TerraceStairs.Of(of, ctx.Plan.Fields.StreetHeight),
+                };
             }
             ctx.Terraces[blockIndex] = shapes;
             return shapes;
@@ -114,7 +118,7 @@ namespace CityX.View
                     if (!ctx.Contains(middle.X, middle.Y)) continue;
                     Vec2 inward = (b - a).Perp / (b - a).Length;
                     double foot = terraces.Heights[terraces.TerraceAt(middle + inward * 0.01)] + lift;
-                    AddTerraceWall(ctx, pavement, p, q, foot, Street(p), Street(q), inward, far);
+                    AddTerraceWall(ctx, pavement, p, q, foot, Street(p), Street(q), inward, far || AtAStairHead(shapes, middle));
                 }
             }
 
@@ -130,7 +134,7 @@ namespace CityX.View
                         Vec2 p = on + along * s, q = on + along * Math.Min(to, s + TerraceWallPiece), middle = (p + q) * 0.5;
                         if (!ctx.Contains(middle.X, middle.Y)) continue;
                         double top = terraces.Heights[k] + lift;
-                        AddTerraceWall(ctx, pavement, p, q, terraces.Heights[k - 1] + lift, top, top, -terraces.Uphill, far);
+                        AddTerraceWall(ctx, pavement, p, q, terraces.Heights[k - 1] + lift, top, top, -terraces.Uphill, far || AtAStairHead(shapes, middle));
                     }
                 }
             }
@@ -183,9 +187,10 @@ namespace CityX.View
 
         /// <summary>
         /// One piece of retaining wall from p to q: its face (to <paramref name="faces"/>, the low side) from the terrace at
-        /// <paramref name="foot"/> up to what it holds at each end, and a parapet standing on that where the drop is a fall.
+        /// <paramref name="foot"/> up to what it holds at each end, and a parapet standing on that where the drop is a fall
+        /// (none when <paramref name="bare"/>: far off, or across the head of a stair).
         /// </summary>
-        private static void AddTerraceWall(Context ctx, MeshBuffer pavement, Vec2 p, Vec2 q, double foot, double topP, double topQ, Vec2 faces, bool far)
+        private static void AddTerraceWall(Context ctx, MeshBuffer pavement, Vec2 p, Vec2 q, double foot, double topP, double topQ, Vec2 faces, bool bare)
         {
             if (Math.Max(topP, topQ) - foot < TerraceWallFrom) return;
             topP = Math.Max(topP, foot);
@@ -195,11 +200,74 @@ namespace CityX.View
             float length = (float)(q - p).Length, hp = (float)(topP - foot), hq = (float)(topQ - foot);
             pavement.AddQuad(ctx.Local(p.X, foot, p.Y), ctx.Local(q.X, foot, q.Y), ctx.Local(q.X, topQ, q.Y), ctx.Local(p.X, topP, p.Y),
                 new Vector3((float)faces.X, 0.0f, (float)faces.Y), new Vector2(0, 0), new Vector2(length, 0), new Vector2(length, hq), new Vector2(0, hp));
-            if (!far && topP - foot >= TerraceParapetFrom && topQ - foot >= TerraceParapetFrom)
+            if (!bare && topP - foot >= TerraceParapetFrom && topQ - foot >= TerraceParapetFrom)
             {
                 AddParapet(ctx, pavement, p, q, topP, topQ, -faces);
             }
             pavement.Look = saved;
+        }
+
+        // ---------------------------------------------------------------- the stairs down the walls (World.Plan.TerraceStairs)
+
+        /// <summary>The tiles on a stair's risers: each riser one of these, in an order of the stair's own (the Hidden Garden Steps, as a city would have them).</summary>
+        private static readonly Color[] RiserTiles =
+        {
+            new Color(0.16f, 0.42f, 0.52f), new Color(0.80f, 0.56f, 0.18f), new Color(0.66f, 0.24f, 0.20f), new Color(0.30f, 0.50f, 0.32f),
+            new Color(0.86f, 0.80f, 0.64f), new Color(0.34f, 0.30f, 0.52f),
+        };
+
+        /// <summary>A riser's tiles stand this far in from the stair's sides, and this far before the riser's own face, metres.</summary>
+        private const double RiserTileInset = 0.12, RiserTileProud = 0.006;
+
+        /// <summary>
+        /// A levelled block's stairs: each step a block standing on the lower terrace, its top at the step's height, the riser under
+        /// each tiled in a colour; a handrail down the open side. Each step is built by the chunk its middle is in.
+        /// </summary>
+        private static void BuildTerraceStairs(Context ctx, TerraceShapes shapes, MeshBuffer pavement, bool far)
+        {
+            double lift = RoadLift + KerbHeight;
+            foreach (TerraceStair stair in shapes.Stairs)
+            {
+                double foot = stair.BottomHeight + lift;
+                var lifted = new List<StairTread>(stair.Treads.Count);
+                foreach (StairTread t in stair.Treads) lifted.Add(new StairTread(t.S0, t.S1, t.Top + lift));
+                for (int i = 0; i < lifted.Count; i++)
+                {
+                    StairTread t = lifted[i];
+                    Vec2 middle = stair.At((t.S0 + t.S1) * 0.5, stair.Width * 0.5);
+                    if (!ctx.Contains(middle.X, middle.Y)) continue;
+                    AddTreadBlock(ctx, pavement, stair.At(t.S0, 0.0), stair.At(t.S1, 0.0), stair.At(t.S1, stair.Width), stair.At(t.S0, stair.Width),
+                        t.Top, foot - StairLaneFooting, StairLaneLook, StairLaneLook);
+                    double below = i + 1 < lifted.Count ? lifted[i + 1].Top : foot;
+                    if (far || t.Top - below < 0.02) continue;
+                    // The riser under this step's edge, tiled.
+                    Vec2 p = stair.At(t.S1 + RiserTileProud, RiserTileInset), q = stair.At(t.S1 + RiserTileProud, stair.Width - RiserTileInset);
+                    Color tile = RiserTiles[(int)((uint)PlanNoise.Mix(unchecked((uint)stair.Seed), (uint)i) % (uint)RiserTiles.Length)];
+                    Color32 saved = pavement.Look;
+                    pavement.Look = SurfaceLook.Pack(tile, (int)WallMaterial.Tile, 0.3f);
+                    float across = (float)(stair.Width - 2.0 * RiserTileInset), up = (float)(t.Top - below);
+                    pavement.AddQuad(ctx.Local(p.X, below, p.Y), ctx.Local(q.X, below, q.Y), ctx.Local(q.X, t.Top, q.Y), ctx.Local(p.X, t.Top, p.Y),
+                        new Vector3((float)stair.Along.X, 0.0f, (float)stair.Along.Y), new Vector2(0, 0), new Vector2(across, 0), new Vector2(across, up), new Vector2(0, up));
+                    pavement.Look = saved;
+                }
+                if (!far)
+                {
+                    Color32 saved = pavement.Look;
+                    AddHandrail(ctx, pavement, lifted, 0.2, stair.Length - 0.1, s => stair.At(s, stair.Width - 0.1));
+                    pavement.Look = saved;
+                }
+            }
+        }
+
+        /// <summary>Whether a piece of wall is where a stair's top landing meets what it comes down from: no parapet across the way onto it.</summary>
+        private static bool AtAStairHead(TerraceShapes shapes, Vec2 middle)
+        {
+            foreach (TerraceStair stair in shapes.Stairs)
+            {
+                double s = Vec2.Dot(middle - stair.Top, stair.Along), w = Vec2.Dot(middle - stair.Top, stair.Out);
+                if (s > -0.3 && s < TerraceStairs.Landing + 0.3 && Math.Abs(w) < 0.5) return true;
+            }
+            return false;
         }
     }
 }

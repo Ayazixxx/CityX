@@ -255,9 +255,10 @@ namespace CityX.World
                 case OpenSpaceRole.VacantLot: b.VacantLot(); break;
                 default: b.QuietCourt(); break;
             }
-            if (terraces != null && terraces.Count > 1)
+            if (terraces != null)
             {
-                KeepOffTheSteps(b.Layout, terraces);
+                if (terraces.Count > 1) KeepOffTheSteps(b.Layout, terraces);
+                KeepOffTheStairs(b.Layout, TerraceStairs.Of(terraces, plan.Fields.StreetHeight));
             }
             return b.Layout;
         }
@@ -290,6 +291,23 @@ namespace CityX.World
                 }
                 return false;
             });
+        }
+
+        /// <summary>Nothing stands on a terraced block's stairs, within a body's width of their sides, or on the ground a body steps onto at their feet; no lawn lies under one.</summary>
+        private static void KeepOffTheStairs(OpenSpaceLayout layout, List<TerraceStair> stairs)
+        {
+            const double beside = 1.0, atTheFoot = 2.5;
+            bool OnOne(Vec2 at, double reach)
+            {
+                foreach (TerraceStair stair in stairs)
+                {
+                    if (stair.Covers(at, reach + beside, atTheFoot + reach)) return true;
+                }
+                return false;
+            }
+            if (stairs.Count == 0) return;
+            layout.Pieces.RemoveAll(piece => OnOne(piece.At, Math.Sqrt(piece.HalfX * piece.HalfX + piece.HalfZ * piece.HalfZ)));
+            layout.Lawns.RemoveAll(lawn => Array.Exists(lawn, corner => OnOne(corner, 0.0)) || stairs.Exists(stair => PlanMath.PointInPolygon(stair.At(stair.Length * 0.5, stair.Width * 0.5), lawn)));
         }
 
         /// <summary>

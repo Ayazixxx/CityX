@@ -105,7 +105,25 @@ namespace CityX.Tests
                 // From the lowest terrace, a body's eye, looking up at the walls.
                 Vec2 lowSide = c - up * (0.3 * extent);
                 BuildingShapeCapture.Shoot(camera, directory, $"terrace-{name}-up", At(lowSide - side * (0.2 * extent), plan.GroundHeight(lowSide.X, lowSide.Y) + 2.4), At(c + up * (0.3 * extent), top + 1.0));
-                Debug.Log($"CityX terrace capture: {name} = block {block.Block} at ({c.X:0}, {c.Y:0}), {block.Count} terraces from {low:0.0} to {top:0.0} m, {extent:0} m across");
+                // Its stairs: the first between two terraces and the first down from the street, each from the lower ground looking up it.
+                List<TerraceStair> stairs = TerraceStairs.Of(block, plan.Fields.StreetHeight);
+                foreach (bool fromStreet in new[] { false, true })
+                {
+                    TerraceStair stair = stairs.Find(s => s.FromStreet == fromStreet);
+                    if (stair == null) continue;
+                    // (A big block's stair can be further from its middle than the city is streamed round it.)
+                    Vec2 at = stair.At(stair.Length * 0.5, stair.Width * 0.5);
+                    viewer.transform.position = At(at, stair.BottomHeight);
+                    streamer.StreamAround(viewer.transform.position, int.MaxValue);
+                    yield return null;
+                    yield return null;
+                    Vec2 foot = stair.At(stair.Length + 5.0, stair.Width * 0.5 + 4.5), look = stair.At(stair.Length * 0.4, stair.Width * 0.5);
+                    string kind = fromStreet ? "street" : "between";
+                    BuildingShapeCapture.Shoot(camera, directory, $"terrace-{name}-stair-{kind}", At(foot, stair.BottomHeight + 2.3), At(look, (stair.TopHeight + stair.BottomHeight) * 0.5 + 0.6));
+                    Vec2 above = stair.At(-3.0, stair.Width + 3.5);
+                    BuildingShapeCapture.Shoot(camera, directory, $"terrace-{name}-stair-{kind}-top", At(above, stair.TopHeight + 3.2), At(stair.At(stair.Length * 0.5, stair.Width * 0.5), stair.BottomHeight + 0.5));
+                }
+                Debug.Log($"CityX terrace capture: {name} = block {block.Block} at ({c.X:0}, {c.Y:0}), {block.Count} terraces from {low:0.0} to {top:0.0} m, {extent:0} m across, {stairs.Count} stairs");
             }
             Object.Destroy(cameraObject);
             Object.Destroy(viewer);

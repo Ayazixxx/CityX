@@ -154,6 +154,7 @@ namespace CityX.View
                 if (terraces != null)
                 {
                     BuildTerraceWalls(ctx, terraces, pavement, far);
+                    BuildTerraceStairs(ctx, terraces, pavement, far);
                 }
                 if (lawns != null)
                 {
