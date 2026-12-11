@@ -69,6 +69,7 @@ namespace CityX.Tests
             foreach (string name in new[] { "Westfall", "Bergeron", "Way" }) CollectionAssert.Contains(HoboNames.WhiteLast, name);
             foreach (string name in new[] { "Sheck", "Tafari", "Tremani", "Jamari", "DJ", "Tyquan" }) CollectionAssert.Contains(HoboNames.BlackFirst, name);
             foreach (string name in new[] { "Williams", "Lavelle" }) CollectionAssert.Contains(HoboNames.BlackLast, name);
+            foreach (string name in new[] { "Le'veon", "Le'vaughn" }) CollectionAssert.Contains(HoboNames.BlackFirst, name);
             CollectionAssert.DoesNotContain(HoboNames.BlackLast, "Deshawn");   // (owner: De’Shawn stays, Deshawn does not)
             foreach (string name in new[] { "Yapoji", "Ichiro" }) CollectionAssert.Contains(HoboNames.AsianFirst, name);
         }
@@ -81,7 +82,7 @@ namespace CityX.Tests
             string[] firstOnly = { "Bing", "Shinji", "Issei", "Wan-Li", "Hanate", "Hyundai", "Bang", "Kisuke", "Teruichi", "Ming", "Xing", "Xao", "Lao",
                                    "Lingy", "Han", "Ching", "Ryusuke", "Takeshi", "Sato", "Yoshida", "Kenji", "Seung", "Zhao", "Yong-Li", "Yuuji", "Ken", "Tatsuya", "Wo", "Wei", "Chen", "Zakuto", "Zaku", "Ren", "Zenji", "Kuru", "Zuru", "Zaru", "Izaya", "Toyoda", "Mizuki", "Shao", "Sheng", "Wang", "Kaku", "Wu-Sheng", "Ching-Lao", "Kiro",
                                    "Xi", "Ibiki", "Masashi", "Zhang", "Kazutora", "Donggyu", "Hayato", "Yapoji", "Ichiro" };   // (owner, 2026-12-06 and 12-07, added after the list)
-            string[] lastOnly = { "Chung", "Choi", "Chong", "Wong", "Dong", "Nguyen", "Li", "Wu", "Lin", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya", "Jiang", "Chow", "Hachimura", "Asano", "Kurokawa", "Shinoda" };
+            string[] lastOnly = { "Chung", "Choi", "Chong", "Wong", "Dong", "Nguyen", "Li", "Wu", "Lin", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya", "Jiang", "Chow", "Hachimura", "Asano", "Kurokawa", "Shinoda", "Umesada" };
             CollectionAssert.AreEquivalent(both.Concat(firstOnly), HoboNames.AsianFirst);
             CollectionAssert.AreEquivalent(both.Concat(lastOnly), HoboNames.AsianLast);
         }
@@ -90,8 +91,8 @@ namespace CityX.Tests
         [Test]
         public void ThePlastivoresNamesAreFirstAndLastAsMarkedAndNeverTheSameTwice()
         {
-            CollectionAssert.AreEquivalent(new[] { "Plasty", "Plas", "Plazzy" }, HoboNames.PlastivoreFirst);
-            CollectionAssert.AreEquivalent(new[] { "Plasterson", "McPlast", "McPlasterson", "Stic", "Plas" }, HoboNames.PlastivoreLast);
+            CollectionAssert.AreEquivalent(new[] { "Plasty", "Plas", "Plazzy", "Plastoid", "Plasto", "Plaston" }, HoboNames.PlastivoreFirst);
+            CollectionAssert.AreEquivalent(new[] { "Plasterson", "McPlast", "McPlasterson", "Stic", "Plas", "Plastman", "Plasterman" }, HoboNames.PlastivoreLast);
             var seen = new System.Collections.Generic.HashSet<string>();
             for (int seed = 0; seed < 2000; seed++)
             {
@@ -102,7 +103,7 @@ namespace CityX.Tests
                 Assert.AreNotEqual(parts[0], parts[1], name);
                 seen.Add(name);
             }
-            Assert.AreEqual(3 * 5 - 1, seen.Count, "some first and last names never come up together");
+            Assert.AreEqual(6 * 7 - 1, seen.Count, "some first and last names never come up together");
         }
 
         /// <summary>Owner, 2026-12-01: "it just says hobo above their name until you speak with them then it shows their name".</summary>

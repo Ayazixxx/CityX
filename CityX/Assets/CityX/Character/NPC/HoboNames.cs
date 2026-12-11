@@ -26,7 +26,7 @@ namespace CityX.Character
             "Tyrese", "De’Shawn", "Jermaine", "Latrell", "Raheem", "Jamal", "Xavier", "Tyreseon", "Devinar", "Malika", "Tay", "Zaylen", "Zay",
             "Jesse", "Martin", "Tyreek", "Dre", "Dre'Quan", "Demarcus", "Shawn",
             "Shantrell", "Travis", "Antwaine", "Ben", "Marley", "Olajide", "Denzel", "Amari", "Lamar", "Jordan",
-            "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah", "Meyer", "Brent", "Jerome", "Kelz", "Kyshawn", "Patrice", "Dice", "Trent", "Chet", "Crack", "Meth", "Lean", "Izaya", "Bane", "Cal", "Pierce", "Shane", "Darwin", "Ralph", "Ralfy", "Miles", "Lando", "Tariq", "Slade", "Ceej", "Sheck", "Tafari", "Tremani", "Jamari", "DJ", "Tyquan",   // (owner, 2026-12-01, added after the list; Chris already was on it)
+            "Wade", "Mark", "Leland", "Desmond", "Trayvon", "Ray", "Dayvon", "Zayler", "Maxim", "Taris", "Vex", "Platner", "Brick", "Brock", "Barack", "Usain", "Mike", "Zachariah", "Meyer", "Brent", "Jerome", "Kelz", "Kyshawn", "Patrice", "Dice", "Trent", "Chet", "Crack", "Meth", "Lean", "Izaya", "Bane", "Cal", "Pierce", "Shane", "Darwin", "Ralph", "Ralfy", "Miles", "Lando", "Tariq", "Slade", "Ceej", "Sheck", "Tafari", "Tremani", "Jamari", "DJ", "Tyquan", "Le'veon", "Le'vaughn",   // (owner, 2026-12-01, added after the list; Chris already was on it)
         };
 
         public static readonly string[] BlackLast =
@@ -63,16 +63,16 @@ namespace CityX.Character
         public static readonly string[] AsianLast =
         {
             "Chingus", "Chingy", "Chung", "Choi", "Yao", "Fei", "Fujiyoshi", "Ishida", "Lee", "Chong", "Wong", "Dong", "Ichimaru", "Jong", "Ling",
-            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kazuto", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya", "Jiang", "Liang", "Chow", "Hachimura", "Asano", "Kurokawa", "Shinoda",
+            "Nguyen", "Kaiza", "Kaizen", "Li", "Huang", "Wu", "Lin", "Cho", "Lim", "Chang", "Cheng", "Matsuda", "Hoang", "Kazuma", "Takemura", "Yang", "Kitazawa", "Jang", "Shing", "Kazuto", "Kurosaki", "Hanazaki", "Tanaka", "Lang", "Higa", "Nijiya", "Jiang", "Liang", "Chow", "Hachimura", "Asano", "Kurokawa", "Shinoda", "Umesada",
         };
 
         /// <summary>
         /// The Plastivores' (docs/GAME_DESIGN.md "Plastivores"; owner, 2026-12-08: "here are the plastic names list", the same F and L code;
         /// "Plas" is marked both, and "Plazzy" came with its F on the line after it).
         /// </summary>
-        public static readonly string[] PlastivoreFirst = { "Plasty", "Plas", "Plazzy" };
+        public static readonly string[] PlastivoreFirst = { "Plasty", "Plas", "Plazzy", "Plastoid", "Plasto", "Plaston" };
 
-        public static readonly string[] PlastivoreLast = { "Plasterson", "McPlast", "McPlasterson", "Stic", "Plas" };
+        public static readonly string[] PlastivoreLast = { "Plasterson", "McPlast", "McPlasterson", "Stic", "Plas", "Plastman", "Plasterman" };
 
         /// <summary>First and last names never given together: someone else's character (owner, 2026-12-02: "Block the pair").</summary>
         public static readonly (string First, string Last)[] NeverTogether = { ("Lando", "Calrissian") };
