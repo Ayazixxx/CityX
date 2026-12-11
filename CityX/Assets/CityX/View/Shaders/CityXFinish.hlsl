@@ -95,10 +95,18 @@ half4 _CityXMirrorTop;
 #define CITYX_PLASTIC_SHINE_LITTLE 0.6
 #define CITYX_PLASTIC_SHINE_ALL 1.6
 #define CITYX_PLASTIC_SHINE_IN 0.15
-#define CITYX_PLASTIC_RIM_FROM 0.5
-#define CITYX_PLASTIC_RIM_AT 0.84
+#define CITYX_PLASTIC_RIM_FROM 0.3
+#define CITYX_PLASTIC_RIM_AT 0.74
 #define CITYX_PLASTIC_RIM_EDGE 0.02
-#define CITYX_PLASTIC_RIM 0.5
+#define CITYX_PLASTIC_RIM 0.75
+// Plastic's glaze: with no light on it at all a glossy thing still mirrors the sky, which is how it is known for plastic in the shade
+// (owner, 2026-12-11: "even on plastic100 it doesnt look noticeable enough ingame especially when you are in shade"). What turns the
+// eye's line up past this height shows the sky as a pale glaze with a crisp edge, this much of it at the slider's end, this far
+// toward white.
+#define CITYX_PLASTIC_GLAZE_AT 0.42
+#define CITYX_PLASTIC_GLAZE_EDGE 0.035
+#define CITYX_PLASTIC_GLAZE 0.65
+#define CITYX_PLASTIC_GLAZE_WHITE 0.55
 // Rubber's glow: the cosine it fades out at with a little rubber and with all of it (the more rubber, the wider), how strong, and how
 // much of the paint's colour is in it.
 #define CITYX_RUBBER_GLOW_NARROW 0.93
@@ -203,7 +211,13 @@ half3 CityXFinishMirror(half3 albedo, half3 normalWS, half3 viewDirectionWS)
     half3 top = _CityXMirrorTop.a > 0.5 ? _CityXMirrorTop.rgb : CITYX_MIRROR_DAY_TOP;
     half3 sky = lerp(horizon, top, saturate(height / (1.0 - CITYX_METAL_HORIZON_AT)));
     half share = cityxFinish.r * lerp(CITYX_MIRROR_PLAIN, CITYX_MIRROR_POLISHED, CityXFinishPolish());
-    return sky * lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_MIRROR_TINT) * (over * share);
+    half3 mirrored = sky * lerp(half3(1.0, 1.0, 1.0), albedo, CITYX_MIRROR_TINT) * (over * share);
+    // Plastic's glaze: the sky itself, paler, over the paint (not tinted by it: the gloss is a coat on top).
+    half reflectedUp = reflect(-viewDirectionWS, normalWS).y;
+    half glaze = smoothstep(CITYX_PLASTIC_GLAZE_AT - CITYX_PLASTIC_GLAZE_EDGE, CITYX_PLASTIC_GLAZE_AT + CITYX_PLASTIC_GLAZE_EDGE, reflectedUp)
+                 * cityxFinish.a * CITYX_PLASTIC_GLAZE;
+    half skyBright = dot(horizon, half3(0.2126, 0.7152, 0.0722));
+    return mirrored + lerp(horizon, half3(skyBright, skyBright, skyBright), CITYX_PLASTIC_GLAZE_WHITE) * glaze;
 }
 
 // A lamp's light as metal's highlight takes it: the lamp's own colour, at nearly full strength well out into its reach. As the paint

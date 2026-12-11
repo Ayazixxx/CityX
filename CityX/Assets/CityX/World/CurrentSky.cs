@@ -15,6 +15,12 @@ namespace CityX.World
         /// <summary>0 with no direct sun (night, under a storm's cloud lid) .. 1 with the sun up in a clear sky.</summary>
         public static float Sunshine;
 
+        /// <summary>
+        /// How far indoors the eye is, 0 (under the sky) to 1 (in a room): the camera says (ThirdPersonCamera's room measure), the light
+        /// reads it (DayNightCycle: an eye that has come indoors sees a room brighter than one looking in from the street does).
+        /// </summary>
+        public static float EyeIndoors;
+
         /// <summary>How much sunshine counts as being out in the sun, and how high it must stand (the sine of its elevation).</summary>
         public const float SunshineToCount = 0.5f;
         public const float LowestSun = 0.05f;
@@ -33,6 +39,7 @@ namespace CityX.World
         {
             TowardSun = Vector3.up;
             Sunshine = 0.0f;
+            EyeIndoors = 0.0f;
         }
     }
 }

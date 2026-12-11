@@ -244,8 +244,10 @@ namespace CityX.View
             {
                 if (filled == MaxFilledRooms)
                 {
-                    break;
+                    room.MarkLights(-1);
+                    continue;
                 }
+                room.MarkLights(filled);
                 room.Fill.Pack(Fills, filled++);
             }
             Shader.SetGlobalVectorArray(FillsId, Fills);

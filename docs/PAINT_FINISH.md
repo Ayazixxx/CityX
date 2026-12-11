@@ -50,3 +50,13 @@ ModNation's own sliders are not documented anywhere found; these are from the ow
 - `BodyPaintFinishTests` (EditMode): slider amounts round-trip, plain paint makes no map and saves as before, the brush lays and the eraser removes, a picked patch alone takes the finish, saved with the paint and the pick is not, undo and redo, the bucket, plastic saved and read back, and paint saved before there was plastic.
 - `PaintFinishPlayTests` (PlayMode, the real title creator): the select tool and sliders are reachable and uncovered, a slider sets what the brush lays and the body's materials are lit by the map, picking, Shift-adding, the eyedropper, one undo per picking, and a body that only wears saved paint wears its finish.
 - `TitleScreenWiringTests.TheCreatorsControlsAreWired`: four tools, four sliders, the hint.
+
+## Update: plastic in the shade (2026-12-11)
+
+Owner: "im trying to create the plastivore but even on plastic100 it doesnt look noticeable enough ingame especially when you are in
+shade". Plastic had a highlight from each light and a thin edge line, both gone where no light strikes. It has a **glaze** now
+(`CityXFinishMirror`, the `CITYX_PLASTIC_GLAZE_*` numbers): what turns the eye's line up toward the sky shows the sky as a pale,
+crisp-edged cap (the top of a head, shoulders, the tops of the feet), over the paint and not tinted by it, by the sky's own colours
+(`SkyMirror`), so it is there in shade and fades at night as metal's mirror does. The edge line starts at 30 of the slider (was 50), is
+wider and paler. With the shade's fill raised the same day (docs/LIGHTING.md) a body in the shade is also simply brighter. Pictures:
+`LightingAuditCapture` (`audit-*-bodies-noon-sun`, `-shade`: plain, plastic 100, metal 100, in pink).

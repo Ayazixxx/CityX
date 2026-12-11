@@ -135,3 +135,79 @@ just dark". The night dome was the night air's own near-black (sky energy 0.05),
   near-black night air, as it did before the dome had a night of its own: the deepest blue sits a little up the sky, the horizon is black
   behind the dark city, as in the reference.
 - Pictures: `NightSkyCapture` (`nightsky-midnight-*`, `nightsky-late-dusk-*`, `nightsky-noon-*`, from the street, over the roofs, straight up).
+
+## The shade, the sun's path, daylight indoors, lamps kept to their rooms (2026-12-11)
+
+Owner: "i really dont like the way the ligthing works in this game as a hole if feel like it leaves a lot of darks spots where you dont
+want them as well as lighting passing through walls showing where it should be dark", "both indoor and outdoor lighting is flawed",
+"sometimes feel too bright at times as well", and of a Plastivore's paint, "even on plastic100 it doesnt look noticeable enough ingame
+especially when you are in shade". "research how modern day games handle lighting and improve upon ours".
+
+### What other games do, and what it means here
+
+- **Drawn and cel-shaded games hold the shade at a colour, not at the dark.** Genshin's character light is an N.L split with the shade a
+  tint of the paint ([breakdown](https://adrianmendez.artstation.com/projects/wJZ4Gg)); Heart Machine built Hyper Light Breaker so that a
+  body stays cel shaded "in any lighting", crediting Genshin for bodies that read in full shadow
+  ([interview](https://www.creativebloq.com/3d/video-game-design/crafting-the-environment-design-of-hyper-light-breaker)). Ours had the
+  shade at Godot's dim blue fill, made for a sun that shaded smoothly: with the cel look, about four tenths of the lit side on the screen.
+- **Indoors, engines without baked or traced light fake it by hand**: a separate, dimmer skylight indoors, unshadowed fill lights on a
+  time-of-day curve, values changed by volumes as the player goes in and out
+  ([Unreal forum](https://forums.unrealengine.com/t/lighting-interios-with-fully-dynamic-lighting/387925),
+  [Godot's "faking global illumination"](https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/faking_global_illumination.html)).
+  The room flag on our surfaces and the lit rooms' boxes are that, and stay.
+- **Every modern game adapts its exposure** to where the eye is (HDRP's and the old post-processing stack's auto exposure; URP has none,
+  it is only [on Unity's roadmap](https://activation.unity3d.com/roadmap/221-automatic-exposure)). Done here for rooms alone, as light
+  and not as a grade (below): the grade's exposure is already the rain's and the night's to move.
+- **A light with no shadow shines through walls**, in every engine; the answers are a shadow on it or a volume it is kept to
+  ([Unity forum](https://discussions.unity.com/t/point-lights-bleeding-through-walls/826464),
+  [Unreal forum](https://forums.unrealengine.com/t/light-going-through-walls/2696930)). We know every room's box already.
+
+### What was wrong, found by rendering (`LightingAuditCapture`)
+
+1. **The sun stood straight overhead at noon.** No wall in the city was ever in the sun at midday, only the ground and the roofs.
+2. **A sun or a moon under 20 degrees cast no shadows at all** (to be rid of very long ones): for the first and last fifth of every day
+   its light went through every building, onto streets and into rooms that should have been in shadow.
+3. **The shade was murk**: what the sun did not reach was a seventh as bright as what it did (four tenths on the screen), outdoors and in.
+4. **A room by day was a cold blue box**, the open sky's blue on its floor and the ground's brown on its ceiling, as dim seen from inside
+   it as from the street.
+5. **Ceiling lamps shone through partitions.** Only the four nearest the eye have a shadow map; with a storey of rooms lit, the rest lit
+   the floor and walls of the dark room next door.
+6. **Plastic showed only where a light struck it**: nothing in the shade told it from plain paint.
+
+### What changed
+
+- **The sun's path leans** (`SkyCycle.NoonElevationDegrees` 64, `TowardBody`): walls that face it are lit at midday, streets get sun
+  patches and shadows that move through the day, and the sun comes in at windows. The moon's the same. Noon is as bright as it was.
+- **Shadows whenever the sun or the moon is up.** The light itself never comes from lower than `SkyCycle.LowestLightDegrees` (14), so
+  no shadow runs on for ever (`LightRotation`); the disc in the sky, the haze and the light shafts go by where the body really is.
+- **The shade is a colour** (`AmbientDayColour` (0.62, 0.74, 0.98), `AmbientDayEnergy` 0.8, was 0.3 of a deeper blue): the shade is 0.29
+  of the sunlit side as light, about six tenths on the screen. The sun is 1.9 at noon (was 2.4), so the sunlit side is no brighter than
+  it was. The night is untouched (the owner's "almost pitch black ... like minecraft" stands).
+- **Daylight indoors** (`CityXIndoorDaylight`, CityXToonLighting.hlsl): the sky's light evened out, all but greyed and a little warm,
+  on every surface marked indoors, and on bodies while the eye is in a room (`_CityXEyeIndoors`, from the camera's room measure through
+  `CurrentSky.EyeIndoors`).
+- **The eye opens to a room by day** (`DayNightCycle.IndoorShadeFor`): seen from the street a room keeps 0.35 of the sky's light, to an
+  eye inside it 0.7 (`IndoorShadeDayFromIndoors` 0.3), easing over about a second in and under half a second out. The street through the
+  windows stays as bright as it is. Not at night.
+- **A room's lamp lights its own room** (`CityXKeepLampToItsRoom`): each ceiling lamp and bounce carries its room's place among the
+  shaders' boxes in six rendering layers (`CityLightLayers.MarkRoom`, named "Lit Room 1" to "32" in the project's rendering layers, which
+  URP needs to pass them on). In its room nothing changes. Out of it, it lights only by its shadow map (the nearest lamps': through the
+  doorway, with a shadow's edge), and with no map not at all. The same on bodies: one in the street under a lit window is no longer lit
+  through the wall.
+- **Plastic has a glaze** (CityXFinish.hlsl, `CITYX_PLASTIC_GLAZE_*`): what turns the eye's line up toward the sky shows it as a pale,
+  crisp-edged glaze, whatever lights the surface, and the edge line starts lower on the slider and is wider. It fades at night as the
+  metal's mirrored sky does.
+
+Measured on `LightingAuditCapture` (Explicit, `-Graphics`, names its pictures with `CITYX_SHOT_TAG`: `Logs/CityShots/audit-<tag>-*.png`;
+`before` and `sun4` are the two states): the street and a shaded wall at noon, three painted bodies (plain, plastic, metal) in the sun
+and in the shade, dusk, night, a building with no power by day and night (door from both sides, rooms, stairwell), and in one with
+power a lit room, the dark room beside it, and the one dark room of a storey with every other room lit.
+
+### Not done
+
+- **The night is as dark as it was.** If it is among the "dark spots", it is two numbers (`AmbientNightEnergy`, `MoonIntensityPeak`).
+- **Exposure that follows the whole picture** (a meter on the frame): only rooms by day adapt. Looking out of a dark doorway the street
+  is as bright as ever, which is what an eye sees too.
+- **A room with no window is as light by day as one with three.** The plan knows which rooms have outer walls; the shader does not yet.
+- **A lit room is as bright as it was** (its lamps and bounce). If "too bright" is a lit room, `RoomLighting.FloorLight` is the number.
+- Lamps other than the rooms' (a carried torch, a spell's glow, a muzzle flash) still light through walls: they have no room.

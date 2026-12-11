@@ -247,18 +247,12 @@ namespace CityX.Tests
         }
 
         /// <summary>
-        /// The daytime ambient must be exactly Godot's own colour times its own
-        /// energy.
-        ///
-        /// WHAT THIS IS REALLY GUARDING is the dimness. The port ran an ambient
-        /// roughly three times this bright, which floods every crevice and
-        /// erases the shading that makes concrete read as solid -- the flat
-        /// look the whole graphics pass was about. It is the kind of value
-        /// somebody raises later because a shadowed street looks dark, so the
-        /// number is pinned rather than left to drift.
+        /// The daytime fill is its colour times its energy, as light: the two are kept apart (SkyCycle) and tuned against each other. Godot's
+        /// dim fill was pinned here until 2026-12-11, when the cel look had made of it a city whose every shaded street and every room was
+        /// murk (the shade is a colour now, not the dark: SkyCycle.AmbientDayEnergy says why).
         /// </summary>
         [Test]
-        public void NoonMatchesGodotsOwnAmbientFill()
+        public void NoonsFillIsTheDaysColourTimesItsEnergyAsLight()
         {
             SkyCycle.State noon = SkyCycle.At(SkyCycle.DaySeconds * 0.5f);
             Color expected = SkyCycle.Dim(SkyCycle.AmbientDayColour, SkyCycle.AmbientDayEnergy);
@@ -272,8 +266,7 @@ namespace CityX.Tests
             // roughly a third of the light and crushes every shadowed facade
             // to silhouette -- it is an easy mistake to make twice, and the
             // symptom looks like an art decision rather than a bug.
-            Color naive = SkyCycle.AmbientDayColour * SkyCycle.AmbientDayEnergy;
-            Assert.Greater(noon.AmbientColour.linear.g, naive.linear.g * 2.0f,
+            Assert.AreEqual(SkyCycle.AmbientDayColour.linear.g * SkyCycle.AmbientDayEnergy, noon.AmbientColour.linear.g, 0.001f,
                 "the ambient energy is being applied to the sRGB triple, not to the light");
 
             // And it is genuinely BLUE, not a grey fill with a hint of blue in
@@ -361,6 +354,99 @@ namespace CityX.Tests
             Assert.Greater(atSunset, 0.0f, "nothing is lit at sunset");
             Assert.Less(atSunset, View.DayNightCycle.WindowGlow,
                 "the windows are already at full strength at sunset");
+        }
+
+        /// <summary>
+        /// At noon the sun stands SkyCycle.NoonElevationDegrees up, not overhead: under a sun straight up no wall in the city is ever lit at
+        /// midday, only the ground and the roofs (owner, 2026-12-11: "it leaves a lot of darks spots where you dont want them"). A wall that
+        /// faces it is on the lit side of the cel line then.
+        /// </summary>
+        [Test]
+        public void AtNoonTheSunLeansSoAWallThatFacesItIsLit()
+        {
+            SkyCycle.State noon = SkyCycle.At(SkyCycle.DaySeconds * 0.5f);
+            Assert.AreEqual(Mathf.Sin(SkyCycle.NoonElevationDegrees * Mathf.Deg2Rad), noon.SunElevationSine, 0.001f);
+            Vector3 toward = SkyCycle.TowardBody(noon.SunPitchDegrees);
+            Assert.AreEqual(noon.SunElevationSine, toward.y, 0.001f, "the sun is not where its elevation says");
+            Vector3 wall = new Vector3(toward.x, 0.0f, toward.z).normalized;
+            Assert.Greater(Vector3.Dot(wall, toward), View.CelShading.SunEdge + View.CelShading.SunEdgeHalfWidth,
+                "a wall facing the noon sun is still on the shade side of the cel line");
+            for (int i = 0; i < Samples; i++)
+            {
+                SkyCycle.State state = SkyCycle.At(SkyCycle.CycleSeconds * i / Samples);
+                Assert.AreEqual(state.SunElevationSine, SkyCycle.TowardBody(state.SunPitchDegrees).y, 0.001f);
+                Assert.AreEqual(state.MoonElevationSine, SkyCycle.TowardBody(state.MoonPitchDegrees).y, 0.001f);
+                Assert.LessOrEqual(state.SunElevationSine, SkyCycle.PeakElevationSine + 0.001f);
+            }
+        }
+
+        /// <summary>
+        /// A sun or a moon over the horizon casts its shadows, however low: until 2026-12-11 one under 20 degrees cast none, and for the
+        /// first and last of every day and night its light went through every wall in the city (owner: "lighting passing through walls
+        /// showing where it should be dark"). Its LIGHT comes from no lower than SkyCycle.LowestLightDegrees, so no shadow runs on for ever;
+        /// its disc goes on down to the horizon.
+        /// </summary>
+        [Test]
+        public void ABodyOverTheHorizonCastsItsShadowAndItsLightNeverComesFromTooLow()
+        {
+            float lowest = Mathf.Sin(SkyCycle.LowestLightDegrees * Mathf.Deg2Rad);
+            int low = 0;
+            for (int i = 0; i < Samples; i++)
+            {
+                float t = SkyCycle.CycleSeconds * i / Samples;
+                SkyCycle.State state = SkyCycle.At(t);
+                Assert.AreEqual(state.SunElevationSine > 0.0f, state.SunCastsShadow, $"the sun's shadows at {t:0}s");
+                Assert.AreEqual(state.MoonElevationSine > 0.0f, state.MoonCastsShadow, $"the moon's shadows at {t:0}s");
+                foreach (float pitch in new[] { state.SunPitchDegrees, state.MoonPitchDegrees })
+                {
+                    Vector3 body = SkyCycle.TowardBody(pitch), light = -(SkyCycle.LightRotation(pitch) * Vector3.forward);
+                    if (body.y <= 0.0f)
+                    {
+                        continue;
+                    }
+                    Assert.GreaterOrEqual(light.y, lowest - 0.001f, $"light from {Mathf.Asin(light.y) * Mathf.Rad2Deg:0.0} degrees up at {t:0}s");
+                    if (body.y >= lowest)
+                    {
+                        Assert.Less(Vector3.Angle(body, light), 0.05f, "a body high enough does not light from where it stands");
+                    }
+                    else
+                    {
+                        low++;
+                        Vector3 flatBody = new Vector3(body.x, 0.0f, body.z).normalized, flatLight = new Vector3(light.x, 0.0f, light.z).normalized;
+                        Assert.Less(Vector3.Angle(flatBody, flatLight), 0.05f, "a low body's light comes from another side of the sky");
+                    }
+                }
+            }
+            Assert.Greater(low, 0, "no sample had a body low over the horizon");
+        }
+
+        /// <summary>
+        /// By day a room is brighter to an eye that is in it than to one looking in from the street (DayNightCycle.IndoorShadeFor); at
+        /// night a dark room is as dark from inside as from out.
+        /// </summary>
+        [Test]
+        public void ByDayARoomIsBrighterToAnEyeInsideItAndAtNightItIsNot()
+        {
+            Assert.AreEqual(View.DayNightCycle.IndoorShadeDay, View.DayNightCycle.IndoorShadeFor(1.0f, 0.0f), 0.0001f);
+            Assert.AreEqual(View.DayNightCycle.IndoorShadeDayFromIndoors, View.DayNightCycle.IndoorShadeFor(1.0f, 1.0f), 0.0001f);
+            Assert.Less(View.DayNightCycle.IndoorShadeDayFromIndoors, View.DayNightCycle.IndoorShadeDay - 0.2f, "coming indoors hardly opens the eye");
+            Assert.AreEqual(View.DayNightCycle.IndoorShadeNight, View.DayNightCycle.IndoorShadeFor(0.0f, 0.0f), 0.0001f);
+            Assert.AreEqual(View.DayNightCycle.IndoorShadeNight, View.DayNightCycle.IndoorShadeFor(0.0f, 1.0f), 0.0001f, "a dark room at night is lit for an eye inside it");
+        }
+
+        /// <summary>
+        /// The shade is a colour, not the dark: under the noon sun what the sky alone lights (a street in a tower's shadow, the side of a
+        /// body) is well over a fifth as bright as what the sun lights, which is about six tenths on the screen; it was a seventh, about
+        /// four tenths, and everything out of the sun was murk.
+        /// </summary>
+        [Test]
+        public void AtNoonTheShadeIsWellLitBesideTheSunlitSide()
+        {
+            SkyCycle.State noon = SkyCycle.At(SkyCycle.DaySeconds * 0.5f);
+            float fill = Luminance(noon.AmbientColour.linear);
+            float lit = noon.SunIntensity * View.CelShading.LitShare + fill, shade = noon.SunIntensity * View.CelShading.ShadeShare + fill;
+            Assert.Greater(shade / lit, 0.22f, "the shade is dark beside the light");
+            Assert.Less(shade / lit, 0.45f, "the shade is so bright the sun hardly shows");
         }
 
         private static void AssertSaneColour(Color c, string what, float t)

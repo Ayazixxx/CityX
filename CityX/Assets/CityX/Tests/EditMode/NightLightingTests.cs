@@ -229,6 +229,39 @@ namespace CityX.Tests
             Assert.Greater(bigRooms, 5, "need some big halls");
         }
 
+        /// <summary>
+        /// A ceiling lamp says which lit room it is in, so the shaders keep it to that room (2026-12-11: a lamp with no shadow map shone
+        /// through the partitions onto the next room's floor), in layers the project names: URP passes a light's layers on to the
+        /// shaders only where they are named, and enough of them to tell every room whose box the shaders hold.
+        /// </summary>
+        [Test]
+        public void ARoomsLampCarriesItsRoomsPlaceInLayersTheProjectNames()
+        {
+            var go = new GameObject("Lamp");
+            try
+            {
+                Light lamp = go.AddComponent<Light>();
+                CityLightLayers.MarkRoom(lamp, 6);
+                Assert.AreEqual(7u << CityLightLayers.RoomShift, CityLightLayers.Of(lamp) & CityLightLayers.RoomBits);
+                Assert.AreNotEqual(0u, CityLightLayers.Of(lamp) & CityLightLayers.Interior, "it is still an inside light");
+                Assert.AreNotEqual(0u, CityLightLayers.Of(lamp) & CityLightLayers.Default, "it must still light the player standing in the room");
+                CityLightLayers.MarkRoom(lamp, -1);
+                Assert.AreEqual(0u, CityLightLayers.Of(lamp) & CityLightLayers.RoomBits, "a lamp of no box still names one");
+                CityLightLayers.MarkRoom(lamp, RoomLightDirector.MaxFilledRooms - 1);
+                Assert.AreEqual((uint)RoomLightDirector.MaxFilledRooms << CityLightLayers.RoomShift, CityLightLayers.Of(lamp) & CityLightLayers.RoomBits,
+                    "the last box's place does not fit in the layers");
+                uint named = RenderingLayerMask.GetDefinedRenderingLayersCombinedMaskValue();
+                Assert.AreEqual(CityLightLayers.RoomBits, named & CityLightLayers.RoomBits,
+                    "the room layers are not all named in the project's rendering layers (Tags and Layers): URP drops unnamed layers from a light");
+                Assert.AreEqual(0u, CityLightLayers.RoomBits & (CityLightLayers.Default | CityLightLayers.Interior | CityLightLayers.Exterior
+                    | CityLightLayers.Beam | CityLightLayers.Sewer), "the room layers overlap the others");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
         [Test]
         public void ARoomLightIsMarkedInsideAnEntranceLampOutsideAndATorchACarriedBeam()
         {

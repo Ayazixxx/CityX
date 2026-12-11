@@ -44,6 +44,21 @@ namespace CityX.View
         /// </summary>
         public const uint Sewer = 1u << 4;
 
+        /// <summary>
+        /// Which lit room a ceiling lamp belongs to, in the six layers from <see cref="RoomShift"/>: one more than the room's place among the
+        /// lit rooms whose boxes the shaders hold (RoomLightDirector's fills), 0 for none. The shaders keep such a lamp to its room unless
+        /// it holds a shadow map (CityXKeepLampToItsRoom). The six layers are named in the project's rendering layers (URP passes a
+        /// light's layers on only where they are named). MUST match CITYX_ROOM_SHIFT / CITYX_ROOM_MASK in CityXToonLighting.hlsl.
+        /// </summary>
+        public const int RoomShift = 5;
+        public const uint RoomBits = 0x3Fu << RoomShift;
+
+        /// <summary>Marks a light as a lamp of the lit room at <paramref name="place"/> among the shaders' boxes (-1: of none of them).</summary>
+        public static void MarkRoom(Light light, int place)
+        {
+            Set(light, Default | Interior | (place >= 0 ? (uint)(place + 1) << RoomShift : 0u));
+        }
+
         /// <summary>Marks a light as a lamp in the sewers: it lights the tunnels and whoever is seen in them from below, never the city over them.</summary>
         public static void MarkSewer(Light light)
         {

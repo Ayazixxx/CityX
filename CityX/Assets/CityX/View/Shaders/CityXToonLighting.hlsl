@@ -42,6 +42,27 @@ float4 _CityXToonShine;
 float _CityXUnderground;
 float4 _CityXDarkTrace;
 
+// DAYLIGHT INDOORS. The sky's light on a street is blue from above and warm from the ground; a room gets it through its windows and off
+// its own pale walls, by which time it is one soft light from everywhere, near white (the blue of the open sky on a floor and the
+// ground's brown on a ceiling made every room by day a cold blue box: owner, 2026-12-11, "both indoor and outdoor lighting is flawed").
+// The sky's light evened out and all but greyed, a little warm, a little more of it on what faces up than on a ceiling. A surface of a
+// building knows it is indoors; a body goes by the eye (_CityXEyeIndoors, set by the camera: 0 under the sky, 1 in a room), as it does
+// under the ground. _CityXIndoorShade is how much of the sky's light a room does not get (DayNightCycle).
+float _CityXIndoorShade;
+float _CityXEyeIndoors;
+#define CITYX_INDOOR_GREYED 0.85
+#define CITYX_INDOOR_TINT half3(1.05, 1.0, 0.93)
+#define CITYX_INDOOR_CEILING 0.85
+#define CITYX_INDOOR_FLOOR 1.1
+
+// The sky's light as a room has it, before the room's shade of it.
+half3 CityXIndoorDaylight(half3 normalWS)
+{
+    half3 even = max(SampleSH(half3(0.0, 0.0, 0.0)), half3(0.0, 0.0, 0.0));
+    half bright = dot(even, half3(0.2126, 0.7152, 0.0722));
+    return lerp(even, bright * CITYX_INDOOR_TINT, CITYX_INDOOR_GREYED) * lerp(CITYX_INDOOR_CEILING, CITYX_INDOOR_FLOOR, normalWS.y * 0.5 + 0.5);
+}
+
 // Which side of a wall a light is on (View/CityLightLayers.cs): a light on the interior layer lights only indoor surfaces, one on the
 // exterior layer only outdoor ones. The city's own lamps carry one or the other; a light somebody carries or lights carries neither.
 // MUST match CityLightLayers.Interior / Exterior.
@@ -104,6 +125,63 @@ bool CityXShineOutThroughWindows(inout Light light, uint i)
     light.shadowAttenuation = saturate((light.shadowAttenuation - (1.0 - shadow.x)) / shadow.x);
     light.distanceAttenuation *= saturate(shadow.x / CITYX_ROOM_LAMP_SHADOW_STRENGTH);
     return true;
+}
+
+// THE LIT ROOMS nearest the camera, as boxes (View/Lighting/RoomFill.cs packs them, RoomLightDirector sets them): per room,
+// CITYX_ROOM_FILL_STRIDE entries: (origin x, origin z, floor y, height), (x axis x, z, z axis x, z), floor plan (xMin, zMin, xMax, zMax),
+// two rooms cut out of it the same, colour. MUST match RoomFill.Stride / RoomFill.Nudge and RoomLightDirector.MaxFilledRooms.
+#define CITYX_MAX_ROOM_FILLS 32
+#define CITYX_ROOM_FILL_STRIDE 6
+#define CITYX_ROOM_FILL_NUDGE 0.05
+
+CBUFFER_START(CityXRoomFills)
+float4 _CityXRoomFills[CITYX_MAX_ROOM_FILLS * CITYX_ROOM_FILL_STRIDE];
+float _CityXRoomFillCount;
+CBUFFER_END
+
+// Whether the point q is in lit room <room>'s box, less the rooms carved from it.
+bool CityXInRoomFill(int room, float3 q)
+{
+    int at = room * CITYX_ROOM_FILL_STRIDE;
+    float4 frame = _CityXRoomFills[at];
+    float4 axes = _CityXRoomFills[at + 1];
+    float4 area = _CityXRoomFills[at + 2];
+    float4 cutA = _CityXRoomFills[at + 3];
+    float4 cutB = _CityXRoomFills[at + 4];
+    float2 d = q.xz - frame.xy;
+    float2 p = float2(dot(d, axes.xy), dot(d, axes.zw));
+    float y = q.y - frame.z;
+    bool inside = y >= 0.0 && y <= frame.w && all(p >= area.xy) && all(p <= area.zw);
+    bool cut = (all(p >= cutA.xy) && all(p <= cutA.zw)) || (all(p >= cutB.xy) && all(p <= cutB.zw));
+    return inside && !cut;
+}
+
+// A ROOM'S LAMP LIGHTS ITS OWN ROOM. A ceiling lamp carries the number of its room's box in its layers (CityLightLayers.MarkRoom: one
+// more than its place among the lit rooms above, 0 for none). In its room it lights as it always did. Out of it, it lights only as far
+// as it holds a shadow map, the one thing that knows where the walls and the doorways are (the few lamps nearest the eye do:
+// RoomLampShadows), its shadow solid there and its brightness following the map as it fades in; with no map it lights nothing beyond its
+// own walls. Without this every lamp past those few shone through the partitions onto the floor of the room next door and the storey's
+// corridor (owner, 2026-12-11: "lighting passing through walls showing where it should be dark").
+// MUST match CityLightLayers.RoomShift / RoomBits.
+#define CITYX_ROOM_SHIFT 5
+#define CITYX_ROOM_MASK 0x3Fu
+
+void CityXKeepLampToItsRoom(inout Light light, uint i, float3 positionWS, float3 normalWS)
+{
+    uint room = (light.layerMask >> CITYX_ROOM_SHIFT) & CITYX_ROOM_MASK;
+    if (room == 0u || (int)room > min((int)_CityXRoomFillCount, CITYX_MAX_ROOM_FILLS)
+        || CityXInRoomFill((int)room - 1, positionWS + normalWS * CITYX_ROOM_FILL_NUDGE))
+    {
+        return;
+    }
+    half4 shadow = GetAdditionalLightShadowParams(CityXAdditionalLightIndex(i));
+    if (shadow.w < 0.0 || shadow.x <= 0.0)
+    {
+        light.distanceAttenuation = 0.0;
+        return;
+    }
+    light.shadowAttenuation = saturate((light.shadowAttenuation - (1.0 - shadow.x)) / shadow.x);
+    light.distanceAttenuation *= saturate(shadow.x / CITYX_ROOM_LAMP_SHADOW_STRENGTH);
 }
 
 // A carried light's falloff (CITYX_BEAM_LIGHT_LAYER) on what is <under> the ground (0 under the sky, 1 in a tunnel): the square of the
@@ -245,6 +323,8 @@ half4 CityXToonFragmentPBR(InputData inputData, SurfaceData surfaceData)
     AmbientOcclusionFactor aoFactor = CityXOcclusion(inputData, surfaceData);
     uint meshRenderingLayers = GetMeshRenderingLayer();
     Light mainLight = GetMainLight(inputData, shadowMask, aoFactor);
+    // In a room (by the eye), the room's share of the sky's light, as its walls have it.
+    inputData.bakedGI = lerp(inputData.bakedGI, CityXIndoorDaylight(inputData.normalWS) * (1.0 - _CityXIndoorShade), _CityXEyeIndoors);
 
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
 
@@ -294,6 +374,7 @@ half4 CityXToonFragmentPBR(InputData inputData, SurfaceData surfaceData)
     LIGHT_LOOP_BEGIN(pixelLightCount)
         Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, aoFactor);
         CityXThrowBeam(light, lightIndex, inputData.positionWS, _CityXUnderground);
+        CityXKeepLampToItsRoom(light, lightIndex, inputData.positionWS, inputData.normalWS);
 
 #ifdef _LIGHT_LAYERS
         if (IsMatchingLightLayer(light.layerMask, meshRenderingLayers))

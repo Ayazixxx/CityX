@@ -118,6 +118,31 @@ namespace CityX.View
                     RoomLighting.BounceOuterAngle, RoomLighting.BounceInnerAngle);
             }
             LightsOn = true;
+            _markedPlace = Unmarked;
+        }
+
+        private const int Unmarked = int.MinValue;
+        private int _markedPlace = Unmarked;
+
+        /// <summary>
+        /// Tells its lamps and bounces which of the shaders' lit-room boxes is theirs (<paramref name="place"/>; -1: none), so they light
+        /// this room and not the next one through the wall (CityLightLayers.MarkRoom).
+        /// </summary>
+        internal void MarkLights(int place)
+        {
+            if (!LightsOn || place == _markedPlace)
+            {
+                return;
+            }
+            _markedPlace = place;
+            foreach (Light lamp in _lamps)
+            {
+                CityLightLayers.MarkRoom(lamp, place);
+            }
+            foreach (Light bounce in _bounces)
+            {
+                CityLightLayers.MarkRoom(bounce, place);
+            }
         }
 
         /// <summary>Gives its lights back to <paramref name="director"/>'s pool (switched off, no shadow). Null: the pool is gone, and its lights with it.</summary>

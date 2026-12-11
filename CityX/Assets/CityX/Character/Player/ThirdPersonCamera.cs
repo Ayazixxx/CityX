@@ -910,6 +910,7 @@ namespace CityX.Character
             _indoorBlend = teleported || _arm < 0.0f ? enclosure
                 : Mathf.MoveTowards(_indoorBlend, enclosure, (enclosure > _indoorBlend ? IndoorBlendInPerSecond : IndoorBlendOutPerSecond) * Time.deltaTime);
             float indoor = IndoorBlend;
+            CityX.World.CurrentSky.EyeIndoors = indoor;
 
             // The recoil kick and roll jolt ride on top of where you are
             // aiming; a positive kick raises the view, i.e. LOWERS the pitch, and a spray's sideways wander turns it.

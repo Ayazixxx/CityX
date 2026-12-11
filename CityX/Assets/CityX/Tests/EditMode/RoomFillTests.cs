@@ -219,12 +219,16 @@ namespace CityX.Tests
         [Test]
         public void TheShaderKnowsHowARoomIsPacked()
         {
-            // The facade shader reads the rooms with its own constants (CityXRoomFill); they have to say what RoomFill and RoomLightDirector say.
-            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "CityX/View/Shaders/FacadeForwardPass.hlsl"));
+            // The shaders read the rooms with their own constants (CityXInRoomFill, in the lighting both of them share); they have to say
+            // what RoomFill, RoomLightDirector and CityLightLayers say.
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "CityX/View/Shaders/CityXToonLighting.hlsl"));
             float Define(string name) => float.Parse(Regex.Match(text, $@"#define {name} ([0-9.]+)").Groups[1].Value, CultureInfo.InvariantCulture);
             Assert.AreEqual(RoomLightDirector.MaxFilledRooms, Define("CITYX_MAX_ROOM_FILLS"));
             Assert.AreEqual(RoomFill.Stride, Define("CITYX_ROOM_FILL_STRIDE"));
             Assert.AreEqual(RoomFill.Nudge, Define("CITYX_ROOM_FILL_NUDGE"), 1e-6f);
+            Assert.AreEqual(CityLightLayers.RoomShift, Define("CITYX_ROOM_SHIFT"), "where a lamp's room is in its layers");
+            uint mask = System.Convert.ToUInt32(Regex.Match(text, @"#define CITYX_ROOM_MASK 0x([0-9A-Fa-f]+)u").Groups[1].Value, 16);
+            Assert.AreEqual(CityLightLayers.RoomBits >> CityLightLayers.RoomShift, mask, "how many layers a lamp's room takes");
 
             // And the packing itself: the room's origin, axes, plan and light where the shader looks for them.
             RoomLightPlan plan = null;

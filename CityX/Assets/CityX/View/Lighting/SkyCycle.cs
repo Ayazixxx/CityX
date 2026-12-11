@@ -61,7 +61,7 @@ namespace CityX.View
         /// HDR and the curve brings the highlights back down with a roll-off
         /// instead of clipping them.
         /// </summary>
-        public const float SunIntensityNoon = 2.4f;
+        public const float SunIntensityNoon = 1.9f;   // 2.4 until the shade's fill was raised (AmbientDayEnergy): with the fill, the sunlit side is as bright as it was
 
         /// <summary>
         /// Real moonlight is about a millionth of sunlight, which is far too
@@ -107,8 +107,15 @@ namespace CityX.View
         // --- brightness is low, and multiplying them together into one colour
         // --- would hide that and invite somebody to "fix" the dimness later.
 
-        public static readonly Color AmbientDayColour = new Color(0.45f, 0.58f, 0.85f);
-        public const float AmbientDayEnergy = 0.3f;
+        // --- THE SHADE IS A COLOUR, NOT THE DARK (2026-12-11). The fill above was Godot's, a fifth of this, under a sun that shaded smoothly.
+        // --- With the cel look a surface is lit or it is not, and at that fill whatever was not (a street in a tower's shadow, the side
+        // --- of a body, every room by day) came out at about four tenths of the lit side's brightness on the screen: murk (owner: "it leaves a
+        // --- lot of darks spots where you dont want them"; "both indoor and outdoor lighting is flawed"). Drawn and stylised games hold the
+        // --- shade at six or seven tenths of the light, cool against it, and the form is carried by the hard edge and the lines, which a
+        // --- brighter fill does not soften. Still blue, and the sun a little lower to keep the sunlit side where it was.
+
+        public static readonly Color AmbientDayColour = new Color(0.62f, 0.74f, 0.98f);
+        public const float AmbientDayEnergy = 0.8f;
 
         public static readonly Color AmbientNightColour = new Color(0.12f, 0.15f, 0.28f);
 
@@ -208,25 +215,46 @@ namespace CityX.View
         public const float MoonAngularRadius = 1.5f;
 
         /// <summary>
-        /// Below this elevation, a light stops casting shadows instead of
-        /// stretching them to extreme length across the street.
-        ///
-        /// A caster's shadow reaches roughly height/tan(elevation) along the
-        /// ground -- for a ~2m-tall character that is already 5-6m at this
-        /// threshold, and it keeps growing without bound as elevation
-        /// approaches zero. Past a certain length that shadow's far end
-        /// reaches nearby building facades, and from most third-person
-        /// camera angles a long, near-horizontal ground shadow foreshortens
-        /// against a vertical wall behind it and reads as though it were
-        /// cast ONTO the wall, floating -- correct geometry, but it looks
-        /// exactly like a broken shadow. Cutting shadows off before the sun
-        /// or moon gets that low avoids it, the same trade every game with
-        /// a day/night cycle makes rather than rendering true sunrise/
-        /// sunset-length shadows. Costs about 5-6 minutes of shadowless
-        /// dawn/dusk out of the 34-minute cycle, which is not something a
-        /// player is likely to consciously notice.
+        /// How high the sun stands at noon, degrees: its path leans, as it does over any city away from the equator. Straight overhead (as it
+        /// was until 2026-12-11) no wall in the city is ever in the sun at midday: every facade, every street front was in shade for the
+        /// middle of the day, the ground and the roofs alone lit (owner: "it leaves a lot of darks spots where you dont want them").
         /// </summary>
-        public const float MinShadowElevationSine = 0.35f; // ~20.5 degrees
+        public const float NoonElevationDegrees = 64.0f;
+
+        /// <summary>How far the path of the sun and the moon leans from the upright, degrees.</summary>
+        public const float ArcLeanDegrees = 90.0f - NoonElevationDegrees;
+
+        /// <summary>The sine of the highest the sun and the moon stand.</summary>
+        public static readonly float PeakElevationSine = Mathf.Cos(ArcLeanDegrees * Mathf.Deg2Rad);
+
+        /// <summary>
+        /// The LIGHT of the sun or the moon never comes from lower than this, degrees, however low the body itself stands (its disc in the sky
+        /// goes on down to the horizon): a shadow reaches height / tan(elevation) along the ground, without end as that nears zero, and the
+        /// light fades to nothing on its way down anyway. Until 2026-12-11 a body under 20 degrees cast NO shadow instead, to be rid of the
+        /// long ones: for the first and last of every day and night its light went straight through every building, onto streets and into
+        /// rooms that should have been dark (owner: "lighting passing through walls showing where it should be dark").
+        /// </summary>
+        public const float LowestLightDegrees = 14.0f;
+
+        /// <summary>Toward the sun (or the moon) at <paramref name="pitchDegrees"/> of its path, in the world: where its disc is in the sky.</summary>
+        public static Vector3 TowardBody(float pitchDegrees)
+        {
+            return -(Quaternion.Euler(0.0f, AzimuthDegrees, ArcLeanDegrees) * Quaternion.Euler(-pitchDegrees, 0.0f, 0.0f) * Vector3.forward);
+        }
+
+        /// <summary>The way its light travels: from the body, or from <see cref="LowestLightDegrees"/> up over the same horizon when it is lower.</summary>
+        public static Quaternion LightRotation(float pitchDegrees)
+        {
+            Vector3 toward = TowardBody(pitchDegrees);
+            float lowest = Mathf.Sin(LowestLightDegrees * Mathf.Deg2Rad);
+            if (toward.y < lowest)
+            {
+                var flat = new Vector3(toward.x, 0.0f, toward.z);
+                flat = flat.sqrMagnitude > 1e-8f ? flat.normalized : Vector3.forward;
+                toward = flat * Mathf.Cos(LowestLightDegrees * Mathf.Deg2Rad) + Vector3.up * lowest;
+            }
+            return Quaternion.LookRotation(-toward, Vector3.up);
+        }
 
         /// <summary>
         /// How far the glow around a body reaches, in degrees. Reported
@@ -366,13 +394,14 @@ namespace CityX.View
             // pitch about this axis, works out to -sin(pitch). Godot's version
             // checked this numerically against eight angles round the circle
             // rather than assuming it, and the same identity holds here.
-            float sunElevation = -Mathf.Sin(sunPitch * Mathf.Deg2Rad);
-            float moonElevation = -Mathf.Sin(moonPitch * Mathf.Deg2Rad);
+            // (Times the lean of the path: TowardBody.)
+            float sunElevation = -Mathf.Sin(sunPitch * Mathf.Deg2Rad) * PeakElevationSine;
+            float moonElevation = -Mathf.Sin(moonPitch * Mathf.Deg2Rad) * PeakElevationSine;
 
             float sunIntensity = SunIntensityNoon *
-                Mathf.Pow(Mathf.Clamp01(sunElevation), ElevationFalloffExponent);
+                Mathf.Pow(Mathf.Clamp01(sunElevation / PeakElevationSine), ElevationFalloffExponent);
             float moonIntensity = MoonIntensityPeak *
-                Mathf.Pow(Mathf.Clamp01(moonElevation), ElevationFalloffExponent);
+                Mathf.Pow(Mathf.Clamp01(moonElevation / PeakElevationSine), ElevationFalloffExponent);
 
             // Smoothed across a band straddling the horizon, so dusk shifts
             // gradually instead of the whole world's ambient snapping the
@@ -419,7 +448,7 @@ namespace CityX.View
             return new State(sunPitch, moonPitch, sunElevation, moonElevation,
                 daylight, sunset, sunColour, sunIntensity, MoonColour, moonIntensity,
                 ambient, horizon, skyTop, groundBottom, skyEnergy, groundEnergy,
-                sunElevation > MinShadowElevationSine, moonElevation > MinShadowElevationSine,
+                sunElevation > 0.0f, moonElevation > 0.0f,
                 domeHorizon, domeTop, domeEnergy, domeCurve);
         }
 

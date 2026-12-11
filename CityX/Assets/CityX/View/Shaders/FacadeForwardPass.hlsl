@@ -27,7 +27,6 @@ SAMPLER(sampler_FacadeNormal);
 // sky's light the inside of a building does NOT get (0 = all of it, like the street; 0.7 = a third of it). 0 when nothing sets it.
 CBUFFER_START(CityXGlobals)
 float _CityXWetness;
-float _CityXIndoorShade;
 CBUFFER_END
 
 // A room light is a fitting, not a point: its light falls off as 1 / (d^2 + r^2), not 1 / d^2, with r this radius in metres (the squared value).
@@ -45,21 +44,8 @@ void CityXSoftenFitting(inout Light light, uint i, float3 positionWS)
     }
 }
 
-// The bounced light of the lit rooms nearest the camera (View/Lighting/RoomFill.cs packs them, RoomLightDirector sets them): an even light on
-// every surface of a lit room, which its lamps (spots shining down) do not give. A surface belongs to the room it FACES: the point
-// CITYX_ROOM_FILL_NUDGE in front of it is tested against each room's box, less the rooms carved from it. Per room, CITYX_ROOM_FILL_STRIDE
-// entries: (origin x, origin z, floor y, height), (x axis x, z, z axis x, z), floor plan (xMin, zMin, xMax, zMax), two cuts the same, colour.
-// MUST match RoomFill.Stride / RoomFill.Nudge and RoomLightDirector.MaxFilledRooms.
-#define CITYX_MAX_ROOM_FILLS 32
-#define CITYX_ROOM_FILL_STRIDE 6
-#define CITYX_ROOM_FILL_NUDGE 0.05
-
-CBUFFER_START(CityXRoomFills)
-float4 _CityXRoomFills[CITYX_MAX_ROOM_FILLS * CITYX_ROOM_FILL_STRIDE];
-float _CityXRoomFillCount;
-CBUFFER_END
-
-// The lit rooms' bounced light on the surface at positionWS facing normalWS (RoomFill.Covers is the same test).
+// The bounced light of the lit rooms nearest the camera (CityXToonLighting.hlsl has their boxes): an even light on every surface of a lit
+// room, which its lamps (spots shining down) do not give. A surface belongs to the room it FACES (RoomFill.Covers is the same test).
 half3 CityXRoomFill(float3 positionWS, float3 normalWS)
 {
     float3 q = positionWS + normalWS * CITYX_ROOM_FILL_NUDGE;
@@ -67,20 +53,9 @@ half3 CityXRoomFill(float3 positionWS, float3 normalWS)
     int count = min((int)_CityXRoomFillCount, CITYX_MAX_ROOM_FILLS);
     [loop] for (int i = 0; i < count; i++)
     {
-        int at = i * CITYX_ROOM_FILL_STRIDE;
-        float4 frame = _CityXRoomFills[at];
-        float4 axes = _CityXRoomFills[at + 1];
-        float4 area = _CityXRoomFills[at + 2];
-        float4 cutA = _CityXRoomFills[at + 3];
-        float4 cutB = _CityXRoomFills[at + 4];
-        float2 d = q.xz - frame.xy;
-        float2 p = float2(dot(d, axes.xy), dot(d, axes.zw));
-        float y = q.y - frame.z;
-        bool inside = y >= 0.0 && y <= frame.w && all(p >= area.xy) && all(p <= area.zw);
-        bool cut = (all(p >= cutA.xy) && all(p <= cutA.zw)) || (all(p >= cutB.xy) && all(p <= cutB.zw));
-        if (inside && !cut)
+        if (CityXInRoomFill(i, q))
         {
-            fill += half3(_CityXRoomFills[at + 5].rgb);
+            fill += half3(_CityXRoomFills[i * CITYX_ROOM_FILL_STRIDE + 5].rgb);
         }
     }
     return fill;
@@ -276,6 +251,10 @@ half4 CityXFragmentPBR(InputData inputData, SurfaceData surfaceData, bool indoor
     Light mainLight = GetMainLight(inputData, shadowMask, aoFactor);
 
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
+    if (indoors)
+    {
+        inputData.bakedGI = CityXIndoorDaylight(inputData.normalWS);   // (the room's shade of it is the surface's occlusion)
+    }
 
     LightingData lightingData = CreateLightingData(inputData, surfaceData);
     lightingData.giColor = GlobalIllumination(brdfData, brdfDataClearCoat, surfaceData.clearCoatMask,
@@ -331,6 +310,10 @@ half4 CityXFragmentPBR(InputData inputData, SurfaceData surfaceData, bool indoor
         Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, aoFactor);
         CityXSoftenFitting(light, lightIndex, inputData.positionWS);
         CityXThrowBeam(light, lightIndex, inputData.positionWS, underground ? 1.0 : 0.0);
+        if (indoors)
+        {
+            CityXKeepLampToItsRoom(light, lightIndex, inputData.positionWS, inputData.normalWS);   // (outdoors: CityXShineOutThroughWindows)
+        }
         bool outThroughWindows = !indoors && !underground && CityXShineOutThroughWindows(light, lightIndex);
 
 #ifdef _LIGHT_LAYERS

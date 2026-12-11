@@ -76,6 +76,32 @@ namespace CityX.View
         /// and a room is what its own lamps make it (2026-10-09 lighting pass).
         /// </summary>
         public const float IndoorShadeDay = 0.65f;
+
+        /// <summary>
+        /// The same by day for an eye that is itself indoors (CurrentSky.EyeIndoors): eyes that have come in from the street open to the
+        /// room, as a camera's exposure does in any game since eye adaptation, and what was a dim box from the pavement is a room lit by
+        /// its windows from inside it (owner, 2026-12-11: "it leaves a lot of darks spots where you dont want them"). The street seen
+        /// through the windows is as bright as it was. Not at night: a dark room is dark.
+        /// </summary>
+        public const float IndoorShadeDayFromIndoors = 0.3f;
+
+        /// <summary>How fast the eye opens to a room and closes to the street again, a second (of the whole change).</summary>
+        public const float EyeOpensPerSecond = 0.9f, EyeClosesPerSecond = 2.5f;
+
+        private static readonly int EyeIndoors = Shader.PropertyToID("_CityXEyeIndoors");
+        private float _eyeIndoors;
+
+        /// <summary>How much of the sky's light a room does not get, by the daylight (0 to 1) and how far indoors the eye is (0 to 1).</summary>
+        public static float IndoorShadeFor(float daylight, float eyeIndoors)
+        {
+            return Mathf.Lerp(IndoorShadeNight, Mathf.Lerp(IndoorShadeDay, IndoorShadeDayFromIndoors, eyeIndoors), daylight);
+        }
+
+        /// <summary>The eye taken as already used to where it is (a capture, a teleport): no easing from where it was.</summary>
+        public void SettleTheEye()
+        {
+            _eyeIndoors = Mathf.Clamp01(CurrentSky.EyeIndoors);
+        }
         public const float IndoorShadeNight = 0.92f;   // 0.5 until the owner asked for pitch-black nights: a dark room is dark
 
         /// <summary>How bright the stars are on a clear night (CityXProceduralSky's _StarEnergy).</summary>
@@ -208,6 +234,7 @@ namespace CityX.View
             CurrentSky.Clear();
             SkyMirror.Clear();
             Shader.SetGlobalFloat(EyeUnderground, 0.0f);
+            Shader.SetGlobalFloat(EyeIndoors, 0.0f);
         }
 
         /// <summary>
@@ -219,24 +246,12 @@ namespace CityX.View
         {
             if (Sun != null)
             {
-                // NEGATED. SkyCycle's own pitch is the angle that makes
-                // -sin(pitch) equal the body's elevation (verified against
-                // Godot numerically -- see SkyCycle.At's own comment), but a
-                // Unity Directional Light shines along its OWN forward axis,
-                // and Quaternion.Euler(pitch, ...) applied directly put that
-                // forward pointing UP whenever the body was above the
-                // horizon -- every roof in the city rendered unlit while the
-                // walls caught light, because a light shining upward never
-                // reaches an upward-facing surface. Negating the pitch here
-                // is the one line that turns "elevation" into "which way the
-                // light actually travels" without touching SkyCycle's own
-                // math or any test that only ever reads its numbers.
-                Sun.transform.rotation =
-                    Quaternion.Euler(-state.SunPitchDegrees, SkyCycle.AzimuthDegrees, 0.0f);
+                // Its light, never from lower than SkyCycle.LowestLightDegrees; its disc and what goes by where it stands, from where it is.
+                Sun.transform.rotation = SkyCycle.LightRotation(state.SunPitchDegrees);
                 Sun.color = state.SunColour;
                 Sun.intensity = state.SunIntensity;
                 Sun.shadows = state.SunCastsShadow ? LightShadows.Soft : LightShadows.None;
-                CurrentSky.TowardSun = -Sun.transform.forward;
+                CurrentSky.TowardSun = SkyCycle.TowardBody(state.SunPitchDegrees);
                 // The flare is drawn at the sun's place on the screen whatever the sun's brightness, and the ground does not hide it: with the
                 // sun down, an eye looking at the street at night saw it as a pale disc lying on the road.
                 if (Sun.TryGetComponent(out UnityEngine.Rendering.LensFlareComponentSRP flare))
@@ -248,8 +263,7 @@ namespace CityX.View
 
             if (Moon != null)
             {
-                Moon.transform.rotation =
-                    Quaternion.Euler(-state.MoonPitchDegrees, SkyCycle.AzimuthDegrees, 0.0f);
+                Moon.transform.rotation = SkyCycle.LightRotation(state.MoonPitchDegrees);
                 Moon.color = state.MoonColour;
                 Moon.intensity = state.MoonIntensity;
                 Moon.shadows = state.MoonCastsShadow ? LightShadows.Soft : LightShadows.None;
@@ -296,7 +310,7 @@ namespace CityX.View
             // built-in fog is switched off so the two don't stack; its colour and distances are still kept, as the haze's inputs.
             if (HazeDrawn)
             {
-                Vector3 towardSun = Sun != null ? -Sun.transform.forward : Vector3.up;
+                Vector3 towardSun = SkyCycle.TowardBody(state.SunPitchDegrees);
                 CityHaze.Push(CityHaze.For(horizon, SkyCycle.Weathered(state.SkyTopColour, Overcast, Flash), state.SkyEnergy,
                     state.SunColour, state.SunIntensity, Overcast, 1.0f - Overcast * OvercastDiscHiding,
                     RenderSettings.fogStartDistance, RenderSettings.fogEndDistance), towardSun, aboveGround);
@@ -341,18 +355,16 @@ namespace CityX.View
                 // rather than shining through the storm.
                 float discVisible = 1.0f - Overcast * OvercastDiscHiding;
 
-                // The discs. Fed the lights' own directions rather than
-                // recomputed from the pitch, so the sun in the sky cannot drift
-                // out of step with the sun casting the shadows.
+                // The discs, where the bodies stand (their light comes from no lower than SkyCycle.LowestLightDegrees).
                 if (Sun != null)
                 {
-                    SkyDome.SetVector(SunDirection, -Sun.transform.forward);
+                    SkyDome.SetVector(SunDirection, SkyCycle.TowardBody(state.SunPitchDegrees));
                     SkyDome.SetColor(SunColour, state.SunColour);
                     SkyDome.SetFloat(SunEnergy, state.SunIntensity * discVisible);
                 }
                 if (Moon != null)
                 {
-                    SkyDome.SetVector(MoonDirection, -Moon.transform.forward);
+                    SkyDome.SetVector(MoonDirection, SkyCycle.TowardBody(state.MoonPitchDegrees));
                     SkyDome.SetColor(MoonColour, state.MoonColour);
                     // Scaled up off its own intensity, which is a legibility
                     // number for lighting the street and would leave the moon
@@ -381,7 +393,12 @@ namespace CityX.View
             }
 
             // Inside a building, less of the sky (CityMeshBuilder.Interior.cs marks what is inside).
-            Shader.SetGlobalFloat(IndoorShade, Mathf.Lerp(IndoorShadeNight, IndoorShadeDay, state.Daylight));
+            float eyeIndoors = Mathf.Clamp01(CurrentSky.EyeIndoors);
+            _eyeIndoors = Application.isPlaying
+                ? Mathf.MoveTowards(_eyeIndoors, eyeIndoors, (eyeIndoors > _eyeIndoors ? EyeOpensPerSecond : EyeClosesPerSecond) * Time.deltaTime)
+                : eyeIndoors;
+            Shader.SetGlobalFloat(EyeIndoors, _eyeIndoors);
+            Shader.SetGlobalFloat(IndoorShade, IndoorShadeFor(state.Daylight, _eyeIndoors));
             Daylight = state.Daylight;
 
             // The stars come out as the light goes, and a cloud lid hides them.

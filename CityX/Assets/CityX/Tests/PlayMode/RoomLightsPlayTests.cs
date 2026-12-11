@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using CityX.View;
 using CityX.World;
 using CityX.World.Plan;
@@ -194,6 +195,15 @@ namespace CityX.Tests
             for (int i = 0; i < RoomFill.Stride; i++) Assert.AreEqual(expected[i], given[i], $"entry {i} of the room's bounced light");
             Assert.IsTrue(room.Fill.Covers(room.Lamps[0].transform.position, Vector3.down), "the room's bounced light is not where its lamps are");
             Assert.Greater(room.Fill.Light.maxColorComponent, 0.05f, "next to no bounced light");
+
+            // Its lamps and bounces carry the box's place (one more than it), so the shaders keep each to this room (2026-12-11: lamps
+            // with no shadow map shone through the partitions into the next room).
+            foreach (Light light in room.Lamps.Concat(room.Bounces))
+            {
+                uint layers = CityLightLayers.Of(light);
+                Assert.AreEqual(1u << CityLightLayers.RoomShift, layers & CityLightLayers.RoomBits, $"{light.name} does not say which room it lights");
+                Assert.AreNotEqual(0u, layers & CityLightLayers.Interior, $"{light.name} is not an inside light any more");
+            }
 
             RoomLightDirector.Direct(room.Centre + Vector3.right * (RoomLightDirector.LightReachMetres + 50.0f));
             Assert.IsFalse(room.LightsOn);
