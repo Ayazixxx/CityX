@@ -131,10 +131,8 @@ namespace CityX.Character
         /// Bug report, confirmed directly by measurement: a real
         /// varied swing anchored on a real nearby building brought the
         /// swinging hand within 1.23m of the camera -- every grapple
-        /// anchor is on a wall (see ThirdPersonCamera.MinDistance's own
-        /// comment), so the camera is ALSO already pulled toward its own
-        /// MinDistance floor by the nearby geometry while this happens,
-        /// stacking both effects. Pulled back to a fixed distance for the
+        /// anchor is on a wall, so the camera is ALSO already pulled in
+        /// by the nearby geometry while this happens, stacking both effects. Pulled back to a fixed distance for the
         /// swing's whole duration, the same fixed-distance-for-the-duration
         /// idiom PlayerInputReader.BeginCarTransition/EndCarTransition
         /// already uses for DrivingCameraDistance.

@@ -323,33 +323,28 @@ namespace CityX.Tests
         }
 
         /// <summary>
-        /// THE ACTUAL BUG this exists to catch: a wall right on top of the
-        /// pivot used to clamp the camera down to its old 0.4m minimum,
-        /// which combined with the camera's own 0.15m near clip plane left
-        /// almost no headroom before nearby geometry (or the grapple
-        /// swing's own outstretched reach pose) ended up partly inside the
-        /// lens -- a live bug report described this as the character
-        /// "getting distorted to lengths that shouldn't be possible" while
-        /// the camera itself was the thing sitting somewhere absurd, close
-        /// enough to warp or clip whatever was in view.
+        /// A wall right behind the pivot brings the camera in on this side of it, never through it (owner, 2026-12-11: "the camera goes through
+        /// walls when in a stairwell"; it used to be held 1.5 m out whatever stood nearer), and the body it is then inside of is not drawn.
         /// </summary>
         [UnityTest]
-        public IEnumerator NeverPullsCloserThanMinDistanceEvenAgainstAWallRightOnTopOfThePivot()
+        public IEnumerator AWallRightBehindThePivotBringsTheCameraInOnThisSideOfIt()
         {
             var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            wall.transform.position = _target.transform.position - Vector3.forward * 0.5f;
+            wall.transform.position = _target.transform.position - Vector3.forward * 0.75f;   // its face half a metre behind, where a body's own width puts it
             wall.transform.localScale = new Vector3(20.0f, 20.0f, 0.5f);
+            Physics.SyncTransforms();
             try
             {
+                yield return null;
                 yield return null;
 
                 const float fallbackHeight = 1.8f;
                 Vector3 pivot = _target.transform.position +
                     Vector3.up * (_camera.PivotHeightFraction * fallbackHeight);
                 float actualDistance = Vector3.Distance(_cameraObject.transform.position, pivot);
-                Assert.GreaterOrEqual(actualDistance, _camera.MinDistance - 0.01f,
-                    $"the camera sat {actualDistance:0.00}m from the pivot against a wall right on top " +
-                    "of it -- closer than its own MinDistance, exactly the near-clip distortion this guards against");
+                Assert.Greater(_cameraObject.transform.position.z, wall.transform.position.z + 0.25f + 0.1f,
+                    $"the camera is in or behind the wall, {actualDistance:0.00} m from the pivot");
+                Assert.GreaterOrEqual(actualDistance, ThirdPersonCamera.LeastDistance - 0.01f, "the camera came into the head");
             }
             finally
             {

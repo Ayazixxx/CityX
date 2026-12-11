@@ -44,6 +44,15 @@ Placement: `camera = pivot + R(pitch, yaw) * (shoulder, FramingHeight * (1 - aim
 the pivot (inside the body's capsule) toward that point, so a low ceiling or a wall pulls the camera in along the same line. Indoors, under a
 ceiling about a storey up, the raised camera meets the ceiling sooner than the old level one did and comes in closer.
 
+**A wall brings the camera all the way in (2026-12-11).** Owner, with a picture from a stairwell: "the camera goes through walls when in a
+stairwell". The arm used to stop at 1.5 m (`MinDistance`) whatever stood nearer, so any wall closer than that (a stairwell, a corridor,
+a back to a building) left the camera on its far side, looking into the next room. Now it comes in as far as the wall makes it, down to
+`LeastDistance` 0.3 m (what the sewers already did), and the body is not drawn while the camera is within 0.95 m of it (`HideBodyWithin`),
+so nothing of it fills the lens; it casts its shadow still. `StairwellCameraPlayTests` stands the real body and camera on the stairs of six
+real buildings (both floors' flights, the middle and both sides of every other step, 8 headings, looking level, down at 60 degrees and up)
+and fails on any look with a wall between the body and the camera: 2,980 of 12,960 before, none after. Spots where no body could stand
+are left out (a car park's decks are not at the plan's storey height).
+
 **Tuning live:** `/camera` shows the numbers. Each of these sets one, for the session only:
 
 - `/camera height <m>`

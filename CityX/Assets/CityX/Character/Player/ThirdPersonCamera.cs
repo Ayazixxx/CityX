@@ -171,31 +171,12 @@ namespace CityX.Character
         public LayerMask CollisionLayers = ~0;
 
         /// <summary>
-        /// NEVER PULLS CLOSER THAN THIS, even against a wall right on top of
-        /// the pivot -- a live bug report, confirmed directly with a
-        /// screenshot: swinging near buildings (which is to say, swinging
-        /// at all, since every anchor is on one) let this clamp down to its
-        /// old 0.4m, which combined with the camera's own 0.15m near clip
-        /// plane left almost no headroom -- an outstretched limb (the
-        /// swing's own arm reach pose, in particular) or a nearby wall
-        /// corner would end up partly inside the near clip plane or so
-        /// close the lens shows nothing but a warped close-up, which is
-        /// exactly what "gets distorted to lengths that shouldn't be
-        /// possible" and "the camera keeps moving, the character stays
-        /// still" describe -- the character never moved or deformed at
-        /// all; the CAMERA was the thing sitting somewhere absurd. 1.5m
-        /// still lets the camera work in this city's own narrow alleys
-        /// (see this class's own doc comment) without ever getting close
-        /// enough to clip through anything it is trying to look at.
+        /// As close as a wall brings the camera in, metres: never held further out than the wall, or it looks through the wall into what is behind it
+        /// (owner, 2026-12-11, in a stairwell: "the camera goes through walls"; a least distance of 1.5 m left it on the far side of any wall nearer
+        /// than that, in a stairwell, a corridor, a tunnel or with the back to a building). The body it is then inside of is not drawn while the
+        /// camera is within <see cref="HideBodyWithin"/> of it, so nothing of it fills the lens.
         /// </summary>
-        public float MinDistance = 1.5f;
-
-        /// <summary>
-        /// Under the ground (a tunnel, a manhole's neck) the camera comes in as close as this to stay inside the walls: every face of a
-        /// tunnel looks inward, so a camera standing in the rock behind one sees straight through it to the sky. The body it is then
-        /// inside of is not drawn while the camera is within <see cref="HideBodyWithin"/> of it.
-        /// </summary>
-        public const float UndergroundMinDistance = 0.3f;
+        public const float LeastDistance = 0.3f;
 
         public const float HideBodyWithin = 0.95f;
 
@@ -999,15 +980,12 @@ namespace CityX.Character
                 nearest = hit.distance;
             }
 
-            bool underground = CityX.World.CurrentSewers.DarknessAt(Target.position + Vector3.up * (0.5f * scale)) > 0.05f;
-            float allowed = nearest < wantedDistance
-                ? Mathf.Max((underground ? UndergroundMinDistance : MinDistance) * scale, nearest - 0.1f * scale)
-                : wantedDistance;
+            float allowed = nearest < wantedDistance ? Mathf.Max(LeastDistance * scale, nearest - 0.1f * scale) : wantedDistance;
             // In at once, back out at a drift (CameraRoom.Arm): a door frame or a pillar passing no longer pops the picture in and out.
             _arm = _arm < 0.0f || teleported ? allowed : CameraRoom.Arm(_arm, allowed, wantedDistance, _wantedArm, ArmOutMetresPerSecond * scale, Time.deltaTime);
             _wantedArm = wantedDistance;
             wanted = pivot + direction * _arm;
-            ShowBody(!underground || Vector3.Distance(pivot, wanted) >= HideBodyWithin * scale);
+            ShowBody(Vector3.Distance(pivot, wanted) >= HideBodyWithin * scale);
 
             // The impact shake, last: after the walls have had their say, and only on where the picture is taken from.
             wanted += rotation * (TickShake(Time.deltaTime) * scale);
