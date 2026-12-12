@@ -837,3 +837,24 @@ runs of the night before: standing 95 and 90 fps for 91 and 89 (medians 10.3 and
 for 82 and 83. No more than the runs differ by among themselves: what the streamer saves is in the fill, and was timed there.
 A sprint in the editor still has a frame or two of 100 to 200 ms (104 and 141 ms in these runs, 196 and 132 the night before,
 at the same places on the way); the built benchmark's worst sprinting frame was 75 ms on 2026-12-09. Not looked into here.
+
+### The built game, and the first hobo (2026-12-12)
+
+The built benchmark (`PerfBuild.BuildBenchmarkPlayerProfiled`, a development build, RTX 3070 laptop, 2560x1600, the default three
+phases): **standing 124 fps** (worst frame 14.9 ms), **sprinting 120 fps**, **flying 106 fps** (worst 32.6 ms). On 2026-12-09
+a release build gave 125, 132 and 112. No frame over 100 ms in any phase.
+
+The sprint had two frames over 33 ms, 76.5 and 54.0 ms, one after the other 0.7 s in, and a profile of its first six seconds
+(`-bench-profile 6`; `ProfileReport` reads the last 2,000 frames of a recording, so a whole sprint's first seconds are not in
+it) named both: **the first hobo to come near**. `NpcPersona.Start` 62.7 ms, the dressing; and in his first living frame
+`SwordsmanBrain.Update` 18.6 ms, 135 methods compiled as they first ran. One hobo is dressed and thrown away as the city
+loads (`MobSpawner.WarmAHobo`, 2026-12-03), and it was not enough. Timed one after another in the editor after that one: the
+next hobo 93 ms to dress (the first in a coat) and 77 ms for his first frame; the one after 57 ms (the first in a hoodie);
+every one from the third on 10 to 14 ms and 2 to 3 ms.
+
+So more are warmed (`MobSpawner.WarmTheHobos`): as many as it takes for them to wear, between them, everything a hobo can
+(`WarmSeeds`: the seed that dresses one the most, then whichever adds the most not yet worn; eight at most), each of another
+look and weapon, and the last is left alive two frames, far under the ground, so a hobo's first frames are run there too.
+The same benchmark after, twice: **no frame over 33 ms in the sprint** (worst 25.4 and 32.0 ms; 121 and 115 fps). What it
+adds to the load was not measured in the built game; by the editor's timing of each hobo, some 0.3 s behind the loading screen.
+`WarmHoboPlayTests` (the warmed ones wear everything between them; none is left behind).

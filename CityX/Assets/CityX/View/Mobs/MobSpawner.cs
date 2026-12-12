@@ -182,28 +182,98 @@ namespace CityX.View
 
         private void Start()
         {
-            WarmAHobo();
+            WarmTheHobos();
         }
 
+        /// <summary>How many hobos at most are dressed and thrown away as the city loads.</summary>
+        public const int WarmHobosAtMost = 8;
+
+        /// <summary>How many frames the last of them is left alive, far under the ground, so that a hobo's first frames are run here too.</summary>
+        public const int WarmFramesAlive = 2;
+
         /// <summary>
-        /// Makes a hobo, dresses him and throws him away as the city loads, before any frame shows him: the first one to come near paid for the
-        /// dressing code's first run and his gloves' and clothes' first fitting, a 200-285 ms stall (docs/PERFORMANCE.md, "Fights of 10 to 60").
-        /// He is given the seed that dresses him the most, so the most is done here.
+        /// Makes a few hobos, dresses them and throws them away as the city loads, before any frame shows one: the first to come near paid for
+        /// the dressing code's first run and his clothes' first fitting, a 200-285 ms stall (docs/PERFORMANCE.md, "Fights of 10 to 60"). One
+        /// was not enough: the first in a coat and the first in a hoodie each still stopped the game for a frame of 60 to 90 ms, and so did
+        /// the first frame any hobo lived (his mind's code run for the first time). Between them these wear everything a hobo can
+        /// (<see cref="WarmSeeds"/>), they are of different looks and weapons, and the last lives <see cref="WarmFramesAlive"/> frames.
         /// </summary>
-        private void WarmAHobo()
+        private void WarmTheHobos()
         {
-            GameObject prefab = System.Array.Find(HoboPrefabs, candidate => candidate != null);
-            if (HoboWarmed || prefab == null || !Application.isPlaying)
+            GameObject[] prefabs = System.Array.FindAll(HoboPrefabs, candidate => candidate != null);
+            if (HoboWarmed || prefabs.Length == 0 || !Application.isPlaying)
             {
                 return;
             }
             HoboWarmed = true;
-            GameObject warm = Instantiate(prefab, transform.position + Vector3.down * 500.0f, Quaternion.identity);
-            if (warm.TryGetComponent(out NpcPersona persona) && warm.TryGetComponent(out RandomOutfit outfit))
+            int[] seeds = prefabs[0].TryGetComponent(out RandomOutfit outfit) ? WarmSeeds(outfit.Slots, WarmHobosAtMost) : new[] { 1 };
+            for (int i = 0; i < seeds.Length; i++)
             {
-                persona.Settle(MostDressedSeed(outfit.Slots));   // dressed now (RandomOutfit), not at his first frame
+                // Under the spawner, so that he goes with it if it goes first.
+                GameObject warm = Instantiate(prefabs[i * prefabs.Length / seeds.Length], transform.position + Vector3.down * 500.0f, Quaternion.identity, transform);
+                if (warm.TryGetComponent(out NpcPersona persona))
+                {
+                    persona.Settle(seeds[i]);   // dressed now (RandomOutfit), not at his first frame
+                }
+                if (i < seeds.Length - 1)
+                {
+                    DestroyImmediate(warm);
+                }
+                else
+                {
+                    StartCoroutine(ThrowAwayAfterAFewFrames(warm));
+                }
             }
-            DestroyImmediate(warm);
+        }
+
+        private static System.Collections.IEnumerator ThrowAwayAfterAFewFrames(GameObject warm)
+        {
+            for (int frame = 0; frame < WarmFramesAlive; frame++)
+            {
+                yield return null;
+            }
+            if (warm != null)
+            {
+                Destroy(warm);
+            }
+        }
+
+        /// <summary>
+        /// The seeds of the hobos dressed as the city loads: the one that puts the most on him, then, of the first
+        /// <see cref="WarmSeedsTried"/>, whichever adds the most that none before it wore, until nothing new is left or there are
+        /// <paramref name="atMost"/>.
+        /// </summary>
+        public static int[] WarmSeeds(RandomOutfit.Slot[] slots, int atMost)
+        {
+            var seeds = new List<int> { MostDressedSeed(slots) };
+            var worn = new HashSet<string>(RandomOutfit.Choose(slots, seeds[0]));
+            while (seeds.Count < atMost)
+            {
+                int best = 0, most = 0;
+                for (int seed = 1; seed <= WarmSeedsTried; seed++)
+                {
+                    int added = 0;
+                    foreach (string item in RandomOutfit.Choose(slots, seed))
+                    {
+                        if (!worn.Contains(item))
+                        {
+                            added++;
+                        }
+                    }
+                    if (added > most)
+                    {
+                        most = added;
+                        best = seed;
+                    }
+                }
+                if (most == 0)
+                {
+                    break;
+                }
+                seeds.Add(best);
+                worn.UnionWith(RandomOutfit.Choose(slots, best));
+            }
+            return seeds.ToArray();
         }
 
         /// <summary>Of the first <see cref="WarmSeedsTried"/> seeds, the one that puts the most on him.</summary>
