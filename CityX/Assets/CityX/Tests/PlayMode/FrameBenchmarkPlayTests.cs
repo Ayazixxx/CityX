@@ -190,7 +190,8 @@ namespace CityX.Tests
             int height = int.TryParse(Environment.GetEnvironmentVariable("CITYX_BENCH_H"), out int h) ? h : 1600;
             // Optional what-ifs, on a COPY of the pipeline asset so nothing on disk is touched:
             //   CITYX_BENCH_MSAA (1/2/4/8), CITYX_BENCH_SHADOW (distance in metres, 0 = off), CITYX_BENCH_SCALE (render scale),
-            //   CITYX_BENCH_CASCADES (1-4), CITYX_BENCH_SHADOWRES (shadow map size), CITYX_BENCH_QUICK=1 (standing phase only).
+            //   CITYX_BENCH_CASCADES (1-4), CITYX_BENCH_SHADOWRES (shadow map size), CITYX_BENCH_QUICK=1 (standing phase only),
+            //   CITYX_BENCH_NO_FAR_FURNITURE=1 (without the furniture drawn in the rooms seen from the street: what StoreyFurnitureView costs).
             var pipeline = (QualitySettings.renderPipeline != null ? QualitySettings.renderPipeline : UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline)
                 as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
             string overrides = "";
@@ -203,6 +204,17 @@ namespace CityX.Tests
                 if (int.TryParse(Environment.GetEnvironmentVariable("CITYX_BENCH_CASCADES"), out int cascades)) { copy.shadowCascadeCount = cascades; overrides += $" cascades={cascades}"; }
                 if (int.TryParse(Environment.GetEnvironmentVariable("CITYX_BENCH_SHADOWRES"), out int shadowRes)) { copy.mainLightShadowmapResolution = shadowRes; overrides += $" shadowRes={shadowRes}"; }
                 QualitySettings.renderPipeline = copy;
+            }
+
+            if (Environment.GetEnvironmentVariable("CITYX_BENCH_NO_FAR_FURNITURE") == "1")
+            {
+                var farFurniture = UnityEngine.Object.FindFirstObjectByType<CityX.View.StoreyFurnitureView>();
+                if (farFurniture != null)
+                {
+                    farFurniture.Clear();
+                    farFurniture.enabled = false;
+                    overrides += " no far furniture";
+                }
             }
 
             Camera camera = Camera.main;

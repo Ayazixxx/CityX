@@ -770,3 +770,20 @@ past the glass): not the glass, not the bullet's ray, not the garbage collector.
 
 Tests: `KeptInUseTests` (the store; and the real bridges of forty buildings asked for now and then while 8,700 others are worked
 out: before, gone by the 4,500th), `BridgeGlassTests` (every bay of every enclosed bridge still found by a blow on it).
+
+## The furniture seen from the street: what it costs a frame (2026-12-12)
+
+Built 2026-12-11 with its cost known only by the storey (docs/HOMES.md, "Seen from the street"); now by the frame. The city
+benchmark (`FrameBenchmarkPlayTests`, RTX 3070 laptop, 2560x1600, in the editor) twice each way, `CITYX_BENCH_NO_FAR_FURNITURE=1`
+switching `StoreyFurnitureView` off:
+
+| | with it | without it |
+|---|---|---|
+| standing still | 91 and 89 fps (11.0 and 11.2 ms) | 86 and 86 fps (11.6 and 11.6 ms) |
+| sprinting down the streets | 82 and 83 fps (median 11.5 and 11.4 ms) | 79 fps (median 12.1 ms); the other run's average is spoilt by one 4 s frame at its end, its median 11.4 ms |
+| triangles drawn, sprinting | 5.99 and 5.97 million | 5.50 and 5.46 million |
+
+Half a million triangles more while running through the streets (9%), and no frame time to show for it: the runs with it were, if
+anything, the quicker by less than the runs differ among themselves. Standing at the spawn nothing of it is in sight (the same
+4.76 million triangles either way). The 4 s frame came once in four runs, at the end of a sprint without the furniture; not seen
+again, not explained.
