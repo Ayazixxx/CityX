@@ -31,10 +31,10 @@ namespace CityX.Tests
             spawner.HoboPrefabs = new[] { UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Hobos/Hobo_1_Bottle.prefab") };
             spawner.Spawning = false;
             _spawner.SetActive(true);
-            for (int frame = 0; frame < MobSpawner.WarmFramesAlive + 3; frame++)
-            {
-                yield return null;   // the last of them lives a few frames, under the ground
-            }
+            yield return null;
+            yield return null;
+            Assert.IsNull(Object.FindFirstObjectByType<NpcPersona>(), "a warm hobo lived a frame: whatever looks for the player as the scene starts could find him");
+            yield return null;
             Assert.IsTrue(MobSpawner.HoboWarmed, "the spawner did not warm a hobo");
             Assert.IsNull(Object.FindFirstObjectByType<NpcPersona>(), "the warm hobo was left in the scene");
             Assert.IsNull(Object.FindFirstObjectByType<RandomOutfit>(), "the warm hobo's outfit was left in the scene");

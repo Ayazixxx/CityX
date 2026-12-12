@@ -854,7 +854,14 @@ every one from the third on 10 to 14 ms and 2 to 3 ms.
 
 So more are warmed (`MobSpawner.WarmTheHobos`): as many as it takes for them to wear, between them, everything a hobo can
 (`WarmSeeds`: the seed that dresses one the most, then whichever adds the most not yet worn; eight at most), each of another
-look and weapon, and the last is left alive two frames, far under the ground, so a hobo's first frames are run there too.
-The same benchmark after, twice: **no frame over 33 ms in the sprint** (worst 25.4 and 32.0 ms; 121 and 115 fps). What it
-adds to the load was not measured in the built game; by the editor's timing of each hobo, some 0.3 s behind the loading screen.
-`WarmHoboPlayTests` (the warmed ones wear everything between them; none is left behind).
+look and weapon, and each thinks once by hand before he goes (`IWarmedAtLoad.ThinkOnce`, the hobos' `SwordsmanBrain`), so the
+code a mind runs every frame is compiled there too. The same benchmark after, twice: **no frame over 33 ms in the sprint** (worst 27.5 and 20.2 ms; 115 and 116 fps). What it adds to the load was not measured in the built game; by
+the editor's timing of each hobo, some 0.3 s behind the loading screen.
+`WarmHoboPlayTests` (the warmed ones wear everything between them; none lives a frame).
+
+**None of them may live a frame.** The first version left the last one alive for two frames, far under the ground, to run a
+hobo's first frames whole, and the built sprint had no frame over 33 ms with it (worst 25.4 and 32.0 ms). But a hobo wears a
+player's body, parts and all, and for those two frames whatever looked for "the player" as the scene started could find him
+instead: `BatKeyAimRealInputPlayTests`, the first test of a full run to load the real scene, took its `PlayerVitals` from him
+and fell over when he went. In the game that would have been a screen or a sound latched onto a body that is gone two frames
+later, once a session. A warmed body is made, used and destroyed inside one call.

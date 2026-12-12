@@ -23,7 +23,7 @@ namespace CityX.Weapons
     /// a kitchen knife and utilize its advantages") is this brain with the kitchen knife and the knife's style (DuelistStyle.Knife: close, fast,
     /// no guard, round to the back for the knife's backstab). CrazyGuyBuilder.
     /// </summary>
-    public sealed partial class SwordsmanBrain : MonoBehaviour, IHostile
+    public sealed partial class SwordsmanBrain : MonoBehaviour, IHostile, IWarmedAtLoad
     {
         [Tooltip("The blade he fights with (the combat sword; Crazy Guy's kitchen knife), equipped at spawn as the player equips it.")]
         public GameObject SwordPrefab;
@@ -420,6 +420,23 @@ namespace CityX.Weapons
             {
                 return;
             }
+            Think(deltaTime);
+        }
+
+        /// <summary>
+        /// A frame's thinking run by hand, for one made and thrown away as the city loads (MobSpawner.WarmTheHobos): the code a mind runs
+        /// every frame is compiled there, and not in the first frame a real one lives (19 ms of the first hobo's, docs/PERFORMANCE.md).
+        /// </summary>
+        void IWarmedAtLoad.ThinkOnce()
+        {
+            if (_vitals != null && _locomotion != null)
+            {
+                Think(1.0f / 60.0f);
+            }
+        }
+
+        private void Think(float deltaTime)
+        {
             _vitals.TickHitstun(deltaTime);
             _vitals.TickHealthRegen(deltaTime);
             if (_vitals.IsDead)

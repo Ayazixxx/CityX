@@ -188,15 +188,14 @@ namespace CityX.View
         /// <summary>How many hobos at most are dressed and thrown away as the city loads.</summary>
         public const int WarmHobosAtMost = 8;
 
-        /// <summary>How many frames the last of them is left alive, far under the ground, so that a hobo's first frames are run here too.</summary>
-        public const int WarmFramesAlive = 2;
-
         /// <summary>
         /// Makes a few hobos, dresses them and throws them away as the city loads, before any frame shows one: the first to come near paid for
         /// the dressing code's first run and his clothes' first fitting, a 200-285 ms stall (docs/PERFORMANCE.md, "Fights of 10 to 60"). One
         /// was not enough: the first in a coat and the first in a hoodie each still stopped the game for a frame of 60 to 90 ms, and so did
         /// the first frame any hobo lived (his mind's code run for the first time). Between them these wear everything a hobo can
-        /// (<see cref="WarmSeeds"/>), they are of different looks and weapons, and the last lives <see cref="WarmFramesAlive"/> frames.
+        /// (<see cref="WarmSeeds"/>), they are of different looks and weapons, and each thinks once before he goes
+        /// (<see cref="IWarmedAtLoad"/>). None lives a frame: a second body with a player's parts in the scene, even far under the
+        /// ground, is found by whatever looks for "the player" as the scene starts.
         /// </summary>
         private void WarmTheHobos()
         {
@@ -209,32 +208,22 @@ namespace CityX.View
             int[] seeds = prefabs[0].TryGetComponent(out RandomOutfit outfit) ? WarmSeeds(outfit.Slots, WarmHobosAtMost) : new[] { 1 };
             for (int i = 0; i < seeds.Length; i++)
             {
-                // Under the spawner, so that he goes with it if it goes first.
-                GameObject warm = Instantiate(prefabs[i * prefabs.Length / seeds.Length], transform.position + Vector3.down * 500.0f, Quaternion.identity, transform);
-                if (warm.TryGetComponent(out NpcPersona persona))
+                GameObject warm = Instantiate(prefabs[i * prefabs.Length / seeds.Length], transform.position + Vector3.down * 500.0f, Quaternion.identity);
+                try
                 {
-                    persona.Settle(seeds[i]);   // dressed now (RandomOutfit), not at his first frame
+                    if (warm.TryGetComponent(out NpcPersona persona))
+                    {
+                        persona.Settle(seeds[i]);   // dressed now (RandomOutfit), not at his first frame
+                    }
+                    if (warm.TryGetComponent(out IWarmedAtLoad mind))
+                    {
+                        mind.ThinkOnce();
+                    }
                 }
-                if (i < seeds.Length - 1)
+                finally
                 {
-                    DestroyImmediate(warm);
+                    DestroyImmediate(warm);   // whatever went wrong, he is not left in the scene
                 }
-                else
-                {
-                    StartCoroutine(ThrowAwayAfterAFewFrames(warm));
-                }
-            }
-        }
-
-        private static System.Collections.IEnumerator ThrowAwayAfterAFewFrames(GameObject warm)
-        {
-            for (int frame = 0; frame < WarmFramesAlive; frame++)
-            {
-                yield return null;
-            }
-            if (warm != null)
-            {
-                Destroy(warm);
             }
         }
 
