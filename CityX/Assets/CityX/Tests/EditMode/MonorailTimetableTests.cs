@@ -71,6 +71,25 @@ namespace CityX.Tests
             Assert.AreEqual(first.S, again.S, 1e-6);
         }
 
+        /// <summary>The trains ask for their line's timetable every frame: one already made is handed over with nothing made for the asking.</summary>
+        [Test]
+        public void AskingForATimetableAlreadyMadeMakesNoGarbage()
+        {
+            MonorailNetwork monorail = Monorail;
+            System.Action ask = () =>
+            {
+                for (int i = 0; i < 100; i++)
+                {
+                    MonorailTimetable.For(monorail, 0);
+                }
+            };
+            ask();
+
+            int taken = GarbageMeasure.TimesTakenBy(ask);
+
+            Assert.AreEqual(0, taken, $"asking a hundred times for a timetable already made took from the collector {taken} times");
+        }
+
         [Test]
         public void TheTrainsOfALineAreSpreadEvenlyAndFitTheirStations()
         {

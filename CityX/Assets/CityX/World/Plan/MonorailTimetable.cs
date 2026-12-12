@@ -59,7 +59,15 @@ namespace CityX.World.Plan
 
         private static readonly ConditionalWeakTable<MonorailLine, MonorailTimetable> Kept = new ConditionalWeakTable<MonorailLine, MonorailTimetable>();
 
-        public static MonorailTimetable For(MonorailNetwork network, int line) => Kept.GetValue(network.Lines[line], l => new MonorailTimetable(network, l));
+        public static MonorailTimetable For(MonorailNetwork network, int line)
+        {
+            MonorailLine of = network.Lines[line];
+            return Kept.TryGetValue(of, out MonorailTimetable known) ? known : Make(network, of);
+        }
+
+        // Apart from For: what makes a timetable names the network, and a method that holds such a maker pays for one at every call,
+        // made or not. The trains ask every frame.
+        private static MonorailTimetable Make(MonorailNetwork network, MonorailLine line) => Kept.GetValue(line, l => new MonorailTimetable(network, l));
 
         private MonorailTimetable(MonorailNetwork network, MonorailLine line)
         {

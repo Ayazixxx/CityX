@@ -192,13 +192,13 @@ namespace CityX.Tests
                 paint.Redo();
             }
 
-            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            GarbageMeasure.Begin();
             paint.PushUndoSnapshot();
             paint.BucketFillAt(chest, triangle, Color.green);
             paint.Undo();
             paint.Redo();
-            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(0, allocated, "a fill and its undo made garbage");
+            int taken = GarbageMeasure.End();
+            Assert.AreEqual(0, taken, $"a fill and its undo took from the collector {taken} times");
             Assert.IsTrue(Near(At(paint, chest), Color.green), "redo did not bring the fill back");
         }
 

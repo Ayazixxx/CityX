@@ -324,14 +324,14 @@ namespace CityX.Tests
             var landings = new FootLandings();
             int steps = 0;
             for (int i = 0; i < 100; i++) landings.Step(deltaTime, gait.At(0, i * deltaTime), gait.At(1, i * deltaTime), Vector2.up * 4.0f);   // warmed up (the JIT's own first-call work)
-            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            GarbageMeasure.Begin();
             for (int i = 100; i < 1000; i++)
             {
                 landings.Step(deltaTime, gait.At(0, i * deltaTime), gait.At(1, i * deltaTime), Vector2.up * 4.0f);
                 steps += (landings.Landed(0) ? 1 : 0) + (landings.Landed(1) ? 1 : 0);
             }
-            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(0, allocated, $"watching the feet allocated {allocated} bytes over 900 frames");
+            int taken = GarbageMeasure.End();
+            Assert.AreEqual(0, taken, $"watching the feet took from the collector {taken} times over 900 frames");
             Assert.Greater(steps, 30, "hardly a step was heard: nothing is tested");
         }
     }

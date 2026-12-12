@@ -198,13 +198,14 @@ namespace CityX.Tests
                 Frame(at, ref wakeDebt, ref gatherDebt, ref debts);
             }
             yield return null;
-            long before = System.GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 20; i++)
+            // Unity's own count of allocations: GC.GetAllocatedBytesForCurrentThread always answers the same number in its Mono.
+            Assert.That(() =>
             {
-                Frame(at, ref wakeDebt, ref gatherDebt, ref debts);
-            }
-            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(0, allocated, "the fire spells' look made garbage");
+                for (int i = 0; i < 20; i++)
+                {
+                    Frame(at, ref wakeDebt, ref gatherDebt, ref debts);
+                }
+            }, new NUnit.Framework.Constraints.NotConstraint(new UnityEngine.TestTools.Constraints.AllocatingGCMemoryConstraint()), "the fire spells' look made garbage");
         }
 
         private static void Frame(Vector3 at, ref float wakeDebt, ref float gatherDebt, ref FireJetDebts debts)

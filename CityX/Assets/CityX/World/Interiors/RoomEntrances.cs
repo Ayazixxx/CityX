@@ -25,7 +25,14 @@ namespace CityX.World
         {
             FloorPlan plan = interior.Floor(floor);
             ConditionalWeakTable<FloorPlan, PlannedSpan[]> known = floor == 0 ? Ground : Upper;
-            return known.GetValue(plan, _ => Find(site, interior, plan, floor == 0));
+            return known.TryGetValue(plan, out PlannedSpan[] found) ? found : FindOnce(known, site, interior, plan, floor == 0);
+        }
+
+        // Apart from For, which every room of the storey asks: a method that holds the maker pays for one at every call, made or not.
+        private static PlannedSpan[] FindOnce(ConditionalWeakTable<FloorPlan, PlannedSpan[]> known, BuildingSite site, InteriorPlan interior,
+            FloorPlan plan, bool ground)
+        {
+            return known.GetValue(plan, _ => Find(site, interior, plan, ground));
         }
 
         private static PlannedSpan[] Find(BuildingSite site, InteriorPlan interior, FloorPlan plan, bool ground)

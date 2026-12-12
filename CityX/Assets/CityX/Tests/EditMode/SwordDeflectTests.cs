@@ -201,7 +201,7 @@ namespace CityX.Tests
             SwordStrikes.PickDeflect(true, 0, Ahead, 0.5f);
             SwordStrikes.PickDeflect(false, 0, Ahead, 0.5f);
             SwordStrikes.DeflectName(3);
-            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            GarbageMeasure.Begin();
             int pose = 0;
             int posed = 0;
             for (int i = 0; i < 100; i++)
@@ -210,9 +210,9 @@ namespace CityX.Tests
                 SwordFrame frame = SwordStrikes.DeflectSnap(SwordStrikes.Guard(true, 0), SwordStrikes.Guard(true, pose), 0.5f);
                 posed += frame.Active && SwordStrikes.DeflectName(pose) != null ? 1 : 0;
             }
-            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            int taken = GarbageMeasure.End();
             Assert.AreEqual(100, posed);
-            Assert.AreEqual(0, allocated, "a bullet turned aside made garbage");
+            Assert.AreEqual(0, taken, $"turning bullets aside took from the collector {taken} times");
         }
     }
 }
