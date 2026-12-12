@@ -73,7 +73,7 @@ namespace CityX.Weapons
 
         private static readonly Stream Hose = new Stream
         {
-            Name = "Water", Speed = Speed, Reach = Reach, GravityShare = GravityShare, RadiusStart = CoreRadiusStart, RadiusEnd = CoreRadiusEnd,
+            Name = "Water", Speed = Speed, FlightSeconds = Reach / Speed, GravityShare = GravityShare, RadiusStart = CoreRadiusStart, RadiusEnd = CoreRadiusEnd,
             AlphaStart = CoreAlphaStart, FadeShare = CoreFadeShare, StreakMetres = StreakMetres, ScrollPerSecond = StreakScrollPerSecond, Volume = HissVolume,
         };
 

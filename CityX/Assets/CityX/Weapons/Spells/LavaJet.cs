@@ -14,8 +14,10 @@ namespace CityX.Weapons
     /// <item>THE DARK IS WHAT MAKES THE BRIGHT: lava all one orange reads as juice. Crust on the core, cooled blobs, black pools, dark smoke.</item>
     /// <item>IT GLOWS: brighter than white, so the bloom takes it (the materials' colours are over 1), a soft halo along the stream, and a
     /// real light on the ground and the bodies round where it lands.</item>
-    /// <item>IT IS HEAVY AND THICK: slower than water, falling shorter, a core that stays whole most of its way, fewer and bigger drops that
-    /// stretch as they fly, a low splash that throws them out rather than up.</item>
+    /// <item>IT IS HEAVY AND THICK, AND THROWN: slower than water and falling by the whole of gravity, so aimed up it rises and comes down
+    /// again (LavaJetRules). It leaves the staff as a pour that comes in gouts and holds together for its first metres only; past
+    /// that it is the gobs it has broken into, each flying the arc on its own and a little apart from the rest (owner, 2026-12-12: "it
+    /// looks too much like a beam"). Fewer and bigger drops than water's, a low splash that throws them out rather than up.</item>
     /// <item>IT THROWS EMBERS AND SMOKES: sparks drifting up off the stream and the landing, dark smoke rolling off where it lands.</item>
     /// </list>
     /// Not here: the air shimmering over it (heat haze needs a pass that bends what is behind it, which the game does not have).
@@ -23,28 +25,53 @@ namespace CityX.Weapons
     /// </summary>
     public sealed class LavaJet : LiquidJet
     {
-        /// <summary>How fast the lava leaves the staff, metres a second (the water's 26: lava is thick), and its arc's fall as a share of gravity (the water's 0.3: lava is heavy).</summary>
-        public const float Speed = 20.0f;
+        /// <summary>The pour's radius at the staff, metres (thicker than the water's), and how fast it widens: what it would be at the end of its whole flight.</summary>
+        public const float CoreRadiusStart = 0.08f;
 
-        public const float GravityShare = 0.4f;
+        public const float CoreRadiusEnd = 0.5f;
 
-        /// <summary>The core's radius at the staff and at the end of its reach, metres: thicker than the water's.</summary>
-        public const float CoreRadiusStart = 0.07f;
+        /// <summary>How long the pour holds together after it leaves the staff, seconds (some 3 m): thinning all the way, and gone by then.</summary>
+        public const float CoreSeconds = 0.28f;
 
-        public const float CoreRadiusEnd = 0.17f;
+        /// <summary>The pour comes in gouts: how much it swells and thins (a share of its radius), and how long a gout is, metres.</summary>
+        public const float CoreSurge = 0.4f;
 
-        /// <summary>The core is whole at the staff and thins to half by the end of its reach: a pour, where the water's has broken into spray by 0.4.</summary>
-        public const float CoreFadeShare = 2.0f;
+        public const float CoreSurgeMetres = 0.8f;
+
+        /// <summary>
+        /// Gobs a second the pour breaks into, each to fly the rest of the arc on its own; how big they are, metres; how far each is off
+        /// the pour's own speed (a share of it, slower or faster) and off its line (metres a second, any way): enough that they come
+        /// apart, not so much that it sprays like a sprinkler.
+        /// </summary>
+        public const float GobsPerSecond = 170.0f;
+
+        public const float GobSizeLeast = 0.16f;
+
+        public const float GobSizeMost = 0.38f;
+
+        public const float GobSlower = 0.92f;
+
+        public const float GobFaster = 1.06f;
+
+        public const float GobSpread = 0.5f;
+
+        /// <summary>A gob comes out of the pour small, and is its whole size by this share of its flight.</summary>
+        public const float GobGrownByShare = 0.2f;
+
+        public const float GobSizeAtFirst = 0.45f;
 
         /// <summary>The length of the core's molten pattern along it, metres, and how fast it runs down it.</summary>
         public const float StreakMetres = 1.4f;
 
         public const float StreakScrollPerSecond = 2.2f;
 
-        /// <summary>Blobs a second thrown off the arc (the water's drops are 900: thick, it sheds few and big), the halo's puffs, and the embers.</summary>
-        public const float BlobsPerSecond = 240.0f;
+        /// <summary>Small drops a second flung off the arc (the water's are 900: thick, it sheds few), the halo's puffs round the pour, and the embers.</summary>
+        public const float BlobsPerSecond = 120.0f;
 
-        public const float GlowPerSecond = 80.0f;
+        public const float GlowPerSecond = 45.0f;
+
+        /// <summary>How far off the arc a small drop may start, metres.</summary>
+        private const float DropScatter = 0.15f;
 
         public const float EmbersPerSecond = 60.0f;
 
@@ -81,8 +108,8 @@ namespace CityX.Weapons
         /// <summary>How much brighter than white the lava is drawn, so the bloom takes it.</summary>
         private const float Glow = 1.6f;
 
-        /// <summary>How far the pour snakes off its arc by the end of its reach, metres.</summary>
-        public const float Sway = 0.09f;
+        /// <summary>How far the pour would snake off its arc by the end of its whole flight, metres (some 6 cm where it breaks up).</summary>
+        public const float Sway = 0.6f;
 
         private static readonly Color Yellow = new Color(1.0f, 0.86f, 0.32f);
         private static readonly Color Orange = new Color(1.0f, 0.42f, 0.04f);
@@ -98,6 +125,7 @@ namespace CityX.Weapons
         private static Material _poolMaterial;
         private static Material _veinMaterial;
 
+        private ParticleSystem _gobs;
         private ParticleSystem _blobs;
         private ParticleSystem _glow;
         private ParticleSystem _embers;
@@ -106,6 +134,7 @@ namespace CityX.Weapons
         private ParticleSystem _pools;
         private ParticleSystem _veins;
         private Light _light;
+        private float _gobDebt;
         private float _blobDebt;
         private float _glowDebt;
         private float _emberDebt;
@@ -115,8 +144,9 @@ namespace CityX.Weapons
 
         private static readonly Stream Pour = new Stream
         {
-            Name = "Lava", Speed = Speed, Reach = LavaJetRules.Range, GravityShare = GravityShare, RadiusStart = CoreRadiusStart, RadiusEnd = CoreRadiusEnd,
-            AlphaStart = 1.0f, FadeShare = CoreFadeShare, StreakMetres = StreakMetres, ScrollPerSecond = StreakScrollPerSecond, Sway = Sway, Volume = PourVolume,
+            Name = "Lava", Speed = LavaJetRules.Speed, FlightSeconds = LavaJetRules.FlightSeconds, GravityShare = LavaJetRules.GravityShare, Bunch = LavaJetRules.Bunch,
+            RadiusStart = CoreRadiusStart, RadiusEnd = CoreRadiusEnd, AlphaStart = 1.0f, FadeShare = CoreSeconds / LavaJetRules.FlightSeconds,
+            StreakMetres = StreakMetres, ScrollPerSecond = StreakScrollPerSecond, Sway = Sway, Surge = CoreSurge, SurgeMetres = CoreSurgeMetres, Volume = PourVolume,
         };
 
         protected override Stream Shape => Pour;
@@ -153,6 +183,14 @@ namespace CityX.Weapons
             _smokeMaterial = _smokeMaterial != null ? _smokeMaterial : SoftGlow.Make("LavaSmoke", new Color(0.1f, 0.085f, 0.08f, 0.4f), false);
             _poolMaterial = _poolMaterial != null ? _poolMaterial : Painted("LavaPool", PoolTexture(false), new Color(Glow, Glow, Glow, 1.0f));
             _veinMaterial = _veinMaterial != null ? _veinMaterial : Painted("LavaVeins", PoolTexture(true), new Color(Glow, Glow * 0.55f, Glow * 0.15f, 1.0f), true);
+
+            // Gobs keep their heat the whole way down (a lump that size has no time to crust): yellow off the staff, orange as they land.
+            _gobs = Particles("LavaGobs", _blobMaterial, GobSizeLeast, GobSizeMost, 0.5f, 1.0f, LavaJetRules.GravityShare, true);
+            Thick(_gobs, Cooling(1.0f, 0.9f, 0.75f, 0.6f, 0.93f));
+            ParticleSystem.SizeOverLifetimeModule grow = _gobs.sizeOverLifetime;
+            grow.enabled = true;
+            grow.size = new ParticleSystem.MinMaxCurve(1.0f,
+                new AnimationCurve(new Keyframe(0.0f, GobSizeAtFirst), new Keyframe(GobGrownByShare, 1.0f), new Keyframe(1.0f, 0.9f)));
 
             // Blobs cool as they fly: yellow off the stream, dark by the time they are gone.
             Gradient cooling = Cooling(0.9f, 0.6f, 0.35f, 0.08f, 0.75f);
@@ -333,24 +371,45 @@ namespace CityX.Weapons
             return texture;
         }
 
-        /// <summary>Blobs thrown off the arc with its flow, a halo of soft glow along it, embers drifting up off it; and the light follows its end.</summary>
+        /// <summary>
+        /// The gobs the pour breaks into, thrown from the staff to fly its arc; small drops flung off it on the way; a halo of soft glow
+        /// round the pour; embers drifting up off it; and the light follows its end.
+        /// </summary>
         protected override void Shed(int last, float deltaTime)
         {
+            // Each gob left the staff with the pour, a little slower or faster and a little aside, and comes out of it somewhere along
+            // its length (so the pour is seen whole at the staff, and sheds them as it goes); from there it falls as the pour does and
+            // lives as long as the flight to where that lands. Past the pour's first metres the spray is these, apart from one another.
+            float gravity = Physics.gravity.magnitude * LavaJetRules.GravityShare;
+            _gobDebt += GobsPerSecond * deltaTime;
+            while (_gobDebt >= 1.0f)
+            {
+                _gobDebt -= 1.0f;
+                float outAt = Random.Range(0.0f, Mathf.Min(CoreSeconds, Flight * 0.8f));
+                Vector3 left = Flow[0] * Random.Range(GobSlower, GobFaster) + Random.insideUnitSphere * GobSpread;
+                Vector3 at = LiquidArc.At(Arc[0], left, gravity, outAt, out Vector3 flow);
+                _gobs.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at, velocity = flow, startLifetime = Mathf.Max(0.1f, (Flight - outAt) * Random.Range(0.94f, 1.04f)),
+                    startSize = Random.Range(GobSizeLeast, GobSizeMost),
+                }, 1);
+            }
             _blobDebt += BlobsPerSecond * deltaTime;
             while (_blobDebt >= 1.0f)
             {
                 _blobDebt -= 1.0f;
                 float s = Random.Range(0.05f, 1.0f);
                 Sample(s, last, out Vector3 at, out Vector3 flow);
-                // Thick: it keeps to its line far better than water's spray, opening only a little toward its end.
-                Vector3 velocity = flow * Random.Range(0.7f, 1.0f) + Random.insideUnitSphere * Mathf.Lerp(0.2f, 1.6f, s);
-                _blobs.Emit(new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * CoreRadiusEnd, velocity = velocity }, 1);
+                Vector3 velocity = flow * Random.Range(0.7f, 1.0f) + Random.insideUnitSphere * Mathf.Lerp(0.3f, 1.8f, s);
+                _blobs.Emit(new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * DropScatter, velocity = velocity }, 1);
             }
+            // The halo keeps to the pour: all along the arc it drew a glowing line through the air.
+            int whole = Mathf.Min(last, Mathf.CeilToInt(Segments * Mathf.Pow(CoreSeconds * 1.5f / LavaJetRules.FlightSeconds, 1.0f / LavaJetRules.Bunch)));
             _glowDebt += GlowPerSecond * deltaTime;
             while (_glowDebt >= 1.0f)
             {
                 _glowDebt -= 1.0f;
-                Sample(Random.Range(0.0f, 1.0f), last, out Vector3 at, out Vector3 flow);
+                Sample(Random.Range(0.0f, 1.0f), whole, out Vector3 at, out Vector3 flow);
                 _glow.Emit(new ParticleSystem.EmitParams { position = at, velocity = flow * 0.9f }, 1);
             }
             _emberDebt += EmbersPerSecond * deltaTime;

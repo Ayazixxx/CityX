@@ -103,7 +103,7 @@ namespace CityX.Tests
 
         /// <summary>
         /// Holds (or not) the staff's click for <paramref name="seconds"/>, the crosshair on <paramref name="at"/>, or straight ahead of the
-        /// body at chest height 7 m out.
+        /// body at chest height 4 m out (lava is thrown: that near, its pour has hardly begun to fall).
         /// </summary>
         private static IEnumerator Hold(GameObject player, IEquippableStaff staff, bool held, float seconds, Vector3? at = null)
         {
@@ -111,7 +111,7 @@ namespace CityX.Tests
             for (float t = 0.0f; t < seconds; t += Step)
             {
                 Vector3 eye = player.transform.position + Vector3.up * 2.4f - player.transform.forward * 4.0f;
-                Vector3 aim = at ?? player.transform.position + Vector3.up * 1.8f + player.transform.forward * 7.0f;
+                Vector3 aim = at ?? player.transform.position + Vector3.up * 1.8f + player.transform.forward * 4.0f;
                 staff.Tick(held, eye, (aim - eye).normalized, player, Step);
                 locomotion.Tick(new LocomotionInput { YawDegrees = player.transform.eulerAngles.y }, Step);
                 yield return null;
@@ -125,8 +125,8 @@ namespace CityX.Tests
             StaffItem staff = Staff();
             staff.OnEquip(player, ItemInstanceData.None);
             var vitals = player.GetComponent<PlayerVitals>();
-            Dummy ahead = Target(new Vector3(0.0f, 2.2f, 7.0f));
-            Dummy beside = Target(new Vector3(3.0f, 2.2f, 7.0f));
+            Dummy ahead = Target(new Vector3(0.0f, 2.2f, 4.0f));
+            Dummy beside = Target(new Vector3(3.0f, 2.2f, 4.0f));
             yield return Hold(player, staff, false, 0.3f);
             float mana = vitals.Mana;
             yield return Hold(player, staff, true, 1.0f);
@@ -169,6 +169,47 @@ namespace CityX.Tests
             Assert.IsFalse(FireScene.IsBurning(victimVitals), "they never went out");
         }
 
+        /// <summary>
+        /// Lava is thrown (owner, 2026-12-12: "when you aim it upward then it goes up initially then downward with the gravity like actual
+        /// lava would behave"): aimed up it comes down far off, on whoever stands there, and somebody in the air on the line of aim, whom a
+        /// beam would have hit, is not touched.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AimedUpItComesDownOnWhoeverStandsWhereItLandsAndNotOnTheLineOfAim()
+        {
+            GameObject player = Body(Vector3.zero);
+            StaffItem staff = Staff();
+            staff.OnEquip(player, ItemInstanceData.None);
+            var caster = player.GetComponent<LavaJetCaster>();
+            Vector3 from = Vector3.zero, aimed = Vector3.zero;
+            caster.Fired += evt =>
+            {
+                if (evt.Kind == LiquidJetCaster.JetAimed)
+                {
+                    from = evt.Origin;
+                    aimed = evt.Direction;
+                }
+            };
+            Vector3 up = player.transform.position + Vector3.up * 2.0f + (player.transform.forward + Vector3.up * 0.6f).normalized * 300.0f;
+            yield return Hold(player, staff, true, 0.5f, up);
+            LavaJet jet = Object.FindObjectsByType<LavaJet>(FindObjectsSortMode.None)[0];
+            Assert.Greater(aimed.y, 0.4f, "setup: the staff is not aimed up");
+            Assert.IsTrue(jet.Lands, "aimed up over open ground, the lava never came down");
+            Vector3 landing = jet.Landing;
+            Assert.Less(landing.y, 0.1f, "it did not come down to the ground");
+            float away = new Vector2(landing.x - from.x, landing.z - from.z).magnitude;
+            Assert.That(away, Is.InRange(10.0f, 18.0f), "thrown up at that angle it should land a good way off, and not past a thrown thing's reach");
+            yield return Hold(player, staff, false, 0.3f);
+
+            Dummy under = Target(new Vector3(landing.x, 1.0f, landing.z));
+            Dummy onTheLine = Target(from + aimed * (away * 0.6f));
+            yield return Hold(player, staff, true, 1.0f, up);
+            Assert.GreaterOrEqual(under.Hits, 2, "the body the lava comes down on is not hit");
+            Assert.IsTrue(FireScene.IsBurning(under), "nor alight");
+            Assert.AreEqual(0, onTheLine.Hits, "a body in the air on the line of aim was hit: the lava still goes as a beam");
+            Assert.IsFalse(FireScene.IsBurning(onTheLine));
+        }
+
         [UnityTest]
         public IEnumerator PouredOnTheGroundItLeavesPoolsThatCoolAndGo()
         {
@@ -201,7 +242,7 @@ namespace CityX.Tests
             GameObject copy = Body(new Vector3(20.0f, 0.0f, 0.0f));
             StaffItem copyStaff = Staff();
             copyStaff.MountCosmetic(copy);
-            Dummy inTheCopys = Target(new Vector3(20.0f, 2.2f, 7.0f));
+            Dummy inTheCopys = Target(new Vector3(20.0f, 2.2f, 4.0f));
             var ownerCaster = owner.GetComponent<LavaJetCaster>();
             var copyCaster = copy.GetComponent<LavaJetCaster>();
             var sent = new List<AbilityEvent>();

@@ -142,8 +142,12 @@ game lava and how to achieve a good looking video game lava". `lava_staff`, `/eq
 - **What it does** (`LavaJetRules`, every number mine): held, a pour of lava from the staff's head along the crosshair. Whoever it is held
   on takes **8 every 0.3 s** (27 a second; the water's is 10, the flame staff's 36) and is **set alight**, burning on **5 s** after it
   leaves them (the fire's own afterburn, 4 a second, docs/FIRE.md: water, rain or the water staff put them out). **Nobody is shoved or
-  thrown.** It reaches **12 m** (the water's 16: lava is heavy) and drinks **9 mana a second**. Gasoline it lands in catches; bare ground
-  only glows. Rain does not weaken it.
+  thrown.** It drinks **9 mana a second**. Gasoline it lands in catches; bare ground only glows. Rain does not weaken it.
+- **It is thrown, not shot** (owner, 2026-12-12: "it looks too much like a beam. make it so when you aim it upward then it goes up
+  initially then downward with the gravity like actual lava would behave"). It leaves the staff at **12 m/s** and falls by the whole of
+  gravity (`LiquidArc`): aimed level from the shoulder it lands some 7 m out, 20 degrees up 11 m, 45 degrees up 16 m, its furthest, and
+  aimed nearly straight up it comes down close by. **Who it burns and where it lands go by that arc**, not by the line of aim: it can be
+  lobbed over a wall, and somebody in the air on the line of aim is not touched. The water staff still goes straight, as it did.
 - **Shared with the water staff**: the two are one thing with a different liquid in it. `LiquidJetCaster` is the holding, the mana, the
   ticking and what other players are told; `LiquidJet` the arc, the core's tube and the particles' making. `WaterJetCaster`/`WaterJet` and
   `LavaJetCaster`/`LavaJet` are only what each liquid does and looks like. The water staff is unchanged by it.
@@ -163,12 +167,14 @@ shader ([godotshaders.com](https://godotshaders.com/shader/lava-shader-animated/
 | **It cools**: thrown lava goes dark as it flies; a flow carries a cooled crust on top | Blobs start orange-yellow and are dark red by the end of their flight; the core is flecked with islands of crust; what lands glows, crusts over dark with its **cracks still glowing** (a second layer over each pool: the seams between a scatter of plates), then is gone in 5 to 7 s |
 | **The glow is brightness past white, taken by the bloom**, and lava lights what is round it | The materials' colours are 1.6 times white; a soft halo along the stream; a real orange light where it lands, flickering, held a little off the surface (no hard ring) |
 | **The dark is what makes the bright read** | Crust on the core, cooled blobs, dark pools, dark smoke off the landing |
-| **Thick and heavy**: slow, few big drops | 20 m/s where the water's is 26, falling at 0.4 of gravity (0.3), a thicker core that stays whole down its length and snakes a little, 240 blobs a second (the water sheds 900 drops), a low splash thrown out more than up |
+| **Thick and heavy**: slow, few big drops | 12 m/s where the water's is 26, falling by the whole of gravity (0.3). It leaves the staff as a pour that comes in gouts and holds together for its first 3 m only; past that it is the gobs it has broken into (170 a second, 16 to 38 cm), each flying the arc on its own a little apart from the rest, and small drops flung off on the way. (Until 2026-12-12: 20 m/s at 0.4 of gravity with a core whole down its length, which read as a beam; 240 blobs a second, the water sheds 900 drops), a low splash thrown out more than up |
 | **Embers and smoke** | Sparks drifting up off the stream and the landing; smoke rolling off where it lands |
 | **Heat haze** (the air bending over it) | **Not done**: it needs a pass that bends what is behind it, which the game does not have |
 
 Pools are left only on the world: on a body, or a thing that moves, one would hang in the air behind it. The sound is made in code
 (`LavaSounds`: a low roar, bubbling, spitting). The model: black basalt for a shaft, dark iron, a brazier holding a molten orange orb.
 
-Tests: `LavaJetTests`, `LavaStaffPlayTests`, `HeldStreamManaPlayTests` (its lava cases); `LavaStaffCapture` renders
-`Logs/CityShots/lava-staff-*.png` by day and night with the game's bloom.
+Tests: `LavaJetTests` (aimed up it rises, tops out where a thrown thing does and comes down), `LavaStaffPlayTests` (aimed up it comes
+down on whoever stands where it lands and not on the line of aim), `HeldStreamManaPlayTests` (its lava cases); `LavaStaffCapture` renders
+`Logs/CityShots/lava-staff-*.png` by day and night with the game's bloom, and `lava-arc-*.png`: the throw from the side and from behind
+the shoulder, aimed level and 20, 45 and 70 degrees up.

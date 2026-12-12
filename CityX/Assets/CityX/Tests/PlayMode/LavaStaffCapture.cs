@@ -131,6 +131,70 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>The pour from the side, aimed level, up a little and up steeply: the arc it is thrown in, and how it breaks up on the way.</summary>
+        [UnityTest]
+        public IEnumerator RenderTheArc()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            LogAssert.ignoreFailingMessages = true;
+            Time.captureFramerate = 60;
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0.0f, -0.5f, 0.0f);
+            ground.transform.localScale = new Vector3(2000.0f, 1.0f, 2000.0f);
+            var sunObject = new GameObject("Sun");
+            Light sun = sunObject.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.3f;
+            sun.transform.rotation = Quaternion.Euler(40.0f, -30.0f, 0.0f);
+            var camera = new GameObject("Cam").AddComponent<Camera>();
+            camera.fieldOfView = 40.0f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.62f, 0.68f, 0.76f);
+            camera.allowHDR = true;
+            camera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().renderPostProcessing = true;
+            var grade = new GameObject("Grade").AddComponent<UnityEngine.Rendering.Volume>();
+            grade.isGlobal = true;
+            grade.sharedProfile = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>("Assets/CityX/View/Materials/CityGrade.asset");
+            Physics.SyncTransforms();
+
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/NetworkedPlayer.prefab");
+            GameObject caster = Object.Instantiate(prefab, new Vector3(0.0f, 0.05f, 0.0f), Quaternion.identity);
+            caster.GetComponent<PlayerInputReader>().enabled = false;
+            caster.GetComponent<Inventory>().EquipItemId(ItemRegistry.LavaStaff, caster);
+            var staff = caster.GetComponentInChildren<StaffItem>();
+            Assert.IsNotNull(staff, "no lava staff in hand -- rebuild the scene");
+            yield return Hold(caster, staff, false, 0.6f);
+
+            Vector3 shoulder = caster.transform.position + Vector3.up * 2.0f;
+            foreach ((string name, float upDegrees) in new[] { ("level", 0.0f), ("up20", 20.0f), ("up45", 45.0f), ("up70", 70.0f) })
+            {
+                Vector3 aim = shoulder + Quaternion.AngleAxis(-upDegrees, Vector3.right) * Vector3.forward * 300.0f;
+                yield return Hold(caster, staff, true, 2.4f, aim);
+                // From the side, the whole throw in the picture; then from behind the caster's shoulder, as the player sees it.
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"lava-arc-{name}-side", new Vector3(26.0f, 4.0f, 8.0f), new Vector3(0.0f, 3.0f, 8.0f));
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"lava-arc-{name}-shoulder", shoulder + new Vector3(1.4f, 1.0f, -4.5f), shoulder + new Vector3(0.0f, 1.5f, 8.0f));
+                yield return Hold(caster, staff, false, 0.4f);
+            }
+            {
+                Vector3 aim = shoulder + Vector3.forward * 300.0f;
+                yield return Hold(caster, staff, true, 1.2f, aim);
+                yield return ArcaneOrbCapture.ShootFacing(camera, "lava-arc-level-close", new Vector3(5.0f, 2.2f, 3.5f), new Vector3(0.0f, 1.4f, 3.5f));
+                yield return Hold(caster, staff, false, 0.3f);
+            }
+
+            staff.CancelCharge(caster);
+            FireScene.Clear();
+            Object.Destroy(caster);
+            Object.Destroy(camera.gameObject);
+            Object.Destroy(grade.gameObject);
+            Object.Destroy(ground);
+            Object.Destroy(sunObject);
+#else
+            yield break;
+#endif
+        }
+
         private static IEnumerator Hold(GameObject player, IEquippableStaff staff, bool held, float seconds, Vector3? at = null)
         {
             var locomotion = player.GetComponent<PlayerLocomotion>();

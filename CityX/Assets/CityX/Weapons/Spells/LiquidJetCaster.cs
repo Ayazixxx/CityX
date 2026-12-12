@@ -26,12 +26,26 @@ namespace CityX.Weapons
         /// <summary>How often other players are told where the jet points while it is held, seconds.</summary>
         public const float AimSendSeconds = 0.1f;
 
-        /// <summary>A liquid's stream as the rules see it: a line of a width and an angle out to a reach, what it costs and what it does.</summary>
+        /// <summary>
+        /// A liquid's stream as the rules see it, what it costs and what it does: a line of a width and an angle out to a reach (a hose,
+        /// the water's), or, <see cref="IsLobbed"/>, the arc of a thing thrown (<see cref="LiquidArc"/>, the lava's) with a width round it.
+        /// </summary>
         protected readonly struct Stream
         {
             public readonly float Range, Radius, ConeDegrees, DamagePerTick, TickSeconds, ManaPerSecond;
 
+            /// <summary>A lobbed liquid's arc: how fast it leaves the staff, its fall as a share of gravity, how long it is followed, how its steps are bunched.</summary>
+            public readonly float Speed, GravityShare, FlightSeconds, Bunch;
+
+            public bool IsLobbed => FlightSeconds > 0.0f;
+
             public Stream(float range, float radius, float coneDegrees, float damagePerTick, float tickSeconds, float manaPerSecond)
+                : this(range, radius, coneDegrees, damagePerTick, tickSeconds, manaPerSecond, 0.0f, 0.0f, 0.0f, 1.0f)
+            {
+            }
+
+            private Stream(float range, float radius, float coneDegrees, float damagePerTick, float tickSeconds, float manaPerSecond,
+                float speed, float gravityShare, float flightSeconds, float bunch)
             {
                 Range = range;
                 Radius = radius;
@@ -39,6 +53,17 @@ namespace CityX.Weapons
                 DamagePerTick = damagePerTick;
                 TickSeconds = tickSeconds;
                 ManaPerSecond = manaPerSecond;
+                Speed = speed;
+                GravityShare = gravityShare;
+                FlightSeconds = flightSeconds;
+                Bunch = bunch;
+            }
+
+            /// <summary>A liquid that is thrown: who is in it and where it lands go by its arc, as it is drawn.</summary>
+            public static Stream Lobbed(float speed, float gravityShare, float flightSeconds, float bunch, float radius, float damagePerTick,
+                float tickSeconds, float manaPerSecond)
+            {
+                return new Stream(0.0f, radius, 0.0f, damagePerTick, tickSeconds, manaPerSecond, speed, gravityShare, flightSeconds, bunch);
             }
         }
 
@@ -53,6 +78,8 @@ namespace CityX.Weapons
         private readonly List<Vector3> _centres = new List<Vector3>();
         private static RaycastHit[] HitBuffer = new RaycastHit[16];
         private static Collider[] Overlaps = new Collider[64];
+        private readonly Vector3[] _arc = new Vector3[LiquidJet.Segments + 1];
+        private readonly Vector3[] _flow = new Vector3[LiquidJet.Segments + 1];
         private PlayerVitals _vitals;
         private PlayerLocomotion _locomotion;
         private LiquidJet _jet;
@@ -159,7 +186,7 @@ namespace CityX.Weapons
         private void Spray(Vector3 from, Vector3 direction, float deltaTime)
         {
             Stream rules = Rules;
-            bool lands = Landing(from, direction, out Vector3 landing);
+            bool lands = Follow(from, direction, out Vector3 landing);
             _jet?.Aim(from, direction, transform, deltaTime);
             if (lands)
             {
@@ -171,7 +198,6 @@ namespace CityX.Weapons
             float penetration = _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             float tick = CombatTuning.DamageFor(rules.DamagePerTick, spellPower);
 
-            Find(from, direction, lands, landing);
             for (int i = 0; i < _inStream.Count; i++)
             {
                 IDamageable target = _inStream[i];
@@ -187,35 +213,57 @@ namespace CityX.Weapons
         }
 
         /// <summary>
-        /// Everyone alive in a jet from <paramref name="from"/> along <paramref name="direction"/>, no further than where it lands, into
-        /// <see cref="InStream"/>: each once, with its body and the middle of the part of it in the stream.
+        /// The stream this frame, from <paramref name="from"/> along <paramref name="direction"/>: whether it lands within its reach and
+        /// where, and everyone alive in it up to there into <see cref="InStream"/> (each once, with its body and the middle of the part of
+        /// it in the stream). A hose's goes straight; a lobbed liquid's goes by its arc.
         /// </summary>
-        private void Find(Vector3 from, Vector3 direction, bool lands, Vector3 landing)
+        private bool Follow(Vector3 from, Vector3 direction, out Vector3 landing)
         {
             Stream rules = Rules;
             _inStream.Clear();
             _bodies.Clear();
             _centres.Clear();
-            float reach = lands ? Vector3.Distance(from, landing) + rules.Radius : rules.Range;
-            Vector3 end = from + direction * Mathf.Min(reach, rules.Range);
-            int count = CityX.Core.Overlaps.Capsule(from, end, rules.Radius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
+            if (!rules.IsLobbed)
             {
-                Collider collider = Overlaps[i];
-                var target = collider.GetComponentInParent<IDamageable>();
-                if (target == null || !target.IsAlive || _inStream.Contains(target) || !(target is Component body) || body.transform.IsChildOf(transform))
+                bool lands = Landing(from, direction, out landing);
+                float reach = lands ? Vector3.Distance(from, landing) + rules.Radius : rules.Range;
+                Vector3 end = from + direction * Mathf.Min(reach, rules.Range);
+                int count = CityX.Core.Overlaps.Capsule(from, end, rules.Radius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
                 {
-                    continue;
+                    Vector3 centre = Overlaps[i].bounds.center;
+                    if (WaterJetRules.InStream(from, direction, centre, rules.Range, rules.Radius, rules.ConeDegrees) && Vector3.Distance(from, centre) <= reach)
+                    {
+                        Take(Overlaps[i]);
+                    }
                 }
-                Vector3 centre = collider.bounds.center;
-                if (!WaterJetRules.InStream(from, direction, centre, rules.Range, rules.Radius, rules.ConeDegrees) || Vector3.Distance(from, centre) > reach)
-                {
-                    continue;
-                }
-                _inStream.Add(target);
-                _bodies.Add(body);
-                _centres.Add(centre);
+                return lands;
             }
+            int last = LiquidArc.Trace(from, direction, rules.Speed, rules.GravityShare, rules.FlightSeconds, rules.Bunch, transform, _arc, _flow,
+                out bool landsOnItsArc, out _, out _, out _);
+            landing = _arc[last];
+            for (int i = 0; i < last; i++)
+            {
+                int count = CityX.Core.Overlaps.Capsule(_arc[i], _arc[i + 1], rules.Radius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
+                for (int j = 0; j < count; j++)
+                {
+                    Take(Overlaps[j]);
+                }
+            }
+            return landsOnItsArc;
+        }
+
+        /// <summary>Whoever <paramref name="collider"/> is part of is in the stream, if they can be hurt, are alive, are not the caster and are not in it already.</summary>
+        private void Take(Collider collider)
+        {
+            var target = collider.GetComponentInParent<IDamageable>();
+            if (target == null || !target.IsAlive || _inStream.Contains(target) || !(target is Component body) || body.transform.IsChildOf(transform))
+            {
+                return;
+            }
+            _inStream.Add(target);
+            _bodies.Add(body);
+            _centres.Add(collider.bounds.center);
         }
 
         /// <summary>Where the jet first meets the world (not this body, not a trigger), within its reach.</summary>
@@ -283,7 +331,7 @@ namespace CityX.Weapons
                     _remoteLeft = RemoteGraceSeconds;
                     if (ShowsOnBodies)
                     {
-                        Find(from, direction, Landing(from, direction, out Vector3 landing), landing);
+                        Follow(from, direction, out _);
                         foreach (IDamageable target in _inStream)
                         {
                             ShownOnBody(target);

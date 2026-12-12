@@ -23,19 +23,71 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void ItIsHeavyItReachesLessFarAndFallsShorterThanTheWater()
+        public void ItIsHeavyItLeavesSlowerFallsAsAThrownThingAndPoursThicker()
         {
-            Assert.Less(LavaJetRules.Range, WaterJetRules.Range);
-            Assert.Less(LavaJet.Speed, WaterJet.Speed, "lava is thick: it leaves the staff slower");
-            Assert.Greater(LavaJet.GravityShare, WaterJet.GravityShare, "and falls shorter");
+            Assert.Less(LavaJetRules.Speed, WaterJet.Speed * 0.6f, "lava is thick: it leaves the staff far slower");
+            Assert.AreEqual(1.0f, LavaJetRules.GravityShare, "it falls as a thing thrown does, by the whole of gravity");
             Assert.Greater(LavaJet.CoreRadiusStart, WaterJet.CoreRadiusStart, "and pours thicker");
             Assert.Less(LavaJet.BlobsPerSecond, WaterJet.SprayPerSecond * 0.5f, "thick, it sheds few drops");
-            Vector3 from = new Vector3(0.0f, 1.8f, 0.0f);
-            Assert.IsTrue(WaterJetRules.InStream(from, Vector3.forward, from + Vector3.forward * 6.0f, LavaJetRules.Range, LavaJetRules.StreamRadius, LavaJetRules.ConeDegrees));
-            Assert.IsFalse(WaterJetRules.InStream(from, Vector3.forward, from + Vector3.forward * (LavaJetRules.Range + 1.0f),
-                LavaJetRules.Range, LavaJetRules.StreamRadius, LavaJetRules.ConeDegrees), "past its reach");
-            Assert.IsFalse(WaterJetRules.InStream(from, Vector3.forward, from + Vector3.forward * 6.0f + Vector3.right * 1.5f,
-                LavaJetRules.Range, LavaJetRules.StreamRadius, LavaJetRules.ConeDegrees), "beside the line");
+            Assert.Less(LavaJet.CoreSeconds * LavaJetRules.Speed, 4.0f, "the pour holds together for more than its first metres: a beam again");
+            Assert.Greater(LavaJetRules.FlightSeconds, 2.0f * LavaJetRules.Speed / Physics.gravity.magnitude,
+                "thrown straight up, it is not followed until it is down again");
+        }
+
+        /// <summary>Aimed up it goes up first, then gravity has it: over its top and down below where it left (owner, 2026-12-12).</summary>
+        [Test]
+        public void AimedUpItRisesThenComesDownAgain()
+        {
+            var points = new Vector3[LiquidJet.Segments + 1];
+            var flows = new Vector3[LiquidJet.Segments + 1];
+            Vector3 from = new Vector3(0.0f, 500.0f, 0.0f);   // high over everything: nothing to land on
+            Vector3 aim = Quaternion.AngleAxis(-45.0f, Vector3.right) * Vector3.forward;
+            int last = LiquidArc.Trace(from, aim, LavaJetRules.Speed, LavaJetRules.GravityShare, LavaJetRules.FlightSeconds, LavaJetRules.Bunch, null,
+                points, flows, out bool lands, out _, out _, out float flight);
+
+            Assert.IsFalse(lands, "setup: it landed on something in the empty sky");
+            Assert.AreEqual(LiquidJet.Segments, last);
+            Assert.AreEqual(LavaJetRules.FlightSeconds, flight, 1e-4f);
+            float top = float.MinValue;
+            int topAt = 0;
+            for (int i = 0; i <= last; i++)
+            {
+                if (points[i].y > top)
+                {
+                    top = points[i].y;
+                    topAt = i;
+                }
+                if (i > 0)
+                {
+                    Assert.Greater(points[i].z, points[i - 1].z, "it does not keep going forward");
+                }
+            }
+            float speedUp = LavaJetRules.Speed * Mathf.Sin(45.0f * Mathf.Deg2Rad);
+            float expectedTop = speedUp * speedUp / (2.0f * Physics.gravity.magnitude);
+            Assert.AreEqual(expectedTop, top - from.y, 0.15f, "its top is not where a thrown thing's is");
+            Assert.That(topAt, Is.InRange(1, last - 1), "it has no top: it only rises or only falls");
+            Assert.Greater(flows[1].y, 0.0f, "it does not start upward");
+            Assert.Less(flows[last].y, -LavaJetRules.Speed * 0.5f, "it is not falling fast by the end");
+            Assert.Less(points[last].y, from.y - 5.0f, "it never came down below where it left");
+        }
+
+        /// <summary>The steps its arc is followed in are close together near the staff, where the pour is whole, and open out after.</summary>
+        [Test]
+        public void ItsArcIsFollowedInShorterStepsNearTheStaff()
+        {
+            const int steps = LiquidJet.Segments;
+            Assert.AreEqual(0.0f, LiquidArc.TimeShare(0, steps, LavaJetRules.Bunch));
+            Assert.AreEqual(1.0f, LiquidArc.TimeShare(steps, steps, LavaJetRules.Bunch), 1e-6f);
+            float first = LiquidArc.TimeShare(1, steps, LavaJetRules.Bunch);
+            float lastStep = 1.0f - LiquidArc.TimeShare(steps - 1, steps, LavaJetRules.Bunch);
+            Assert.Less(first * 10.0f, lastStep, "the first step is not much shorter than the last");
+            int inThePour = 0;
+            for (int i = 1; i <= steps; i++)
+            {
+                if (LiquidArc.TimeShare(i, steps, LavaJetRules.Bunch) * LavaJetRules.FlightSeconds <= LavaJet.CoreSeconds) inThePour++;
+            }
+            Assert.GreaterOrEqual(inThePour, 8, "the pour is drawn with too few rings to curve or come in gouts");
+            Assert.AreEqual(0.5f, LiquidArc.TimeShare(steps / 2, steps, 1.0f), 1e-6f, "a hose's steps are not even");
         }
 
         /// <summary>Lava is coloured by its heat: white-yellow at its hottest, through orange and red, to a dark crust; brighter the hotter, all the way.</summary>

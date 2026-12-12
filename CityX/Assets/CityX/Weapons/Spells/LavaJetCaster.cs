@@ -4,8 +4,9 @@ using UnityEngine;
 namespace CityX.Weapons
 {
     /// <summary>
-    /// THE LAVA STAFF'S POUR (owner, 2026-12-10; docs/STAFFS.md): the water staff's hose with lava in it (<see cref="LavaJetRules"/>). Whoever
-    /// it is held on takes its tick and is set alight, burning on after it leaves them; nobody is shoved or thrown. Where it lands, gasoline
+    /// THE LAVA STAFF'S POUR (owner, 2026-12-10; docs/STAFFS.md): the water staff's hose with lava in it (<see cref="LavaJetRules"/>), thrown
+    /// in an arc where the water's goes straight. Whoever it comes down on takes its tick and is set alight, burning on after it leaves
+    /// them; nobody is shoved or thrown. Where it lands, gasoline
     /// catches. Drawn in code (<see cref="LavaJet"/>); the holding, the ticking and what other players see are every sprayed liquid's
     /// (<see cref="LiquidJetCaster"/>).
     ///
@@ -15,8 +16,8 @@ namespace CityX.Weapons
     {
         public const string Id = "lava-jet";
 
-        private static readonly Stream Pour = new Stream(LavaJetRules.Range, LavaJetRules.StreamRadius, LavaJetRules.ConeDegrees,
-            LavaJetRules.DamagePerTick, LavaJetRules.TickSeconds, LavaJetRules.ManaPerSecond);
+        private static readonly Stream Pour = Stream.Lobbed(LavaJetRules.Speed, LavaJetRules.GravityShare, LavaJetRules.FlightSeconds, LavaJetRules.Bunch,
+            LavaJetRules.StreamRadius, LavaJetRules.DamagePerTick, LavaJetRules.TickSeconds, LavaJetRules.ManaPerSecond);
 
         private float _igniteIn;
 

@@ -6,13 +6,13 @@ namespace CityX.Weapons
     /// <summary>
     /// A JET OF LIQUID FROM A STAFF'S HEAD, drawn in code (docs/STAFFS.md): what the water staff's jet (<see cref="WaterJet"/>) and the lava
     /// staff's (<see cref="LavaJet"/>) share. Every frame it is pointed, the liquid's falling arc is traced from the staff's head along the
-    /// crosshair and cut where it first meets the world; a tube is rebuilt along it, its texture scrolling down it (THE CORE); and the liquid
+    /// crosshair and cut where it first meets the world (<see cref="LiquidArc"/>); a tube is rebuilt along it, its texture scrolling down it (THE CORE); and the liquid
     /// itself says what peels off the arc (<see cref="Shed"/>) and what its landing throws up (<see cref="Splash"/>). Plus its sound. The same
     /// on a copy of the staff on another player.
     /// </summary>
     public abstract class LiquidJet : MonoBehaviour
     {
-        public const int Segments = 18;
+        public const int Segments = 36;
 
         public const int Sides = 8;
 
@@ -21,8 +21,11 @@ namespace CityX.Weapons
         {
             public string Name;
 
-            /// <summary>How fast it leaves the nozzle, metres a second, and how far it reaches along its arc.</summary>
-            public float Speed, Reach;
+            /// <summary>How fast it leaves the nozzle, metres a second, and for how long its arc is followed, seconds (shorter if it lands).</summary>
+            public float Speed, FlightSeconds;
+
+            /// <summary>How much the arc's steps are bunched toward the nozzle (<see cref="LiquidArc.TimeShare"/>); 1 or less, even.</summary>
+            public float Bunch;
 
             /// <summary>The arc's fall, as a share of gravity.</summary>
             public float GravityShare;
@@ -39,10 +42,14 @@ namespace CityX.Weapons
             /// <summary>How far the core sways off its arc by the end of its reach, metres: a thick pour snakes, a hose's jet does not.</summary>
             public float Sway;
 
+            /// <summary>
+            /// How much the core swells and thins along itself (a share of its radius), in waves <see cref="SurgeMetres"/> long that run
+            /// down it with the liquid: a thick pour comes in gouts, a hose's jet (0) is even.
+            /// </summary>
+            public float Surge, SurgeMetres;
+
             public float Volume;
         }
-
-        private static RaycastHit[] HitBuffer = new RaycastHit[16];
 
         private MeshRenderer _core;
         private Mesh _mesh;
@@ -64,6 +71,9 @@ namespace CityX.Weapons
         public Vector3 Landing { get; private set; }
 
         protected Collider LandedOn { get; private set; }
+
+        /// <summary>How long the liquid is in the air this frame, from the nozzle to the end of its arc, seconds.</summary>
+        protected float Flight { get; private set; }
 
         protected abstract Stream Shape { get; }
 
@@ -250,35 +260,14 @@ namespace CityX.Weapons
                 return;
             }
             Stream shape = Shape;
-            Vector3 velocity = direction.normalized * shape.Speed;
-            float gravity = Physics.gravity.magnitude * shape.GravityShare;
-            float flight = shape.Reach / shape.Speed;
-            int last = Segments;
-            Lands = false;
-            LandedOn = null;
-            Vector3 normal = Vector3.up;
-            Arc[0] = from;
-            Flow[0] = velocity;
-            for (int i = 1; i <= Segments; i++)
+            int last = LiquidArc.Trace(from, direction, shape.Speed, shape.GravityShare, shape.FlightSeconds, shape.Bunch, self, Arc, Flow,
+                out bool lands, out Vector3 normal, out Collider landedOn, out float flight);
+            Lands = lands;
+            LandedOn = landedOn;
+            Flight = flight;
+            if (lands)
             {
-                float t = flight * i / Segments;
-                Arc[i] = from + velocity * t + Vector3.down * (0.5f * gravity * t * t);
-                Flow[i] = velocity + Vector3.down * (gravity * t);
-                if (!Lands && Hits(Arc[i - 1], Arc[i], self, out Vector3 point, out Vector3 hitNormal, out Collider what))
-                {
-                    Lands = true;
-                    Landing = point;
-                    LandedOn = what;
-                    normal = hitNormal;
-                    Arc[i] = point;
-                    last = i;
-                    for (int j = i + 1; j <= Segments; j++)
-                    {
-                        Arc[j] = point;
-                        Flow[j] = Flow[i];
-                    }
-                    break;
-                }
+                Landing = Arc[last];
             }
             BuildCore(last);
             Shed(last, deltaTime);
@@ -286,35 +275,6 @@ namespace CityX.Weapons
             {
                 Splash(normal, deltaTime);
             }
-        }
-
-        /// <summary>The first thing between <paramref name="a"/> and <paramref name="b"/> that is not <paramref name="self"/>'s or a trigger.</summary>
-        private static bool Hits(Vector3 a, Vector3 b, Transform self, out Vector3 point, out Vector3 normal, out Collider what)
-        {
-            Vector3 step = b - a;
-            float length = step.magnitude;
-            point = b;
-            normal = Vector3.up;
-            what = null;
-            if (length < 1e-4f)
-            {
-                return false;
-            }
-            int count = CityX.Core.Casts.Ray(a, step / length, ref HitBuffer, length, ~0, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue;
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit hit = HitBuffer[i];
-                if (hit.collider == null || (self != null && hit.collider.transform.IsChildOf(self)) || hit.distance >= best)
-                {
-                    continue;
-                }
-                best = hit.distance;
-                point = hit.point;
-                normal = hit.normal;
-                what = hit.collider;
-            }
-            return what != null;
         }
 
         /// <summary>The tube along the arc up to ring <paramref name="last"/>: a ring of <see cref="Sides"/> round each sample, its texture scrolling down it.</summary>
@@ -332,13 +292,17 @@ namespace CityX.Weapons
                 {
                     along += Vector3.Distance(Arc[k], Arc[Mathf.Min(i - 1, last)]);
                 }
-                float s = k / (float)Segments;
+                float s = LiquidArc.TimeShare(k, Segments, shape.Bunch);
                 Vector3 tangent = Flow[k].sqrMagnitude > 1e-6f ? Flow[k].normalized : Vector3.forward;
                 Vector3 side = Vector3.Cross(tangent, Vector3.up);
                 side = side.sqrMagnitude > 1e-4f ? side.normalized : lastSide;
                 lastSide = side;
                 Vector3 up = Vector3.Cross(side, tangent).normalized;
                 float radius = i > last ? 0.0f : Mathf.Lerp(shape.RadiusStart, shape.RadiusEnd, s) * (1.0f + 0.08f * Mathf.Sin(wobble + s * 31.0f));
+                if (shape.Surge > 0.0f)
+                {
+                    radius *= 1.0f + shape.Surge * Mathf.Sin(2.0f * Mathf.PI * (along - shape.Speed * Time.time) / shape.SurgeMetres);
+                }
                 float alpha = i > last ? 0.0f : shape.AlphaStart * (1.0f - Mathf.SmoothStep(0.0f, 1.0f, s / shape.FadeShare));
                 Vector3 centre = Arc[k] + (side * Mathf.Sin(wobble * 0.3f + s * 9.0f) + up * Mathf.Sin(wobble * 0.23f + s * 7.0f)) * (shape.Sway * s);
                 for (int j = 0; j <= Sides; j++)
