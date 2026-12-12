@@ -65,6 +65,7 @@ namespace CityX.CharacterEditor
             (ItemRegistry.WaterStaff, "Assets/CityX/Weapons/WaterStaff.prefab"),
             (ItemRegistry.FlameStaff, "Assets/CityX/Weapons/FlameStaff.prefab"),
             (ItemRegistry.LavaStaff, "Assets/CityX/Weapons/LavaStaff.prefab"),
+            (ItemRegistry.VenomStaff, "Assets/CityX/Weapons/VenomStaff.prefab"),
             (ItemRegistry.ArcaneBeamStaff, "Assets/CityX/Weapons/ArcaneBeamStaff.prefab"),
             (ItemRegistry.HealingStaff, "Assets/CityX/Weapons/HealingStaff.prefab"),
             (ItemRegistry.Flashlight, "Assets/CityX/Weapons/Flashlight.prefab"),

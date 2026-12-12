@@ -188,3 +188,27 @@ Tests: `LavaJetTests` (aimed up it rises, tops out where a thrown thing does and
 down on whoever stands where it lands and not on the line of aim), `HeldStreamManaPlayTests` (its lava cases); `LavaStaffCapture` renders
 `Logs/CityShots/lava-staff-*.png` by day and night with the game's bloom, and `lava-arc-*.png`: the throw from the side and from behind
 the shoulder, aimed level and 20, 45 and 70 degrees up.
+
+## The Venom Staff (2026-12-12)
+
+Owner: "make a poison version of the water and lava staff that functions the same but it shoots a purple poison liquid. make it called
+\"Venom Staff\"". `venom_staff`, `/equip venomstaff` (or `venom`, `poisonstaff`). Rare (mine).
+
+- **What it does** (`VenomJetRules`, every number mine): held, a jet of purple venom from the staff's head, thrown as the water's and the
+  lava's are (`LiquidArc`): **14.5 m/s**, between the lava's 12 and the water's 17, so aimed level it lands some 9 m out and at 45 degrees
+  some 23 m. Whoever it comes down on takes **4 every 0.3 s** (13 a second; the water's is 10, the lava's 27) and is **poisoned**: 4 health
+  a second for **8 s** after the venom last touched them (`PoisonEffect`, the poison breath's own: it does not stack, each touch starts its
+  clock again, and the caster's Spell Power strengthens it). **Nobody is shoved or thrown.** It drinks **7.5 mana a second**. It does
+  nothing to the ground.
+- **The look** (`VenomJet`): the water jet's parts in venom's colours and proportions. The two share how they are drawn
+  (`ThinLiquidJet`: a short core that breaks into drops flying the arc, fine spray, mist, a splash where it lands) and each is only its
+  numbers and its colours. Venom is thicker: the core comes in gouts, the drops are fewer and bigger (380 a second, 14 to 34 cm), and all of
+  it is purple, each drop its own from a deep violet to a pale lilac, under a purple haze. Its sound is the water's hiss for now.
+- **The model** (`StaffBuilder.BuildVenom`): dark bog wood, tarnished green bronze, a cup holding an orb of glowing violet. A stand-in, as
+  the other staffs' are.
+- **Other players** see the jet on the wearer's copy of the staff, pointed where they point it; the pourer's machine deals the poison.
+- **Not done:** an item picture of its own in the bag until the icons are baked again (`ItemIconBake`); a sound of its own; anything left
+  on the ground where it lands.
+
+Tests: `VenomJetTests`, `VenomStaffPlayTests` (it hurts and poisons, the poison goes on and runs out, nobody is thrown or pushed; another
+player's copy shows it), `HeldStreamManaPlayTests` (its venom cases); `VenomStaffCapture` renders `venom-arc-*.png`.

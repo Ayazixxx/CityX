@@ -218,6 +218,10 @@ namespace CityX.Weapons
                     Held(card, "Lava", LavaJetRules.DamagePerTick / LavaJetRules.TickSeconds, LavaJetRules.ManaPerSecond);
                     card.Note("Sets what it touches alight");
                     break;
+                case VenomStaff _:
+                    Held(card, "Venom", VenomJetRules.DamagePerTick / VenomJetRules.TickSeconds, VenomJetRules.ManaPerSecond);
+                    card.Note("Poisons what it touches");
+                    break;
                 case HealingStaff _:
                     card.Add("Casts", "Healing beam, held");
                     card.Add("Heals", HealingBeamRules.HealPerSecond, HealingBeamRules.HealPerSecond.ToString("0") + "/s");

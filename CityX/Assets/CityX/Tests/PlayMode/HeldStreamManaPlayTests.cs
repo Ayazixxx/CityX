@@ -66,6 +66,12 @@ namespace CityX.Tests
             ManaPerSecond = LavaJetRules.ManaPerSecond, TickSeconds = LavaJetRules.TickSeconds, LeastTick = LavaJetRules.DamagePerTick * 0.5f,
         };
 
+        private static readonly Held Venom = new Held
+        {
+            StaffPrefab = "Assets/CityX/Weapons/VenomStaff.prefab", Caster = typeof(VenomJetCaster), StoppedKind = LiquidJetCaster.JetStopped,
+            ManaPerSecond = VenomJetRules.ManaPerSecond, TickSeconds = VenomJetRules.TickSeconds, LeastTick = VenomJetRules.DamagePerTick * 0.75f,
+        };
+
         private static readonly Held Flame = new Held
         {
             StaffPrefab = "Assets/CityX/Weapons/FlameStaff.prefab", Caster = typeof(FlameStreamCaster), StoppedKind = FlameStreamCaster.StreamStopped,
@@ -260,6 +266,9 @@ namespace CityX.Tests
         public IEnumerator OutOfManaTheLavaStaysOffUntilItsManaIsBack() => StaysOffUntilItsManaIsBack(Lava);
 
         [UnityTest]
+        public IEnumerator OutOfManaTheVenomStaysOffUntilItsManaIsBack() => StaysOffUntilItsManaIsBack(Venom);
+
+        [UnityTest]
         public IEnumerator OutOfManaTheFrostSprayStaysOffUntilItsManaIsBack() => StaysOffUntilItsManaIsBack(Frost);
 
         [UnityTest]
@@ -276,6 +285,9 @@ namespace CityX.Tests
 
         [UnityTest]
         public IEnumerator TappingTheLavaHitsNoOftenerThanHoldingIt() => TappingHitsNoOftenerThanHolding(Lava);
+
+        [UnityTest]
+        public IEnumerator TappingTheVenomHitsNoOftenerThanHoldingIt() => TappingHitsNoOftenerThanHolding(Venom);
 
         [UnityTest]
         public IEnumerator TappingTheFrostSprayHitsNoOftenerThanHoldingIt() => TappingHitsNoOftenerThanHolding(Frost);

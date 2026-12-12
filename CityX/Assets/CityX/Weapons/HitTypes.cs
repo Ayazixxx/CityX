@@ -67,6 +67,7 @@ namespace CityX.Weapons
             [ItemRegistry.IceShardStaff] = "Ice",
             [ItemRegistry.FrostStaff] = "Ice",
             [ItemRegistry.WaterStaff] = "Water",
+            [ItemRegistry.VenomStaff] = "Poison",
             [ItemRegistry.ArcaneStaff] = "Arcane",
             [ItemRegistry.ArcaneBeamStaff] = "Arcane",
             [ItemRegistry.MagicWand] = "Magic",

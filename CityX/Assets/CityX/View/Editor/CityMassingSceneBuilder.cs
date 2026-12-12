@@ -327,6 +327,7 @@ namespace CityX.ViewEditor
             GameObject iceShardStaffPrefab = CityX.WeaponsEditor.StaffBuilder.BuildIceShard();
             GameObject waterStaffPrefab = CityX.WeaponsEditor.StaffBuilder.BuildWater();
             GameObject lavaStaffPrefab = CityX.WeaponsEditor.StaffBuilder.BuildLava();
+            GameObject venomStaffPrefab = CityX.WeaponsEditor.StaffBuilder.BuildVenom();
             // The flame staff (2026-10-28) and its fire, which PlayerAbilityWiring gives the stream's caster by path.
             GameObject flameStaffPrefab = CityX.WeaponsEditor.StaffBuilder.BuildFlame();
             CityX.WeaponsEditor.FlamethrowerBuilder.BuildStaffFlame();
@@ -720,6 +721,8 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.FlameStaff, Prefab = flameStaffPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.LavaStaff, Prefab = lavaStaffPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.VenomStaff, Prefab = venomStaffPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.ArcaneBeamStaff, Prefab = arcaneBeamStaffPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

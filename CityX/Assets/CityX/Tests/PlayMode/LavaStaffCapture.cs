@@ -173,12 +173,14 @@ namespace CityX.Tests
             caster.GetComponent<Inventory>().EquipItemId(itemId, caster);
             var staff = caster.GetComponentInChildren<StaffItem>();
             Assert.IsNotNull(staff, $"no {itemId} in hand -- rebuild the scene");
+            var vitals = caster.GetComponent<PlayerVitals>();
             yield return Hold(caster, staff, false, 0.6f);
 
             Vector3 shoulder = caster.transform.position + Vector3.up * 2.0f;
             foreach ((string name, float upDegrees) in new[] { ("level", 0.0f), ("up20", 20.0f), ("up45", 45.0f), ("up70", 70.0f) })
             {
                 Vector3 aim = shoulder + Quaternion.AngleAxis(-upDegrees, Vector3.right) * Vector3.forward * 300.0f;
+                vitals.TickMana(600.0f);   // a full bar for every throw: five of them empty any staff's
                 yield return Hold(caster, staff, true, 3.4f, aim);
                 // From the side, the whole throw in the picture (further back for a liquid thrown further); then from behind the caster's
                 // shoulder, as the player sees it.
@@ -189,6 +191,7 @@ namespace CityX.Tests
             }
             {
                 Vector3 aim = shoulder + Vector3.forward * 300.0f;
+                vitals.TickMana(600.0f);
                 yield return Hold(caster, staff, true, 1.2f, aim);
                 yield return ArcaneOrbCapture.ShootFacing(camera, $"{prefix}-level-close", new Vector3(5.0f, 2.2f, 3.5f), new Vector3(0.0f, 1.4f, 3.5f));
                 yield return Hold(caster, staff, false, 0.3f);

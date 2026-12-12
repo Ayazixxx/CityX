@@ -21,6 +21,7 @@ namespace CityX.WeaponsEditor
         public const string WaterPrefabPath = "Assets/CityX/Weapons/WaterStaff.prefab";
         public const string FlamePrefabPath = "Assets/CityX/Weapons/FlameStaff.prefab";
         public const string LavaPrefabPath = "Assets/CityX/Weapons/LavaStaff.prefab";
+        public const string VenomPrefabPath = "Assets/CityX/Weapons/VenomStaff.prefab";
         public const string ArcaneBeamPrefabPath = "Assets/CityX/Weapons/ArcaneBeamStaff.prefab";
         public const string HealingPrefabPath = "Assets/CityX/Weapons/HealingStaff.prefab";
         public const string FrostPrefabPath = "Assets/CityX/Weapons/FrostStaff.prefab";
@@ -86,6 +87,7 @@ namespace CityX.WeaponsEditor
             BuildIceShard();
             BuildWater();
             BuildLava();
+            BuildVenom();
             BuildFlame();
             BuildArcaneBeam();
             BuildHealing();
@@ -133,6 +135,13 @@ namespace CityX.WeaponsEditor
         {
             Name = "LavaStaff", Wood = new Color(0.07f, 0.06f, 0.065f), Metal = new Color(0.2f, 0.17f, 0.16f),
             Crystal = new Color(1.0f, 0.5f, 0.06f), CrystalGlow = 1.8f, Cup = BrazierProfile,
+        });
+
+        /// <summary>The venom staff (2026-12-12): a shaft of dark bog wood, tarnished green bronze, a cup holding an orb of glowing violet.</summary>
+        public static GameObject BuildVenom() => Build<VenomStaff>(VenomPrefabPath, new Look
+        {
+            Name = "VenomStaff", Wood = new Color(0.12f, 0.1f, 0.14f), Metal = new Color(0.3f, 0.42f, 0.3f),
+            Crystal = new Color(0.66f, 0.2f, 0.95f), CrystalGlow = 1.2f, Cup = CupProfile,
         });
 
         /// <summary>The water staff (2026-10-28): sea-green wood, steel, a pale blue orb of water.</summary>

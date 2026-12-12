@@ -105,6 +105,8 @@ namespace CityX.CharacterEditor
             GetOrAdd<WaterJetCaster>(player);
             // --- the Lava Staff's pour (2026-12-10): the same, in lava.
             GetOrAdd<LavaJetCaster>(player);
+            // --- the Venom Staff's jet (2026-12-12): the same, in venom.
+            GetOrAdd<VenomJetCaster>(player);
 
             // --- the Flame Staff's stream (2026-10-28): the flamethrower's fire, on a prefab of its own at the staff's head.
             var flameStream = GetOrAdd<FlameStreamCaster>(player);
