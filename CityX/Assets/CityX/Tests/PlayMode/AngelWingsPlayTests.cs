@@ -51,6 +51,31 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// Dropped, wings lie folded (an item lying about has its scripts off, InertModel, and it is their script that folds them): as
+        /// they were modelled they lay open, five metres across, and the test that drops every item called the bat wings too big
+        /// whenever they happened to land askew.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LyingWhereTheyWereDroppedWingsAreFolded()
+        {
+            foreach (string path in new[] { AngelWings.PrefabPath, AngelWings.DarkPrefabPath, AngelWings.BatPrefabPath })
+            {
+                AngelWings open = Wings(path), lying = Wings(path);
+                // One left as modelled (its script only switched off), one made inert as a dropped item's model is.
+                open.enabled = false;
+                InertModel.Strip(lying.gameObject);
+                lying.transform.position = new Vector3(20.0f, 0.0f, 0.0f);
+                yield return null;
+                yield return null;
+                float asModelled = open.GetComponentInChildren<SkinnedMeshRenderer>().bounds.size.magnitude;
+                float dropped = lying.GetComponentInChildren<SkinnedMeshRenderer>().bounds.size.magnitude;
+                Debug.Log($"CityX wings dropped: {path} {dropped:F2} m across its box lying, {asModelled:F2} m as modelled");
+                Assert.Less(dropped, asModelled * 0.8f, $"{path}: dropped, the wings lie open as they were modelled");
+                Assert.Less(dropped, 4.0f, $"{path}: dropped, the wings take up the street");
+            }
+        }
+
         private AngelWings Wings(string prefabPath = AngelWings.PrefabPath)
         {
 #if UNITY_EDITOR

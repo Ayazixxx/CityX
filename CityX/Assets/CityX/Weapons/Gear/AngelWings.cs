@@ -20,7 +20,7 @@ namespace CityX.Weapons
     /// The body leans forward flying ahead (less than the jetpack's Superman) and banks into a strafe.
     /// </summary>
     [RequireComponent(typeof(SphereCollider))]
-    public sealed class AngelWings : FlightGear, ICosmeticKeepsRunning
+    public sealed class AngelWings : FlightGear, ICosmeticKeepsRunning, CityX.Items.IRestPose
     {
         /// <summary>Which wings these are: the white ones or the dark ones, the same wings in black (AngelWingsBuilder sets each prefab's).</summary>
         [SerializeField] private string _itemId = ItemRegistry.AngelWings;
@@ -145,6 +145,12 @@ namespace CityX.Weapons
         protected override void OnEffectsStopped()
         {
             _cosmeticFlying = false;
+        }
+
+        /// <summary>Folded, as wings nobody wears lie (a beat that has never flown is folded).</summary>
+        public void PoseAtRest()
+        {
+            Pose();
         }
 
         /// <summary>After the Animator has posed the body: the beat ticks on and every wing bone is turned for it.</summary>

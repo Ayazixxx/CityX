@@ -22,6 +22,7 @@ namespace CityX.Items
             }
             foreach (MonoBehaviour b in model.GetComponentsInChildren<MonoBehaviour>(true))
             {
+                (b as IRestPose)?.PoseAtRest();   // once, before the script that poses it goes quiet
                 b.enabled = false;
             }
             foreach (AudioSource a in model.GetComponentsInChildren<AudioSource>(true))
