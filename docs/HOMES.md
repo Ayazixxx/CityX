@@ -62,3 +62,37 @@ kept clear inside its doorways. The found furniture is each room's own (`RoomFur
 list, room after room. A corridor, an entrance hall, a mail room or a store is a `HomeRoom` too, so what is found there can be carried
 off, but `Claimable` is false: "Nobody can live here." `HomeRequest.Room` and the furniture-taken message carry the room number (1,
 the corner room, when it is left out).
+
+## Seen from the street (2026-12-11)
+
+Owner: "instead of furniture just appearing in a room that was seemingly empty before breaking the window and entering, how can we make
+furniture in the rooms be visible from the outside looking in without any major repercussion for performance".
+
+**What was wrong.** The pieces a player uses (`HomeFurnitureView`) are whole objects: a mesh, a collider, a door or drawer each with its
+own, the thing E works. A storey has 50 to 150 of them, so they are made only for the one building the player is in or within 10 m of,
+a flat a frame. From across the street every room was bare, and filled as one walked up to its window.
+
+**What is drawn now.** Wherever a storey's inside walls are built (`StoreyDetailRules`: within 45 m of the building, the storey level
+with the viewer and one up and down), everything found on it is drawn as ONE mesh (`View/Homes/StoreyFurniture`, stood by
+`StoreyFurnitureView`): every piece whole and shut, in the building's frame, in the buildings' own material, with no collider and
+nothing to open. A building with no floor plan has its corner rooms' pieces the same way. The same boxes in the same places as the
+pieces a player uses, so the change of hands is not seen: rendered from the same spot the two pictures are the same to the pixel
+(`StoreyFurnitureCapture` logs how far apart they are; a bathroom cabinet's mirror is the one thing that differs: from afar it is a
+pale pane).
+
+- **A room changes hands within a frame.** Each piece keeps its own run of the mesh's triangles. While a room's own pieces stand
+  (`HomeFurnitureView.ShownChanged`), its run is left out; as they go it is put back; a piece somebody carried off
+  (`TakenFurniture`) is left out alone; a room that is somebody's home is left out whole (its own pieces are stood from 90 m).
+  Only the index list is written again, in `LateUpdate`, after everything that stands or drops a room that frame.
+- **What it costs** (classic city by the spawn): a storey is about 54 pieces, 5,500 triangles, 11,000 vertices (the most 15,400
+  triangles); at the busiest spot looked at 22 storeys were drawn, 121,000 triangles in 22 objects. A storey is worked out on a
+  worker thread (5.8 ms the first time, plans and all) and stood one a frame (under 0.6 ms on the main thread); the look round
+  for what is wanted is 0.2 ms every 0.3 s. No frame rate was measured in a built game.
+- **Where it stops.** Past 45 m, and two storeys and more over or under the viewer, a storey has neither walls nor furniture. By day
+  the glass hides that (docs/DOORS_AND_WINDOWS.md, "One way by day").
+
+Code: `View/Homes/StoreyFurniture` (the mesh and its runs), `StoreyFurnitureView` (made by `CityStreamer` as it wakes),
+`FurnitureKit.AddShut`, `StoreyDetailRules.BuildingsRound` / `Storeys` (shared with the walls), `HomeRoom.HasCornerRooms`.
+Tests: `StoreyFurnitureTests`, `StoreyFurniturePlayTests`. Pictures: `StoreyFurnitureCapture` (`-Graphics`; `CITYX_SHOT_TAG` names
+the set): a flat from the street and level with it, with nothing drawn from afar and with it; the room from just outside its window
+both ways; the glass from 50 m as it was and one way; and out of the room's window.

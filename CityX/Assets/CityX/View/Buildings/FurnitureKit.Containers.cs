@@ -13,6 +13,9 @@ namespace CityX.View
     /// </summary>
     public static partial class FurnitureKit
     {
+        /// <summary>A mirror's glass where no mirror is made: the pale of what one mostly shows.</summary>
+        private static readonly Color MirrorFromAfar = new Color(0.84f, 0.90f, 0.93f);
+
         /// <summary>One moving part of a piece, in the piece's frame, closed.</summary>
         public struct ContainerPart
         {
@@ -303,6 +306,24 @@ namespace CityX.View
                 part.Max.x - part.Pivot.x, part.Max.y - part.Pivot.y, part.Max.z - part.Pivot.z, part.Tint);
             B(b, part.HandleMin.x - part.Pivot.x, part.HandleMin.y - part.Pivot.y, part.HandleMin.z - part.Pivot.z,
                 part.HandleMax.x - part.Pivot.x, part.HandleMax.y - part.Pivot.y, part.HandleMax.z - part.Pivot.z, Chrome, Metal);
+        }
+
+        /// <summary>
+        /// A piece whole and shut in one buffer, in its own frame: its carcass, and every door, drawer and lid where it closes. What a
+        /// piece that nobody can open yet is drawn as (StoreyFurniture). Where a door carries a mirror, a pale pane stands for the glass.
+        /// </summary>
+        public static void AddShut(MeshBuffer buffer, Kind kind, Color tint)
+        {
+            Build(buffer, kind, tint);
+            foreach (ContainerPart part in PartsOf(kind, tint))
+            {
+                B(buffer, part.Min.x, part.Min.y, part.Min.z, part.Max.x, part.Max.y, part.Max.z, part.Tint);
+                B(buffer, part.HandleMin.x, part.HandleMin.y, part.HandleMin.z, part.HandleMax.x, part.HandleMax.y, part.HandleMax.z, Chrome, Metal);
+                if (MirrorOn(kind, part, out Vector3 glass, out Vector2 size))
+                {
+                    B(buffer, glass.x - size.x * 0.5f, glass.y - size.y * 0.5f, part.Max.z, glass.x + size.x * 0.5f, glass.y + size.y * 0.5f, glass.z, MirrorFromAfar, Glazed);
+                }
+            }
         }
     }
 }

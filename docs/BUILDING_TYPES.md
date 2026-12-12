@@ -352,6 +352,8 @@ Owner, 2026-12-03: "keep working until you get rooms furnished with proper furni
   mail room and a store hold what is found in them (it can be carried off) and are nobody's to claim.
 - **Shown near the player only** (`HomeFurnitureView`): the flats and shared rooms within 28 m on the player's storey, and those right
   by them on the storeys above and below, one a frame, nearest first; a room whose furniture changes is built again in place.
+  Further off than that every storey near the viewer has its furniture drawn as one mesh, nothing of it to use (2026-12-11;
+  docs/HOMES.md, "Seen from the street").
 - **Measured** (`tools/floorplan -- furnish`, the game's city, the three storeys of each block whose plans differ: 27,662 storeys,
   291,459 flats): nothing off its floor, in a doorway or in another thing; 94% of the flats somebody lived in have a bed, 99% of
   kitchens a sink, 98% of bathrooms a toilet; a living room 7.7 pieces, a bedroom 3.9, a kitchen 3.6, a bathroom 2.8; every room

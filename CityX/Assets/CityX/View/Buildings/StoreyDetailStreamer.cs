@@ -22,9 +22,6 @@ namespace CityX.View
         /// <summary>How often the storeys wanted are worked out again, seconds.</summary>
         public const float LookEvery = 0.25f;
 
-        /// <summary>How far round the viewer's chunk buildings are looked for, chunks: a building is listed under the chunk its middle is in.</summary>
-        public const int ReachChunks = 7;
-
         private CityStreamer _city;
         private CityWorld _world;
 
@@ -200,19 +197,8 @@ namespace CityX.View
             {
                 _stale.Add(key);
             }
-            _near.Clear();
             PlanWorld plan = _world.Plan;
-            int chunkX = PlanWorld.ChunkOf(viewer.x), chunkY = PlanWorld.ChunkOf(viewer.z);
-            for (int cx = chunkX - ReachChunks; cx <= chunkX + ReachChunks; cx++)
-            {
-                for (int cy = chunkY - ReachChunks; cy <= chunkY + ReachChunks; cy++)
-                {
-                    foreach (int building in plan.BuildingsOwnedBy(cx, cy))
-                    {
-                        _near.Add(building);
-                    }
-                }
-            }
+            StoreyDetailRules.BuildingsRound(plan, viewer, _near);
             foreach (int building in _near)
             {
                 BuildingSite site = plan.Buildings[building];

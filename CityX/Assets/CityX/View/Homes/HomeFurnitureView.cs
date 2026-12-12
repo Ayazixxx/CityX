@@ -48,6 +48,12 @@ namespace CityX.View
         /// <summary>The rooms whose furniture is there now (for tests).</summary>
         public IReadOnlyCollection<RoomKey> Shown => _shown.Keys;
 
+        /// <summary>Whether a room's furniture is there now.</summary>
+        public bool Shows(RoomKey key) => _shown.ContainsKey(key);
+
+        /// <summary>A room's furniture was stood, or went: what draws it from afar (StoreyFurnitureView) leaves the room out, or puts it back.</summary>
+        public event System.Action<RoomKey> ShownChanged;
+
         private void OnEnable()
         {
             HomeBook.Shared.Changed += OnHomeChanged;
@@ -67,12 +73,15 @@ namespace CityX.View
             {
                 if (room != null) Destroy(room);
             }
+            _gone.Clear();
+            _gone.AddRange(_shown.Keys);
             _shown.Clear();
             _rooms.Clear();
             _building.Clear();
             _toBuild.Clear();
             _stale.Clear();
             _buildingId = -1;
+            foreach (RoomKey key in _gone) ShownChanged?.Invoke(key);
         }
 
         private void OnHomeChanged(RoomKey? key)
@@ -111,7 +120,7 @@ namespace CityX.View
                 {
                     Forget(key);
                     HomeRoom room = RoomOf(_world, key);
-                    if (room != null) _shown[key] = Build(_world, room);
+                    if (room != null) Stand(key, room);
                 }
             }
             _stale.Clear();
@@ -123,7 +132,14 @@ namespace CityX.View
             {
                 if (room != null) Destroy(room);
                 _shown.Remove(key);
+                ShownChanged?.Invoke(key);
             }
+        }
+
+        private void Stand(RoomKey key, HomeRoom room)
+        {
+            _shown[key] = Build(_world, room);
+            ShownChanged?.Invoke(key);
         }
 
         private void Update()
@@ -212,7 +228,7 @@ namespace CityX.View
                 RoomKey key = _toBuild[_toBuild.Count - 1];
                 _toBuild.RemoveAt(_toBuild.Count - 1);
                 HomeRoom room = RoomOf(world, key);
-                if (room != null && !_shown.ContainsKey(key)) _shown[key] = Build(world, room);
+                if (room != null && !_shown.ContainsKey(key)) Stand(key, room);
             }
         }
 

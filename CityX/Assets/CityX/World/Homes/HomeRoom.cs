@@ -47,15 +47,20 @@ namespace CityX.World
             return key.Room == RoomNumber ? Of(site, key.Floor) : key.Room >= InteriorPlan.FirstRoomNumber ? Of(site, key.Floor, key.Room) : null;
         }
 
+        /// <summary>
+        /// Whether a building's floors may have a corner room: a real one that can be gone into, and not laid out in flats (that one has no
+        /// corner room: its flats are the homes, Of(site, floor, number)).
+        /// </summary>
+        public static bool HasCornerRooms(in BuildingSite site)
+        {
+            return site.Exists && !site.Shell && site.Sides < 3 && !site.Params.IsSpecial && InteriorPlan.For(site) == null;
+        }
+
         public static HomeRoom Of(in BuildingSite site, int floor)
         {
-            if (!site.Exists || site.Shell || site.Sides >= 3 || site.Params.IsSpecial || floor < 0 || floor >= BuildingInterior.FloorCountFor(site.Params.Height))
+            if (!HasCornerRooms(site) || floor < 0 || floor >= BuildingInterior.FloorCountFor(site.Params.Height))
             {
                 return null;
-            }
-            if (InteriorPlan.For(site) != null)
-            {
-                return null;   // laid out in flats, it has no corner room: its flats are the homes (Of(site, floor, number))
             }
             float height = site.Params.Height, storey = BuildingInterior.StoreyHeight(height);
             float halfX = site.Params.Width * 0.5f, halfZ = site.Params.Depth * 0.5f;

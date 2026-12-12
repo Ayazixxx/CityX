@@ -456,6 +456,7 @@ namespace CityX.View
             StoreyDetailStreamer.Of(this);   // the rooms of the storeys near the viewer, in buildings with a floor plan
             LiftView.Of(this);   // their lifts: the doors, the cabins, the buttons
             RoomDoorSwings.Of(this);   // and the doors between their rooms
+            StoreyFurnitureView.Of(this);   // and their furniture, as it is seen from outside its room
             MonorailTrains.Of(this);   // the monorail's trains, where the shared clock has them
             MonorailStationLamps.Of(this);   // and the lamps of its stations
             MonorailStationSigns.Of(this);   // and their "next train" signs
