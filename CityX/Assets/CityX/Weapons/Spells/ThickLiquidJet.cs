@@ -4,9 +4,10 @@ using UnityEngine;
 namespace CityX.Weapons
 {
     /// <summary>
-    /// A POUR OF A THICK, GLOWING LIQUID, drawn in code (docs/STAFFS.md): what the lava staff's pour (<see cref="LavaJet"/>) and the venom
-    /// staff's (<see cref="VenomJet"/>) share; each is only its numbers and its colours (<see cref="Look"/>). What makes such a liquid read
-    /// (the research was done for lava, "The Lava Staff"):
+    /// A POUR OF A THICK LIQUID, drawn in code (docs/STAFFS.md): what the lava staff's pour (<see cref="LavaJet"/>) and the venom
+    /// staff's (<see cref="VenomJet"/>) share; each is only its numbers and its colours (<see cref="Look"/>). Lava glows; a liquid that
+    /// does not (venom: goo, not an aura) leaves the halo, the sparks, the light and the glowing cracks at none. What makes such a liquid
+    /// read (the research was done for lava, "The Lava Staff"):
     /// <list type="bullet">
     /// <item>IT IS COLOURED BY ITS HEAT, and it cools: palest where it is hottest, through its colours to a dark crust
     /// (<see cref="Look.Colour"/>). The core is hot, streaked and flecked with dark crust; what lands glows, then crusts over dark with
@@ -37,7 +38,7 @@ namespace CityX.Weapons
             /// </summary>
             public float GobsPerSecond, GobSizeLeast, GobSizeMost, GobSlower, GobFaster, GobSpread, GobGrownByShare, GobSizeAtFirst;
 
-            /// <summary>Small drops a second flung off the arc, the halo's puffs round the pour, and the sparks.</summary>
+            /// <summary>Small drops a second flung off the arc; the halo's puffs round the pour and the sparks (neither, for a liquid that does not glow).</summary>
             public float BlobsPerSecond, GlowPerSecond, EmbersPerSecond;
 
             /// <summary>How often the landing throws up a burst, seconds, and what one holds.</summary>
@@ -45,15 +46,18 @@ namespace CityX.Weapons
 
             public int SplashBlobs, SplashEmbers;
 
-            /// <summary>How often the landing leaves a pool on the world, seconds; how wide a pool is, metres; how long it takes to cool and go, seconds; and the share of that its cracks glow on.</summary>
+            /// <summary>
+            /// How often the landing leaves a pool on the world, seconds; how wide a pool is, metres; how long it takes to cool and go,
+            /// seconds; and the share of that its cracks glow on (0: its cracks do not glow).
+            /// </summary>
             public float PoolSeconds, PoolWidthLeast, PoolWidthMost, PoolLifeLeast, PoolLifeMost, VeinsLifeShare;
 
-            /// <summary>The light where it lands: how far it reaches, metres, how bright it flickers between, and its colour.</summary>
+            /// <summary>The light where it lands: how far it reaches, metres, how bright it flickers between (0: it casts none), and its colour.</summary>
             public float LightRange, LightLeast, LightMost;
 
             public Color LightColour;
 
-            /// <summary>How much brighter than white it is drawn, so the bloom takes it.</summary>
+            /// <summary>How much brighter than white it is drawn, so the bloom takes it (1: no brighter than its colours, no glow).</summary>
             public float Glow;
 
             /// <summary>The one ramp everything is coloured by (<see cref="Colour"/>): its dark crust, and three colours up to its hottest.</summary>
@@ -373,7 +377,7 @@ namespace CityX.Weapons
             _flicker += deltaTime * 9.0f;
             _light.transform.position = _light.enabled ? Vector3.Lerp(_light.transform.position, lightAt, Mathf.Clamp01(deltaTime * 12.0f)) : lightAt;
             _light.intensity = Mathf.Lerp(look.LightLeast, look.LightMost, Mathf.PerlinNoise(_flicker, 0.0f));
-            _light.enabled = true;
+            _light.enabled = look.LightMost > 0.0f;
         }
 
         /// <summary>
@@ -429,8 +433,11 @@ namespace CityX.Weapons
             // Each a hair further off the surface than the last would be, so two pools one over the other do not flicker.
             float lift = 0.02f + Random.Range(0.0f, 0.012f);
             _pools.Emit(new ParticleSystem.EmitParams { position = at + normal * lift, rotation3D = turned, startSize = width, startLifetime = life }, 1);
-            _veins.Emit(new ParticleSystem.EmitParams
-                { position = at + normal * (lift + 0.004f), rotation3D = turned, startSize = width, startLifetime = life * look.VeinsLifeShare }, 1);
+            if (look.VeinsLifeShare > 0.0f)
+            {
+                _veins.Emit(new ParticleSystem.EmitParams
+                    { position = at + normal * (lift + 0.004f), rotation3D = turned, startSize = width, startLifetime = life * look.VeinsLifeShare }, 1);
+            }
         }
 
         protected override void Stopped()

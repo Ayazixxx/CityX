@@ -194,7 +194,8 @@ the shoulder, aimed level and 20, 45 and 70 degrees up.
 Owner: "make a poison version of the water and lava staff that functions the same but it shoots a purple poison liquid. make it called
 \"Venom Staff\""; then, having seen it thin like the water: "can you make the venom more thick like a purple version of the magma? also no
 knockback for the venom just a fair amount of consecutive damage when being hit + poison damage lasting after for the same amount of time
-as the poison gas hotbar spell". `venom_staff`, `/equip venomstaff` (or `venom`, `poisonstaff`). Rare (mine).
+as the poison gas hotbar spell"; then, of the glowing purple that made: "the venom reads as magic aura instead of purple goo, it shouldnt
+have any glow to it like the magma does". `venom_staff`, `/equip venomstaff` (or `venom`, `poisonstaff`). Rare (mine).
 
 - **What it does** (`VenomJetRules`): held, a pour of purple venom from the staff's head, thrown as the water's and the lava's are
   (`LiquidArc`): **14.5 m/s**, between the lava's 12 and the water's 17, so aimed level it lands some 9 m out and at 45 degrees some 23 m.
@@ -202,18 +203,19 @@ as the poison gas hotbar spell". `venom_staff`, `/equip venomstaff` (or `venom`,
   spell's own poison**: 3 health a second for **10 s** after the venom last touched them (`PoisonEffect.DefaultDamagePerSecond` and
   `DefaultSeconds`, named, so the two cannot drift apart; it does not stack, each touch starts its clock again, and the caster's Spell
   Power strengthens it). **Nobody is shoved or thrown.** It drinks **7.5 mana a second**. The tick, the mana and the throw are mine.
-- **The look** (`VenomJet`): **the lava's pour in purple**. The two share how they are drawn (`ThickLiquidJet`, which is what `LavaJet`
-  was: a pour in gouts that holds together for its first metres and breaks into gobs flying the arc, small drops off it, a halo, sparks,
-  a splash, smoke, a light where it lands, pools that glow, crust over dark and keep their cracks lit) and each is only its numbers and
-  its colours. Venom's numbers are the lava's but for these: it glows less (1.35 times white for 1.6), lights less round where it lands,
-  spits half the sparks. Its colours run from a near-black crust through deep purple and violet to a pale lilac
-  (`VenomJet.Heat`), with purple fumes and a violet light. Its sound is the lava's pour for now. (The first version, that morning, was
-  the water jet's drawing in purple, thin; `ThinLiquidJet` is still how the water's is drawn.)
+- **The look** (`VenomJet`): **the lava's pour in purple, as goo: nothing of it glows.** The two share how they are drawn
+  (`ThickLiquidJet`, which is what `LavaJet` was: a pour in gouts that holds together for its first metres and breaks into gobs flying
+  the arc, small drops off it, a splash, smoke, pools left where it lands) and each is only its numbers and its colours. What makes the
+  lava glow the venom has none of: it is drawn no brighter than its colours (so the bloom takes none of it; the lava is 1.6 times
+  white), with no halo round the pour, no sparks, no light where it lands, and no lit cracks in its puddles, which only dry dark.
+  Its colours run from a near-black crust through deep purple to a mid violet at its brightest (`VenomJet.Heat`), with dark purple
+  fumes. Its sound is the lava's pour for now. (Two versions before it that day: the water jet's drawing in purple, thin; then the
+  lava's with its glow in purple, which read as a magic aura. `ThinLiquidJet` is still how the water's is drawn.)
 - **The model** (`StaffBuilder.BuildVenom`): dark bog wood, tarnished green bronze, a cup holding an orb of glowing violet. A stand-in, as
   the other staffs' are.
 - **Other players** see the pour on the wearer's copy of the staff, pointed where they point it; the pourer's machine deals the poison.
 - **Not done:** a sound of its own. (Its picture for the bag is baked: `UI/Resources/ItemIcons/venom_staff.png`.)
 
-Tests: `VenomJetTests` (its poison is the gas spell's, as strong and as long; as thick as the lava; purple at every heat),
+Tests: `VenomJetTests` (its poison is the gas spell's, as strong and as long; as thick as the lava; purple at every heat; no brighter than its colours and too dark to bloom),
 `VenomStaffPlayTests` (it hurts and poisons, the poison goes on and runs out, nobody is thrown or pushed; another player's copy shows
 it), `HeldStreamManaPlayTests` (its venom cases); `VenomStaffCapture` renders `venom-arc-*.png`.

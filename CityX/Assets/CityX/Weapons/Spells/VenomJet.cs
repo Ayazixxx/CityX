@@ -4,10 +4,12 @@ namespace CityX.Weapons
 {
     /// <summary>
     /// THE VENOM STAFF'S POUR (docs/STAFFS.md; owner, 2026-12-12: "a poison version of the water and lava staff that functions the same but
-    /// it shoots a purple poison liquid", then "can you make the venom more thick like a purple version of the magma?"). The lava's pour in
-    /// purple: thick, in gouts, breaking into gobs, glowing, leaving pools that go dark with their cracks still lit. How it is drawn is
-    /// every thick liquid's (<see cref="ThickLiquidJet"/>); here are its numbers, the lava's but for a few, and its colours: a pale lilac at
-    /// its brightest, through violet and deep purple, to a near-black crust. All mine.
+    /// it shoots a purple poison liquid", then "can you make the venom more thick like a purple version of the magma?", then "the venom
+    /// reads as magic aura instead of purple goo, it shouldnt have any glow to it like the magma does"). The lava's pour in purple, and
+    /// GOO: thick, in gouts, breaking into gobs, leaving puddles that dry dark, and NOTHING OF IT GLOWS. It is drawn no brighter than its
+    /// colours (the bloom takes none of it), with no halo round the pour, no sparks, no light where it lands and no lit cracks in its
+    /// puddles. How it is drawn is every thick liquid's (<see cref="ThickLiquidJet"/>); here are its numbers, the lava's but for what
+    /// glows, and its colours: a mid violet at its brightest, through deep purple, to a near-black crust. All mine.
     /// </summary>
     public sealed class VenomJet : ThickLiquidJet
     {
@@ -26,14 +28,8 @@ namespace CityX.Weapons
 
         public const float GobSizeMost = LavaJet.GobSizeMost;
 
-        /// <summary>Venom does not burn: it glows less than lava (1.6), lights less of what is round where it lands, and spits fewer sparks.</summary>
-        public const float Glow = 1.35f;
-
-        public const float LightLeast = 0.9f;
-
-        public const float LightMost = 1.5f;
-
-        public const float SparksPerSecond = 30.0f;
+        /// <summary>Goo does not glow: drawn no brighter than its colours (the lava's 1.6 is what the bloom takes).</summary>
+        public const float Glow = 1.0f;
 
         public const float PourVolume = 0.45f;
 
@@ -49,21 +45,22 @@ namespace CityX.Weapons
             CoreSeconds = CoreSeconds,
             GobsPerSecond = GobsPerSecond, GobSizeLeast = GobSizeLeast, GobSizeMost = GobSizeMost, GobSlower = LavaJet.GobSlower,
             GobFaster = LavaJet.GobFaster, GobSpread = LavaJet.GobSpread, GobGrownByShare = LavaJet.GobGrownByShare, GobSizeAtFirst = LavaJet.GobSizeAtFirst,
-            BlobsPerSecond = LavaJet.BlobsPerSecond, GlowPerSecond = LavaJet.GlowPerSecond, EmbersPerSecond = SparksPerSecond,
-            SplashSeconds = LavaJet.SplashSeconds, SplashBlobs = LavaJet.SplashBlobs, SplashEmbers = 2,
+            // No halo, no sparks, no light, no lit cracks: none of what makes the lava glow.
+            BlobsPerSecond = LavaJet.BlobsPerSecond, GlowPerSecond = 0.0f, EmbersPerSecond = 0.0f,
+            SplashSeconds = LavaJet.SplashSeconds, SplashBlobs = LavaJet.SplashBlobs, SplashEmbers = 0,
             PoolSeconds = LavaJet.PoolSeconds, PoolWidthLeast = LavaJet.PoolWidthLeast, PoolWidthMost = LavaJet.PoolWidthMost,
-            PoolLifeLeast = LavaJet.PoolLifeLeast, PoolLifeMost = LavaJet.PoolLifeMost, VeinsLifeShare = LavaJet.VeinsLifeShare,
-            LightRange = 6.0f, LightLeast = LightLeast, LightMost = LightMost, LightColour = new Color(0.7f, 0.3f, 1.0f),
+            PoolLifeLeast = LavaJet.PoolLifeLeast, PoolLifeMost = LavaJet.PoolLifeMost, VeinsLifeShare = 0.0f,
+            LightRange = 0.0f, LightLeast = 0.0f, LightMost = 0.0f, LightColour = Color.black,
             Glow = Glow,
-            Crust = new Color(0.06f, 0.02f, 0.09f), Low = new Color(0.36f, 0.05f, 0.56f), Mid = new Color(0.66f, 0.16f, 0.94f),
-            Hottest = new Color(0.9f, 0.62f, 1.0f),
-            Halo = new Color(0.6f, 0.15f, 1.0f, 0.12f), Smoke = new Color(0.16f, 0.07f, 0.2f, 0.4f), VeinTint = new Color(0.8f, 0.35f, 1.0f),
+            Crust = new Color(0.05f, 0.02f, 0.08f), Low = new Color(0.24f, 0.05f, 0.38f), Mid = new Color(0.42f, 0.11f, 0.62f),
+            Hottest = new Color(0.6f, 0.27f, 0.8f),
+            Halo = Color.clear, Smoke = new Color(0.14f, 0.07f, 0.18f, 0.35f), VeinTint = Color.clear,
             Sound = () => LavaSounds.Pour,
         };
 
         protected override Look Liquid => Pour;
 
-        /// <summary>The colour of venom at a heat from 0 (its dark crust) to 1 (pale lilac).</summary>
+        /// <summary>The colour of venom from 0 (its dark crust) to 1 (its brightest, a mid violet).</summary>
         public static Color Heat(float heat) => Pour.Colour(heat);
 
         /// <summary>A pour on <paramref name="tip"/> (the staff's head), stopped until Run.</summary>

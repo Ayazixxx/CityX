@@ -40,6 +40,10 @@ namespace CityX.Tests
             Assert.AreEqual(LavaJet.GobSizeMost, VenomJet.GobSizeMost);
             Assert.AreEqual(LavaJet.CoreRadiusStart, VenomJet.CoreRadiusStart, "its pour is thinner or thicker than the lava's");
             Assert.Less(VenomJet.Heat(0.0f).maxColorComponent, 0.2f, "cold, it is not a dark crust");
+            // Owner, 2026-12-12: "the venom reads as magic aura instead of purple goo, it shouldnt have any glow to it like the magma does".
+            Assert.AreEqual(1.0f, VenomJet.Glow, "it is drawn brighter than its colours: the bloom makes an aura of it");
+            Assert.Less(VenomJet.Heat(1.0f).maxColorComponent, 0.85f, "its brightest is bright enough to bloom: goo, not light");
+            Assert.Greater(LavaJet.Heat(1.0f).maxColorComponent, 0.95f, "setup: the lava's brightest is what glows");
             float last = -1.0f;
             for (float heat = 0.0f; heat <= 1.0001f; heat += 0.05f)
             {
