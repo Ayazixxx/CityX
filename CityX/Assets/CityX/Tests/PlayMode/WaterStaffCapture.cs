@@ -68,6 +68,13 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>The jet from the side and from behind the shoulder, aimed level and 20, 45 and 70 degrees up: water-arc-*.png.</summary>
+        [UnityTest]
+        public IEnumerator RenderTheArc()
+        {
+            yield return LavaStaffCapture.RenderArc(CityX.Items.ItemRegistry.WaterStaff, "water-arc");
+        }
+
         private static IEnumerator Hold(GameObject player, IEquippableStaff staff, bool held, float seconds, Vector3? at = null)
         {
             var locomotion = player.GetComponent<PlayerLocomotion>();

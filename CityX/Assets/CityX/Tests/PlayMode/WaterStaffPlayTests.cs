@@ -94,13 +94,14 @@ namespace CityX.Tests
         /// Holds (or not) the staff's click for <paramref name="seconds"/>, the crosshair straight ahead of the body at chest height 7 m out
         /// (the staff aims at what the crosshair is on, so it is put on the bodies as a player would).
         /// </summary>
-        private static IEnumerator Hold(GameObject player, IEquippableStaff staff, bool held, float seconds, System.Action each = null)
+        private static IEnumerator Hold(GameObject player, IEquippableStaff staff, bool held, float seconds, System.Action each = null, Vector3? at = null)
         {
             var locomotion = player.GetComponent<PlayerLocomotion>();
             for (float t = 0.0f; t < seconds; t += Step)
             {
                 Vector3 eye = player.transform.position + Vector3.up * 2.4f - player.transform.forward * 4.0f;
-                Vector3 chestAhead = player.transform.position + Vector3.up * 1.8f + player.transform.forward * 7.0f;
+                // Five metres out: the jet is thrown, and that near it has hardly begun to fall.
+                Vector3 chestAhead = at ?? player.transform.position + Vector3.up * 1.8f + player.transform.forward * 5.0f;
                 staff.Tick(held, eye, (chestAhead - eye).normalized, player, Step);
                 locomotion.Tick(new LocomotionInput { YawDegrees = player.transform.eulerAngles.y }, Step);
                 each?.Invoke();
@@ -116,8 +117,8 @@ namespace CityX.Tests
             staff.OnEquip(player, ItemInstanceData.None);
             var vitals = player.GetComponent<PlayerVitals>();
             // On the jet's line: the staff's head is held out at about chest height and the crosshair, straight ahead, is level with it.
-            Dummy ahead = Target(new Vector3(0.0f, 2.2f, 7.0f));
-            Dummy beside = Target(new Vector3(3.0f, 2.2f, 7.0f));
+            Dummy ahead = Target(new Vector3(0.0f, 2.2f, 5.0f));
+            Dummy beside = Target(new Vector3(3.0f, 2.2f, 5.0f));
             yield return Hold(player, staff, false, 0.3f);
             float mana = vitals.Mana;
             yield return Hold(player, staff, true, 1.0f);
@@ -171,6 +172,44 @@ namespace CityX.Tests
             Assert.IsTrue(caster.IsSpraying, "with a little mana it sprays");
             yield return Hold(player, staff, true, 0.5f);
             Assert.IsFalse(caster.IsSpraying, "out of mana, the jet should stop");
+        }
+
+        /// <summary>
+        /// The jet is thrown (owner, 2026-12-12): aimed up it comes down far off, on whoever stands there, and somebody in the air on the
+        /// line of aim, whom a straight jet would have hit, is not touched.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AimedUpItComesDownOnWhoeverStandsWhereItLandsAndNotOnTheLineOfAim()
+        {
+            GameObject player = Body(Vector3.zero);
+            StaffItem staff = Staff();
+            staff.OnEquip(player, ItemInstanceData.None);
+            var caster = player.GetComponent<WaterJetCaster>();
+            Vector3 from = Vector3.zero, aimed = Vector3.zero;
+            caster.Fired += evt =>
+            {
+                if (evt.Kind == LiquidJetCaster.JetAimed)
+                {
+                    from = evt.Origin;
+                    aimed = evt.Direction;
+                }
+            };
+            Vector3 up = player.transform.position + Vector3.up * 2.0f + (player.transform.forward + Vector3.up * 0.45f).normalized * 300.0f;
+            yield return Hold(player, staff, true, 0.5f, null, up);
+            WaterJet jet = Object.FindObjectsByType<WaterJet>(FindObjectsSortMode.None)[0];
+            Assert.Greater(aimed.y, 0.3f, "setup: the staff is not aimed up");
+            Assert.IsTrue(jet.Lands, "aimed up over open ground, the water never came down");
+            Vector3 landing = jet.Landing;
+            Assert.Less(landing.y, 0.1f, "it did not come down to the ground");
+            float away = new Vector2(landing.x - from.x, landing.z - from.z).magnitude;
+            Assert.That(away, Is.InRange(18.0f, 33.0f), "thrown up at that angle it should land far off, and not past a thrown thing's reach");
+            yield return Hold(player, staff, false, 0.3f);
+
+            Dummy under = Target(new Vector3(landing.x, 1.0f, landing.z));
+            Dummy onTheLine = Target(from + aimed * (away * 0.6f));
+            yield return Hold(player, staff, true, 1.0f, null, up);
+            Assert.GreaterOrEqual(under.Hits, 2, "the body the water comes down on is not hit");
+            Assert.AreEqual(0, onTheLine.Hits, "a body in the air on the line of aim was hit: the water still goes straight");
         }
 
         [UnityTest]

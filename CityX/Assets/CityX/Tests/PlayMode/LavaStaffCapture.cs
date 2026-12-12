@@ -135,6 +135,15 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator RenderTheArc()
         {
+            yield return RenderArc(ItemRegistry.LavaStaff, "lava-arc");
+        }
+
+        /// <summary>
+        /// A staff that sprays a liquid, held with <paramref name="itemId"/> in hand and aimed level, 20, 45 and 70 degrees up: each from
+        /// the side and from behind the shoulder, and the level one close at the staff, to Logs/CityShots/<paramref name="prefix"/>-*.png.
+        /// </summary>
+        public static IEnumerator RenderArc(string itemId, string prefix)
+        {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
             LogAssert.ignoreFailingMessages = true;
@@ -161,25 +170,27 @@ namespace CityX.Tests
             GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/NetworkedPlayer.prefab");
             GameObject caster = Object.Instantiate(prefab, new Vector3(0.0f, 0.05f, 0.0f), Quaternion.identity);
             caster.GetComponent<PlayerInputReader>().enabled = false;
-            caster.GetComponent<Inventory>().EquipItemId(ItemRegistry.LavaStaff, caster);
+            caster.GetComponent<Inventory>().EquipItemId(itemId, caster);
             var staff = caster.GetComponentInChildren<StaffItem>();
-            Assert.IsNotNull(staff, "no lava staff in hand -- rebuild the scene");
+            Assert.IsNotNull(staff, $"no {itemId} in hand -- rebuild the scene");
             yield return Hold(caster, staff, false, 0.6f);
 
             Vector3 shoulder = caster.transform.position + Vector3.up * 2.0f;
             foreach ((string name, float upDegrees) in new[] { ("level", 0.0f), ("up20", 20.0f), ("up45", 45.0f), ("up70", 70.0f) })
             {
                 Vector3 aim = shoulder + Quaternion.AngleAxis(-upDegrees, Vector3.right) * Vector3.forward * 300.0f;
-                yield return Hold(caster, staff, true, 2.4f, aim);
-                // From the side, the whole throw in the picture; then from behind the caster's shoulder, as the player sees it.
-                yield return ArcaneOrbCapture.ShootFacing(camera, $"lava-arc-{name}-side", new Vector3(26.0f, 4.0f, 8.0f), new Vector3(0.0f, 3.0f, 8.0f));
-                yield return ArcaneOrbCapture.ShootFacing(camera, $"lava-arc-{name}-shoulder", shoulder + new Vector3(1.4f, 1.0f, -4.5f), shoulder + new Vector3(0.0f, 1.5f, 8.0f));
+                yield return Hold(caster, staff, true, 3.4f, aim);
+                // From the side, the whole throw in the picture (further back for a liquid thrown further); then from behind the caster's
+                // shoulder, as the player sees it.
+                float reach = itemId == ItemRegistry.LavaStaff ? 8.0f : 15.0f;
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"{prefix}-{name}-side", new Vector3(reach * 3.25f, 4.0f, reach), new Vector3(0.0f, reach * 0.4f, reach));
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"{prefix}-{name}-shoulder", shoulder + new Vector3(1.4f, 1.0f, -4.5f), shoulder + new Vector3(0.0f, 1.5f, 8.0f));
                 yield return Hold(caster, staff, false, 0.4f);
             }
             {
                 Vector3 aim = shoulder + Vector3.forward * 300.0f;
                 yield return Hold(caster, staff, true, 1.2f, aim);
-                yield return ArcaneOrbCapture.ShootFacing(camera, "lava-arc-level-close", new Vector3(5.0f, 2.2f, 3.5f), new Vector3(0.0f, 1.4f, 3.5f));
+                yield return ArcaneOrbCapture.ShootFacing(camera, $"{prefix}-level-close", new Vector3(5.0f, 2.2f, 3.5f), new Vector3(0.0f, 1.4f, 3.5f));
                 yield return Hold(caster, staff, false, 0.3f);
             }
 

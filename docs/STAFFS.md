@@ -88,6 +88,16 @@ you are spraying". `water_staff`, `/equip waterstaff` (or `hose`).
 - **Other players** see the jet on the wearer's copy of the staff, pointed where they point it (told ten times a second), stopping with theirs.
 - Tests: `WaterJetTests`, `WaterStaffPlayTests`; `WaterStaffCapture` renders `Logs/CityShots/water-staff-*.png`.
 
+**Thrown, and bluer (2026-12-12).** Owner, after the lava staff's arc: "can you also improve upon the water staff one in the same ways,
+maybe make it a tinge bluer it seems too white". The jet leaves the staff at **17 m/s** and falls by the whole of gravity (`WaterJetRules`,
+`LiquidArc`): aimed level from the shoulder it lands some 11 m out, 10 degrees up 17 m, 45 degrees up 31 m, and aimed up it rises and comes
+down again. **Who it hits and where it lands go by that arc** (its straight 16 m reach and 4 degree cone are gone), and a body is pushed
+the way the water is flowing where it meets them. The core holds together for its first 4 m only and breaks into drops that each fly
+the rest of the arc and fan out (700 a second), with fine spray and mist off it. Colours: the drops from a clear blue to a pale one,
+the core blue between streaks of pale foam, the mist faintly blue; nothing is pure white any more. The numbers of the throw and the
+colours are mine. `WaterJetTests`, `WaterStaffPlayTests` (aimed up it comes down on whoever stands where it lands and not on the line
+of aim); `WaterStaffCapture.RenderTheArc` renders `water-arc-*.png`.
+
 ## The flame staff (2026-10-28)
 
 Owner: "make a fire staff that functions like a flamethrower but costs mana". `flame_staff`, `/equip flamestaff` (or `flame`, `torch`); called

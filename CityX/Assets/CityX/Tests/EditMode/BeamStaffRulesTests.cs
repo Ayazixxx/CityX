@@ -24,7 +24,6 @@ namespace CityX.Tests
         [Test]
         public void TheArcaneBeamIsTheLongReachOfTheStaffsAndPaysForItsBurn()
         {
-            Assert.Greater(ArcaneBeamRules.Range, WaterJetRules.Range, "the beam should reach further than the water jet");
             Assert.AreEqual(ArcaneBeamRules.DamagePerSecond * ArcaneBeamRules.TickSeconds, ArcaneBeamRules.DamagePerTick, 1e-4f);
             Assert.Greater(ArcaneBeamRules.ManaPerSecond, CityX.Character.PlayerVitals.ManaRegenPerSecond, "held, the beam must cost more than mana comes back");
         }

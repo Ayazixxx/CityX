@@ -7,16 +7,31 @@ namespace CityX.Tests
     /// <summary>The water staff's rules (docs/STAFFS.md): what the jet reaches, the throw it gives, and how its "3 damage consecutively" adds up.</summary>
     public sealed class WaterJetTests
     {
+        /// <summary>The jet is thrown (owner, 2026-12-12): aimed up it rises, tops out where a thrown thing does, and comes down again.</summary>
         [Test]
-        public void TheJetIsANarrowLineOutToItsReach()
+        public void AimedUpTheJetRisesThenComesDownAgain()
         {
-            Vector3 from = new Vector3(0.0f, 1.8f, 0.0f);
-            Assert.IsTrue(WaterJetRules.InStream(from, Vector3.forward, from + Vector3.forward * 6.0f), "on the line");
-            Assert.IsTrue(WaterJetRules.InStream(from, Vector3.forward, from + Vector3.forward * 6.0f + Vector3.right * 0.4f), "within the stream's width");
-            Assert.IsTrue(WaterJetRules.InStream(from, Vector3.forward, from + Vector3.forward * 15.0f + Vector3.right * 0.9f), "far out, within its angle");
-            Assert.IsFalse(WaterJetRules.InStream(from, Vector3.forward, from + Vector3.forward * 6.0f + Vector3.right * 1.5f), "beside the line");
-            Assert.IsFalse(WaterJetRules.InStream(from, Vector3.forward, from + Vector3.forward * (WaterJetRules.Range + 1.0f)), "past its reach");
-            Assert.IsFalse(WaterJetRules.InStream(from, Vector3.forward, from - Vector3.forward * 2.0f), "behind the staff");
+            var points = new Vector3[LiquidJet.Segments + 1];
+            var flows = new Vector3[LiquidJet.Segments + 1];
+            Vector3 from = new Vector3(0.0f, 500.0f, 0.0f);   // high over everything: nothing to land on
+            Vector3 aim = Quaternion.AngleAxis(-30.0f, Vector3.right) * Vector3.forward;
+            int last = LiquidArc.Trace(from, aim, WaterJetRules.Speed, WaterJetRules.GravityShare, WaterJetRules.FlightSeconds, WaterJetRules.Bunch, null,
+                points, flows, out bool lands, out _, out _, out _);
+
+            Assert.IsFalse(lands, "setup: it landed on something in the empty sky");
+            float top = float.MinValue;
+            for (int i = 0; i <= last; i++)
+            {
+                top = Mathf.Max(top, points[i].y);
+            }
+            float speedUp = WaterJetRules.Speed * Mathf.Sin(30.0f * Mathf.Deg2Rad);
+            Assert.AreEqual(speedUp * speedUp / (2.0f * Physics.gravity.magnitude), top - from.y, 0.2f, "its top is not where a thrown thing's is");
+            Assert.Greater(flows[1].y, 0.0f, "it does not start upward");
+            Assert.Less(points[last].y, from.y - 5.0f, "it never came down below where it left");
+            Assert.Greater(WaterJetRules.FlightSeconds, 2.0f * WaterJetRules.Speed / Physics.gravity.magnitude,
+                "thrown straight up, it is not followed until it is down again");
+            Assert.Greater(WaterJetRules.Speed, LavaJetRules.Speed, "water is thin: it leaves the staff faster than lava");
+            Assert.Less(WaterJet.CoreSeconds * WaterJetRules.Speed, 5.0f, "the core holds together for more than its first metres: a beam again");
         }
 
         [Test]

@@ -6,46 +6,67 @@ namespace CityX.Weapons
     /// <summary>
     /// THE JET OF WATER ITSELF, drawn in code (docs/STAFFS.md; owner: "try to make it look like the water from the hose on the firetruck in
     /// gta"; then "make it less of a beam and more of a wider splash like gta firetruck hose, there will be other beam attacks i make later").
-    /// GTA V's cannon is a dense WHITE spray: a short solid core at the nozzle that falls in an arc and breaks up into a widening cone of
-    /// froth and mist, and a billowing white cloud where it hits. So, three parts, rebuilt every frame from the staff's head along the crosshair:
+    /// GTA V's cannon is a dense pale spray: a short solid core at the nozzle that falls in an arc and breaks up into a widening cone of
+    /// froth and mist, and a billowing cloud where it hits. Thrown since 2026-12-12 (owner, after the lava staff's: "improve upon the water
+    /// staff one in the same ways, maybe make it a tinge bluer it seems too white"): aimed up it rises and comes down again
+    /// (WaterJetRules, LiquidArc). So, three parts, rebuilt every frame from the staff's head along the crosshair:
     /// <list type="bullet">
-    /// <item>THE CORE: a tube along the falling arc (<see cref="GravityShare"/> of gravity), bright at the nozzle and gone by
-    /// <see cref="CoreFadeShare"/> of the reach, streaks of foam scrolling down it, cut where it meets the world.</item>
-    /// <item>THE SPRAY: the body of it -- white drops shed all along the arc with its flow, fanning out the further they have flown, and a
-    /// mist of soft puffs drifting off its second half.</item>
+    /// <item>THE CORE: a tube along the arc, bright at the nozzle and gone <see cref="CoreSeconds"/> on, streaks of foam scrolling down it.</item>
+    /// <item>THE SPRAY: the body of it. The drops the core breaks into, each flying the rest of the arc on its own and fanning out from the
+    /// others as it goes; fine spray flung off on the way; a mist of soft puffs drifting off it.</item>
     /// <item>THE IMPACT: where the arc lands, drops thrown out and up and a cloud of mist rolling up off the ground.</item>
     /// </list>
+    /// Water, not milk: the drops are from a pale blue to near white, the core blue between its streaks of foam, the mist faintly blue.
     /// Plus the hiss of it. The same on a copy of the staff on another player.
     /// </summary>
     public sealed class WaterJet : LiquidJet
     {
-        /// <summary>How fast the water leaves the nozzle, metres a second, and how far it reaches along its arc.</summary>
-        public const float Speed = 26.0f;
-
-        public const float Reach = WaterJetRules.Range;
-
-        /// <summary>The arc's fall, as a share of gravity: a cannon's jet sags, it does not drop like a thrown ball.</summary>
-        public const float GravityShare = 0.3f;
-
-        /// <summary>The core's radius at the nozzle and at the end of its reach, metres.</summary>
+        /// <summary>The core's radius at the nozzle, metres, and how fast it widens: what it would be at the end of its whole flight.</summary>
         public const float CoreRadiusStart = 0.06f;
 
-        public const float CoreRadiusEnd = 0.14f;
+        public const float CoreRadiusEnd = 0.9f;
 
-        /// <summary>How solid the core is at the nozzle, and how far along the reach it has broken up into spray entirely (owner: "less of a beam").</summary>
+        /// <summary>How solid the core is at the nozzle, and how long after leaving it the core has broken up into spray entirely, seconds (some 4 m; owner: "less of a beam").</summary>
         public const float CoreAlphaStart = 0.92f;
 
-        public const float CoreFadeShare = 0.4f;
+        public const float CoreSeconds = 0.24f;
+
+        /// <summary>The jet pulses a little: how much the core swells and thins (a share of its radius), and how long a pulse is, metres.</summary>
+        public const float CoreSurge = 0.15f;
+
+        public const float CoreSurgeMetres = 0.6f;
+
+        /// <summary>
+        /// Drops a second the core breaks into, each to fly the rest of the arc on its own; how big they are, metres; how far each is off
+        /// the jet's own speed (a share of it, slower or faster) and off its line (metres a second, any way): thin, water fans out wider
+        /// than lava does. And how many may be in the air at once (a jet lobbed high is three seconds coming down).
+        /// </summary>
+        public const float DropsPerSecond = 700.0f;
+
+        public const float DropSizeLeast = 0.12f;
+
+        public const float DropSizeMost = 0.3f;
+
+        public const float DropSlower = 0.9f;
+
+        public const float DropFaster = 1.06f;
+
+        public const float DropSpread = 0.7f;
+
+        public const int DropsAtOnce = 2800;
 
         /// <summary>The foam streaks' length along the core, metres, and how fast they scroll down it.</summary>
         public const float StreakMetres = 0.9f;
 
         public const float StreakScrollPerSecond = 3.5f;
 
-        /// <summary>Drops a second peeling off the arc, and mist puffs a second drifting off its end.</summary>
-        public const float SprayPerSecond = 900.0f;
+        /// <summary>Fine spray a second flung off the arc (it lives half a second), and mist puffs a second drifting off it.</summary>
+        public const float SprayPerSecond = 380.0f;
 
         public const float MistPerSecond = 120.0f;
+
+        /// <summary>How far off the arc a bit of fine spray may start, metres.</summary>
+        private const float SprayScatter = 0.14f;
 
         /// <summary>How often the landing throws up a burst, seconds, and what one holds.</summary>
         public const float SplashSeconds = 0.05f;
@@ -56,25 +77,32 @@ namespace CityX.Weapons
 
         public const float HissVolume = 0.5f;
 
-        private static readonly Color Foam = new Color(1.0f, 1.0f, 1.0f, 1.0f);
-        private static readonly Color Water = new Color(0.8f, 0.92f, 1.0f, 1.0f);
-        private static readonly Color MistColour = new Color(0.95f, 0.98f, 1.0f, 0.45f);
+        // Water, not milk (owner, 2026-12-12: "a tinge bluer it seems too white"): foam is the palest of it, not white.
+        private static readonly Color Foam = new Color(0.9f, 0.96f, 1.0f, 1.0f);
+        private static readonly Color Water = new Color(0.5f, 0.76f, 1.0f, 1.0f);
+        private static readonly Color PaleDrop = new Color(0.8f, 0.92f, 1.0f, 1.0f);
+        private static readonly Color BlueDrop = new Color(0.42f, 0.7f, 1.0f, 1.0f);
+        private static readonly Color MistColour = new Color(0.8f, 0.91f, 1.0f, 0.42f);
         private static Material _coreMaterial;
         private static Material _dropMaterial;
         private static Material _mistMaterial;
 
+        private ParticleSystem _drops;
         private ParticleSystem _spray;
         private ParticleSystem _mist;
         private ParticleSystem _splash;
         private ParticleSystem _cloud;
         private float _splashIn;
+        private float _dropDebt;
         private float _sprayDebt;
         private float _mistDebt;
 
         private static readonly Stream Hose = new Stream
         {
-            Name = "Water", Speed = Speed, FlightSeconds = Reach / Speed, GravityShare = GravityShare, RadiusStart = CoreRadiusStart, RadiusEnd = CoreRadiusEnd,
-            AlphaStart = CoreAlphaStart, FadeShare = CoreFadeShare, StreakMetres = StreakMetres, ScrollPerSecond = StreakScrollPerSecond, Volume = HissVolume,
+            Name = "Water", Speed = WaterJetRules.Speed, FlightSeconds = WaterJetRules.FlightSeconds, GravityShare = WaterJetRules.GravityShare,
+            Bunch = WaterJetRules.Bunch, RadiusStart = CoreRadiusStart, RadiusEnd = CoreRadiusEnd, AlphaStart = CoreAlphaStart,
+            FadeShare = CoreSeconds / WaterJetRules.FlightSeconds, StreakMetres = StreakMetres, ScrollPerSecond = StreakScrollPerSecond,
+            Surge = CoreSurge, SurgeMetres = CoreSurgeMetres, Volume = HissVolume,
         };
 
         protected override Stream Shape => Hose;
@@ -88,13 +116,26 @@ namespace CityX.Weapons
 
         protected override void BuildParts()
         {
-            _spray = Particles("WaterSpray", DropMaterial, 0.1f, 0.3f, 0.35f, 0.6f, 1.0f, true);
+            _drops = Particles("WaterDrops", DropMaterial, DropSizeLeast, DropSizeMost, 0.5f, 1.0f, WaterJetRules.GravityShare, true);
+            ParticleSystem.MainModule drops = _drops.main;
+            drops.maxParticles = DropsAtOnce;
+            Tinted(_drops);
+            _spray = Particles("WaterSpray", DropMaterial, 0.07f, 0.2f, 0.35f, 0.6f, 1.0f, true);
+            Tinted(_spray);
             _mist = Particles("WaterMist", MistMaterial, 0.6f, 1.2f, 0.5f, 0.9f, 0.05f, false);
             _splash = Particles("WaterSplash", DropMaterial, 0.1f, 0.22f, 0.4f, 0.7f, 1.0f, true);
+            Tinted(_splash);
             _cloud = Particles("WaterCloud", MistMaterial, 1.0f, 2.0f, 0.5f, 0.9f, -0.03f, false);
         }
 
-        private static Material DropMaterial => _dropMaterial != null ? _dropMaterial : (_dropMaterial = SoftGlow.Make("WaterDrop", Foam, false));
+        /// <summary>Each drop its own blue, from pale to the water's: all one colour, a spray reads as paint.</summary>
+        private static void Tinted(ParticleSystem particles)
+        {
+            ParticleSystem.MainModule main = particles.main;
+            main.startColor = new ParticleSystem.MinMaxGradient(BlueDrop, PaleDrop);
+        }
+
+        private static Material DropMaterial => _dropMaterial != null ? _dropMaterial : (_dropMaterial = SoftGlow.Make("WaterDrop", Color.white, false));
 
         private static Material MistMaterial => _mistMaterial != null ? _mistMaterial : (_mistMaterial = SoftGlow.Make("WaterMist", MistColour, false));
 
@@ -122,18 +163,34 @@ namespace CityX.Weapons
             return texture;
         }
 
-        /// <summary>Drops peel off the arc's far half with its flow, and mist drifts off its last third.</summary>
+        /// <summary>The drops the core breaks into, thrown to fly its arc; fine spray flung off it on the way; and mist drifting off it.</summary>
         protected override void Shed(int last, float deltaTime)
         {
+            // Each drop left the staff with the jet, a little slower or faster and a little aside, and comes out of the core somewhere
+            // along it; from there it falls as the jet does and lives as long as the flight to where that lands. Their little differences
+            // carry them apart the further they fly: a cone that follows the arc, not a beam.
+            float gravity = Physics.gravity.magnitude * WaterJetRules.GravityShare;
+            _dropDebt += DropsPerSecond * deltaTime;
+            while (_dropDebt >= 1.0f)
+            {
+                _dropDebt -= 1.0f;
+                float outAt = Random.Range(0.0f, Mathf.Min(CoreSeconds, Flight * 0.8f));
+                Vector3 left = Flow[0] * Random.Range(DropSlower, DropFaster) + Random.insideUnitSphere * DropSpread;
+                Vector3 at = LiquidArc.At(Arc[0], left, gravity, outAt, out Vector3 flow);
+                _drops.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at, velocity = flow, startLifetime = Mathf.Max(0.1f, (Flight - outAt) * Random.Range(0.94f, 1.04f)),
+                    startSize = Random.Range(DropSizeLeast, DropSizeMost),
+                }, 1);
+            }
             _sprayDebt += SprayPerSecond * deltaTime;
             while (_sprayDebt >= 1.0f)
             {
                 _sprayDebt -= 1.0f;
                 float s = Random.Range(0.05f, 1.0f);
                 Sample(s, last, out Vector3 at, out Vector3 flow);
-                // The spray fans out the further it has flown: a cone, not a beam.
-                Vector3 velocity = flow * Random.Range(0.65f, 1.0f) + Random.insideUnitSphere * Mathf.Lerp(0.4f, 3.5f, s);
-                _spray.Emit(new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * CoreRadiusEnd, velocity = velocity }, 1);
+                Vector3 velocity = flow * Random.Range(0.65f, 1.0f) + Random.insideUnitSphere * Mathf.Lerp(0.4f, 3.0f, s);
+                _spray.Emit(new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * SprayScatter, velocity = velocity }, 1);
             }
             _mistDebt += MistPerSecond * deltaTime;
             while (_mistDebt >= 1.0f)

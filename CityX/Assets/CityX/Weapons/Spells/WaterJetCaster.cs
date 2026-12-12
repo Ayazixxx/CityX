@@ -17,8 +17,8 @@ namespace CityX.Weapons
     {
         public const string Id = "water-jet";
 
-        private static readonly Stream Hose = new Stream(WaterJetRules.Range, WaterJetRules.StreamRadius, WaterJetRules.ConeDegrees,
-            WaterJetRules.DamagePerTick, WaterJetRules.TickSeconds, WaterJetRules.ManaPerSecond);
+        private static readonly Stream Hose = new Stream(WaterJetRules.Speed, WaterJetRules.GravityShare, WaterJetRules.FlightSeconds, WaterJetRules.Bunch,
+            WaterJetRules.StreamRadius, WaterJetRules.DamagePerTick, WaterJetRules.TickSeconds, WaterJetRules.ManaPerSecond);
 
         public override string AbilityId => Id;
 
@@ -32,7 +32,10 @@ namespace CityX.Weapons
             FireScene.Douse(point, CityX.World.FireRules.DouseRadius);
         }
 
-        /// <summary>The jet on a body puts it out, and: thrown limp along it if it is on its feet, pushed on along it while it is down, shoved if it cannot be thrown.</summary>
+        /// <summary>
+        /// The jet on a body puts it out, and: thrown limp along it if it is on its feet, pushed on along it while it is down, shoved if it
+        /// cannot be thrown. Along it: the way the water is flowing where it meets them, which for a jet lobbed high is down as well as on.
+        /// </summary>
         protected override void OnBody(IDamageable target, Component body, Vector3 direction)
         {
             FireScene.DouseBody(target);
@@ -54,7 +57,8 @@ namespace CityX.Weapons
             var locomotion = body.GetComponent<PlayerLocomotion>();
             if (locomotion != null)
             {
-                locomotion.SetResidualVelocity(direction * WaterJetRules.ShoveSpeed);
+                Vector3 flat = new Vector3(direction.x, 0.0f, direction.z);
+                locomotion.SetResidualVelocity((flat.sqrMagnitude > 1e-6f ? flat.normalized : direction) * WaterJetRules.ShoveSpeed);
             }
         }
     }

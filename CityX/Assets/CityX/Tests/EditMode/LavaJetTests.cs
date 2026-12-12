@@ -25,10 +25,11 @@ namespace CityX.Tests
         [Test]
         public void ItIsHeavyItLeavesSlowerFallsAsAThrownThingAndPoursThicker()
         {
-            Assert.Less(LavaJetRules.Speed, WaterJet.Speed * 0.6f, "lava is thick: it leaves the staff far slower");
+            Assert.Less(LavaJetRules.Speed, WaterJetRules.Speed * 0.8f, "lava is thick: it leaves the staff slower");
             Assert.AreEqual(1.0f, LavaJetRules.GravityShare, "it falls as a thing thrown does, by the whole of gravity");
             Assert.Greater(LavaJet.CoreRadiusStart, WaterJet.CoreRadiusStart, "and pours thicker");
-            Assert.Less(LavaJet.BlobsPerSecond, WaterJet.SprayPerSecond * 0.5f, "thick, it sheds few drops");
+            Assert.Less(LavaJet.GobsPerSecond, WaterJet.DropsPerSecond * 0.5f, "thick, it breaks into few gobs where water breaks into many drops");
+            Assert.Greater(LavaJet.GobSizeLeast, WaterJet.DropSizeLeast, "and big ones");
             Assert.Less(LavaJet.CoreSeconds * LavaJetRules.Speed, 4.0f, "the pour holds together for more than its first metres: a beam again");
             Assert.Greater(LavaJetRules.FlightSeconds, 2.0f * LavaJetRules.Speed / Physics.gravity.magnitude,
                 "thrown straight up, it is not followed until it is down again");
