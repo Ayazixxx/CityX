@@ -212,7 +212,7 @@ as the poison gas hotbar spell". `venom_staff`, `/equip venomstaff` (or `venom`,
 - **The model** (`StaffBuilder.BuildVenom`): dark bog wood, tarnished green bronze, a cup holding an orb of glowing violet. A stand-in, as
   the other staffs' are.
 - **Other players** see the pour on the wearer's copy of the staff, pointed where they point it; the pourer's machine deals the poison.
-- **Not done:** an item picture of its own in the bag until the icons are baked again (`ItemIconBake`); a sound of its own.
+- **Not done:** a sound of its own. (Its picture for the bag is baked: `UI/Resources/ItemIcons/venom_staff.png`.)
 
 Tests: `VenomJetTests` (its poison is the gas spell's, as strong and as long; as thick as the lava; purple at every heat),
 `VenomStaffPlayTests` (it hurts and poisons, the poison goes on and runs out, nobody is thrown or pushed; another player's copy shows
