@@ -45,23 +45,6 @@ namespace CityX.Character
         [Tooltip("player.gd PUNCH_COOLDOWN_SECONDS -- how long a swing occupies the body.")]
         public float SwingSeconds = 0.35f;
 
-        /// <summary>
-        /// A haymaker takes longer to throw. That is the trade for 1.5x damage:
-        /// without it, holding for a heavy punch would be strictly better than
-        /// tapping and there would be no reason ever to jab.
-        ///
-        /// 0.6s, MATCHING player.gd's OWN HEAVY PUNCH LOCKOUT EXACTLY --
-        /// character.gd's _is_punching blocks all movement for the
-        /// animation's full length there, and heavy_punch.tres's own baked
-        /// length (scratch_mixamo_bake.gd's HEAVY_PUNCH_WINDOW, [0.95,1.55])
-        /// is 0.6s, not the 0.35s jab/PUNCH_COOLDOWN_SECONDS figure. The old
-        /// 0.55s here was an independently-guessed number that matched
-        /// neither Godot figure -- Bug report: "make the animations
-        /// exactly the same they feel different in unity," combat poses/
-        /// timing specifically.
-        /// </summary>
-        public float HeavySwingSeconds = 0.6f;
-
         [Tooltip("Fraction into the swing at which the blow actually lands.")]
         public float ContactFraction = 0.45f;
 

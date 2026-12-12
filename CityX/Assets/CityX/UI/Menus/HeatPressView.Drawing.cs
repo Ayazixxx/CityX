@@ -33,9 +33,6 @@ namespace CityX.UI
         private bool _dragging;
         private bool _turning;
 
-        /// <summary>Whether a picture is being laid on now.</summary>
-        public bool PlacingPicture => _placing;
-
         private void Update()
         {
             if (!IsOpen)

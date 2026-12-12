@@ -18,8 +18,6 @@ namespace CityX.Wearables
         /// <summary>The rectangle's middle, above (+) or below the chest's middle (ShirtPrintLayout.MiddleHeight), metres: its top clear of the collar's dip.</summary>
         public const float UpMetres = -0.11f;
 
-        public static float PixelsPerMetre => Width / WidthMetres;
-
         /// <summary>The rectangle's middle on the body, bind pose: its height.</summary>
         public static float MiddleHeight => ShirtPrintLayout.MiddleHeight + UpMetres;
 

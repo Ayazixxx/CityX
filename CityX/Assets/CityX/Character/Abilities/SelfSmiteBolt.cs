@@ -96,9 +96,6 @@ namespace CityX.Character
         /// <summary>The cloud base's height.</summary>
         public float CloudBase => _cloudCentre.y;
 
-        /// <summary>Where the bolt meets the caster (the top of the head), or met them.</summary>
-        public Vector3 StrikePoint => _strikePoint;
-
         /// <summary>How high the bolt's tip is now, metres above <see cref="StrikePoint"/>.</summary>
         public float TipHeight => SelfSmiteMove.TipHeightAbove(_seconds, _cloudCentre.y - _strikePoint.y);
 

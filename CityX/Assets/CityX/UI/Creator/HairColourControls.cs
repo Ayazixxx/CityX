@@ -107,27 +107,7 @@ namespace CityX.UI
             Apply();
         }
 
-        /// <summary>
-        /// Draws the square for the current hue, and lets go of the one it replaces: a fresh texture
-        /// is made on every hue drag and every refresh, and dropping the old ones on the floor
-        /// would leak one 128x128 texture per event.
-        /// </summary>
-        private void RedrawSquare()
-        {
-            Texture old = Square.texture;
-            Square.texture = CreatorControls.BuildSquare(_hue);
-            if (old != null && old.name == "CityXColourSquare")
-            {
-                if (Application.isPlaying)
-                {
-                    Destroy(old);
-                }
-                else
-                {
-                    DestroyImmediate(old);
-                }
-            }
-        }
+        private void RedrawSquare() => CreatorControls.ShowSquare(Square, _hue);
 
         private void Show()
         {

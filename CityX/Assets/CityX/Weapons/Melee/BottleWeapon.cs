@@ -51,8 +51,6 @@ namespace CityX.Weapons
         public const float MeleeCooldownSecondsConst = 0.5f;
         public const float ThrowSpeedConst = 16.0f;
         public const float BottleMass = 0.4f;
-        public const float BottleBounce = 0.25f;
-        public const float BottleFriction = 0.7f;
         public const float InteractRange = 2.5f;
         public const float LookDotThreshold = 0.82f; // cos(35 degrees)
 

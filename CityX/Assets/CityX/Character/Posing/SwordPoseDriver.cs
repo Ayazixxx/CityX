@@ -533,9 +533,6 @@ namespace CityX.Character
         /// <summary>The angle a bullet last knocked the held guard to (SwordStrikes.Guard(bool, int)); 0, the guard's own, or no guard held.</summary>
         public int DeflectPose => _guarding ? _deflectPose : 0;
 
-        /// <summary>The blade is on its way to the angle a bullet knocked it to.</summary>
-        public bool IsDeflectSnapping => _guarding && _deflectRemaining > 0.0f;
-
         private int _knockedFrame = -1;
 
         /// <summary>A bullet knocked the guard to a new angle this frame: the blade's jump is the body's reaction to it.</summary>

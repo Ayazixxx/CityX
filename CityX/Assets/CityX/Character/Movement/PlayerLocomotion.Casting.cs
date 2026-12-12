@@ -50,9 +50,6 @@ namespace CityX.Character
 
         public void SetCastPose(float fraction) => SetCastPose(fraction, Vector3.zero);
 
-        /// <summary>How far up the casting hand is, 0 down .. 1 raised.</summary>
-        public float CastRaise => _castRaise;
-
         /// <summary>A spell from the bar is cast from the left hand: the right holds something.</summary>
         public bool CastsWithLeftHand => RightHandHolds;
 

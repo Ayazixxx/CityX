@@ -44,9 +44,6 @@ namespace CityX.UI
 
         public bool Showing => _panel != null && _panel.activeSelf;
 
-        /// <summary>Whether the inventory shows the other's items (the second tab) rather than the player's.</summary>
-        public bool ShowingTheirs => _showingTheirs;
-
         private void Awake()
         {
             RectTransform canvas = UiKit.OverlayCanvas(transform, "TradeWindow", 47);

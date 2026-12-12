@@ -268,15 +268,6 @@ namespace CityX.UI
             _pressButton.interactable = Chosen >= 0 && (Canvas.HasInk || _placing);
         }
 
-        /// <summary>The colour square for the hue now: a new texture each time, the old one let go of.</summary>
-        private void ShowSquare()
-        {
-            Texture old = _square.texture;
-            _square.texture = CreatorControls.BuildSquare(_hue);
-            if (old != null)
-            {
-                Destroy(old);
-            }
-        }
+        private void ShowSquare() => CreatorControls.ShowSquare(_square, _hue);
     }
 }

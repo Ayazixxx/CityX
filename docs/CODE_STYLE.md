@@ -122,8 +122,10 @@ conventions down and apply them every time.
    no `new` collections or arrays, no closures, no LINQ, no string building, no `foreach` over an interface-typed collection, and no
    `Mathf.Max`/`Mathf.Min` with more than two arguments (the three-argument form is the `params` overload and allocates an array per call: it
    was three quarters of all garbage while sprinting until 2026-10-31, docs/PERFORMANCE.md). The profile report's "Top by GARBAGE" table
-   (`ProfileReport`) says where the garbage is made; a test can hold a pure helper to zero bytes with `GC.GetAllocatedBytesForCurrentThread`
-   (`SkylineTests.MeasuringAGroupsDistanceMakesNoGarbage`).
+   (`ProfileReport`) says where the garbage is made; a test can hold a helper to none with `Tests/EditMode/GarbageMeasure`
+   (`SkylineTests.MeasuringAGroupsDistanceMakesNoGarbage`), never with `GC.GetAllocatedBytesForCurrentThread`, which reads nothing in Unity.
+   A lambda that names a parameter or a local costs its method an object at every call, used or not: keep it in a method of its own
+   that is only called when it is needed (`MonorailTimetable.For`).
 9. **No Vec2 operators in the plan's hottest loops.** The game runs on Mono, which turns each Vec2 `+`, `-`, `*` into a call that copies
    structs: `PlanMath.DistanceToSegment` was seven times slower than written out in doubles (docs/PERFORMANCE.md, 2026-11-26). A helper
    the plan asks millions of times is written out, doing the Vec2 form's sums in the same order (the city must stay the same to the last
@@ -215,12 +217,68 @@ Looked at and left, each for a reason:
   world's enemies are behind walls. It would change what is simulated, and a headless test sees nothing at all; a design decision.
   (Decided by the owner on 2026-12-03: `NpcDetail`, docs/CROWD_TEST.md.)
 
+## The 2026-12-12 review
+
+Owner: "work on bug fixes, performance, and look at the code and make sure it is organized and with no obvious flaws in it that an
+experienced coder would be able to point out upon viewing". The code had grown from 220,000 lines to 307,000 since the last review
+(interiors, the monorail, the sewers, homes, the hobos). Proven as the others were: the full EditMode and PlayMode suites after.
+
+**The scripts that look are kept this time**, in `tools/codehealth/` (Git Bash, `perl tools/codehealth/<name>.pl`, a few seconds
+each). Each prints a list for a person to read, not a verdict:
+
+| Script | What it lists |
+|---|---|
+| `repeated.pl` | blocks of eight or more lines that stand in more than one place (rule 1) |
+| `unused.pl` | names that stand nowhere but where they are declared, and names only tests use (rule 4) |
+| `hooks.pl` | listeners put on an event and never taken off; classes that make a material, mesh or texture and never destroy one |
+| `perframe.pl` | what `Update`, `LateUpdate`, `FixedUpdate`, `Tick` and everything they call in their class make or search for (rule 8) |
+| `size.pl` | files past a thousand lines and methods past 150 (rule 2) |
+
+What they said, and what was done:
+
+- **Repeated code: 0.7%** of the game's own code (865 of 122,000 counted lines in blocks of eight or more). The four colour pickers
+  each had their own way of changing the square under the hue slider; they share `CreatorControls.ShowSquare` now. The largest left
+  is listed under "Known debts".
+- **Dead code: 22 members removed** that nothing named, not even a test: `MeleeAttacker.HeavySwingSeconds` (a tuning number in the
+  inspector that nothing read, under seventeen lines on why it was 0.6), `BodyPaint.ShrinkForWearing` (replaced by `Worn` on
+  2026-12-02 and left behind), two bottle constants, `_blockIndex`, and seventeen properties "for tests" no test used. The other
+  105 names the script lists are meant: menu entries, the fields of a Windows structure, what Unity calls by name.
+- **Listeners left on: none.** Nine are put on and not taken off, each between two things that live and die together.
+- **Made and never destroyed: one fault.** The paint picker made a new 128 by 128 texture at every step of its hue slider and let
+  go of none (the hair picker, the graffiti menu and the heat press each destroyed theirs, in three hand-written copies). The
+  other sixteen classes the script lists make pictures once and keep them for the game (icons, glows, the fire's sprites).
+- **Every frame: nothing new by reading.** 343 lines listed, all read: built once, or on an event. What the profiler showed instead
+  is in docs/PERFORMANCE.md (2026-12-12): the streamer listing the whole ring again for every chunk that landed, and a closure made
+  for every monorail line every frame.
+- **Kept until full, then all thrown out**: eleven stores worked that way (a building's balcony doors, stairs, floor plan, roof
+  stair, stair posts, monorail fronts and station join; a storey's room doors and lights; a home; a lift). All are `KeptInUse`
+  now, as the footbridges became the night before: what is asked for stays. It also all but closes a hole: a building's entry could be
+  thrown out by another worker between being worked out and being read back for the same building's walls.
+- **Four tests could not fail.** "Makes no garbage" was measured with `GC.GetAllocatedBytesForCurrentThread`, which always answers
+  the same number in Unity's Mono. They count with Unity's own recorder now (`Tests/EditMode/GarbageMeasure`, which has a test that
+  it sees a hundred arrays made), and all five claims held (the fifth in play mode, `FireSpellLookPlayTests`).
+
+Looked at and left, each for a reason:
+
+- **The oldest files read worst**, and are what a programmer opening the project sees first. `PlayerInputReader.Update` is one
+  method of 1,046 lines (it was 900), `PlayerLocomotion.Tick` 422, `TickCombat` 379; `PlayerLocomotion.cs` is half comments, many
+  of them the story of a bug with the owner's words in it (rule 5 came after them). One line in six of the whole code is a comment.
+  Splitting those methods is real work on the code every key press goes through, and wants the owner playing between steps: not
+  done blind in a pass like this. See "Known debts".
+- **A worn paint texture** (`CharacterIdentity.WearPaint`) is not destroyed with its body. What was cut off that body, or copied
+  from it, may still be showing it; Unity lets go of it at the next change of scene. One texture a player who joins.
+- **`?.` on a component** skips Unity's own check for a destroyed object, and the code uses it freely. Not gone through one by
+  one: it is right as long as whatever destroys the thing (an item unequipped) clears the field that held it in the same breath.
+- **The menus still read the keyboard themselves** (26 places): the controller work's own list (docs/CONTROLLER.md).
+
 ## Known debts (not fixed yet)
 
 These are bigger than a tidy-up, so each would go in as a careful change of its own, with tests.
 
-- `PlayerInputReader.Update` is one method of about 900 lines, and `TickCombat` is about 250. They should be broken into steps. The two
-  main files are still over a thousand lines (`PlayerLocomotion.cs` about 1,560, `PlayerInputReader.cs` about 1,230).
+- `PlayerInputReader.Update` is one method of 1,046 lines, `PlayerLocomotion.Tick` 422 and `TickCombat` 379 (2026-12-12,
+  `tools/codehealth/size.pl`). They should be broken into steps: `Update` is a row of states that each own the frame and return,
+  then some 640 lines of the free body sharing two dozen locals. The two main files are still over a thousand lines
+  (`PlayerLocomotion.cs` 1,749, `PlayerInputReader.cs` 1,487), and 23 files are in all.
 - `PlayerLocomotion` is still one class with many jobs, now spread over its topic files. Some topics (the support hand, the arm-snap guard,
   the lean) could become components or plain classes of their own.
 - Copy-paste remains between:
@@ -230,6 +288,7 @@ These are bigger than a tidy-up, so each would go in as a careful change of its 
   - the three icon painters (`MenuIcons`, `ToolIcons`, `SkillIcons`): each still has its own `Shape` with its own kinds; only the
     geometry under them is shared (`IconGeometry`)
   - the item models' "into the right hand" on equip (four items), and the creator's list of what a preview body is stripped of (three places)
+  - a thrown one-handed weapon's equip, hold and release (`BottleWeapon` and `ThrowingStone`, 28 lines; the stone was built on the bottle)
   - the render tests (`*Capture`), which each carry their own copy of the shoot-and-save code
 - Older files carry long history comments: bug reports, dates and the owner's words inside the code (their shouted "EXPLICIT ASK" /
   "EXPLICIT BUG REPORT" labels became plain "Requested:" / "Bug report:" on 2026-10-20). Rule 5 applies to new code; old comments get

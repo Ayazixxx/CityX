@@ -64,9 +64,6 @@ namespace CityX.Character
 
         public bool IsDashing => Current == Phase.Dashing;
 
-        /// <summary>The animation frame being shown (null while idle, or on a body that cannot show one).</summary>
-        public BakedPose ShownPose => _poseWeight > 0.0f ? _pose : null;
-
         /// <summary>The slashes of light behind the blade (null until the first dash).</summary>
         public BladeTrail Trail => _trail;
 

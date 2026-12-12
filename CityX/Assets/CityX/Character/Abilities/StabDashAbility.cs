@@ -57,9 +57,6 @@ namespace CityX.Character
         /// <summary>How many targets the thrusts have run through, all told (for tests).</summary>
         public int TargetsHit { get; private set; }
 
-        /// <summary>The animation frame being shown (null while idle, or on a body that cannot show one).</summary>
-        public BakedPose ShownPose => _poseWeight > 0.0f ? _pose : null;
-
         public bool CanStart => !IsActive && _cooldown <= 0.0f && _melee != null && _melee.HoldsSword && !_melee.IsSwinging
                                 && (_vitals == null || !_vitals.IsDead);
 

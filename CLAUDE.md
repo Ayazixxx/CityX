@@ -18,6 +18,7 @@ Unity port of a Godot game: a procedurally generated multiplayer megacity with t
 - `docs/GAME_DESIGN.md` is the whole-game plan (progression, world layers, death, karma, factions, roadmap, open decisions). Read it before starting any new system; build in its roadmap order.
 - `tools/unity_tests.ps1` runs tests headless.
 - `tools/model_qa.py` checks every model that comes in (Meshy zip, owner's fit, bake) before it goes into the game; show the owner its labelled picture and record the findings they say are meant with `--keep` (`docs/MODEL_QA.md`).
+- `tools/codehealth/*.pl` (Git Bash, seconds each) list repeated code, names nothing uses, listeners left on, what per-frame code makes, and oversized files: lists to read before a clean-up, not verdicts (`docs/CODE_STYLE.md`, the 2026-12-12 review).
 
 ## Commands (PowerShell; the Unity editor must be closed)
 - `powershell -ExecutionPolicy Bypass -File tools/unity_tests.ps1 -Platform EditMode|PlayMode [-Graphics] [-Filter CityX.Tests.SomeTests]`
@@ -32,7 +33,7 @@ Unity port of a Godot game: a procedurally generated multiplayer megacity with t
 - Procedural poses (IK, torso twist, climb limbs) run in `PlayerLocomotion.LateUpdate` **after** the Animator, with `TwoBoneIK`. The animation driver is told states **by name**; no parallel animator-parameter state machines.
 - Tuning data goes in ScriptableObjects or serialized fields, with named constants, not scattered numbers.
 - The grapple swing is the ragdoll itself on a rope joint (docs/GRAPPLE_RAGDOLL.md). Never drag a ragdoll, or one arm, along a swing the controller computes (failed six times), and pull a hanging body by a push on all its bodies alike, not on its torso alone.
-- **Code style: `docs/CODE_STYLE.md`** (read it before writing code). Reuse the shared helpers it lists (`TransformSearch`, `UiKit`, `CreatorKit`, `StillPose`...) and never paste a helper into a second file. Keep one topic per file. Commit no diagnostics or dead code. Keep comments to the why, and put the history in commits and docs. Keep the build at zero compiler warnings.
+- **Code style: `docs/CODE_STYLE.md`** (read it before writing code). Reuse the shared helpers it lists (`TransformSearch`, `UiKit`, `CreatorKit`, `StillPose`...) and never paste a helper into a second file. Keep one topic per file. Commit no diagnostics or dead code. Keep comments to the why, and put the history in commits and docs. Keep the build at zero compiler warnings. A "no garbage" test counts with `Tests/EditMode/GarbageMeasure` (`GC.GetAllocatedBytesForCurrentThread` reads nothing in Unity).
 
 ## Hard rules
 - **Multiplayer-first**: anything a player does or has (ability, held item, movement) must be visible to other players in the same commit: `IReplicatedAbility` or `ICosmeticMountable`, wired in `PlayerAbilityWiring` / `NetworkedPlayerWiring`, with a test. Guard tests enforce it. Spec: `docs/MULTIPLAYER_STATE.md`.

@@ -67,7 +67,6 @@ namespace CityX.World
         public const double ExitChance = 0.5;
 
         [ThreadStatic] private static List<GroundPatch> _patches;
-        [ThreadStatic] private static int _blockIndex;
 
         /// <summary>
         /// Lays a car park out: its ways in, its bays, its fence opened across them. False (and nothing done) for one with no way in to

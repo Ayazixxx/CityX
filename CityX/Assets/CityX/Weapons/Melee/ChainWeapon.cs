@@ -105,9 +105,6 @@ namespace CityX.Weapons
         /// <summary>The chain is off the hand, or on its way off or on.</summary>
         public bool IsOut => _wound < 1.0f;
 
-        /// <summary>The free length (null until it is mounted on a body).</summary>
-        public ChainLash Lash => _lash;
-
         // ---- ISwordBlade: what a swing hits with ----
 
         public bool IsOneHanded => true;

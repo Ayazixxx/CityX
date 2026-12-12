@@ -371,9 +371,6 @@ namespace CityX.World
                 }
             }
 
-            /// <summary>The street door opens into the end of a corridor (spines along z, no lobby): that end is the entrance on every floor's plan.</summary>
-            private bool DoorAtCorridorEnd => !_alongX && _lobbyColumns == 0;
-
             private void PickEntranceKind()
             {
                 if (!FloorProgrammes.HasMailboxes(_in.Programme))

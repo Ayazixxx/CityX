@@ -40,9 +40,6 @@ namespace CityX.View
         private int _atX = int.MinValue, _atY = int.MinValue;
         private bool _night;
 
-        /// <summary>How many boards have their picture hung now (for tests).</summary>
-        public int HungCount => _hung.Count;
-
         public static BillboardPosters Of(CityStreamer city)
         {
             return city.TryGetComponent(out BillboardPosters posters) ? posters : city.gameObject.AddComponent<BillboardPosters>();

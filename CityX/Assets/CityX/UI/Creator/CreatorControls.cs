@@ -138,7 +138,7 @@ namespace CityX.UI
             _hue = hue;
             if (SVSquare != null)
             {
-                SVSquare.texture = BuildSquare(_hue);
+                ShowSquare(SVSquare, _hue);
             }
             Recolour();
         }
@@ -349,7 +349,7 @@ namespace CityX.UI
             }
             if (SVSquare != null)
             {
-                SVSquare.texture = BuildSquare(_hue);
+                ShowSquare(SVSquare, _hue);
             }
             Recolour();
         }
@@ -366,7 +366,7 @@ namespace CityX.UI
         {
             var texture = new Texture2D(SquareSize, SquareSize, TextureFormat.RGB24, false)
             {
-                name = "CityXColourSquare",
+                name = SquareName,
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
             };
@@ -385,6 +385,30 @@ namespace CityX.UI
             texture.SetPixels32(pixels);
             texture.Apply();
             return texture;
+        }
+
+        private const string SquareName = "CityXColourSquare";
+
+        /// <summary>
+        /// Puts a hue's square on a picker's image and lets go of the square it showed before. A square is made at every step of the hue
+        /// slider, and a texture is not collected with whatever last showed it: every picker changes its square through here.
+        /// </summary>
+        public static void ShowSquare(RawImage image, float hue)
+        {
+            Texture old = image.texture;
+            image.texture = BuildSquare(hue);
+            if (old == null || old.name != SquareName)
+            {
+                return;   // not one of these: somebody else's to keep
+            }
+            if (Application.isPlaying)
+            {
+                Destroy(old);
+            }
+            else
+            {
+                DestroyImmediate(old);
+            }
         }
 
         /// <summary>Every hue at full saturation and value, left to right -- the strip behind the hue slider's handle.</summary>

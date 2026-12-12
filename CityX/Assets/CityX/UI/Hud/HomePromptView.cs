@@ -18,10 +18,6 @@ namespace CityX.UI
         private Text _name, _words, _said;
         private float _saidUntil;
 
-        public string SaidText => _said.enabled ? _said.text : string.Empty;
-
-        public string WordsText => _words.text;
-
         private void Awake()
         {
             RectTransform canvas = UiKit.OverlayCanvas(transform, "HomePrompt", 46, clickable: false);

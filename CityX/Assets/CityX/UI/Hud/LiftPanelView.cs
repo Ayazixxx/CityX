@@ -42,9 +42,6 @@ namespace CityX.UI
 
         public bool Showing => _panel != null && _panel.gameObject.activeSelf;
 
-        /// <summary>The storey picked on the board now (for tests).</summary>
-        public int PickedFloor => _picked;
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Listen()
         {

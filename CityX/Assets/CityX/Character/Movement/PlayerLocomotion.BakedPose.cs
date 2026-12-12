@@ -181,9 +181,6 @@ namespace CityX.Character
             _clipRightDown = right;
         }
 
-        /// <summary>Whether a clip's foot is being held on its spot (for tests).</summary>
-        public bool ClipFootHeld(bool left) => (left ? _leftPlant : _rightPlant).Down;
-
         private void KeepFootWhereItCameDown(PlantedFoot plant, bool down, Transform thigh, Transform shin, Transform foot)
         {
             if (thigh == null || shin == null || foot == null || (!down && plant.Free))

@@ -964,26 +964,7 @@ namespace CityX.Character
             return flipped;
         }
 
-        /// <summary>
-        /// For a body that is only worn, never painted (another player's, a character on the select screen): compresses the atlas on the
-        /// graphics card to a quarter of its size and lets go of the copy in memory. Nothing can be painted on it afterwards.
-        /// </summary>
-        public void ShrinkForWearing()
-        {
-            Apply();
-            Shrink(Atlas);
-            if (Finish != null)
-            {
-                Shrink(Finish);
-            }
-            _pixels = new Color32[0];
-            _finish = null;
-            _marks = null;
-            _selectionCount = 0;
-            _undo.Clear();
-            _redo.Clear();
-        }
-
+        /// <summary>Compresses a worn atlas on the graphics card to a quarter of its size and lets go of the copy in memory.</summary>
         private static void Shrink(Texture2D atlas)
         {
             atlas.Compress(highQuality: false);

@@ -35,8 +35,6 @@ namespace CityX.Character
             /// <summary>A bone that leaves the skin on it where it is.</summary>
             public static readonly Part Untouched = new Part(Vector3.zero, Vector3.up, 1.0f, 1.0f);
 
-            public bool IsUntouched => Across == 1.0f && Deep == 1.0f;
-
             /// <summary>Sideways off the line: the body's own left to right, as near as the line allows.</summary>
             private Vector3 Side
             {
