@@ -127,8 +127,7 @@ namespace CityX.World
             return false;
         }
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, StairPost[]> BySite =
-            new System.Collections.Concurrent.ConcurrentDictionary<long, StairPost[]>();
+        private static readonly CityX.Core.KeptInUse<long, StairPost[]> BySite = new CityX.Core.KeptInUse<long, StairPost[]>(Footbridges.CacheLimit);
 
         private static CityWorld _cachedFor;
 
@@ -187,8 +186,7 @@ namespace CityX.World
                 if (b.SiteA == site.Id && b.Stair != null) all.AddRange(Of(world, b.Stair));
             }
             posts = all.ToArray();
-            if (BySite.Count >= Footbridges.CacheLimit) BySite.Clear();
-            BySite[key] = posts;
+            BySite.Keep(key, posts);
             return posts;
         }
     }

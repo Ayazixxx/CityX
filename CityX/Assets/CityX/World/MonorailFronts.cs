@@ -21,12 +21,12 @@ namespace CityX.World
 
         private const double Sample = 0.5;
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, (WindowGrid.Wall Wall, FacadeClearing Clearing)[]> Cache =
-            new System.Collections.Concurrent.ConcurrentDictionary<long, (WindowGrid.Wall, FacadeClearing)[]>();
+        private const int CacheLimit = 4096;
+
+        private static readonly CityX.Core.KeptInUse<long, (WindowGrid.Wall Wall, FacadeClearing Clearing)[]> Cache =
+            new CityX.Core.KeptInUse<long, (WindowGrid.Wall, FacadeClearing)[]>(CacheLimit);
 
         private static readonly (WindowGrid.Wall, FacadeClearing)[] None = new (WindowGrid.Wall, FacadeClearing)[0];
-
-        private const int CacheLimit = 4096;
 
         private static long Key(BuildingSite site) => ((long)site.Seed << 32) ^ (uint)site.Id;
 
@@ -52,15 +52,11 @@ namespace CityX.World
         public static void Note(CityWorld world, BuildingSite site)
         {
             long key = Key(site);
-            if (Cache.ContainsKey(key))
+            if (Cache.TryGetValue(key, out _))
             {
                 return;
             }
-            if (Cache.Count >= CacheLimit)
-            {
-                Cache.Clear();
-            }
-            Cache[key] = For(world.Plan, site);
+            Cache.Keep(key, For(world.Plan, site));
         }
 
         /// <summary>

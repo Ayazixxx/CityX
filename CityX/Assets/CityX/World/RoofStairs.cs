@@ -82,8 +82,7 @@ namespace CityX.World
             }
         }
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, RoofStair> Cache =
-            new System.Collections.Concurrent.ConcurrentDictionary<long, RoofStair>();
+        private static readonly CityX.Core.KeptInUse<long, RoofStair> Cache = new CityX.Core.KeptInUse<long, RoofStair>(Footbridges.CacheLimit);
 
         private static long Key(BuildingSite site) => ((long)site.Seed << 32) ^ (uint)site.Id;
 
@@ -100,11 +99,7 @@ namespace CityX.World
                 return stair;
             }
             stair = Decide(world, site);
-            if (Cache.Count >= Footbridges.CacheLimit)
-            {
-                Cache.Clear();
-            }
-            Cache[key] = stair;
+            Cache.Keep(key, stair);
             return stair;
         }
 

@@ -85,11 +85,7 @@ namespace CityX.World
                 return known == None ? null : known;
             }
             InteriorPlan made = Make(site);
-            if (Cache.Count >= CacheLimit)
-            {
-                Cache.Clear();
-            }
-            Cache[key] = made ?? None;
+            Cache.Keep(key, made ?? None);
             return made;
         }
 
@@ -113,11 +109,10 @@ namespace CityX.World
             }
         }
 
-        /// <summary>How many buildings' plans are kept before the store is emptied and starts again.</summary>
+        /// <summary>How many buildings' plans are kept before those nobody has asked for since are let go.</summary>
         public const int CacheLimit = 8192;
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<SiteKey, InteriorPlan> Cache =
-            new System.Collections.Concurrent.ConcurrentDictionary<SiteKey, InteriorPlan>();
+        private static readonly CityX.Core.KeptInUse<SiteKey, InteriorPlan> Cache = new CityX.Core.KeptInUse<SiteKey, InteriorPlan>(CacheLimit);
 
         /// <summary>Kept for a building found to have no plan, so it is not worked out again.</summary>
         private static readonly InteriorPlan None = new InteriorPlan();

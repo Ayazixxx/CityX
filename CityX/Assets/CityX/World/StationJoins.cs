@@ -87,10 +87,9 @@ namespace CityX.World
 
         // What a building's own builders ask by the building alone (its walls, its doors, its glass: they are handed no world), as
         // they ask for its footbridges: noted when the building's bridges are worked out (Footbridges.For), forgotten with them.
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, StationJoin> Noted =
-            new System.Collections.Concurrent.ConcurrentDictionary<long, StationJoin>();
-
         private const int NotedLimit = 4096;
+
+        private static readonly CityX.Core.KeptInUse<long, StationJoin> Noted = new CityX.Core.KeptInUse<long, StationJoin>(NotedLimit);
 
         private static long Key(BuildingSite site) => ((long)site.Seed << 32) ^ (uint)site.Id;
 
@@ -100,15 +99,11 @@ namespace CityX.World
         public static void Note(CityWorld world, BuildingSite site)
         {
             long key = Key(site);
-            if (Noted.ContainsKey(key))
+            if (Noted.TryGetValue(key, out _))
             {
                 return;
             }
-            if (Noted.Count >= NotedLimit)
-            {
-                Noted.Clear();
-            }
-            Noted[key] = On(world.Plan, site);
+            Noted.Keep(key, On(world.Plan, site));
         }
 
         /// <summary>A building's join, if it has been worked out and there is one; null otherwise.</summary>

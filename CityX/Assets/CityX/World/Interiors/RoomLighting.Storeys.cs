@@ -16,8 +16,8 @@ namespace CityX.World
         /// <summary>How many storeys' lights are kept worked out.</summary>
         private const int StoreyCacheLimit = 96;
 
-        private static readonly Dictionary<(InteriorPlan Building, int Floor), List<RoomLightPlan>> Storeys =
-            new Dictionary<(InteriorPlan, int), List<RoomLightPlan>>();
+        private static readonly CityX.Core.KeptInUse<(InteriorPlan Building, int Floor), List<RoomLightPlan>> Storeys =
+            new CityX.Core.KeptInUse<(InteriorPlan, int), List<RoomLightPlan>>(StoreyCacheLimit);
 
         /// <summary>The kind of lighting a room of a flat or of the building's shared parts has: the shared parts alike through the building.</summary>
         public static LightPattern PatternFor(BuildingSite site, int floor, int room, RoomType type)
@@ -74,12 +74,9 @@ namespace CityX.World
                 return new List<RoomLightPlan>();
             }
             var key = (interior, floor);
-            lock (Storeys)
+            if (Storeys.TryGetValue(key, out List<RoomLightPlan> known))
             {
-                if (Storeys.TryGetValue(key, out List<RoomLightPlan> known))
-                {
-                    return known;
-                }
+                return known;
             }
             var plans = new List<RoomLightPlan>();
             FloorPlan plan = interior.Floor(floor);
@@ -94,14 +91,7 @@ namespace CityX.World
                     }
                 }
             }
-            lock (Storeys)
-            {
-                if (Storeys.Count >= StoreyCacheLimit)
-                {
-                    Storeys.Clear();
-                }
-                Storeys[key] = plans;
-            }
+            Storeys.Keep(key, plans);
             return plans;
         }
 

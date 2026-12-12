@@ -248,20 +248,15 @@ namespace CityX.World
                 var laid = new List<BalconyDoor>();
                 Lay(site, plan, laid);
                 doors = laid.ToArray();
-                if (Cache.Count >= CacheLimit)
-                {
-                    Cache.Clear();
-                }
-                Cache[key] = doors;
+                Cache.Keep(key, doors);
             }
             return doors;
         }
 
-        /// <summary>How many buildings' doors are kept before the store is emptied and starts again (a city's worth streamed in, a few MB).</summary>
+        /// <summary>How many buildings' doors are kept before those nobody has asked for since are let go (a city's worth streamed in, a few MB).</summary>
         public const int CacheLimit = 4096;
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<SiteKey, BalconyDoor[]> Cache =
-            new System.Collections.Concurrent.ConcurrentDictionary<SiteKey, BalconyDoor[]>();
+        private static readonly CityX.Core.KeptInUse<SiteKey, BalconyDoor[]> Cache = new CityX.Core.KeptInUse<SiteKey, BalconyDoor[]>(CacheLimit);
 
         /// <summary>A building, by everything that tells one from another (its id alone repeats from world to world).</summary>
         private readonly struct SiteKey : IEquatable<SiteKey>

@@ -90,7 +90,8 @@ namespace CityX.World
 
         private const int KeptLimit = 128;
 
-        private static readonly Dictionary<(InteriorPlan, int), List<RoomDoor>> Kept = new Dictionary<(InteriorPlan, int), List<RoomDoor>>();
+        private static readonly CityX.Core.KeptInUse<(InteriorPlan, int), List<RoomDoor>> Kept =
+            new CityX.Core.KeptInUse<(InteriorPlan, int), List<RoomDoor>>(KeptLimit);
 
         private static readonly List<RoomDoor> None = new List<RoomDoor>();
 
@@ -120,12 +121,9 @@ namespace CityX.World
                 return None;
             }
             var key = (interior, floor);
-            lock (Kept)
+            if (Kept.TryGetValue(key, out List<RoomDoor> known))
             {
-                if (Kept.TryGetValue(key, out List<RoomDoor> known))
-                {
-                    return known;
-                }
+                return known;
             }
             FloorPlan plan = interior.Floor(floor);
             var doors = new List<RoomDoor>();
@@ -156,14 +154,7 @@ namespace CityX.World
                 bool shut = WorldHash.Unit01(floor, i, Salt, seed) * 100.0 < shutPercent;
                 doors.Add(new RoomDoor(i, span, into, from, hingeLow, intoHigh ? 1 : -1, front, shut));
             }
-            lock (Kept)
-            {
-                if (Kept.Count >= KeptLimit)
-                {
-                    Kept.Clear();
-                }
-                Kept[key] = doors;
-            }
+            Kept.Keep(key, doors);
             return doors;
         }
 

@@ -134,7 +134,7 @@ namespace CityX.World
 
         private const int KeptLimit = 512;
 
-        private static readonly Dictionary<InteriorPlan, LiftPlan> Kept = new Dictionary<InteriorPlan, LiftPlan>();
+        private static readonly CityX.Core.KeptInUse<InteriorPlan, LiftPlan> Kept = new CityX.Core.KeptInUse<InteriorPlan, LiftPlan>(KeptLimit);
 
         /// <summary>The building's lift, or null where it has none (no floor plan, too low for one).</summary>
         public static LiftPlan For(BuildingSite site)
@@ -144,12 +144,9 @@ namespace CityX.World
             {
                 return null;
             }
-            lock (Kept)
+            if (Kept.TryGetValue(interior, out LiftPlan known))
             {
-                if (Kept.TryGetValue(interior, out LiftPlan known))
-                {
-                    return known;
-                }
+                return known;
             }
             FloorPlan ground = interior.Ground;
             if (ground.LiftDoor < 0)
@@ -165,14 +162,7 @@ namespace CityX.World
                 Inside = Rect.MinMaxRect(shaft.xMin + half, shaft.yMin + half, shaft.xMax - half, shaft.yMax - half),
                 DoorSide = interior.LiftDoorSide, DoorFrom = door.From, DoorTo = door.To,
             };
-            lock (Kept)
-            {
-                if (Kept.Count >= KeptLimit)
-                {
-                    Kept.Clear();
-                }
-                Kept[interior] = plan;
-            }
+            Kept.Keep(interior, plan);
             return plan;
         }
     }
@@ -262,9 +252,6 @@ namespace CityX.World
 
         /// <summary>The storey a moving cabin is going to (its own when it is not moving).</summary>
         public int TargetOf(LiftPlan plan) => _cars.TryGetValue(plan.Id, out Car car) ? car.Target : plan.HomeFloor;
-
-        /// <summary>Whether a lift is doing anything (so what shows it has something to move).</summary>
-        public bool IsBusy(LiftPlan plan) => _cars.TryGetValue(plan.Id, out Car car) && car.Phase != LiftPhase.Shut;
 
         public bool IsPried(int building, int floor) => _pried.ContainsKey(DoorKey(building, floor));
 

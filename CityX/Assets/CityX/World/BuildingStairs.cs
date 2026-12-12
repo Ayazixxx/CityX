@@ -174,10 +174,10 @@ namespace CityX.World
         /// Plans already made, by everything a plan depends on. A building's stairs are asked for by its builder, its room lights, its roof hatch,
         /// its interior volume and more -- each used to plan them again from nothing (2026-10-12: a big building planned its stairs four or five
         /// times per chunk build). A plan is a pure function of its inputs, so one made once serves every later ask, on any thread. Callers only
-        /// read a layout. Bounded: cleared whole when it grows past <see cref="CacheLimit"/> (a city's worth of streamed buildings, a few MB).
+        /// read a layout. Bounded: past <see cref="CacheLimit"/> (a city's worth of streamed buildings, a few MB) those nobody has asked for
+        /// since are let go.
         /// </summary>
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<PlanKey, Layout> Cache =
-            new System.Collections.Concurrent.ConcurrentDictionary<PlanKey, Layout>();
+        private static readonly CityX.Core.KeptInUse<PlanKey, Layout> Cache = new CityX.Core.KeptInUse<PlanKey, Layout>(CacheLimit);
 
         public const int CacheLimit = 8192;
 
@@ -257,11 +257,7 @@ namespace CityX.World
                 return known;
             }
             Layout planned = Plan(width, depth, height, basement, mass, zone, seed, roofObstacle, roofCovered);
-            if (Cache.Count >= CacheLimit)
-            {
-                Cache.Clear();
-            }
-            Cache[key] = planned;
+            Cache.Keep(key, planned);
             return planned;
         }
 

@@ -24,7 +24,8 @@ namespace CityX.World
 
         private const int KeptLimit = 1024;
 
-        private static readonly Dictionary<(InteriorPlan, int, int), HomeRoom> Kept = new Dictionary<(InteriorPlan, int, int), HomeRoom>();
+        private static readonly CityX.Core.KeptInUse<(InteriorPlan, int, int), HomeRoom> Kept =
+            new CityX.Core.KeptInUse<(InteriorPlan, int, int), HomeRoom>(KeptLimit);
 
         /// <summary>Whether a room of a floor plan holds furniture at all.</summary>
         public static bool Furnished(RoomType type) => type != RoomType.Stairwell && type != RoomType.LiftShaft;
@@ -54,12 +55,9 @@ namespace CityX.World
                 return null;
             }
             var key = (interior, floor, number);
-            lock (Kept)
+            if (Kept.TryGetValue(key, out HomeRoom known))
             {
-                if (Kept.TryGetValue(key, out HomeRoom known))
-                {
-                    return known;
-                }
+                return known;
             }
             int flat = plan.Rooms[index].Flat;
             int count = flat >= 0 ? plan.Flats[flat].RoomCount : 1;
@@ -92,14 +90,7 @@ namespace CityX.World
             }
             home.Inside = all;
             home.Doorway = first.KeepClear.Count > 0 ? first.KeepClear[0] : new Rect(first.Inside.center, Vector2.zero);
-            lock (Kept)
-            {
-                if (Kept.Count >= KeptLimit)
-                {
-                    Kept.Clear();
-                }
-                Kept[key] = home;
-            }
+            Kept.Keep(key, home);
             return home;
         }
 
