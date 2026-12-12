@@ -61,7 +61,9 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator ItHoversAtItsHeightOverTheGroundBobbing()
         {
-            Wraith wraith = Spawn(new Vector3(0.0f, 3.0f, 0.0f));   // dropped in high: it eases down onto its height
+            // Dropped in high: it eases down onto its height. Well off the middle of the ground, where what other tests' bodies dropped
+            // lies about: it hovers over whatever is under it, and over a thing 4 cm high it was 4 cm "above its height".
+            Wraith wraith = Spawn(new Vector3(150.0f, 3.0f, -150.0f));
             for (int i = 0; i < 60; i++)
             {
                 yield return null;

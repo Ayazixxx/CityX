@@ -387,12 +387,12 @@ namespace CityX.Tests
             var driver = copy.GetComponent<PlayerAnimationDriver>();
             yield return Frames(locomotion, 0.3f, new LocomotionInput { GunEquipped = true });
 
-            int casings = FirearmEffects.ActiveCasings;
+            int casings = FirearmEffects.CasingsThrown;
             driver.PlayRemoteState(GunReload.FireName, 1.0f, 0.0f);
             Assert.IsTrue(model.MuzzleFlashObject.activeSelf, "the copy's gun did not flash");
             yield return Frames(locomotion, 0.2f, new LocomotionInput { GunEquipped = true });
             Assert.IsFalse(model.MuzzleFlashObject.activeSelf, "the copy's flash never went out");
-            Assert.Greater(FirearmEffects.ActiveCasings, casings, "the copy's gun threw no brass");
+            Assert.Greater(FirearmEffects.CasingsThrown, casings, "the copy's gun threw no brass");
 
             driver.PlayRemoteState(GunReload.TacticalName, 1.0f, 0.0f);
             GunReloadDriver reloader = driver.GunReloader;

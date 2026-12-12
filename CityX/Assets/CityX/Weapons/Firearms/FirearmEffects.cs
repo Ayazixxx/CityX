@@ -66,6 +66,13 @@ namespace CityX.Weapons
             }
         }
 
+        /// <summary>
+        /// How many cases have been thrown since the game began. Those about (<see cref="ActiveCasings"/>) go again after a few
+        /// seconds, so a test waiting for a gun to throw one counts these: counting those about, it lost count whenever cases an
+        /// earlier test left lying went in the meantime.
+        /// </summary>
+        public static int CasingsThrown => _instance == null ? 0 : _instance._nextCasing;
+
         public static int ActiveMagazines => _instance == null ? 0 : _instance._magazines.Count;
 
         private static FirearmEffects Instance

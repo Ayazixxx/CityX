@@ -211,7 +211,7 @@ namespace CityX.Tests
             float pumpRest = gun.ActionPart.localPosition.z;
             float handRest = gun.transform.InverseTransformPoint(leftHand.position).z;
             Assert.Less(Mathf.Abs(handRest - pumpRest), 0.25f, "setup: the support hand is not at the forend");
-            int casings = FirearmEffects.ActiveCasings;
+            int casings = FirearmEffects.CasingsThrown;
 
             Assert.IsTrue(gun.Fire(Eye(player), Vector3.forward, false, player));
             float furthestPump = 0.0f, furthestHand = 0.0f, casingAt = -1.0f, pumpBackAt = -1.0f;
@@ -223,7 +223,7 @@ namespace CityX.Tests
                 if (t < profile.ActionDelaySeconds - 2.0f * Dt)
                 {
                     Assert.Less(pump, 0.001f, "the pump moved with the shot, before a hand could have worked it");
-                    Assert.AreEqual(casings, FirearmEffects.ActiveCasings, "the shell flew with the shot: a pump gun holds it until it is worked");
+                    Assert.AreEqual(casings, FirearmEffects.CasingsThrown, "the shell flew with the shot: a pump gun holds it until it is worked");
                 }
                 if (pump > furthestPump)
                 {
@@ -231,7 +231,7 @@ namespace CityX.Tests
                     pumpBackAt = t;
                 }
                 furthestHand = Mathf.Max(furthestHand, handRest - gun.transform.InverseTransformPoint(leftHand.position).z);
-                if (casingAt < 0.0f && FirearmEffects.ActiveCasings > casings)
+                if (casingAt < 0.0f && FirearmEffects.CasingsThrown > casings)
                 {
                     casingAt = t;
                 }
@@ -384,10 +384,10 @@ namespace CityX.Tests
             float pumpRest = model.ActionPart.localPosition.z;
             float handRest = model.transform.InverseTransformPoint(leftHand.position).z;
 
-            int casings = FirearmEffects.ActiveCasings;
+            int casings = FirearmEffects.CasingsThrown;
             driver.PlayRemoteState(GunReload.FireName, 1.0f, 0.0f);
             Assert.IsTrue(model.MuzzleFlashObject.activeSelf, "the copy's gun did not flash");
-            Assert.AreEqual(casings, FirearmEffects.ActiveCasings, "the copy's shell flew with the shot");
+            Assert.AreEqual(casings, FirearmEffects.CasingsThrown, "the copy's shell flew with the shot");
             float furthestPump = 0.0f, furthestHand = 0.0f;
             for (float t = 0.0f; t < profile.FireCooldownSeconds; t += Dt)
             {
@@ -399,7 +399,7 @@ namespace CityX.Tests
             Assert.AreEqual(profile.ActionTravel, furthestPump, 0.02f, "the copy's pump was not worked");
             Assert.Greater(furthestHand, profile.ActionTravel * 0.7f, "the copy's hand did not go back with the forend");
             Assert.Less(pumpRest - model.ActionPart.localPosition.z, 0.001f, "the copy's pump never came home");
-            Assert.Greater(FirearmEffects.ActiveCasings, casings, "the copy's gun threw no shell");
+            Assert.Greater(FirearmEffects.CasingsThrown, casings, "the copy's gun threw no shell");
 
             GunReloadDriver reloader = driver.GunReloader;
             bool shellSeen = false;
