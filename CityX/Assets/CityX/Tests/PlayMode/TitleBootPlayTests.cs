@@ -15,14 +15,55 @@ namespace CityX.Tests
     public sealed class TitleBootPlayTests
     {
         private Scene _title;
+        private bool _firstStartWas;
+
+        [SetUp]
+        public void KeepTheFirstStart()
+        {
+            _firstStartWas = TitleScreen.BeltOnFirstStart;
+        }
 
         [UnityTearDown]
         public IEnumerator CloseTheTitle()
         {
+            TitleScreen.BeltOnFirstStart = _firstStartWas;
             if (_title.IsValid() && _title.isLoaded)
             {
                 yield return SceneManager.UnloadSceneAsync(_title);
             }
+        }
+
+        /// <summary>
+        /// The creator's panel has its first waking as the title comes up, behind the black, and is put away again at once: so the
+        /// first CREATE NEW does not pay for it as the blank body starts to roll in (TitleScreen.WakeTheCreatorOnce).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheCreatorIsWokenOnceBehindTheBlackAndPutAwayAgain()
+        {
+#if UNITY_EDITOR
+            TitleScreen.BeltOnFirstStart = false;   // onto the menu, whoever has or has not been made: the first start goes to the creator itself
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(CharacterCreatorPlayTests.ScenePath, new LoadSceneParameters(LoadSceneMode.Additive));
+            yield return null;
+            yield return null;
+            _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
+            var title = Object.FindFirstObjectByType<TitleScreen>();
+            Assert.IsNotNull(title, "the title has no menu");
+            Assert.IsNotNull(title.CreatorPanel, "the title has no creator");
+            var controls = title.CreatorPanel.GetComponentInChildren<CreatorControls>(true);
+            Assert.IsNotNull(controls, "the creator has no controls");
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.IsTrue(title.CreatorWoken, "the creator was not woken as the title came up");
+            Assert.IsFalse(title.CreatorPanel.activeSelf, "the creator was left up over the menu");
+            Assert.AreEqual(TitleScreen.Panel.Menu, title.Showing, "the title is not on its menu");
+            // Showing it now wakes nothing: the panel comes up as it does every later time.
+            title.Show(TitleScreen.Panel.Creator);
+            yield return null;
+            Assert.IsTrue(title.CreatorPanel.activeSelf);
+            Assert.IsTrue(controls.isActiveAndEnabled, "the creator's controls did not come up with it");
+            title.Show(TitleScreen.Panel.Menu);
+#else
+            yield break;
+#endif
         }
 
         [UnityTest]

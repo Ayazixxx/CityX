@@ -26,6 +26,7 @@ namespace CityX.UI
 
         /// <summary>CREATE NEW: how soon after the row comes up it is pressed the first time, how long the ride is watched, and the frame that is a drop in it, ms.</summary>
         private const float JustUpSeconds = 0.6f, RideSeconds = 6.0f, SlowMs = 20.0f;
+        private const int FramesRecordedBeforeThePress = 20;
 
         private static readonly FrameTiming[] Timings = new FrameTiming[1];
 
@@ -113,6 +114,9 @@ namespace CityX.UI
             CharacterSelect select = FindFirstObjectByType<CharacterSelect>(FindObjectsInactive.Include);
             _where = what;
             Profile(profile);
+            // Recorded from a little before the press: a recording starts a frame or two after it is asked for, and the frames to see
+            // are the first ones after the press.
+            for (int i = 0; i < FramesRecordedBeforeThePress; i++) yield return null;
             double pressed = Time.realtimeSinceStartupAsDouble, last = pressed, worst = 0.0;
             select.CreateNew();
             var slow = new StringBuilder();

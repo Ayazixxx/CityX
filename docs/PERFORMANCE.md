@@ -738,12 +738,19 @@ the profiled build). RTX 3070 laptop, 2560x1600, plugged in, the owner's 21 char
   shoes gave its wearer's feet back on the way (`Shoes.OnDestroy` -> `WornBodyCover.Show`, a cut of the body's mesh: 22 ms of the
   35). A figure is now put to sleep before it is destroyed (`BeltLineup.Remove`), and a body that is asleep is not cut for a
   garment that comes off it: it is cut when it wakes (`WornBodyCover.Draw`, `OnEnable`).
-- **Left.** The first CREATE NEW of a run still has two slow frames right at the press (35 and 78 ms; the second press has none,
-  so it is something made once: not profiled, the recording starts with the press). The row's own making as the select opens is
-  as it was: those in sight in one frame (382 ms with five), the rest 70 to 150 ms each.
+- **The first press of a run** had two slow frames more, right at the press (37 and 43 ms; 35 and 78 the day before), and the second
+  press none: something made once. Recorded from twenty frames before the press (2026-12-12; a recording starts a frame or two
+  after it is asked for), it was the creator's panel being shown for the first time: 301 methods compiled as its scripts first
+  ran, their waking, the panel's first layout and its lettering looked up in the font, 142 pieces of it. The panel is now woken
+  once as the title comes up, a frame after its first (when the canvas has its size on the screen: lettering looked up before
+  that was looked up again at the press), behind the black the title opens on, and put away at once
+  (`TitleScreen.WakeTheCreatorOnce`). First press now: one frame of 20 ms (the second press's worst is 14).
+- **Left.** The row's own making as the select opens is as it was: those in sight in one frame (382 ms with five), the rest 70 to
+  150 ms each.
 
 Tests: `BeltLineupPlayTests.WhileANewBodyIsBroughtInOnlyAFigureThatComesIntoSightIsMade`, `BeltSelectPlayTests` (the row held back
-from the press, and let go when it is stood again), `WornBodyCoverPlayTests`.
+from the press, and let go when it is stood again), `WornBodyCoverPlayTests`,
+`TitleBootPlayTests.TheCreatorIsWokenOnceBehindTheBlackAndPutAwayAgain`.
 
 ## A blow on a wall, after the bridges had been thrown out (2026-12-12)
 

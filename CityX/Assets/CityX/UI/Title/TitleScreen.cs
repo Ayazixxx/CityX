@@ -65,6 +65,10 @@ namespace CityX.UI
         private void OnEnable()
         {
             CityX.World.WorldMemory.Forget();   // the title screen is where one world ends and the next begins
+            if (Application.isPlaying)
+            {
+                StartCoroutine(WakeTheCreatorOnce());
+            }
             // Straight to the menu (owner, 2026-11-11: "get rid of the press any key to start thing just make it go straight to the screen
             // with the buttons").
             Show(Panel.Menu);
@@ -129,6 +133,33 @@ namespace CityX.UI
             {
                 belt.Bring(start, travel);
             }
+        }
+
+        private bool _creatorWoken;
+
+        /// <summary>Whether the creator's panel has had its first waking (for tests).</summary>
+        public bool CreatorWoken => _creatorWoken;
+
+        /// <summary>
+        /// The creator's panel is woken once as the title comes up, and put away again before anything is drawn. Left asleep until
+        /// CREATE NEW was first pressed, all that a panel does the first time it is shown (its scripts waking, its first layout, its
+        /// lettering looked up in the font) fell on the two frames after the press, 37 and 43 ms as the blank body began to roll in
+        /// (owner, 2026-12-11: "the frames often drops as its rolling the blank playermodel into frame"). Here it falls right
+        /// behind the title's first frame, half a second long with the scene's loading, and nobody has reached for a button yet.
+        /// A frame on, not in the first: the lettering is kept by its size on the screen, which the canvas has not been given until
+        /// then, and what was looked up before that was looked up again at the press.
+        /// </summary>
+        private System.Collections.IEnumerator WakeTheCreatorOnce()
+        {
+            yield return null;
+            if (_creatorWoken || CreatorPanel == null || CreatorPanel.activeSelf)
+            {
+                yield break;
+            }
+            _creatorWoken = true;
+            CreatorPanel.SetActive(true);
+            Canvas.ForceUpdateCanvases();
+            CreatorPanel.SetActive(false);
         }
 
         /// <summary>Shows one panel and hides the others. The only way to change what is on screen, so the invariant holds by construction.</summary>
