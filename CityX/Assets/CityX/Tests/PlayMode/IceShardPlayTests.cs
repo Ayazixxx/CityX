@@ -109,7 +109,8 @@ namespace CityX.Tests
             FlyUntilStuck(shard);
 
             Assert.AreEqual(IceShardProjectile.Phase.StuckInWorld, shard.CurrentPhase);
-            Assert.AreEqual(9.75f + IceShardProjectile.WorldEmbedMetres, shard.transform.position.z, 0.08f, "the tip should be in the wall, not short of it or through it");
+            Assert.AreEqual(9.75f + IceShardProjectile.WorldEmbedMetres, shard.transform.position.z, 0.08f,
+                $"the tip should be in the wall, not short of it or through it (it stuck in {(shard.StuckTo != null ? shard.StuckTo.name : "nothing")})");
             Assert.AreEqual(1.5f, shard.transform.position.y, 0.1f);
             Assert.AreSame(wall.transform, shard.StuckTo, "it should ride on what it hit");
             Assert.AreEqual(IceShardProjectile.WorldStickSeconds, shard.StuckSecondsRemaining, 0.1f);
