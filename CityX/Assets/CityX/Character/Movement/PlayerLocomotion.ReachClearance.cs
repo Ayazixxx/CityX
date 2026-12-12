@@ -28,8 +28,11 @@ namespace CityX.Character
         /// <summary>An underside this far over the feet or lower is a sill's, which a blade is kept out of; higher, a ceiling's. Metres on a body of the player's size.</summary>
         private const float SillsBelow = 1.9f;
 
-        /// <summary>How many times the blade is turned off a wall in one frame: once more for the wall it may meet turning off the first (a corner).</summary>
-        private const int BladePasses = 3;
+        /// <summary>How many walls the blade is turned off in one frame: the one it meets, and each it meets turning off those (a corner, the side of a window).</summary>
+        private const int BladeWalls = 4;
+
+        /// <summary>How much further into a wall than it may lean a way to hold the blade still counts as clear of it (a share of its reach): rounding.</summary>
+        private const float LeanSlack = 0.001f;
 
         private static readonly HumanBodyBones[] ReachBones =
         {
@@ -41,6 +44,12 @@ namespace CityX.Character
         private readonly Vector3[] _aheadNeeds = new Vector3[16];
         private readonly Vector3[] _handContacts = new Vector3[8];
         private readonly Vector3[] _aheadContacts = new Vector3[8];
+        private readonly Vector3[] _bladeWalls = new Vector3[BladeWalls];
+        private readonly float[] _bladeLeans = new float[BladeWalls];
+
+        /// <summary>Where the blade was turned to, degrees about the upright, in the last frame it was held off two walls or more.</summary>
+        private float _bladeYaw;
+        private int _bladeYawFrame = -1;
         // Room for a crowd: a line a metre long through bodies pressed together crosses dozens of their parts, a list of 16 was filled with
         // them in no order, and the wall behind was among what did not fit (SwordsmenAtAWallPlayTests).
         private static RaycastHit[] ReachHits = new RaycastHit[128];
@@ -144,6 +153,11 @@ namespace CityX.Character
         /// THE BLADE OFF THE WALL. If the held blade runs into a wall, the hand is turned about the upright until the tip lies on the wall's face:
         /// pressed at a wall in guard the sword lies along it, a cut that meets a wall scrapes along it. The ground under a blade's tip is
         /// KeepTipAboveGround's. Every body, this one or another player's copy, since it is only the drawn pose.
+        ///
+        /// IN A CORNER it is held off every wall it has met at once (ClearOfTheWalls). Turned off one wall at a time, each time to the side
+        /// it was already on, the blade was turned off the first wall into the second and off the second back into the first, and lay through
+        /// whichever it was not turned off last: a sword carried into the corner of a room stood 1.25 m into the wall, and a swordsman at the
+        /// side of a window stood a frame with his blade through the glass, turned off the side of the opening (SwordsmenAtAWallPlayTests).
         /// </summary>
         private void KeepTheBladeOutOfWalls()
         {
@@ -169,7 +183,8 @@ namespace CityX.Character
             {
                 return;   // the hand itself is past a wall: a body that is not kept out of walls this frame (moved by the network, climbing)
             }
-            for (int pass = 0; pass < BladePasses; pass++)
+            float held = 0.0f;
+            for (int walls = 0; walls < BladeWalls;)
             {
                 Vector3 tip = blade.BladeTipWorld;
                 Vector3 line = tip - grip;
@@ -184,23 +199,84 @@ namespace CityX.Character
                 Vector3 normal = Mathf.Abs(hit.normal.y) <= ReachWallSteepest
                     ? new Vector3(hit.normal.x, 0.0f, hit.normal.z).normalized
                     : new Vector3(root.x - hit.point.x, 0.0f, root.z - hit.point.z).normalized;
-                Vector3 across = Vector3.Cross(Vector3.up, normal);
                 Vector3 flat = new Vector3(line.x, 0.0f, line.z);
                 float reach = flat.magnitude;
                 if (reach < 1e-3f)
                 {
                     return;
                 }
-                float wanted = (BladeSkin - Vector3.Dot(grip - hit.point, normal)) / reach;
-                float now = Vector3.Dot(flat, normal) / reach;
-                if (now >= wanted)
+                // The most of its reach the blade may lean into this wall: with its tip on the wall's face.
+                float lean = Mathf.Clamp((BladeSkin - Vector3.Dot(grip - hit.point, normal)) / reach, -1.0f, 1.0f);
+                if (Vector3.Dot(flat, normal) / reach >= lean - LeanSlack)
                 {
                     return;
                 }
-                float from = Mathf.Atan2(Vector3.Dot(flat, across), Vector3.Dot(flat, normal));
-                float to = Mathf.Acos(Mathf.Clamp(wanted, -1.0f, 1.0f)) * (from < 0.0f ? -1.0f : 1.0f);
-                _handR.rotation = Quaternion.AngleAxis((to - from) * Mathf.Rad2Deg, Vector3.up) * _handR.rotation;
+                float yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
+                if (walls == 0)
+                {
+                    // Held as it is posed; in a corner as it lay there a frame ago, so that it does not swing from one wall to the other
+                    // while the pose under it sways.
+                    held = _bladeYawFrame == Time.frameCount - 1 ? _bladeYaw : yaw;
+                }
+                _bladeWalls[walls] = normal;
+                _bladeLeans[walls] = lean;
+                walls++;
+                float to = ClearOfTheWalls(walls, held);
+                _handR.rotation = Quaternion.AngleAxis(Mathf.DeltaAngle(yaw, to), Vector3.up) * _handR.rotation;
+                if (walls > 1)
+                {
+                    _bladeYaw = to;
+                    _bladeYawFrame = Time.frameCount;
+                }
             }
+        }
+
+        /// <summary>
+        /// The way to hold the blade, degrees about the upright, nearest <paramref name="held"/> that leans into none of the first
+        /// <paramref name="walls"/> walls met further than each allows. It lies on one of them, to one side of it or the other: against one
+        /// wall that is the side the blade is on already, and in a corner the one way of each wall's two that goes out of the corner. Where
+        /// no way is clear of them all (a nook narrower than the blade is long), straight out from between them.
+        /// </summary>
+        private float ClearOfTheWalls(int walls, float held)
+        {
+            float best = held, least = float.MaxValue;
+            Vector3 outward = Vector3.zero;
+            for (int i = 0; i < walls; i++)
+            {
+                outward += _bladeWalls[i];
+                float faces = Mathf.Atan2(_bladeWalls[i].x, _bladeWalls[i].z) * Mathf.Rad2Deg;
+                float off = Mathf.Acos(_bladeLeans[i]) * Mathf.Rad2Deg;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float yaw = faces + side * off;
+                    float turn = Mathf.Abs(Mathf.DeltaAngle(held, yaw));
+                    if (turn < least && LeansIntoNoOther(walls, i, yaw))
+                    {
+                        best = yaw;
+                        least = turn;
+                    }
+                }
+            }
+            if (least == float.MaxValue && outward.sqrMagnitude > 1e-6f)
+            {
+                best = Mathf.Atan2(outward.x, outward.z) * Mathf.Rad2Deg;
+            }
+            return best;
+        }
+
+        /// <summary>Held at <paramref name="yaw"/> the blade leans into none of the first <paramref name="walls"/> walls but, at most, the one it lies on (<paramref name="lying"/>).</summary>
+        private bool LeansIntoNoOther(int walls, int lying, float yaw)
+        {
+            float radians = yaw * Mathf.Deg2Rad;
+            var way = new Vector3(Mathf.Sin(radians), 0.0f, Mathf.Cos(radians));
+            for (int i = 0; i < walls; i++)
+            {
+                if (i != lying && Vector3.Dot(way, _bladeWalls[i]) < _bladeLeans[i] - LeanSlack)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /// <summary>How many tops and undersides the line is followed past, looking for a wall behind them.</summary>

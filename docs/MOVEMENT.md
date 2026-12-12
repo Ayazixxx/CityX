@@ -170,6 +170,16 @@ in `SwordsmenAtAWallPlayTests` (ten swordsmen at Old Guy's workshop wall, the pl
   not fit (it holds 128 now); and a blade held up under a window's sill and on through the broken window over it met only the
   sill's underside, which was looked past as a ledge is. An underside lower than 1.9 m over the feet is a sill's now, and
   its wall is taken to face the body; higher, it is a ceiling's and still looked past.
+  **In a corner it is held off every wall at once** (2026-12-12, `ClearOfTheWalls`). Turned off one wall at a time, each time to
+  the side it was already on, a blade in a corner was turned off the first wall into the second and off the second back into the
+  first, and lay through whichever it was not turned off last: a sword carried into the corner of a room stood 1.25 m into the
+  wall, and a swordsman at the side of a window stood a frame with his blade through the glass, turned off the side of the
+  opening (the third thing that let a blade through that wall, one run in three). Each wall met in the frame is kept (its way out
+  and how far the blade may lean into it, up to four), and the blade lies on one of them the way that leans into none of the
+  others: of those, the nearest to how it was posed, or in a corner to where it lay a frame ago, so it does not swing from wall to
+  wall as the pose sways. Where nothing is clear (a nook narrower than the blade is long) it points straight out from between them.
+  `BladeInACornerPlayTests` (both corners, looking from one wall round to the other: 2 cm off the nearer wall at the nearest);
+  pictures: `BladeInACornerCapture`.
 - **What breaks is let through:** glass and planks never hold the hands off (a fist still cracks a pane), and the blade only while a cut is
   live (a cut still takes a pane out).
 - A building is one collider and answers a line once, with the first face it meets: under a window's ledge that was the ledge's underside,
