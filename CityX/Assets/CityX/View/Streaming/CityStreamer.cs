@@ -792,6 +792,7 @@ namespace CityX.View
             {
                 _wantedCentre = centre;
                 _wantedStale = false;
+                WantedListsMade++;
 
                 _stale.Clear();
                 int dropRadius = RadiusChunks + 2;
@@ -837,12 +838,8 @@ namespace CityX.View
                         _requests.Add(new ChunkRequest(landmark, true));
                     }
                 }
-                _requests.Sort((a, b) =>
-                {
-                    int da = (a.Key.x - centreX) * (a.Key.x - centreX) + (a.Key.y - centreY) * (a.Key.y - centreY);
-                    int db = (b.Key.x - centreX) * (b.Key.x - centreX) + (b.Key.y - centreY) * (b.Key.y - centreY);
-                    return da.CompareTo(db);
-                });
+                _nearestFirst ??= NearerTheWantedCentre;
+                _requests.Sort(_nearestFirst);
             }
 
             // Start generating the nearest chunks that are neither built (at the right detail) nor already being built.
@@ -863,8 +860,40 @@ namespace CityX.View
             if (grewInFlight)
             {
                 // Some of the front of the list are now in flight or built: drop them so the next frame's scan is short.
-                _requests.RemoveAll(r => _inFlight.Contains(r.Key) || IsBuiltAt(r));
+                _onItsWayOrBuilt ??= IsOnItsWayOrBuilt;
+                _requests.RemoveAll(_onItsWayOrBuilt);
             }
+        }
+
+        /// <summary>How many times the list of wanted chunks has been worked out while streaming in the background (for tests).</summary>
+        public int WantedListsMade { get; private set; }
+
+        // Made once: written as lambdas where they are used, each took a new object every frame, wanted or not.
+        private System.Comparison<ChunkRequest> _nearestFirst;
+        private System.Predicate<ChunkRequest> _onItsWayOrBuilt;
+
+        private int NearerTheWantedCentre(ChunkRequest a, ChunkRequest b)
+        {
+            int ax = a.Key.x - _wantedCentre.x, ay = a.Key.y - _wantedCentre.y;
+            int bx = b.Key.x - _wantedCentre.x, by = b.Key.y - _wantedCentre.y;
+            return (ax * ax + ay * ay).CompareTo(bx * bx + by * by);
+        }
+
+        private bool IsOnItsWayOrBuilt(ChunkRequest request) => _inFlight.Contains(request.Key) || IsBuiltAt(request);
+
+        /// <summary>
+        /// Whether a chunk on screen is the version (far or full) wanted of it from where the viewer is (round <paramref name="centre"/>),
+        /// by the rule the wanted list is made with. One that is not has to be asked for again.
+        /// </summary>
+        private bool IsAtTheDetailWanted(Vector2Int key, Vector2Int centre)
+        {
+            int distance = Mathf.Max(Mathf.Abs(key.x - centre.x), Mathf.Abs(key.y - centre.y));
+            if (distance > RadiusChunks)
+            {
+                return true;   // a landmark beyond the ring: only ever far
+            }
+            bool far = _far.Contains(key);
+            return WantsFar(distance, far) == far;
         }
 
         /// <summary>Whether a request is already satisfied: the chunk is loaded at the detail asked for.</summary>
@@ -918,13 +947,17 @@ namespace CityX.View
         /// </summary>
         private void AssembleFinished(Vector2Int centre)
         {
+            // The wanted list is worked out again (the whole ring looked through and sorted) only for a chunk that was thrown away or put
+            // on screen at a detail no longer wanted. It used to be for every chunk that landed: with the city filling in round a player
+            // just arrived that was every frame, some thousands of requests sorted each time.
             CompleteSwaps(centre);   // chunks whose collider has been cooked go on screen
             if (_finished.IsEmpty)
             {
                 return;
             }
 
-            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+            System.Diagnostics.Stopwatch clock = _assembleClock;
+            clock.Restart();
             while (_finished.TryDequeue(out ChunkPayload payload))
             {
                 if (payload.Generation != _generation)
@@ -933,7 +966,6 @@ namespace CityX.View
                     continue;
                 }
                 _inFlight.Remove(payload.Key);
-                _wantedStale = true;
 
                 bool outOfRange = IsOutOfRange(payload.Key, centre);
 
@@ -944,6 +976,7 @@ namespace CityX.View
                     _refreshing.Remove(payload.Key);
                     if (glassOnly)
                     {
+                        _wantedStale = true;   // no longer on its way: whatever was wanted of it meanwhile is asked for now
                         ReplaceGlass(onScreen, payload);
                         if (_changedInFlight.Remove(payload.Key))
                         {
@@ -968,6 +1001,7 @@ namespace CityX.View
                 bool alreadyThere = _loaded.ContainsKey(payload.Key) && _far.Contains(payload.Key) == payload.Far;
                 if (outOfRange || alreadyThere)
                 {
+                    _wantedStale = true;   // thrown away: wanted again if the viewer comes back, or at another detail
                     _changedInFlight.Remove(payload.Key);
                     Recycle(payload);
                     continue;
@@ -1910,7 +1944,8 @@ namespace CityX.View
         /// </summary>
         private void DressPending()
         {
-            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+            System.Diagnostics.Stopwatch clock = _dressClock;
+            clock.Restart();
             bool first = true;
             for (int i = 0; i < _pendingSwaps.Count; i++)
             {
@@ -1950,7 +1985,6 @@ namespace CityX.View
                 }
                 _pendingSwaps.RemoveAt(i);
                 _inFlight.Remove(swap.Key);
-                _wantedStale = true;   // what is on screen changes, or a chunk thrown away is wanted again
 
                 // Windows that changed while it was on its way decide what follows it (read, and forgotten, either way).
                 bool changed = _changedInFlight.Remove(swap.Key);
@@ -1961,6 +1995,7 @@ namespace CityX.View
                 bool onScreen = _loaded.TryGetValue(swap.Key, out GameObject current);
                 if (!ReferenceEquals(current, swap.Replaces) || (swap.Streamed && IsOutOfRange(swap.Key, centre)))
                 {
+                    _wantedStale = true;   // thrown away: wanted again
                     GiveBack(swap);
                     DestroyChunk(swap.Fresh);
                     if (changed && onScreen)
@@ -1985,6 +2020,10 @@ namespace CityX.View
                         _far.Remove(swap.Key);
                     }
                 }
+                if (!IsAtTheDetailWanted(swap.Key, centre))
+                {
+                    _wantedStale = true;   // the viewer moved while it was on its way: the other version is asked for
+                }
                 if (changed)
                 {
                     RefreshAgain(swap.Key, glassOnly);
@@ -1994,6 +2033,8 @@ namespace CityX.View
         }
 
         private readonly System.Diagnostics.Stopwatch _swapInClock = new System.Diagnostics.Stopwatch();
+        private readonly System.Diagnostics.Stopwatch _assembleClock = new System.Diagnostics.Stopwatch();
+        private readonly System.Diagnostics.Stopwatch _dressClock = new System.Diagnostics.Stopwatch();
 
         /// <summary>
         /// Throws away every chunk still waiting for its collider (the world is being rebuilt, or the streamer switched off), each once no

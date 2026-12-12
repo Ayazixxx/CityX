@@ -121,6 +121,71 @@ namespace CityX.Tests
                 $"far detail is not much lighter: {farTriangles} triangles vs {fullTriangles} at full detail");
         }
 
+        /// <summary>
+        /// The ring is looked through and its requests sorted when the viewer changes chunk or a chunk has to be asked for again, not for
+        /// every chunk that lands: with the city filling in round a player just arrived that was every frame.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ChunksLandingAsWantedDoNotHaveTheRingListedAgain()
+        {
+            CityStreamer streamer = Streamer("Listing", radius: 6, fullRadius: 2, Viewer(CentreOfChunk(0, 0)));
+            int expected = 13 * 13;
+            yield return WaitUntil(() => streamer.LoadedChunkCount >= expected && !streamer.IsStreaming && streamer.PendingSwapCount == 0, 30.0f);
+            Assert.AreEqual(expected, streamer.LoadedChunkCount);
+
+            Assert.LessOrEqual(streamer.WantedListsMade, 2,
+                $"the wanted list was worked out {streamer.WantedListsMade} times for {expected} chunks landing round a viewer standing still");
+        }
+
+        /// <summary>
+        /// A chunk generated far, with the viewer close by the time it lands, is asked for again at full detail (and the other way round):
+        /// what was wanted of it while it was on its way is not forgotten.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator MovingWhileChunksAreOnTheirWayLeavesEveryChunkAtItsDetail()
+        {
+            const int radius = 6, fullRadius = 2, hysteresis = 1;
+            Transform viewer = Viewer(CentreOfChunk(0, 0));
+            CityStreamer streamer = Streamer("Moving", radius, fullRadius, viewer);
+            int[] stops = { 3, 6, 4 };
+            foreach (int stop in stops)
+            {
+                yield return WaitUntil(() => streamer.PendingSwapCount > 0 || streamer.IsStreaming, 5.0f);
+                for (int frame = 0; frame < 6; frame++)
+                {
+                    yield return null;
+                }
+                viewer.position = CentreOfChunk(stop, 0);
+            }
+            int last = stops[stops.Length - 1];
+
+            int settled = 0;
+            yield return WaitUntil(() =>
+            {
+                settled = !streamer.IsStreaming && streamer.PendingSwapCount == 0 ? settled + 1 : 0;
+                return settled >= 20;
+            }, 60.0f);
+            Assert.GreaterOrEqual(settled, 20, "the streamer never came to rest");
+
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                for (int dy = -radius; dy <= radius; dy++)
+                {
+                    var chunk = new Vector2Int(last + dx, dy);
+                    int distance = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy));
+                    Assert.IsTrue(streamer.IsChunkLoaded(chunk), $"chunk {chunk} of the ring was never put on screen");
+                    if (distance <= fullRadius)
+                    {
+                        Assert.IsFalse(streamer.IsChunkFar(chunk), $"chunk {chunk}, {distance} from the viewer, was left as its far version");
+                    }
+                    else if (distance > fullRadius + hysteresis)
+                    {
+                        Assert.IsTrue(streamer.IsChunkFar(chunk), $"chunk {chunk}, {distance} from the viewer, was left at full detail");
+                    }
+                }
+            }
+        }
+
         [UnityTest]
         public IEnumerator WalkingSwapsDetailBothWays()
         {
