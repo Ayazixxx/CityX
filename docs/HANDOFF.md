@@ -14,6 +14,15 @@ is where things stand today.
 - The playtest zip `CityX/Builds/CityX-playtest-2026-11-28.zip` is rebuilt after each of them.
 - Uncommitted on purpose: about 56 asset files Unity re-saved with no real change (glass shards, hobo and NPC prefabs, `PlayerHud.prefab`,
   ...) and a leftover `InitTestScene*.unity` from an interrupted test run. Not work; leave them out of commits.
+- **The tests as of 2026-12-12** (a night of bug fixing; the commits after 584cdcb3, not pushed): a full run is EditMode all green and
+  PlayMode red only in the two coats below. What used to come and go was each run down and fixed or explained that night: the
+  far body's walk (the tests mixed real time with the game's clock), swordsmen at a wall (a blade in a corner, a real bug), the
+  window spray's frame (the footbridges thrown out whole at their limit, a real hitch), the Wraith's hover and the thrown
+  bottle's number (the tests' own), the ice shard's wall and the pistol shot at a guard (what another class had left standing:
+  `Tests/PlayMode/LeftoverSweep` takes it away now and `Logs/TestLeftovers.txt` names who left it), the frost staff's freeze
+  (the test sprayed the spot the swordsman had stood on, and one set of his dice in twelve he walked out of it). The editor's
+  `LoadAndSelectBench` with `-Graphics` crashes (the title's canvas buffers pile up to 8 GB in a batch run: Direct3D out of
+  memory); the built bench (`PerfBuild.BuildSelectBenchPlayerProfiled`) is the one to use.
 - Known failing tests, not from recent work: (`SteadyFrameTime` flagged `LoadAndSelectBench.cs`: fixed 2026-12-01, a named `RealTime` and a tear-down putting the steady clock back, as `MobCostBench`.) Still:
   `CoatCrouchPlayTests("midnight_coat")`: since the knee fix of 2026-11-30 (a2f76bb3, `SkirtClearance`) the
   Midnight Coat's skirt sits 2.5 to 3.1 cm off the legs at rest, with the idle's breath, against a limit of 2.5 (it was 1.8): the test

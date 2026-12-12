@@ -71,15 +71,23 @@ namespace CityX.Tests
 #endif
         }
 
-        private static IEnumerator Hold(GameObject caster, IEquippableStaff staff, bool held, float seconds, System.Action each = null)
+        /// <summary>
+        /// The staff held (or not) for a while, aimed at the spot six metres ahead, or kept on <paramref name="onto"/> wherever it goes,
+        /// as a player keeps a spray on someone: an enemy sprayed does not stand in it (one set of his dice in twelve he was out of a
+        /// spray held on the spot within the second, and "two seconds in the spray did not freeze him").
+        /// </summary>
+        private static IEnumerator Hold(GameObject caster, IEquippableStaff staff, bool held, float seconds, System.Action each = null, Transform onto = null)
         {
             var locomotion = caster.GetComponent<PlayerLocomotion>();
             for (float t = 0.0f; t < seconds; t += Step)
             {
-                Vector3 eye = caster.transform.position + Vector3.up * 2.4f - caster.transform.forward * 4.0f;
-                Vector3 look = (new Vector3(0.0f, 1.4f, 6.0f) - eye).normalized;
+                Vector3 at = onto != null ? onto.position + Vector3.up * 1.4f : new Vector3(0.0f, 1.4f, 6.0f);
+                Vector3 toward = at - caster.transform.position;
+                float yaw = onto != null ? Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg : 0.0f;
+                Vector3 eye = caster.transform.position + Vector3.up * 2.4f - Quaternion.Euler(0.0f, yaw, 0.0f) * Vector3.forward * 4.0f;
+                Vector3 look = (at - eye).normalized;
                 staff.Tick(held, eye, look, caster, Step);
-                locomotion.Tick(new LocomotionInput { YawDegrees = 0.0f }, Step);
+                locomotion.Tick(new LocomotionInput { YawDegrees = yaw }, Step);
                 each?.Invoke();
                 yield return null;
             }
@@ -112,13 +120,13 @@ namespace CityX.Tests
             vitals.InfiniteHealth = true;   // the freeze is what is measured, not the kill
             yield return Hold(caster, staff, false, 0.2f);
 
-            yield return Hold(caster, staff, true, 1.0f);
+            yield return Hold(caster, staff, true, 1.0f, null, swordsman.transform);
             Assert.Greater(chill.Level, 0.3f, "a second in the spray did not chill him");
             Assert.Less(chill.SpeedShare, 0.9f, "chilled, he is not slowed");
             Assert.IsFalse(chill.IsFrozen, "frozen before two seconds");
             Assert.AreEqual(0.0f, beside.GetComponent<Chill>().Level, 1e-4f, "the swordsman beside the spray was chilled");
 
-            yield return Hold(caster, staff, true, 1.2f);
+            yield return Hold(caster, staff, true, 1.2f, null, swordsman.transform);
             Assert.IsTrue(chill.IsFrozen, "two seconds in the spray did not freeze him");
             Assert.AreEqual(0.0f, chill.SpeedShare, 1e-4f, "frozen, he can still move");
             Assert.AreEqual(0.0f, swordsman.GetComponentInChildren<Animator>().speed, 1e-4f, "frozen, his animation runs on");
