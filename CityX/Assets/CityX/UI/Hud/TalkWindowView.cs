@@ -45,8 +45,9 @@ namespace CityX.UI
             }
             bool threat = _talker.Threatening;   // no answers to his threat: only going on (the triangle)
             _frame.Say(_talker.Said, threat);
-            _frame.Offer(threat ? System.Array.Empty<string>() : NpcTalker.Answers);
-            for (int i = 0; i < NpcTalker.Answers.Length; i++)
+            string[] answers = _talker.AnswersNow;   // (yes or no, to a question he asked)
+            _frame.Offer(threat ? System.Array.Empty<string>() : answers);
+            for (int i = 0; i < answers.Length; i++)
             {
                 _frame.Spend(i, _talker.Spent(i));
             }

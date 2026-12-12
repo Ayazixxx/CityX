@@ -168,6 +168,9 @@ namespace CityX.Character
 
         public string Greeting() => Kind == Folk.Plastivore ? PlastivoreLines.Greeting((float)Chance.NextDouble()) : HoboLines.AnyGreeting(Chance);
 
+        /// <summary>Whether what he said asks the player a yes or a no (a Plastivore asking for plastic).</summary>
+        public bool Asks(string said) => Kind == Folk.Plastivore && PlastivoreLines.IsQuestion(said);
+
         private int Seed => _persona != null && _persona.Settled ? _persona.Seed : 0;
 
         /// <summary>His story: the same every time, for every player.</summary>

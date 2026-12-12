@@ -65,3 +65,15 @@ live; the sewers have no spawning yet.
 `PlastivoreTests` (EditMode: the trade rule, both prefabs' make, the shares), `PlastivorePlayTests` (the civilized one leaves a player
 alone, is named from the list and trades only for plastic; the feral one attacks; the knife snaps and the fork is in his hand).
 `PlastivoreCapture` (Explicit, `-Graphics`) writes `Logs/CityShots/plastivores-*.png`.
+
+## The owner's look and lines (2026-12-11)
+
+- **The look** is the owner's character "Plastivore1" (pink plastic skin, a drawn face, purple hair), its save copied over the stand-in
+  (`Character/NpcLooks/Plastivore.json`; owner: "make the latest character i made the plastivore skin"). Both types wear it, hair and all
+  (the scene builder gives the Plastivores their look's hair now, as it does the hobos). `PlastivoreLookBuilder` only writes the
+  stand-in when that file is missing.
+- **What a Plastivore who is not hostile says** when spoken to is the owner's list, word for word (`PlastivoreLines.Greetings`, eight
+  lines so far). Where the line is a question ("Yo you got any plastic I can have?" and the two hungry ones) the player's answers are
+  **Yes** and **No**: yes opens the trade, no ends the talk (`NpcTalker.Asked`, `AnswersNow`). The other lines keep the usual answers
+  ("Let's trade", "Tell me about yourself", "Bye"). His story and the trade window's "A plastic thing for each thing you take" are
+  still stand-ins. Test: `PlastivorePlayTests.AskedForPlasticThePlayerAnswersYesOrNoAndYesOpensTheTrade`.

@@ -93,6 +93,48 @@ namespace CityX.Tests
             Assert.AreEqual(had, talk.Stock.Count);
         }
 
+        /// <summary>
+        /// Owner, 2026-12-11, with the lines: "If the dialogue is a question then make it so you can answer yes or no and if you say yes then
+        /// it opens up the trade".
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AskedForPlasticThePlayerAnswersYesOrNoAndYesOpensTheTrade()
+        {
+            SetUp(PlastivoreKinds.Civil, 2.5f);
+            yield return null;
+            var talk = _plastivore.GetComponent<NpcTalk>();
+            NpcTalker talker = _player.GetComponent<NpcTalker>();
+            if (talker == null) talker = _player.AddComponent<NpcTalker>();
+            int questions = 0;
+            foreach (string line in PlastivoreLines.Greetings)
+            {
+                talker.Talk(talk, line);
+                Assert.AreEqual(line, talker.Said);
+                if (!PlastivoreLines.IsQuestion(line))
+                {
+                    CollectionAssert.AreEqual(NpcTalker.Answers, talker.AnswersNow, $"\"{line}\" is no question and is answered yes or no");
+                    talker.Close();
+                    continue;
+                }
+                questions++;
+                CollectionAssert.AreEqual(NpcTalker.YesOrNo, talker.AnswersNow, $"\"{line}\" is a question and is not answered yes or no");
+                Assert.AreEqual(NpcTalker.YesAnswer, talker.Chosen);
+                talker.MoveChoice(1);
+                talker.MoveChoice(1);
+                Assert.AreEqual(NpcTalker.YesAnswer, talker.Chosen, "the choice did not roll round the two answers");
+                talker.Answer(NpcTalker.NoAnswer);
+                Assert.AreEqual(NpcTalker.Page.Closed, talker.Showing, "no did not end the talk");
+
+                talker.Talk(talk, line);
+                talker.Answer(NpcTalker.YesAnswer);
+                Assert.AreEqual(NpcTalker.Page.Trading, talker.Showing, "yes did not open the trade");
+                talker.BackToTalk();
+                talker.Close();
+            }
+            Assert.AreEqual(3, questions, "the owner's list has three questions in it");
+            Assert.AreEqual(8, PlastivoreLines.Greetings.Length);
+        }
+
         [UnityTest]
         public IEnumerator TheFeralOneGoesForAPlayerHeSeesCutleryInHand()
         {

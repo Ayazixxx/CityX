@@ -33,6 +33,20 @@ namespace CityX.Character
 
         public const int TradeAnswer = 0, AskAnswer = 1, ByeAnswer = 2;
 
+        /// <summary>
+        /// The answers to a question he asks (owner, 2026-12-11, of the Plastivores' lines: "If the dialogue is a question then make it so
+        /// you can answer yes or no and if you say yes then it opens up the trade"). No ends the talk.
+        /// </summary>
+        public static readonly string[] YesOrNo = { "Yes", "No" };
+
+        public const int YesAnswer = 0, NoAnswer = 1;
+
+        /// <summary>He has asked the player a question: the answers are yes and no.</summary>
+        public bool Asked => Showing == Page.Talking && Current != null && Current.Asks(Said);
+
+        /// <summary>The player's answers to what he said last, top to bottom.</summary>
+        public string[] AnswersNow => Asked ? YesOrNo : Answers;
+
         /// <summary>The answer the orange marks.</summary>
         public int Chosen { get; private set; }
 
@@ -107,12 +121,15 @@ namespace CityX.Character
             return best;
         }
 
-        /// <summary>Opens the talk with <paramref name="npc"/>: he greets the player. Public so a test can start one.</summary>
-        public void Talk(NpcTalk npc)
+        /// <summary>
+        /// Opens the talk with <paramref name="npc"/>: he greets the player (with <paramref name="greeting"/>, where a test picks which of
+        /// his lines). Public so a test can start one.
+        /// </summary>
+        public void Talk(NpcTalk npc, string greeting = null)
         {
             Current = npc;
             npc.Introduced = true;   // his name is known to this player from now on (over his head too)
-            Said = npc.Greeting();
+            Said = greeting ?? npc.Greeting();
             Outcome = null;
             Offer.Clear();
             Showing = Page.Talking;
@@ -133,7 +150,7 @@ namespace CityX.Character
         }
 
         /// <summary>Answer <paramref name="index"/> has been taken with him before: shown greyed out, still there to take again.</summary>
-        public bool Spent(int index) => index == AskAnswer && Current != null && Current.ToldHisStory;
+        public bool Spent(int index) => !Asked && index == AskAnswer && Current != null && Current.ToldHisStory;
 
         /// <summary>"Let's trade": the trade window.</summary>
         public void StartTrade()
@@ -182,12 +199,19 @@ namespace CityX.Character
         /// <summary>Moves the orange <paramref name="step"/> answers on, rolling round past either end.</summary>
         public void MoveChoice(int step)
         {
-            Chosen = Conversation.Step(Chosen, step, Answers.Length);
+            Chosen = Conversation.Step(Chosen, step, AnswersNow.Length);
         }
 
         /// <summary>Takes answer <paramref name="index"/>, as Enter takes the orange one.</summary>
         public void Answer(int index)
         {
+            if (Asked)
+            {
+                Chosen = 0;
+                if (index == YesAnswer) StartTrade();
+                else Close();
+                return;
+            }
             Chosen = index;
             switch (index)
             {

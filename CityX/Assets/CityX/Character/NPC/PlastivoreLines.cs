@@ -4,19 +4,28 @@ using CityX.Items;
 namespace CityX.Character
 {
     /// <summary>
-    /// WHAT A PLASTIVORE SAYS AND WANTS (docs/PLASTIVORES.md). STAND-INS, every line of it, for the owner to write over: nobody has said
-    /// yet how they talk. And their one rule of trade, which is the owner's idea made a rule (2026-12-09, of plastic cutlery and bottles:
-    /// "bargaining tools when trading with plastivores"): a Plastivore parts with a thing only for a plastic thing.
+    /// WHAT A PLASTIVORE SAYS AND WANTS (docs/PLASTIVORES.md). What one who is not hostile says when spoken to is the owner's, word for
+    /// word (2026-12-11, "the dialogue options list so far"); where it is a question the player answers yes or no, and yes opens the
+    /// trade (NpcTalker). His story and the trade window's line are still stand-ins. And their one rule of trade, which is the owner's
+    /// idea made a rule (2026-12-09, of plastic cutlery and bottles: "bargaining tools when trading with plastivores"): a Plastivore
+    /// parts with a thing only for a plastic thing.
     /// </summary>
     public static class PlastivoreLines
     {
         public static readonly string[] Greetings =
         {
-            "Plastic?",
-            "You have plastic?",
-            "...",
-            "Smells like plastic on you.",
+            "Yo you got any plastic I can have?",
+            "I love plastic",
+            "I love plastic so much",
+            "Hey pal, if you're not talking plastic get to stepping.",
+            "PLASTIC! haha I love plastic so much i just scream it sometimes",
+            "I would kill a guy for some plastic right now",
+            "I'm hungry. You got any plastic on you?",
+            "Dude I'm so hungry, you got any plastic on you?",
         };
+
+        /// <summary>Whether a line asks the player something: it is answered yes or no.</summary>
+        public static bool IsQuestion(string line) => !string.IsNullOrEmpty(line) && line.TrimEnd().EndsWith("?");
 
         public static readonly string[] Stories =
         {

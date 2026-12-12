@@ -404,6 +404,11 @@ namespace CityX.ViewEditor
             // --- the Plastivores (2026-12-09, docs/PLASTIVORES.md): the civilized one and the feral one; /spawn plastivore, /spawn feral,
             // --- and in the streets (MobSpawner).
             GameObject[] plastivorePrefabs = CityX.WeaponsEditor.PlastivoreBuilder.BuildAll();
+            foreach (GameObject plastivore in plastivorePrefabs)
+            {
+                // The owner's own Plastivore has hair (2026-12-11; the stand-in look it replaced had none).
+                WearTheLooksHair(plastivore, CityX.CharacterEditor.PlastivoreLookBuilder.LookPath);
+            }
 
             // --- the giant (2026-10-29): the player's own body at the Grow spell's size, stone grey, that leaps and slams the ground. After the
             // --- player rig; spawned only by /spawn giant.
