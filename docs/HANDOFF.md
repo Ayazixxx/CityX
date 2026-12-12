@@ -21,6 +21,10 @@ is where things stand today.
   Full PlayMode needs `-TimeoutMinutes 85`.
 - Found 2026-12-01, not fixed: the ground sword spin has a one-frame twitch 0.32 s in (the blade 34 degrees off the arm's line for a
   frame, 12 before and after; `SwordSpinRealInputPlayTests` now judges the usual frame and fails on a longer twitch).
+  Looked at 2026-12-12: it is not in the animation (the recorded frames turn smoothly, no bone of the sword arm jumps) and at today's
+  spawn the blade is 12 degrees off on every frame of the turn, no twitch. It came and went with the world seed, so most likely it was
+  the blade being turned off something in reach as it swept past (`KeepTheBladeOutOfWalls` acts through the spin). Not changed: whether
+  a spinning blade should pass through what it meets instead is a question of looks.
 - A wait that fails inside a `[UnityTest]` skips the test's own `finally` (the runner drops the enumerator): anything hooked to a
   static event has to come off in the tear-down. One timed-out network test left a listener on `DamageDealt.Landed` and 73 later
   tests fell (`NetworkedPlayerStateSyncPlayTests.ListenForDamage`).

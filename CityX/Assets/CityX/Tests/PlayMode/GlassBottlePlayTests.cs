@@ -287,6 +287,9 @@ namespace CityX.Tests
             Hold(GlassBottleKinds.Soda);
             GameObject enemy = Object.Instantiate(Load("Assets/CityX/Character/Swordsman.prefab"), new Vector3(0.0f, 0.05f, 6.0f), Quaternion.Euler(0.0f, 180.0f, 0.0f));
             _made.Add(enemy);
+            // He stands where he is put: left to fight, he is somewhere else by the time the bottle is thrown at where he stood (a second
+            // after he is made), and where depends on the dice earlier tests have rolled: one full run in three the bottle flew past him.
+            enemy.GetComponent<SwordsmanBrain>().enabled = false;
             var reports = new List<DamageDealt>();
             System.Action<DamageDealt> heard = hit => reports.Add(hit);
             DamageDealt.Landed += heard;
@@ -301,7 +304,7 @@ namespace CityX.Tests
                 {
                     yield return Frames(1);
                 }
-                Assert.IsNotEmpty(reports, "the thrown bottle's blow on the enemy was told to no one: no damage number");
+                Assert.IsNotEmpty(reports, $"the thrown bottle's blow on the enemy was told to no one: no damage number (he stands at {enemy.transform.position})");
                 Assert.AreSame(_body, reports[0].Striker, "the blow is not the thrower's: their damage numbers do not show it");
                 Assert.AreSame(enemy, (reports[0].Target as Component).gameObject.transform.root.gameObject, "it is not the enemy that was hurt");
             }

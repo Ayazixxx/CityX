@@ -61,10 +61,12 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator ItHoversAtItsHeightOverTheGroundBobbing()
         {
-            // Dropped in high: it eases down onto its height. Well off the middle of the ground, where what other tests' bodies dropped
-            // lies about: it hovers over whatever is under it, and over a thing 4 cm high it was 4 cm "above its height".
+            // Dropped in high: it comes down no faster than WraithDrift.ClimbSpeed and eases onto its height, two seconds from 3 m when its
+            // drift flies low. A second was enough only when the drift happened to start high: starting low (two times in five, by the number
+            // its object happens to be given in the run) it was still 0.31 m over its height when the measuring began, 0.665 for 0.62.
+            // Off the middle of the ground: it hovers over whatever is under it, and other tests' bodies drop things there.
             Wraith wraith = Spawn(new Vector3(150.0f, 3.0f, -150.0f));
-            for (int i = 0; i < 60; i++)
+            for (int i = 0; i < 180; i++)
             {
                 yield return null;
             }
