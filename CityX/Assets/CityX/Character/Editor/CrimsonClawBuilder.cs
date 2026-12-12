@@ -9,7 +9,7 @@ namespace CityX.CharacterEditor
     /// npc/crimson_claw_monster.glb (copied in as
     /// Assets/CityX/NPC/Models/CrimsonClaw.glb, and its 4 audio clips already
     /// present at Assets/CityX/NPC/Audio -- both reused wholesale from the
-    /// Godot project, matching [[port_reuse_godot_assets]]).
+    /// Godot project).
     ///
     /// The .glb carries no extra body to cut away -- it ships exactly 3 named mesh nodes ("Body",
     /// "LeftClaw", "RightClaw", a crude offline region-based split done

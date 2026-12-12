@@ -26,8 +26,8 @@ namespace CityX.Character
     /// HOVER HEIGHT IS GROUND-RELATIVE, NOT AN ABSOLUTE WORLD Y -- the one
     /// deliberate deviation from the source. Godot's own HOVER_HEIGHT (1.5)
     /// was a flat world Y, fine for the relatively flat area it was built
-    /// against, but this world has genuine hillside terrain (see
-    /// [[city_art_direction_chongqing]]) that a fixed world Y would clip
+    /// against, but this world has genuine hillside terrain that a fixed
+    /// world Y would clip
     /// through or float absurdly above depending on where it spawns. Ground
     /// height is found the same way FlyingNpcSteering already finds it for
     /// the OTHER hovering NPC in this project: a downward raycast, not a
@@ -554,13 +554,8 @@ namespace CityX.Character
         }
 
         /// <summary>
-        /// Simplified from the source's own "search every node in the
-        /// players group, keep the nearest" -- this Unity port has no such
-        /// group (NPCs are not networked at all yet, see
-        /// [[multiplayer_sync_roadmap]]), and every other system here
-        /// already treats "the player" as the one FindFirstObjectByType
-        /// PlayerVitals singleton. A real multi-player scan would replace
-        /// this the same day multiplayer NPCs become real.
+        /// The player of the machine that runs it, if alive and within DetectionRange: not the nearest of several (Godot's searched its
+        /// players group). In a session it hunts the host.
         /// </summary>
         private PlayerVitals FindNearestPlayer()
         {

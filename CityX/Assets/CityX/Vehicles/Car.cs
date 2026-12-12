@@ -75,8 +75,8 @@ namespace CityX.Vehicles
         /// CharacterController) -- what actually needed fixing was the pose
         /// itself, and the real cause turned out to be a genuine SCALE
         /// MISMATCH, not a bad seat offset: this project's own player rig
-        /// stands roughly 2.6m tall (a deliberate stylized proportion, see
-        /// [[character_proportions_decision]]), while Mustang.prefab is
+        /// stands roughly 2.6m tall (a deliberate stylized proportion,
+        /// BodyRig.StandingHeight), while Mustang.prefab is
         /// only a real-world car scaled up 1.3x (CarBuilder.
         /// TargetLengthMeters) -- nowhere near enough cabin headroom for a
         /// rider that tall. Explicitly asked the user whether to scale the
