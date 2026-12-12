@@ -192,23 +192,28 @@ the shoulder, aimed level and 20, 45 and 70 degrees up.
 ## The Venom Staff (2026-12-12)
 
 Owner: "make a poison version of the water and lava staff that functions the same but it shoots a purple poison liquid. make it called
-\"Venom Staff\"". `venom_staff`, `/equip venomstaff` (or `venom`, `poisonstaff`). Rare (mine).
+\"Venom Staff\""; then, having seen it thin like the water: "can you make the venom more thick like a purple version of the magma? also no
+knockback for the venom just a fair amount of consecutive damage when being hit + poison damage lasting after for the same amount of time
+as the poison gas hotbar spell". `venom_staff`, `/equip venomstaff` (or `venom`, `poisonstaff`). Rare (mine).
 
-- **What it does** (`VenomJetRules`, every number mine): held, a jet of purple venom from the staff's head, thrown as the water's and the
-  lava's are (`LiquidArc`): **14.5 m/s**, between the lava's 12 and the water's 17, so aimed level it lands some 9 m out and at 45 degrees
-  some 23 m. Whoever it comes down on takes **4 every 0.3 s** (13 a second; the water's is 10, the lava's 27) and is **poisoned**: 4 health
-  a second for **8 s** after the venom last touched them (`PoisonEffect`, the poison breath's own: it does not stack, each touch starts its
-  clock again, and the caster's Spell Power strengthens it). **Nobody is shoved or thrown.** It drinks **7.5 mana a second**. It does
-  nothing to the ground.
-- **The look** (`VenomJet`): the water jet's parts in venom's colours and proportions. The two share how they are drawn
-  (`ThinLiquidJet`: a short core that breaks into drops flying the arc, fine spray, mist, a splash where it lands) and each is only its
-  numbers and its colours. Venom is thicker: the core comes in gouts, the drops are fewer and bigger (380 a second, 14 to 34 cm), and all of
-  it is purple, each drop its own from a deep violet to a pale lilac, under a purple haze. Its sound is the water's hiss for now.
+- **What it does** (`VenomJetRules`): held, a pour of purple venom from the staff's head, thrown as the water's and the lava's are
+  (`LiquidArc`): **14.5 m/s**, between the lava's 12 and the water's 17, so aimed level it lands some 9 m out and at 45 degrees some 23 m.
+  Whoever it comes down on takes **6 every 0.3 s** (20 a second; the water's is 10, the lava's 27) and is **poisoned with the poison gas
+  spell's own poison**: 3 health a second for **10 s** after the venom last touched them (`PoisonEffect.DefaultDamagePerSecond` and
+  `DefaultSeconds`, named, so the two cannot drift apart; it does not stack, each touch starts its clock again, and the caster's Spell
+  Power strengthens it). **Nobody is shoved or thrown.** It drinks **7.5 mana a second**. The tick, the mana and the throw are mine.
+- **The look** (`VenomJet`): **the lava's pour in purple**. The two share how they are drawn (`ThickLiquidJet`, which is what `LavaJet`
+  was: a pour in gouts that holds together for its first metres and breaks into gobs flying the arc, small drops off it, a halo, sparks,
+  a splash, smoke, a light where it lands, pools that glow, crust over dark and keep their cracks lit) and each is only its numbers and
+  its colours. Venom's numbers are the lava's but for these: it glows less (1.35 times white for 1.6), lights less round where it lands,
+  spits half the sparks. Its colours run from a near-black crust through deep purple and violet to a pale lilac
+  (`VenomJet.Heat`), with purple fumes and a violet light. Its sound is the lava's pour for now. (The first version, that morning, was
+  the water jet's drawing in purple, thin; `ThinLiquidJet` is still how the water's is drawn.)
 - **The model** (`StaffBuilder.BuildVenom`): dark bog wood, tarnished green bronze, a cup holding an orb of glowing violet. A stand-in, as
   the other staffs' are.
-- **Other players** see the jet on the wearer's copy of the staff, pointed where they point it; the pourer's machine deals the poison.
-- **Not done:** an item picture of its own in the bag until the icons are baked again (`ItemIconBake`); a sound of its own; anything left
-  on the ground where it lands.
+- **Other players** see the pour on the wearer's copy of the staff, pointed where they point it; the pourer's machine deals the poison.
+- **Not done:** an item picture of its own in the bag until the icons are baked again (`ItemIconBake`); a sound of its own.
 
-Tests: `VenomJetTests`, `VenomStaffPlayTests` (it hurts and poisons, the poison goes on and runs out, nobody is thrown or pushed; another
-player's copy shows it), `HeldStreamManaPlayTests` (its venom cases); `VenomStaffCapture` renders `venom-arc-*.png`.
+Tests: `VenomJetTests` (its poison is the gas spell's, as strong and as long; as thick as the lava; purple at every heat),
+`VenomStaffPlayTests` (it hurts and poisons, the poison goes on and runs out, nobody is thrown or pushed; another player's copy shows
+it), `HeldStreamManaPlayTests` (its venom cases); `VenomStaffCapture` renders `venom-arc-*.png`.

@@ -4,9 +4,9 @@ using UnityEngine;
 namespace CityX.Weapons
 {
     /// <summary>
-    /// THE VENOM STAFF'S JET (owner, 2026-12-12; docs/STAFFS.md): the water staff's hose with venom in it (<see cref="VenomJetRules"/>).
-    /// Whoever it comes down on takes its tick and is poisoned, losing health on after it leaves them (PoisonEffect: it does not stack, each
-    /// touch starts its clock again); nobody is shoved or thrown. Drawn in code (<see cref="VenomJet"/>); the holding, the ticking and what
+    /// THE VENOM STAFF'S POUR (owner, 2026-12-12; docs/STAFFS.md): the lava staff's pour with venom in it (<see cref="VenomJetRules"/>).
+    /// Whoever it comes down on takes its tick and is poisoned, losing health on after it leaves them (the poison gas spell's poison:
+    /// it does not stack, each touch starts its clock again); nobody is shoved or thrown. Drawn in code (<see cref="VenomJet"/>); the holding, the ticking and what
     /// other players see are every sprayed liquid's (<see cref="LiquidJetCaster"/>).
     /// </summary>
     public sealed class VenomJetCaster : LiquidJetCaster
