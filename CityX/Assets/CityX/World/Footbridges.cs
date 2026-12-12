@@ -562,13 +562,17 @@ namespace CityX.World
 
         // ---- the cache ----
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, Footbridge[]> Cache =
-            new System.Collections.Concurrent.ConcurrentDictionary<long, Footbridge[]>();
-
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, Footbridge[]> Decided =
-            new System.Collections.Concurrent.ConcurrentDictionary<long, Footbridge[]>();
-
+        /// <summary>
+        /// How many buildings' bridges are kept before the ones nobody has asked for since are let go (CityX.Core.KeptInUse): not all
+        /// of them at once, as until 2026-12-12, when each filling threw out the bridges of the buildings standing round the player
+        /// and the next blow on a wall (BridgeGlass.TryPaneAt asks for every building near it) worked them out again on the game's
+        /// own thread, 30 to 46 ms of one frame.
+        /// </summary>
         public const int CacheLimit = 4096;
+
+        private static readonly CityX.Core.KeptInUse<long, Footbridge[]> Cache = new CityX.Core.KeptInUse<long, Footbridge[]>(CacheLimit);
+
+        private static readonly CityX.Core.KeptInUse<long, Footbridge[]> Decided = new CityX.Core.KeptInUse<long, Footbridge[]>(CacheLimit);
 
         /// <summary>The plan whose buildings' bridges are kept.</summary>
         private static volatile Plan.PlanWorld _keptFor;
@@ -611,11 +615,7 @@ namespace CityX.World
             AddIncoming(world, site, list);
             RemoveCrossed(world, site, list);
             bridges = list.Count == 0 ? None : list.ToArray();
-            if (Cache.Count >= CacheLimit)
-            {
-                Cache.Clear();
-            }
-            Cache[key] = bridges;
+            Cache.Keep(key, bridges);
             return bridges;
         }
 
@@ -924,11 +924,7 @@ namespace CityX.World
                 TryBridge(world, a, planA, wall, list);
             }
             done = list.Count == 0 ? None : list.ToArray();
-            if (Decided.Count >= CacheLimit)
-            {
-                Decided.Clear();
-            }
-            Decided[key] = done;
+            Decided.Keep(key, done);
             return done;
         }
 

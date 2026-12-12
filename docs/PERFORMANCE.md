@@ -744,3 +744,29 @@ the profiled build). RTX 3070 laptop, 2560x1600, plugged in, the owner's 21 char
 
 Tests: `BeltLineupPlayTests.WhileANewBodyIsBroughtInOnlyAFigureThatComesIntoSightIsMade`, `BeltSelectPlayTests` (the row held back
 from the press, and let go when it is stood again), `WornBodyCoverPlayTests`.
+
+## A blow on a wall, after the bridges had been thrown out (2026-12-12)
+
+`WindowSprayFramePlayTests` failed in four full runs of five with one shot of the spray taking 30 to 35 ms (the sixth or seventh,
+never alone, never in a small group): "what makes it dear there is not known" had stood in the test since November. Found by timing
+the shot's parts inside a full run (a profile of the spray with named samples, then a stopwatch on each step of the bullet's way on
+past the glass): not the glass, not the bullet's ray, not the garbage collector.
+
+- **What it was.** Every blow on the city that is not on a building's own pane asks whether it is on a sky bridge's glass
+  (`BridgeGlass.TryPaneAt`), and that asked for the bridges of every building in nine chunks by nine round the blow
+  (`Footbridges.For`). The bridges are kept once worked out, up to 4,096 buildings, and at the
+  limit **all of them were thrown out at once**: those of the buildings standing round the player with the rest. The next blow on a
+  wall then worked every one of them out again on the game's own thread. In a full run the limit is crossed in that test; in the
+  game, by my count of the buildings a walk brings in, every kilometre or two of travel (not measured there), and the hitch waited for the next bullet, punch or cut on a wall after it.
+  Wiped by hand just before the spray, run alone: 46 ms.
+- **Kept while in use** (`CityX.Core.KeptInUse`, two ages: when the young age is full the old one goes and the young becomes the old,
+  and anything asked for while old is young again). The bridges a building decides and the bridges it ends up with are both kept so
+  (`Footbridges.Cache`, `Decided`). A thing goes only after a whole age in which nobody asked for it.
+- **Fewer asked.** A building is asked for its bridges only if one could reach the blow from it: its doorways are on its own walls
+  and a bridge reaches 34 m on a 40 degree slant at most (`BridgeGlass.OutOfReach`). With nothing kept at all the blow now costs
+  14 ms (46), and that no longer happens in play.
+- **The same way of keeping, not changed** (nothing measured against them, and nothing asks them for a hundred buildings at once):
+  `RoofStairs`, `StairPosts`, `BalconyDoors`, `BuildingStairs`, `MonorailFronts` each clear whole at their limit.
+
+Tests: `KeptInUseTests` (the store; and the real bridges of forty buildings asked for now and then while 8,700 others are worked
+out: before, gone by the 4,500th), `BridgeGlassTests` (every bay of every enclosed bridge still found by a blow on it).

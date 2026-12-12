@@ -148,7 +148,12 @@ namespace CityX.World
                     List<int> owned = world.BuildingsOwnedBy(cx + dx, cy + dy);
                     for (int i = 0; i < owned.Count; i++)
                     {
-                        foreach (Footbridge b in Footbridges.For(world, world.Building(owned[i])))
+                        BuildingSite site = world.Building(owned[i]);
+                        if (OutOfReach(site, point))
+                        {
+                            continue;
+                        }
+                        foreach (Footbridge b in Footbridges.For(world, site))
                         {
                             if (b.SiteA != owned[i] || b.Kind != BridgeKind.Enclosed || !Near(b, point))
                             {
@@ -186,6 +191,25 @@ namespace CityX.World
 
         /// <summary>How far from a building's centre its bridges' doorways can be, at most, metres (a big block's half), for the search.</summary>
         private const float SearchHalfSize = 40.0f;
+
+        /// <summary>
+        /// The furthest a bridge reaches from the doorway it leaves by, metres: its longest span crossed on its steepest slant, and half
+        /// its width with what a blow may be off its glass.
+        /// </summary>
+        private static readonly float BridgeReach =
+            Footbridges.MaxSpan / Mathf.Cos(Footbridges.MaxAngle * Mathf.Deg2Rad) + Footbridges.DeckWidth * 0.5f + HitDepth + 1.0f;
+
+        /// <summary>
+        /// Whether no bridge a building decides can be at a point: its doorways are on its own walls, so nothing of them is further from
+        /// its middle than its corner and a bridge's reach. Most of the buildings the search comes by are (its squares of the map are
+        /// rounded up to whole chunks), and each not asked for its bridges is one whose bridges need not be at hand.
+        /// </summary>
+        private static bool OutOfReach(in BuildingSite site, Vector3 point)
+        {
+            double dx = point.x - site.CentreX, dz = point.z - site.CentreZ;
+            double reach = System.Math.Sqrt(site.Params.Width * site.Params.Width + site.Params.Depth * site.Params.Depth) * 0.5 + BridgeReach;
+            return dx * dx + dz * dz > reach * reach;
+        }
 
         /// <summary>Whether a point is anywhere near a bridge: within its width of the walking line in plan, and between its deck and its roof.</summary>
         private static bool Near(in Footbridge b, Vector3 point)
