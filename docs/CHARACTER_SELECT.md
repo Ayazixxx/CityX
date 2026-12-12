@@ -49,7 +49,8 @@ select character should work"). It replaced the five pedestals in the night city
   is set down in the middle. No key, no prompt; about two and a half seconds, a little over three with a character in sight on the left. The characters
   out of sight on the left are taken away first: they would come through the middle ahead of the new body. Then the creator is exactly as
   after rolling a body in by hand: the tools fade in, and so on to the end of the belt (docs/BELT_INTRO.md). BACK out of the creator stands
-  the row again.
+  the row again. From the press until then the rest of the row is not made, only a figure that comes into sight
+  (`BeltLineup.OnlyInSight`): each is a frame of 50 to 150 ms, which showed as the body rolled in (2026-12-11, docs/PERFORMANCE.md).
 - **The first boot** is unchanged: with no character made, the title opens on the empty belt with its key prompt (`BeltOnFirstStart`). To
   try it with characters made: **F8** on the title (in the editor and development builds), or **CityX > Play Title As First Start** in the
   editor's menu (`TitleFirstStartMenu`: it opens the title scene and plays it, with a one-time request in PlayerPrefs that

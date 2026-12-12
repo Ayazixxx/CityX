@@ -211,6 +211,48 @@ namespace CityX.Tests
             Assert.IsFalse(_lineup.FigureAt(0).activeSelf, "the first, carried far out of sight, still idles");
         }
 
+        /// <summary>
+        /// While a new body is brought in (owner, 2026-12-11: "the frames often drops as its rolling the blank playermodel into frame") the
+        /// figures of the row that nobody sees are not made: each is a frame of 50 to 150 ms in the middle of the ride. One that comes
+        /// into sight still is, and the row stood again is made whole.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WhileANewBodyIsBroughtInOnlyAFigureThatComesIntoSightIsMade()
+        {
+            _lineup.Origin = _belt.Travel;
+            var row = new List<CharacterSave>();
+            for (int i = 0; i < 12; i++) row.Add(Character("R" + i));
+            _lineup.Show(row);
+            _lineup.OnlyInSight = true;
+            yield return Frames(14);
+            int unseen = -1;
+            for (int slot = 0; slot < row.Count; slot++)
+            {
+                if (_lineup.InSight(_lineup.Along(slot)))
+                {
+                    Assert.IsNotNull(_lineup.FigureAt(slot), $"slot {slot}, in sight, was not made");
+                }
+                else
+                {
+                    Assert.IsTrue(_lineup.FigureAt(slot) == null, $"slot {slot} was made out of sight while a new body was on its way in");
+                    if (unseen < 0) unseen = slot;
+                }
+            }
+            Assert.Greater(unseen, 0, "the whole row of twelve is in sight");
+
+            _belt.Travel -= _lineup.Along(unseen);   // it rides into the middle
+            yield return Frames(3);
+            Assert.IsNotNull(_lineup.FigureAt(unseen), "a figure that came into sight was not made");
+
+            _lineup.Show(row);
+            Assert.IsFalse(_lineup.OnlyInSight, "the row stood again is still held back");
+            yield return Frames(14);
+            for (int slot = 0; slot < row.Count; slot++)
+            {
+                Assert.IsNotNull(_lineup.FigureAt(slot), $"slot {slot} of the row stood again was never made");
+            }
+        }
+
         /// <summary>A deleted character's figure goes and its spot stays empty; nobody else moves.</summary>
         [UnityTest]
         public IEnumerator EmptyingASlotTakesOnlyItsFigure()

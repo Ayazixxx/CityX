@@ -57,6 +57,14 @@ namespace CityX.UI
         /// <summary>The figure in <paramref name="slot"/>, or null (empty, not made yet, or out of the row).</summary>
         public GameObject FigureAt(int slot) => slot >= 0 && slot < _figures.Count ? _figures[slot] : null;
 
+        /// <summary>
+        /// Only a figure that comes into sight is still made, not the rest of the row: a new body is being brought in
+        /// (CharacterSelect.CreateNew), the row is about to ride off the screen, and a figure costs a frame of 50 to 150 ms to make, which
+        /// showed as the body rolled in (owner, 2026-12-11: "the frames often drops as its rolling the blank playermodel into frame").
+        /// Until the row is stood again (<see cref="Show"/>).
+        /// </summary>
+        public bool OnlyInSight { get; set; }
+
         /// <summary>Stands <paramref name="characters"/> in a row on the belt, the first in slot 0; any figures there were go.</summary>
         public void Show(IReadOnlyList<CharacterSave> characters)
         {
@@ -193,6 +201,7 @@ namespace CityX.UI
             _slots.Clear();
             _figures.Clear();
             _skins.Clear();
+            OnlyInSight = false;
         }
 
         private void OnDisable()
@@ -212,6 +221,18 @@ namespace CityX.UI
         /// </summary>
         private void MakeOneMissing()
         {
+            if (OnlyInSight)
+            {
+                for (int slot = 0; slot < _slots.Count; slot++)
+                {
+                    if (_slots[slot] != null && _figures[slot] == null && InSight(Along(slot)))
+                    {
+                        Make(slot);
+                        break;
+                    }
+                }
+                return;
+            }
             for (int ahead = 0; ahead < SkinsAhead; ahead++)
             {
                 int next = NearestMissing(begun: false);
@@ -300,6 +321,9 @@ namespace CityX.UI
         {
             if (slot < _figures.Count && _figures[slot] != null)
             {
+                // Put to sleep first: what it wears has nothing to put right on a body that is going with it (WornBodyCover cuts the skin of
+                // a body that is awake; a row of twenty going at once spent 30 ms giving their feet back).
+                _figures[slot].SetActive(false);
                 Destroy(_figures[slot]);
                 _figures[slot] = null;
             }

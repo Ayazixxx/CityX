@@ -179,6 +179,10 @@ namespace CityX.UI
             {
                 Show(Mode.List);
             }
+            if (Lineup != null)
+            {
+                Lineup.OnlyInSight = true;   // the row is about to ride off: none of it that is not seen is made on the way
+            }
         }
 
         private void RollOn(int way)

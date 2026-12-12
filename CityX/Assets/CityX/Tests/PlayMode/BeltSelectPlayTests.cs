@@ -390,6 +390,7 @@ namespace CityX.Tests
         {
             yield return Open(2);
             _select.CreateNew();
+            Assert.IsTrue(_select.Lineup.OnlyInSight, "the rest of the row goes on being made while the new body is brought in");
             for (int i = 0; i < 60 && _title.Showing != TitleScreen.Panel.Creator; i++)
             {
                 yield return null;
@@ -402,6 +403,7 @@ namespace CityX.Tests
             yield return Frames(3);
             Assert.AreEqual(TitleScreen.Panel.CharacterSelect, _title.Showing, "BACK did not return to the character list");
             Assert.IsNotNull(_select.Lineup.FigureAt(0), "the row was not stood on the belt again");
+            Assert.IsFalse(_select.Lineup.OnlyInSight, "the row stood again is still held back from being made");
             Assert.AreEqual(0.5f, AcrossTheScreen(_select.Lineup.FigureAt(0).transform), 0.01f);
             Assert.Less(AcrossTheScreen(_belt.Rider), -0.05f, "the creator's body stayed in sight");
             Assert.IsFalse(_belt.Creator.enabled, "the creator still answers the pointer on the character list");

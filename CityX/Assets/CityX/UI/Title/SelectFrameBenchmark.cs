@@ -13,8 +13,9 @@ namespace CityX.UI
     /// The character select's frame rate, INSIDE A BUILT PLAYER (owner, 2026-12-01: "improve framerate on character select screen as well as
     /// ingame"): the editor's batch frames draw nothing, so only a built game says what the screen costs. Compiled only with CITYX_BENCH
     /// (PerfBuild.BuildSelectBenchPlayer) and started by -cityxbench-select: waits for the title's city, times the menu, puts the character
-    /// select up, times it, plays the character played last into the world, times that, writes select-bench-result.txt beside the game and quits. With
-    /// the player's own saved characters on the belt. Every frame of <see cref="StallMs"/> or more on the way is listed, with when and where it was.
+    /// select up, presses CREATE NEW as the row comes up and times every frame of the new body's ride in, times the select, presses CREATE
+    /// NEW again with the row settled, plays the character played last into the world, times that, writes select-bench-result.txt beside
+    /// the game and quits. With the player's own saved characters on the belt. Every frame of <see cref="StallMs"/> or more on the way is listed, with when and where it was.
     /// </summary>
     public sealed class SelectFrameBenchmark : MonoBehaviour
     {
@@ -22,6 +23,9 @@ namespace CityX.UI
 
         /// <summary>A frame this long is a freeze that is seen, ms.</summary>
         private const float StallMs = 60.0f;
+
+        /// <summary>CREATE NEW: how soon after the row comes up it is pressed the first time, how long the ride is watched, and the frame that is a drop in it, ms.</summary>
+        private const float JustUpSeconds = 0.6f, RideSeconds = 6.0f, SlowMs = 20.0f;
 
         private static readonly FrameTiming[] Timings = new FrameTiming[1];
 
@@ -69,10 +73,14 @@ namespace CityX.UI
             yield return Timed("menu", report);
             screen.Show(TitleScreen.Panel.CharacterSelect);
             _where = "select";
+            // CREATE NEW pressed as the row comes up, its figures still being made, and again once the row has stood a while.
+            yield return CreateNew("create new, the row just up", "createnew-fresh", JustUpSeconds, screen, report);
             Profile("select");
             yield return Timed("character select", report);
             Profile(null);
             report.AppendLine(Census());
+            yield return CreateNew("create new, the row settled", "createnew-settled", 0.0f, screen, report);
+            _where = "select";
 
             CharacterSave latest = null;
             CharacterSources.Current.List(characters => latest = TitleHero.MostRecent(characters));
@@ -93,6 +101,35 @@ namespace CityX.UI
 
             File.WriteAllText(Path.Combine(Application.dataPath, "..", "select-bench-result.txt"), report.ToString());
             Application.Quit();
+        }
+
+        /// <summary>
+        /// CREATE NEW pressed <paramref name="after"/> seconds from now, and every frame of the blank body's ride in timed: how many, the
+        /// worst, and each of <see cref="SlowMs"/> or more with when it came. The row is put back afterwards.
+        /// </summary>
+        private IEnumerator CreateNew(string what, string profile, float after, TitleScreen screen, StringBuilder report)
+        {
+            for (float t = 0.0f; t < after; t += Time.unscaledDeltaTime) yield return null;
+            CharacterSelect select = FindFirstObjectByType<CharacterSelect>(FindObjectsInactive.Include);
+            _where = what;
+            Profile(profile);
+            double pressed = Time.realtimeSinceStartupAsDouble, last = pressed, worst = 0.0;
+            select.CreateNew();
+            var slow = new StringBuilder();
+            int frames = 0;
+            while (last - pressed < RideSeconds)
+            {
+                yield return null;
+                double now = Time.realtimeSinceStartupAsDouble, ms = (now - last) * 1000.0;
+                last = now;
+                frames++;
+                worst = Math.Max(worst, ms);
+                if (ms >= SlowMs) slow.Append($" {ms:0}@{now - pressed:0.00}");
+            }
+            Profile(null);
+            report.AppendLine($"{what}: {frames} frames in {RideSeconds:0} s, worst {worst:0} ms; frames of {SlowMs:0} ms or more (ms@seconds after the press):{slow}");
+            screen.Show(TitleScreen.Panel.CharacterSelect);
+            yield return null;
         }
 
         /// <summary>In a development build, each part recorded as a Unity profile (select-bench-<part>.raw beside the game, read with ProfileReport); null stops.</summary>

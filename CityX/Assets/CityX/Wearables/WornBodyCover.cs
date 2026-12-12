@@ -79,8 +79,23 @@ namespace CityX.Wearables
 
         private void Draw()
         {
+            // A body that is not drawn (asleep on the character select's belt; going, with what it wore) is cut when it wakes: the cut
+            // takes milliseconds, and a row of sleeping figures destroyed at once made one for each pair of shoes.
+            if (!gameObject.activeInHierarchy)
+            {
+                _due = true;
+                return;
+            }
             _due = OutfitChange.Waits(this);
             if (!_due)
+            {
+                ((OutfitChange.IMadeOfAllWorn)this).Make();
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (_due && !OutfitChange.Waits(this))
             {
                 ((OutfitChange.IMadeOfAllWorn)this).Make();
             }

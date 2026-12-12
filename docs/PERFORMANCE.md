@@ -717,3 +717,30 @@ is a quarter of an hour): `SewerLampLevelPlayTests` holds it.
 Not done this night, still the likeliest places to look: what the tunnels' fittings (ribs, pipes, railings in every tunnel since
 2026-12-09) added to every chunk's mesh, which is drawn whether or not the eye is under the ground; and the three kinds of stop the
 flight profile of 2026-12-07 named.
+
+## CREATE NEW: the row was still being made behind the new body (2026-12-11)
+
+Owner: "when i do create new in the character creator the frames often drops as its rolling the blank playermodel into frame."
+Measured in the built select benchmark, which now presses CREATE NEW twice and times every frame of the ride
+(`SelectFrameBenchmark.CreateNew`: once 0.6 s after the row comes up, once with the row settled; `select-bench-createnew-*.raw` in
+the profiled build). RTX 3070 laptop, 2560x1600, plugged in, the owner's 21 characters.
+
+| | Before | After |
+|---|---|---|
+| Pressed as the row comes up: frames of 20 ms or more in the 6 s after | 12: 76, 69, 21, 84, 25, 64, 147, 53, 74, 35, 25 ms in the first 0.7 s, 37 ms at 2.2 s | 35 and 78 ms in the first 0.11 s; 30 ms at 1.15 s (not the creator's: the title's city standing a monorail train) |
+| Pressed with the row settled | one of 35 ms at 2.1 s | none; worst 15 ms |
+
+- **The row went on being made.** A figure is a whole player body, dressed: 50 to 150 ms in `BeltLineup.LateUpdate`, one a frame
+  after the row comes up, nearest first. Pressed in that first second or two, CREATE NEW rolled its body in while the rest of the
+  row, about to ride off the screen, was still being made. Now from the press until the row is stood again only a figure that comes
+  into sight is made (`BeltLineup.OnlyInSight`, set by `CharacterSelect.CreateNew`).
+- **The row went all at once.** When the body is set down the row is cleared: 21 figures destroyed in one frame, and each pair of
+  shoes gave its wearer's feet back on the way (`Shoes.OnDestroy` -> `WornBodyCover.Show`, a cut of the body's mesh: 22 ms of the
+  35). A figure is now put to sleep before it is destroyed (`BeltLineup.Remove`), and a body that is asleep is not cut for a
+  garment that comes off it: it is cut when it wakes (`WornBodyCover.Draw`, `OnEnable`).
+- **Left.** The first CREATE NEW of a run still has two slow frames right at the press (35 and 78 ms; the second press has none,
+  so it is something made once: not profiled, the recording starts with the press). The row's own making as the select opens is
+  as it was: those in sight in one frame (382 ms with five), the rest 70 to 150 ms each.
+
+Tests: `BeltLineupPlayTests.WhileANewBodyIsBroughtInOnlyAFigureThatComesIntoSightIsMade`, `BeltSelectPlayTests` (the row held back
+from the press, and let go when it is stood again), `WornBodyCoverPlayTests`.
