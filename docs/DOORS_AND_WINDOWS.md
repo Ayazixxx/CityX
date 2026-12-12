@@ -372,3 +372,26 @@ fly at once, but the pane they came from stays drawn until its block lands too.
 
 Tests: `InstantBulletHolesTests` (size, place, facing, let go block by block), `WindowHitRefreshPlayTests` (a hole shows on the frame the bullet lands,
 stays while the rebuild is on its way, goes when it lands; another player's too). Render: `BulletHoleCapture`'s `bullethole-0-same-frame` and `-landed`.
+
+## One way by day (2026-12-11)
+
+Owner, while the furniture was being made to show from the street (docs/HOMES.md, "Seen from the street"): "maybe make the windows
+less see through?, or have some type of 1 way glass effect".
+
+Both were done, each where it helps. Near a window the room shows, with its furniture; further off the glass closes:
+
+- Every clear pane's face toward the street is marked (`SurfaceLook.StreetSide`, the glass look's green byte, set in
+  `CityMeshBuilder.AddPane` and for a balcony door's sheets standing in their wall); its face toward the room is not.
+- By day (`_CityXDaylight`, set by `DayNightCycle`: 0 by night, 1 by day) the marked face lets less of the room through and shines
+  more of the sky back (`GlassForwardPass.hlsl`, the `CITYX_GLASS_ONE_WAY_*` numbers): from 28 m off to 42 m, and from 6 m over or
+  under the eye to 9 m, it goes from clear (0.4) to nearly shut (0.88).
+- Those are the rooms that are not made: a storey's inside walls and furniture are built within 45 m and a storey up and down from the
+  viewer. So what the glass closes over is a bare floor, and what comes and goes behind it is not seen to.
+- From the room the glass is as clear as it was at any distance (its room side is not marked). At night it is as clear as it was
+  from the street too: a lit room is seen from outside.
+- Not marked, so unchanged: cracked panes (their own material), the footbridges', the malls' and the monorail cars' glass, an open
+  balcony door's leaf.
+
+To turn it down or off: `CITYX_GLASS_ONE_WAY_ALPHA` (0.4 is off) and `CITYX_GLASS_ONE_WAY_SHINE` (0.1 is off); the distances are
+the two `FROM`/`FULL` pairs (the far one must stay under `StoreyDetailRules.BuildWithin`, which a test holds).
+Tests: `OneWayGlassTests`. Pictures: `StoreyFurnitureCapture`'s `-glass-away-clear` / `-glass-away-one-way` and `-glass-from-the-room`.

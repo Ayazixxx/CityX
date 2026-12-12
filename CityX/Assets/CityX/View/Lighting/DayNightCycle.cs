@@ -89,6 +89,9 @@ namespace CityX.View
         public const float EyeOpensPerSecond = 0.9f, EyeClosesPerSecond = 2.5f;
 
         private static readonly int EyeIndoors = Shader.PropertyToID("_CityXEyeIndoors");
+
+        /// <summary>How much of the day it is, 0 to 1, for the shaders: by day a window seen from the street shows less of its room (CityX/Glass).</summary>
+        private static readonly int DaylightLevel = Shader.PropertyToID("_CityXDaylight");
         private float _eyeIndoors;
 
         /// <summary>How much of the sky's light a room does not get, by the daylight (0 to 1) and how far indoors the eye is (0 to 1).</summary>
@@ -235,6 +238,7 @@ namespace CityX.View
             SkyMirror.Clear();
             Shader.SetGlobalFloat(EyeUnderground, 0.0f);
             Shader.SetGlobalFloat(EyeIndoors, 0.0f);
+            Shader.SetGlobalFloat(DaylightLevel, 0.0f);
         }
 
         /// <summary>
@@ -399,6 +403,7 @@ namespace CityX.View
                 : eyeIndoors;
             Shader.SetGlobalFloat(EyeIndoors, _eyeIndoors);
             Shader.SetGlobalFloat(IndoorShade, IndoorShadeFor(state.Daylight, _eyeIndoors));
+            Shader.SetGlobalFloat(DaylightLevel, state.Daylight);
             Daylight = state.Daylight;
 
             // The stars come out as the light goes, and a cloud lid hides them.

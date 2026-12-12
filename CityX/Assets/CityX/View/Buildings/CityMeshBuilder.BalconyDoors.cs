@@ -258,7 +258,7 @@ namespace CityX.View
                         panelHeight, frame, glass);
                     AddGlazedPanel(wallBuffer, null, sill + along * slidingAt + inward * BalconyDoors.InnerTrack, along, inward, panel,
                         panelHeight, frame, glass);
-                    AddDoorGlass(glazing, glassBuffer, site, door, open, y0 - door.Y0, glass);
+                    AddDoorGlass(glazing, glassBuffer, site, door, open, y0 - door.Y0, glass, outward);
                     break;
                 }
                 case BalconyDoorKind.Double:
@@ -278,7 +278,7 @@ namespace CityX.View
                         AddGlazedPanel(wallBuffer, null, sill + along * jamb + plane, along, inward, leaf, panelHeight, frame, glass);
                         AddGlazedPanel(wallBuffer, null, sill + along * (width - jamb) + plane, -along, inward, leaf, panelHeight, frame, glass);
                     }
-                    AddDoorGlass(glazing, glassBuffer, site, door, open, y0 - door.Y0, glass);
+                    AddDoorGlass(glazing, glassBuffer, site, door, open, y0 - door.Y0, glass, outward);
                     break;
                 }
                 default:
@@ -307,10 +307,11 @@ namespace CityX.View
         /// The glass of a door's panels or leaves (World/DoorGlass), each sheet as its damage has it: whole (the door's own glass, both faces),
         /// cracked (the cracked glass, with a real hole and a crack decal at every bullet that hit it, and a trigger box a knock or a bullet finds:
         /// a cracked sheet is walkable, like a cracked window), or gone (its frame stands empty). <paramref name="floorY"/> is the building's floor
-        /// in this frame (the door's heights are above it).
+        /// in this frame (the door's heights are above it). A sheet standing in its wall has a street side, the one toward
+        /// <paramref name="outward"/> (SurfaceLook.StreetSide); an open leaf, square to the wall, has none.
         /// </summary>
         private static void AddDoorGlass(in Glazing glazing, MeshBuffer glassBuffer, BuildingSite site, in BalconyDoor door, bool open, float floorY,
-            Color32 glassLook)
+            Color32 glassLook, Vector3 outward)
         {
             DoorPane[] panes = s_doorPanes ?? (s_doorPanes = new DoorPane[2]);
             int n = DoorGlass.Panes(site, door, open, panes);
@@ -371,10 +372,12 @@ namespace CityX.View
                     continue;
                 }
                 Color32 saved = glassBuffer.Look;
-                glassBuffer.Look = glassLook;
                 float w = pane.Width, h = y1 - y0;
                 Vector3 a = sheet.At(pane.U0, y0), b = sheet.At(pane.U1, y0), c = sheet.At(pane.U1, y1), d = sheet.At(pane.U0, y1);
+                float toStreet = pane.Turned ? 0.0f : Vector3.Dot(normal, outward);
+                glassBuffer.Look = toStreet > 0.5f ? SurfaceLook.StreetSide(glassLook) : glassLook;
                 glassBuffer.AddQuad(a, b, c, d, normal, new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, h), new Vector2(0, h));
+                glassBuffer.Look = toStreet < -0.5f ? SurfaceLook.StreetSide(glassLook) : glassLook;
                 glassBuffer.AddQuad(a, b, c, d, -normal, new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, h), new Vector2(0, h));
                 glassBuffer.Look = saved;
             }

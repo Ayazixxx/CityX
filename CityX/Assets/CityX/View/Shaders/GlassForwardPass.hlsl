@@ -4,7 +4,7 @@
 // The window glass pass: URP's Lit forward pass for a transparent, premultiplied surface, with the look read off the vertex.
 //
 //   vertex colour  r     255: CLEAR glass, a real room behind it (alpha _ClearAlpha, not _BaseColor.a), 0: dark glass
-//                  g     unused
+//                  g     255: the face of the pane toward the street (SurfaceLook.StreetSide), 0: its face toward the room, or a pane with no sides
 //                  b     glass tint (high nibble, an index into kGlassTints) and light colour (low nibble, kLightColours)
 //                  a     how far a blind is drawn down the window, 0 .. 200 (a 255 b 255 means "unstyled": plain dark glass, no blind)
 //
@@ -58,6 +58,23 @@ static const float kFloodlitBrightness = 0.75;
 // the pane, as a lamp with some size to it would shine (HDRP's lights carry a "max smoothness" for the same reason). The sun, the moon
 // and the sky still meet the glass as smooth as it is.
 #define CITYX_GLASS_LAMP_SMOOTHNESS 0.4
+
+// ONE WAY BY DAY (owner, 2026-12-11: "maybe make the windows less see through?, or have some type of 1 way glass effect"). By day the
+// street is far brighter than a room, and a window seen from the street shows the sky more than the room: clear glass seen from its
+// street side lets ONE_WAY_ALPHA of nothing through and shines the sky back ONE_WAY_SHINE strong, from ONE_WAY_FROM metres off to
+// ONE_WAY_FULL, and from ONE_WAY_RISE_FROM metres over or under the eye to ONE_WAY_RISE_FULL. Close to it and level with it the room
+// shows as it did, and so does what stands in it. Those are the windows whose rooms are made at all: a storey's inside walls and furniture are built within
+// StoreyDetailRules.BuildWithin of its building and a storey up and down from the eye, so what the glass darkens is a room that is
+// not there yet, and what comes and goes there is not seen to. From the room the glass is clear at any distance, and at night it is
+// clear from the street as well: a lit room is seen from outside, as it was (_CityXDaylight, DayNightCycle: 0 by night, 1 by day).
+#define CITYX_GLASS_ONE_WAY_FROM 28.0
+#define CITYX_GLASS_ONE_WAY_FULL 42.0
+#define CITYX_GLASS_ONE_WAY_RISE_FROM 6.0
+#define CITYX_GLASS_ONE_WAY_RISE_FULL 9.0
+#define CITYX_GLASS_ONE_WAY_ALPHA 0.88
+#define CITYX_GLASS_ONE_WAY_SHINE 0.2
+
+float _CityXDaylight;
 
 CBUFFER_START(UnityPerMaterial)
 float4 _BaseColor;
@@ -339,14 +356,19 @@ void GlassPassFragment(
     float3 glassTint = SRGBToLinear(kGlassTints[min(tintIndex, 7)]);
     // Clear glass (the red byte, SurfaceLook.PackGlass) has a real room behind it, and lets it show through: lit, it reads as a room from the street.
     float clear = styled ? step(0.5, input.look.r) : 0.0;
-    float alpha = lerp(_BaseColor.a, _ClearAlpha, clear);
+    float streetSide = styled ? step(0.5, input.look.g) : 0.0;
+    float3 fromEye = input.positionWS - GetCameraPositionWS();
+    float oneWay = max(smoothstep(CITYX_GLASS_ONE_WAY_FROM, CITYX_GLASS_ONE_WAY_FULL, length(fromEye)),
+        smoothstep(CITYX_GLASS_ONE_WAY_RISE_FROM, CITYX_GLASS_ONE_WAY_RISE_FULL, abs(fromEye.y)));
+    oneWay *= clear * streetSide * saturate(_CityXDaylight);
+    float alpha = lerp(lerp(_BaseColor.a, _ClearAlpha, clear), CITYX_GLASS_ONE_WAY_ALPHA, oneWay);
 
     SurfaceData surfaceData = (SurfaceData)0;
     surfaceData.albedo = glassTint;
     surfaceData.alpha = alpha;
     surfaceData.metallic = 0.0;
     // Glass reflects about a tenth of the light that meets it head on (specular setup; the plain dielectric 4 reads as a dark hole).
-    surfaceData.specular = half3(0.10, 0.10, 0.11);
+    surfaceData.specular = lerp(half3(0.10, 0.10, 0.11), CITYX_GLASS_ONE_WAY_SHINE, oneWay);
     surfaceData.smoothness = _Smoothness;
     surfaceData.occlusion = 1.0;
     surfaceData.normalTS = half3(0, 0, 1);

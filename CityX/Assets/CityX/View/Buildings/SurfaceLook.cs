@@ -125,6 +125,20 @@ namespace CityX.View
         }
 
         /// <summary>
+        /// A pane's look for the face of it that is toward the street (the green byte; its face toward the room is left as it is). By day
+        /// CityX/Glass lets less of the room through that face the further off and the higher over the eye it is, and nothing changes
+        /// for an eye in the room looking out (owner, 2026-12-11: "some type of 1 way glass effect").
+        /// </summary>
+        public static Color32 StreetSide(Color32 glass)
+        {
+            glass.g = 255;
+            return glass;
+        }
+
+        /// <summary>Whether a pane's look is its street side's (<see cref="StreetSide"/>).</summary>
+        public static bool IsStreetSide(Color32 glass) => glass.g == 255;
+
+        /// <summary>
         /// The blue byte that marks a FLOODLIT face for CityX/Glass: a light colour past the eight real ones (PackGlass keeps its lights to 0..7).
         /// </summary>
         public const byte FloodlitMarker = 0xF8;

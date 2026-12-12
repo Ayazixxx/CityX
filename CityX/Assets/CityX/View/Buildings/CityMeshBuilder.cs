@@ -2442,8 +2442,11 @@ namespace CityX.View
                 }
                 float w = u1 - u0;
                 float h = y1 - y0;
+                Color32 roomSide = glass.Look;
+                glass.Look = SurfaceLook.StreetSide(roomSide);
                 glass.AddQuad(wall.At(u0, y0), wall.At(u1, y0), wall.At(u1, y1), wall.At(u0, y1), normal,
                     new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, h), new Vector2(0, h));
+                glass.Look = roomSide;
                 glass.AddQuad(wall.At(u0, y0), wall.At(u1, y0), wall.At(u1, y1), wall.At(u0, y1), -normal,
                     new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, h), new Vector2(0, h));
                 glass.Look = savedLook;
