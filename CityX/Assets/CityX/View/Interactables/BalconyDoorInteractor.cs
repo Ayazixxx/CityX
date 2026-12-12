@@ -8,7 +8,8 @@ namespace CityX.View
 {
     /// <summary>
     /// The doors onto the balconies (World/BalconyDoors), opened: walking into a shut one opens it, and E (or the gamepad's left face button) at one
-    /// opens or shuts it. One of these in the scene (on the CityStreamer, like LightSwitchInteractor), not a component on every door: the doors are
+    /// opens or shuts it; the one the player looks at is named under the crosshair and worked with E like any other thing looked at
+    /// (HoverTarget). One of these in the scene (on the CityStreamer, like LightSwitchInteractor), not a component on every door: the doors are
     /// drawn in the chunks' own meshes (CityMeshBuilder.BalconyDoors), and the few near the player are found from the plan a few times a second.
     /// A door is opened through BalconyDoorState, so every machine in a session hears of it (Character.BalconyDoorsNetwork), and its chunk is built
     /// again with the door drawn open (CityStreamer). A door that does not open (BalconyDoor.Opens: half way up a room, or the stairs right behind
@@ -17,10 +18,10 @@ namespace CityX.View
     /// IT OPENS BEFORE YOU REACH IT. Drawing a door the other way is a chunk rebuilt in the background, a moment's work, so walking toward a door
     /// opens it from further off than a street door (BuildingDoor.BumpReachMetres) and you walk through rather than into it.
     /// </summary>
-    public sealed class BalconyDoorInteractor : MonoBehaviour
+    public sealed class BalconyDoorInteractor : HoverTarget
     {
         /// <summary>How far from the doorway's middle (horizontally) the player may be to open or shut it with E (a street door's reach).</summary>
-        public const float ReachMetres = BuildingDoor.InteractRange;
+        public const float HandReach = BuildingDoor.InteractRange;
 
         /// <summary>How far above or below the door's floor the player's feet may be (a different floor is not in reach).</summary>
         public const float ReachUpDown = 1.2f;
@@ -86,8 +87,33 @@ namespace CityX.View
 
         public bool LastWasLocked { get; private set; }
 
+        /// <summary>The door the player is looking at in reach, found each frame; <see cref="_found"/> false with none.</summary>
+        private Near _aimed;
+        private bool _found;
+
+        public override Vector3 Centre => _aimed.Handle;
+
+        public override string Label => BuildingDoor.Name;
+
+        public override string Keys => _aimed.IsOpen ? BuildingDoor.ShutKeys : BuildingDoor.OpenKeys;
+
+        public override float ReachMetres => HandReach + 1.0f;
+
+        public override float LookDot => BuildingDoor.LookAtDot;
+
+        public override bool Available => _found;
+
+        public override void Use(GameObject player)
+        {
+            if (_found)
+            {
+                Use(_aimed, player.transform.position, !_aimed.IsOpen);
+            }
+        }
+
         private void Update()
         {
+            _found = false;
             CityWorld world = CurrentWorld.Instance;
             Transform player = LocalPlayer();
             if (world == null || player == null)
@@ -118,20 +144,14 @@ namespace CityX.View
                 }
             }
 
-            bool pressed = GameControls.Now.Interact.Pressed;
-            if (!pressed)
-            {
-                return;
-            }
             Camera camera = Camera.main;
             Vector3 look = camera != null ? camera.transform.forward : player.forward;
             Vector3 eye = camera != null ? camera.transform.position : feet + Vector3.up * 2.2f;
             int picked = Pick(_near, feet, eye, look);
             if (picked >= 0)
             {
-                Near door = _near[picked];
-                // Not straight away: a light switch or a street door may be what the player is looking at (InteractionFocus picks one).
-                InteractionFocus.Offer(InteractionFocus.DegreesOff(door.Handle, eye, look), () => Use(door, feet, !door.IsOpen));
+                _aimed = _near[picked];
+                _found = true;
             }
         }
 
@@ -289,7 +309,7 @@ namespace CityX.View
                 }
                 Vector3 at = d.Handle;
                 float flat = new Vector2(at.x - feet.x, at.z - feet.z).magnitude;
-                if (flat > ReachMetres || !BuildingDoor.IsLookingToward(eye, look, at))
+                if (flat > HandReach || !BuildingDoor.IsLookingToward(eye, look, at))
                 {
                     continue;
                 }

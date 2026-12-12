@@ -191,5 +191,45 @@ namespace CityX.Tests
             Assert.IsTrue(BalconyDoorState.Shared.IsOpen(site.Id, door.Unit, door.Row), "it shut on someone standing in it");
             yield return null;
         }
+
+        /// <summary>
+        /// The door looked at names itself under the crosshair with what E does, and is what E works (HoverTarget): until 2026-12-12 a
+        /// balcony door opened with E and nothing on the screen said so.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheDoorLookedAtNamesItselfAndEWorksIt()
+        {
+            var world = new CityWorld(Seed);
+            Assert.IsTrue(FindDoors(world, BalconyDoorKind.Double, out BuildingSite site, out BalconyDoor door, out _)
+                || FindDoors(world, BalconyDoorKind.Sliding, out site, out door, out _), "no apartment block near the spawn with a door that opens");
+            var near = new BalconyDoorInteractor.Near(site, door);
+            Vector3 balcony = near.Corner + near.Along * (door.Width * 0.5f) + near.Outward * 1.2f;
+            City(balcony, out BalconyDoorInteractor interactor);
+            CharacterController body = Body(balcony);
+            interactor.PlayerBody = body;
+            var eyes = new GameObject("Eyes") { tag = "MainCamera" }.AddComponent<Camera>();
+            _made.Add(eyes.gameObject);
+            eyes.transform.position = balcony + Vector3.up * 2.3f;
+            eyes.transform.rotation = Quaternion.LookRotation(near.Handle - eyes.transform.position, Vector3.up);
+            yield return null;
+            yield return null;
+
+            Assert.IsTrue(interactor.Available, "looking at the door from its balcony, it does not offer itself");
+            Assert.AreSame(interactor, HoverTarget.Best(body.transform, out _), "the door is not what the prompt would name");
+            Assert.AreEqual(BuildingDoor.Name, interactor.Label);
+            Assert.AreEqual(BuildingDoor.OpenKeys, interactor.Keys);
+            interactor.Use(body.gameObject);
+            Assert.IsTrue(BalconyDoorState.Shared.IsOpen(site.Id, door.Unit, door.Row), "E on the door named did not open it");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(BuildingDoor.ShutKeys, interactor.Keys, "an open door still offers to open");
+
+            // With their back to it nothing is named, and E is not the door's.
+            eyes.transform.rotation = Quaternion.LookRotation(near.Outward, Vector3.up);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(interactor.Available, "a door behind the player still offers itself");
+            Assert.IsNull(HoverTarget.Best(body.transform, out _), "something is named with the door behind the player");
+        }
     }
 }

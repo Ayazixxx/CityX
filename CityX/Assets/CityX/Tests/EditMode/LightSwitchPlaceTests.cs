@@ -172,31 +172,5 @@ namespace CityX.Tests
             Assert.AreEqual(halls, nearer, "a hall's switch further from its stairs than the old place over the street door");
             Assert.Less(after[after.Count / 2], before[before.Count / 2] * 0.75f, "the switches are not much nearer the stairs than they were");
         }
-
-        /// <summary>While the prompt names something (ItemInspector), a door in reach does not answer E as well.</summary>
-        [Test]
-        public void ADoorLeavesTheKeyToWhatThePromptNames()
-        {
-            var named = typeof(ItemInspector).GetProperty(nameof(ItemInspector.NamedOnFrame));
-            int door = 0;
-            try
-            {
-                InteractionFocus.Resolve();
-                named.SetValue(null, Time.frameCount);
-                InteractionFocus.Offer(2.0f, () => door++);
-                InteractionFocus.Resolve();
-                Assert.AreEqual(0, door, "the door opened while the prompt named a light switch");
-
-                named.SetValue(null, -100);
-                InteractionFocus.Offer(2.0f, () => door++);
-                InteractionFocus.Resolve();
-                Assert.AreEqual(1, door, "with nothing named, the door did not answer");
-            }
-            finally
-            {
-                named.SetValue(null, -100);
-                InteractionFocus.Resolve();
-            }
-        }
     }
 }

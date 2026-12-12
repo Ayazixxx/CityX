@@ -25,7 +25,9 @@ namespace CityX.View
     /// WALKING INTO IT OPENS IT, so a door never stops you dead while you are running from something.
     /// How fast you were going decides how it opens: eased at a walk, thrown open at a run.
     ///
-    /// E ONLY WORKS ON THE DOOR YOU ARE LOOKING AT, not any door within reach behind you or through a wall.
+    /// E ONLY WORKS ON THE DOOR YOU ARE LOOKING AT, not any door within reach behind you or through a wall, and the door says so: looked
+    /// at in reach it names itself under the crosshair with what E does, as every other thing E works does (HoverTarget; of a door and a
+    /// light switch beside it, the one looked at more directly is the one named and worked).
     ///
     /// ITS MOTION IS A DAMPED SPRING rather than a fixed-time ease: it starts quickly, settles gently, and
     /// pressing E again mid-swing turns it round smoothly instead of waiting for it to finish.
@@ -33,12 +35,12 @@ namespace CityX.View
     /// AND IT SOUNDS LIKE ONE: a latch and a creak as it starts to open, a thud as it meets its frame
     /// (DoorSounds -- made in code, so they add nothing to the game's size).
     ///
-    /// AND IT ASKS FOR THE KEY ITSELF rather than being told by the player. That is Godot's arrangement, and
-    /// here it also happens to be the only arrangement that does not make the character code depend on the
-    /// city code to open a door.
     /// </summary>
-    public sealed class BuildingDoor : MonoBehaviour, IOpenableDoor
+    public sealed class BuildingDoor : HoverTarget, IOpenableDoor
     {
+        /// <summary>What the prompt calls a door, any door, and the keys line under it shut and open.</summary>
+        public const string Name = "Door", OpenKeys = "[E] Open", ShutKeys = "[E] Close";
+
         /// <summary>Part of IOpenableDoor -- OldGuy's own way to find this door without CityX.Character depending on CityX.View.</summary>
         Vector3 IOpenableDoor.Position => transform.position;
 
@@ -66,6 +68,9 @@ namespace CityX.View
 
         /// <summary>How much of a door's swing E needs the player to be looking toward: within this many degrees of the door.</summary>
         public const float LookAtDegrees = 65.0f;
+
+        /// <summary>The same as the look's cosine, which is what the prompt's look is measured by.</summary>
+        public static readonly float LookAtDot = Mathf.Cos(LookAtDegrees * Mathf.Deg2Rad);
 
         /// <summary>The speed, in m/s, toward a closed door at which walking into it opens it.</summary>
         public const float BumpMinSpeed = 1.2f;
@@ -275,6 +280,22 @@ namespace CityX.View
 
         public bool IsOpen => _open;
 
+        public override Vector3 Centre => DoorCentre();
+
+        public override string Label => Name;
+
+        public override string Keys => _open ? ShutKeys : OpenKeys;
+
+        /// <summary>From the feet to the door's middle, which is half its height up.</summary>
+        public override float ReachMetres => InteractRange + 1.0f;
+
+        public override float LookDot => LookAtDot;
+
+        /// <summary>Only for the player standing by it (its trigger): not from across the street.</summary>
+        public override bool Available => _player != null;
+
+        public override void Use(GameObject player) => Interact(player.transform);
+
         /// <summary>True while something stands in the door's way and it is holding still.</summary>
         public bool IsBlocked => _blocked;
 
@@ -416,29 +437,10 @@ namespace CityX.View
 
             if (_player != null)
             {
-                if (GameControls.Now.Interact.Pressed && IsLookedAt(_player))
-                {
-                    // Not straight away: the light switch beside the door may be what the player is looking at (InteractionFocus picks one).
-                    Transform opener = _player;
-                    InteractionFocus.Offer(InteractionFocus.DegreesOff(DoorCentre(), opener.position + Vector3.up * 1.5f, opener.forward),
-                        () => Interact(opener));
-                }
-                else
-                {
-                    TryBump();
-                }
+                TryBump();
             }
 
             Swing(Time.deltaTime);
-        }
-
-        /// <summary>The player is looking toward the door: within LookAtDegrees of it, from the camera when there is one.</summary>
-        private bool IsLookedAt(Transform player)
-        {
-            Camera camera = Camera.main;
-            Vector3 from = camera != null ? camera.transform.position : player.position + Vector3.up * 1.5f;
-            Vector3 look = camera != null ? camera.transform.forward : player.forward;
-            return IsLookingToward(from, look, DoorCentre());
         }
 
         /// <summary>Is <paramref name="look"/>, from <paramref name="from"/>, within LookAtDegrees of <paramref name="target"/>? Pure, for tests.</summary>

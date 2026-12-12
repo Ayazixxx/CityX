@@ -95,11 +95,11 @@ well as city lighting at night time and implement what you learn". What the rese
   Street lamps were NOT brought back (removed 2026-09-04 on request).
 - **Shop blade signs glow only on powered buildings**; a dead building's sign is dark glass like its windows. So do the lit shop signs and the
   floodlit billboards on the roofs (2026-10-15, docs/WORLD_GACHA.md phase 4: the board's own paint lit by its lamps, `SurfaceLook.PackFloodlit`).
-- **E works the thing you look at** (`View/Interactables/InteractionFocus`): the door and the switch beside it used to both answer one press. Now each offers
-  itself with how far off the crosshair it is, and only the nearest acts; of several switches in reach, the one nearest the crosshair flips.
+- **E works the thing you look at**: the door and the switch beside it used to both answer one press. Both name themselves under the
+  crosshair now (`HoverTarget`), and of the two the one looked at more directly is the one named and worked (docs/DOORS_AND_WINDOWS.md).
 
 Tests: `NightLightingTests` (indoor flag, pale rooms, lamps and bounces per storey, layers, clear glass, dark signs, door lamps, the night's
-stars/grade/indoor shade), `RoomLightsPlayTests` (spots, layers, the director's shadows and reach, the door lamp at night), `InteractionFocusTests`.
+stars/grade/indoor shade), `RoomLightsPlayTests` (spots, layers, the director's shadows and reach, the door lamp at night).
 
 ## Update: brighter rooms, lit stairwells (2026-10-10)
 
@@ -260,8 +260,8 @@ opening when im trying to flip the lightswitch and vise versa".
   switches within 5 m of the player as targets a few times a second (there is still no object per switch).
 - **Not through a wall**: a target is in sight only if nothing of the world is between the player's eyes and the plate
   (`InteractionReach.EyesSee`, the check furniture already made; furniture itself and the body do not count).
-- **The door stands down** while the prompt names anything (`InteractionFocus.Offer` reads `ItemInspector.NamesSomething`): a door has no
-  prompt and took every press it was in reach of, the switch beside it flipping or not.
+- **The door beside it** has a prompt of its own since 2026-12-12 (docs/DOORS_AND_WINDOWS.md): the one of the two looked at more
+  directly is named, and E is that one's. (Before, a door had no prompt and stood down while the prompt named anything.)
 
 Tests: `LightSwitchPlaceTests` (EditMode: where switches are, and the door's standing down), `LightSwitchPlayTests` (the real body in a real
 storey: named and flipped from its own room, not named with its back to it, not named from the room behind its wall), `RoomLightingTests`,

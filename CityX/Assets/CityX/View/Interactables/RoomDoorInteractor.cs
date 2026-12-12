@@ -36,9 +36,9 @@ namespace CityX.View
 
         public override Vector3 Centre => _handle;
 
-        public override string Label => "Door";
+        public override string Label => BuildingDoor.Name;
 
-        public override string Keys => RoomDoors.IsOpen(_site, _floor, _door) ? "[E] Close" : "[E] Open";
+        public override string Keys => RoomDoors.IsOpen(_site, _floor, _door) ? BuildingDoor.ShutKeys : BuildingDoor.OpenKeys;
 
         public override float ReachMetres => HandReach + 1.0f;
 

@@ -208,6 +208,13 @@ bullet (`ShatteringBullet`, 5) shatters it like a knock does -- shards, the brea
   to `View/Interactables/InteractionFocus` with how far off the crosshair it is, and after every Update has run only the nearest acts
   (`InteractionFocusRunner`, made on demand). Of several switches in reach, the one nearest the crosshair is the one offered. Tests:
   `InteractionFocusTests`.
+  **Since 2026-12-12 every door names itself** and `InteractionFocus` is gone: a street door (`BuildingDoor`, each leaf) and the balcony
+  doors (`BalconyDoorInteractor`) are `HoverTarget`s like the room doors, the switches and the lifts, so the one looked at most directly
+  in reach has "Door / [E] Open" (or Close) under the crosshair and a tap of E works it. They used to answer E with no prompt, by a
+  press read off the key itself: on the press, and while typing in the chat too. A street door still offers itself only to the player
+  inside its own reach (its trigger), within 65 degrees of the look as before; a balcony door by `Pick`, as before. The words are
+  `BuildingDoor.Name`, `OpenKeys`, `ShutKeys`, shared by all three kinds. Tests: `DoorPromptPlayTests` (the real player, the prompt, a
+  tap of E, looking away), `BalconyDoorPlayTests.TheDoorLookedAtNamesItselfAndEWorksIt`.
 - A window with a fitted-out room behind it is CLEAR glass (`SurfaceLook.PackGlass(clear)`, the glass shader's `_ClearAlpha` 0.4): the room
   shows through it, lit or dark. Glass with nothing behind it (a distant building's strips, a tower's sealed top) stays the old dark 0.72.
   See ROOM_LIGHTS.md (the lighting pass).
