@@ -23,6 +23,13 @@ is where things stand today.
   (the test sprayed the spot the swordsman had stood on, and one set of his dice in twelve he walked out of it). The editor's
   `LoadAndSelectBench` with `-Graphics` crashes (the title's canvas buffers pile up to 8 GB in a batch run: Direct3D out of
   memory); the built bench (`PerfBuild.BuildSelectBenchPlayerProfiled`) is the one to use.
+- **2026-12-12 by day** (nine more commits, not pushed): a code review and a pass on performance at the owner's word. What was
+  found, done and left is in `docs/CODE_STYLE.md` ("The 2026-12-12 review") and the last sections of `docs/PERFORMANCE.md`; the
+  scripts that looked are kept in `tools/codehealth/`. `World` and `Wearables` are sorted into topic folders (109 scripts moved),
+  so a path in an older note or commit message may be one folder short. The built game: standing 124 fps, sprinting 120,
+  flying 106 on the RTX 3070 laptop, and no frame over 33 ms in a 30 s sprint since the hobos are warmed at load. Waiting on the
+  owner: whether to split `PlayerInputReader.Update` (1,046 lines) with them playing between steps, and whether the character
+  list's five figures in sight should be made one a frame (smooth, but they appear one by one) instead of in one frame of 273 ms.
 - Known failing tests, not from recent work: (`SteadyFrameTime` flagged `LoadAndSelectBench.cs`: fixed 2026-12-01, a named `RealTime` and a tear-down putting the steady clock back, as `MobCostBench`.) Still:
   `CoatCrouchPlayTests("midnight_coat")`: since the knee fix of 2026-11-30 (a2f76bb3, `SkirtClearance`) the
   Midnight Coat's skirt sits 2.5 to 3.1 cm off the legs at rest, with the idle's breath, against a limit of 2.5 (it was 1.8): the test
