@@ -49,11 +49,17 @@ namespace CityX.Tests
         private const float FurthestBehindSeconds = 0.35f;
 
 #if UNITY_EDITOR
+        /// <summary>
+        /// The owner's body stepped by the game's own clock, as its input reader steps it. Not by the real time each frame took: a moment
+        /// is stamped with the game's clock and a copy plays it back by that clock, so a body moved by the real time of frames that are
+        /// not all alike (a machine whose timer is coarse that hour: frames of 15 and 31 ms for a cap of 60 a second) moved unevenly on
+        /// the clock everything else went by, and the copy, which showed exactly that, "stalled and lurched".
+        /// </summary>
         private static IEnumerator Drive(PlayerLocomotion owner, float seconds, System.Func<float, LocomotionInput> input)
         {
-            for (float t = 0.0f; t < seconds; t += Time.unscaledDeltaTime)
+            for (float t = 0.0f; t < seconds; t += Time.deltaTime)
             {
-                owner.Tick(input(t), Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+                owner.Tick(input(t), Mathf.Min(Time.deltaTime, 0.1f));
                 yield return null;
             }
         }
@@ -74,8 +80,11 @@ namespace CityX.Tests
         /// </summary>
         private IEnumerator WalkAndWatch(int framesPerSecond, System.Action<WalkSeen> done, float startZ = -30.0f)
         {
+            // The game's clock runs at that frame rate too (a frame is 1/framesPerSecond of it), with real frames paced to match so the
+            // line has its real time between them.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = framesPerSecond;
+            Time.captureFramerate = framesPerSecond;
             _aOnA.GetComponent<PlayerInputReader>().enabled = false;
             var owner = _aOnA.GetComponent<PlayerLocomotion>();
             Transform real = _aOnA.transform, copy = _aOnB.transform;
@@ -89,12 +98,12 @@ namespace CityX.Tests
             var speeds = new List<float>();
             float behind = 0.0f;
             Vector3 was = copy.position;
-            for (float t = 0.0f; t < 4.0f; t += Time.unscaledDeltaTime)
+            for (float t = 0.0f; t < 4.0f; t += Time.deltaTime)
             {
-                owner.Tick(walk, Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+                owner.Tick(walk, Mathf.Min(Time.deltaTime, 0.1f));
                 yield return null;
                 Vector3 now = copy.position;
-                speeds.Add(Vector3.Dot(now - was, Vector3.forward) / Mathf.Max(Time.unscaledDeltaTime, 1e-4f));
+                speeds.Add(Vector3.Dot(now - was, Vector3.forward) / Mathf.Max(Time.deltaTime, 1e-4f));
                 was = now;
                 behind += real.position.z - now.z;
             }
@@ -123,6 +132,7 @@ namespace CityX.Tests
             seen.RestError = Vector3.Distance(real.position, copy.position);
             NetworkObject onServer = _server.ServerManager.Objects.Spawned[_aOnA.ObjectId];
             seen.ServerRestError = Vector3.Distance(real.position, onServer.transform.position);
+            Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
             done(seen);
         }
 
