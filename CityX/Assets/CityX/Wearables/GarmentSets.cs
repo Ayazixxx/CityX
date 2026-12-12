@@ -23,6 +23,9 @@ namespace CityX.Wearables
         /// <summary>The unworn ones in the order they were taken off.</summary>
         private static readonly List<Set> Sets = new List<Set>();
 
+        /// <summary>How many combined meshes are kept, worn or spare (for tests).</summary>
+        public static int Count => Sets.Count;
+
         /// <summary>One more wears <paramref name="garments"/>, in this order: their combined mesh, made by <paramref name="combine"/> if there is none.</summary>
         public static Mesh Wear(Mesh[] garments, System.Func<Mesh> combine)
         {

@@ -163,32 +163,42 @@ namespace CityX.Character
                     gone.Add(pair.Key);
                 }
             }
-            foreach (string id in gone)
-            {
-                Remove(id);
-            }
             if (_inventory == null)
             {
                 _inventory = GetComponent<Inventory>();
             }
-            foreach (string id in wanted)
+            // One change of outfit (OutfitChange): a player who joins comes dressed, and their clothes are made one mesh and the skin
+            // under them cut away once, with the last on, not again with each.
+            OutfitChange.Begin();
+            try
             {
-                if (_shown.ContainsKey(id) || _inventory == null)
+                foreach (string id in gone)
                 {
-                    continue;
+                    Remove(id);
                 }
-                string item = Inventory.ShownDesign(id, out string designId);   // a printed shirt (docs/HEAT_PRESS.md)
-                bool leftHand = Inventory.ShownAsPair(item, out string itemId);   // the second of a pair of pistols (docs/DUAL_PISTOLS.md)
-                GameObject prefab = _inventory.PrefabForItem(itemId);
-                GameObject model = prefab != null ? Build(prefab, leftHand) : null;
-                if (model != null && designId.Length > 0)
+                foreach (string id in wanted)
                 {
-                    model.GetComponent<IPrintable>()?.ShowDesign(designId);
+                    if (_shown.ContainsKey(id) || _inventory == null)
+                    {
+                        continue;
+                    }
+                    string item = Inventory.ShownDesign(id, out string designId);   // a printed shirt (docs/HEAT_PRESS.md)
+                    bool leftHand = Inventory.ShownAsPair(item, out string itemId);   // the second of a pair of pistols (docs/DUAL_PISTOLS.md)
+                    GameObject prefab = _inventory.PrefabForItem(itemId);
+                    GameObject model = prefab != null ? Build(prefab, leftHand) : null;
+                    if (model != null && designId.Length > 0)
+                    {
+                        model.GetComponent<IPrintable>()?.ShowDesign(designId);
+                    }
+                    if (model != null)
+                    {
+                        _shown[id] = model;
+                    }
                 }
-                if (model != null)
-                {
-                    _shown[id] = model;
-                }
+            }
+            finally
+            {
+                OutfitChange.End();
             }
         }
 

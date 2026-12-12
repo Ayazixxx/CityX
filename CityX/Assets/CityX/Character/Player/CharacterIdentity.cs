@@ -174,12 +174,20 @@ namespace CityX.Character
             {
                 return;
             }
-            foreach (string itemId in character.Wearing.ToArray())
+            OutfitChange.Begin();   // what is made of all that is worn, made once with the last on
+            try
             {
-                if (ItemRegistry.TryGet(itemId, out ItemDefinition definition) && definition.IsWearable)
+                foreach (string itemId in character.Wearing.ToArray())
                 {
-                    _inventory.EquipItemId(itemId, gameObject, Inventory.WornData(character, itemId));
+                    if (ItemRegistry.TryGet(itemId, out ItemDefinition definition) && definition.IsWearable)
+                    {
+                        _inventory.EquipItemId(itemId, gameObject, Inventory.WornData(character, itemId));
+                    }
                 }
+            }
+            finally
+            {
+                OutfitChange.End();
             }
             // And the primary weapon back in the hands (CharacterSave.PrimaryWeapon), if nothing is there already.
             if (!string.IsNullOrEmpty(character.PrimaryWeapon) && string.IsNullOrEmpty(_inventory.EquippedItemId(Inventory.PrimarySlot))

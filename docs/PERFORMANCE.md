@@ -772,8 +772,8 @@ past the glass): not the glass, not the bullet's ray, not the garbage collector.
 - **Fewer asked.** A building is asked for its bridges only if one could reach the blow from it: its doorways are on its own walls
   and a bridge reaches 34 m on a 40 degree slant at most (`BridgeGlass.OutOfReach`). With nothing kept at all the blow now costs
   14 ms (46), and that no longer happens in play.
-- **The same way of keeping, not changed** (nothing measured against them, and nothing asks them for a hundred buildings at once):
-  `RoofStairs`, `StairPosts`, `BalconyDoors`, `BuildingStairs`, `MonorailFronts` each clear whole at their limit.
+- **The same way of keeping** in `RoofStairs`, `StairPosts`, `BalconyDoors`, `BuildingStairs`, `MonorailFronts` and six more was
+  changed the day after (below).
 
 Tests: `KeptInUseTests` (the store; and the real bridges of forty buildings asked for now and then while 8,700 others are worked
 out: before, gone by the 4,500th), `BridgeGlassTests` (every bay of every enclosed bridge still found by a blow on it).
@@ -794,3 +794,46 @@ Half a million triangles more while running through the streets (9%), and no fra
 anything, the quicker by less than the runs differ among themselves. Standing at the spawn nothing of it is in sight (the same
 4.76 million triangles either way). The 4 s frame came once in four runs, at the end of a sprint without the furniture; not seen
 again, not explained.
+
+## A profile of a city run, and what the review found beside it (2026-12-12, by day)
+
+Owner: "work on bug fixes, performance, and look at the code". The city benchmark with `CITYX_BENCH_PROFILE=1`, both phases read
+with `ProfileReport` (worst frames, most time, most garbage), then each thing it named timed on its own.
+
+- **The city filling in: the streamer listed the whole ring again for every chunk that landed.** The benchmark's "standing still"
+  phase is not still: the far city is landing all through it (385 chunks on screen at its start, 2,960 at its end), and
+  `CityStreamer.Update` was the dearest script in it and made most of its garbage. A chunk landing marked the list of wanted
+  chunks stale, and working that out looks through the ring and its landmarks and sorts every request: with a chunk or more
+  landing each frame that was 110 frames in 120, with 3,362 requests to sort at first, 0.7 to 0.8 ms a frame (stopwatches inside
+  the streamer). A chunk that goes on screen as wanted changes nothing that is wanted: the list is now worked out when the viewer
+  changes chunk, when a chunk is thrown away, or when one lands at a detail no longer wanted. The same holds after any fast
+  travel that leaves thousands of chunks to come (a flight, the monorail). `CityStreamerDetailPlayTests`.
+- **The trains made a closure a line a frame** (0.3 KB): `MonorailTimetable.For` handed its store a maker that names the
+  network, and such a method pays for the maker at every call. Looked up first now; `RoomEntrances.For` the same.
+- **Eleven stores cleared whole at their limit** are `KeptInUse` (as the footbridges, above): a building's balcony doors,
+  stairs, floor plan, roof stair, stair posts, monorail fronts and station join, a storey's doors and lights, a home, a lift.
+  None was measured as a hitch of its own; several limits were small enough (96 storeys' lights, 128 storeys' doors) to be
+  crossed every few buildings, each time working out again what stood round the player.
+- **A figure of the character row was dressed garment by garment**, each one making the clothes one mesh again and cutting the
+  skin under them again (`SkinnedGarmentCombiner`, `WornBodyCover`); the hobos have been dressed as one change since 2026-12-03
+  (`OutfitChange`), the row never was. One figure in a shirt, jeans and a coat nobody in the row wore before: 180 ms to make
+  before, 92 ms now (in the editor, `BeltLineup.Show` timed). In the built select benchmark with the owner's 21 characters, one
+  run each, the frames of 60 ms or more from the list opening to the second CREATE NEW went from eleven to six (279, 74, 69, 73,
+  137, 188, 74, 63, 74, 71 and 167 ms before; 273, 68, 148, 194, 61 and 141 ms after: the 70 ms frames, a figure each, are gone;
+  the three largest left stand where a recording of the profile begins or ends, and are not explained). The player's own body as its character loads (`CharacterIdentity.PutOnClothes`) and another
+  player's copy as they join dressed (`NetworkedEquipmentSync.Show`) are one change now as well.
+  `BeltLineupPlayTests.AFigureDressedInSeveralThingsHasThemCombinedOnce`.
+- **Left, each seen in the profile:**
+  - A figure of the row still costs 20 to 36 ms to make in the built game: the body instantiated whole and stripped (7 ms),
+    its paint compressed on the game's thread (`Texture2D.Compress`, 6 to 8 ms), a collection for the 5 MB its paint was
+    unpacked into (3 to 5 ms). Those in sight when the list opens are still made in one frame (273 ms with five).
+  - A hobo spawned in clothes not worn before by any: 12.6 ms in his `NpcPersona.Start` (the fitting, docs above, 2026-12-03).
+  - The first swordsman and the first storey fitted out each compile their code as they first run (15 and 11 ms, in the
+    editor; the swordsman is warmed at load in the game).
+  - `GunReticleView` asking for a `GunFeel` every frame: only on the benchmark's body, which has none.
+
+The city benchmark in the editor after all of it, twice (`FrameBenchmarkPlayTests`, RTX 3070 laptop, 2560x1600), against the two
+runs of the night before: standing 95 and 90 fps for 91 and 89 (medians 10.3 and 10.9 ms for 10.8 and 10.9), sprinting 83 and 80
+for 82 and 83. No more than the runs differ by among themselves: what the streamer saves is in the fill, and was timed there.
+A sprint in the editor still has a frame or two of 100 to 200 ms (104 and 141 ms in these runs, 196 and 132 the night before,
+at the same places on the way); the built benchmark's worst sprinting frame was 75 ms on 2026-12-09. Not looked into here.

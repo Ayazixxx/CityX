@@ -137,6 +137,46 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>
+        /// A figure in three garments has them made one mesh once, when the last is on: put on one after another with nothing said, each
+        /// made a mesh of what was on so far (and cut the skin under it again), and a row of twenty did that for every figure.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AFigureDressedInSeveralThingsHasThemCombinedOnce()
+        {
+            CharacterSave save = Character("Dressed");
+            save.Wearing = new List<string> { ItemRegistry.RedStripedTShirt, ItemRegistry.MaroonJeans, ItemRegistry.BrownCoat };
+#if UNITY_EDITOR
+            _lineup.ClothingPrefabs = new[]
+            {
+                new Inventory.ItemPrefabEntry
+                {
+                    ItemId = ItemRegistry.RedStripedTShirt,
+                    Prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Wearables/RedStripedTShirt.prefab"),
+                },
+                new Inventory.ItemPrefabEntry
+                {
+                    ItemId = ItemRegistry.MaroonJeans,
+                    Prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Wearables/MaroonJeans.prefab"),
+                },
+                new Inventory.ItemPrefabEntry
+                {
+                    ItemId = ItemRegistry.BrownCoat,
+                    Prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Wearables/BrownCoat.prefab"),
+                },
+            };
+#endif
+            int before = CityX.Wearables.GarmentSets.Count;
+            _lineup.Show(new List<CharacterSave> { save });
+            yield return null;
+
+            var clothes = _lineup.FigureAt(0).GetComponent<CityX.Wearables.SkinnedGarmentCombiner>();
+            Assert.IsNotNull(clothes, "the figure wears nothing");
+            Assert.IsTrue(clothes.IsShowing(ItemRegistry.RedStripedTShirt) && clothes.IsShowing(ItemRegistry.MaroonJeans), "setup: the figure is not dressed");
+            Assert.IsNotNull(clothes.CombinedMesh, "the clothes were never made a mesh");
+            Assert.AreEqual(1, CityX.Wearables.GarmentSets.Count - before, "the clothes were made a mesh more than once on the way to being dressed");
+        }
+
         /// <summary>A saved character's hair colour is on the hair of their figure, not the default.</summary>
         [UnityTest]
         public IEnumerator ACharactersHairColourShowsOnTheirFigure()

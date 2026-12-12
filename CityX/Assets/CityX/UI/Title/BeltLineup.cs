@@ -448,7 +448,8 @@ namespace CityX.UI
 
         /// <summary>
         /// The character's saved clothes, each put on by its own OnEquip, which only dresses the body, as the game puts them on. After the
-        /// paint: painting recolours every renderer under the body.
+        /// paint: painting recolours every renderer under the body. As one change of outfit (OutfitChange): the clothes are made one mesh
+        /// and the skin under them cut away once, with the last on, not again with each.
         /// </summary>
         private void PutOnClothes(GameObject body, CharacterSave character)
         {
@@ -456,26 +457,34 @@ namespace CityX.UI
             {
                 return;
             }
-            foreach (string itemId in character.Wearing)
+            OutfitChange.Begin();
+            try
             {
-                bool clothing = ItemRegistry.TryGet(itemId, out ItemDefinition definition) && definition.IsWearable;
-                GameObject prefab = clothing ? ClothingPrefab(itemId) : null;
-                if (prefab == null)
+                foreach (string itemId in character.Wearing)
                 {
-                    continue;
+                    bool clothing = ItemRegistry.TryGet(itemId, out ItemDefinition definition) && definition.IsWearable;
+                    GameObject prefab = clothing ? ClothingPrefab(itemId) : null;
+                    if (prefab == null)
+                    {
+                        continue;
+                    }
+                    GameObject worn = Instantiate(prefab, body.transform, false);
+                    var equippable = worn.GetComponent<IEquippableItem>();
+                    if (equippable == null)
+                    {
+                        Destroy(worn);
+                        continue;
+                    }
+                    equippable.OnEquip(body, Inventory.WornData(character, itemId));   // a pressed shirt with its print
+                    foreach (Collider pickup in worn.GetComponentsInChildren<Collider>(true))
+                    {
+                        pickup.enabled = false;
+                    }
                 }
-                GameObject worn = Instantiate(prefab, body.transform, false);
-                var equippable = worn.GetComponent<IEquippableItem>();
-                if (equippable == null)
-                {
-                    Destroy(worn);
-                    continue;
-                }
-                equippable.OnEquip(body, Inventory.WornData(character, itemId));   // a pressed shirt with its print
-                foreach (Collider pickup in worn.GetComponentsInChildren<Collider>(true))
-                {
-                    pickup.enabled = false;
-                }
+            }
+            finally
+            {
+                OutfitChange.End();
             }
         }
 
