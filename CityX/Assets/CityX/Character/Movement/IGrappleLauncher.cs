@@ -11,8 +11,11 @@ namespace CityX.Character
     /// </summary>
     public interface IGrappleLauncher
     {
-        /// <summary>World geometry only -- see GrapplingHookItem's own "not other characters" rule.</summary>
-        bool FindAnchor(Vector3 origin, Vector3 direction, float maxRange, out Vector3 anchor);
+        /// <summary>
+        /// Where a hook fired along the ray catches, and the way the surface it catches in faces. World geometry only (GrapplingHookItem's
+        /// "not other characters" rule), and never the wearer's own body.
+        /// </summary>
+        bool FindAnchor(Vector3 origin, Vector3 direction, float maxRange, out Vector3 anchor, out Vector3 normal);
 
         void ShowRope(Vector3 anchor);
         void UpdateRope(Vector3 anchor);

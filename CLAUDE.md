@@ -31,7 +31,7 @@ Unity port of a Godot game: a procedurally generated multiplayer megacity with t
 - The city is a **pure function of the world seed and coordinates** (`new CityWorld(seed)`): a chunk is built from its own coordinates alone, so server and clients agree without sending geometry.
 - Procedural poses (IK, torso twist, climb limbs) run in `PlayerLocomotion.LateUpdate` **after** the Animator, with `TwoBoneIK`. The animation driver is told states **by name**; no parallel animator-parameter state machines.
 - Tuning data goes in ScriptableObjects or serialized fields, with named constants, not scattered numbers.
-- No joint-physics swing for the grapple (failed six times).
+- The grapple swing is the ragdoll itself on a rope joint (docs/GRAPPLE_RAGDOLL.md). Never drag a ragdoll, or one arm, along a swing the controller computes (failed six times), and pull a hanging body by a push on all its bodies alike, not on its torso alone.
 - **Code style: `docs/CODE_STYLE.md`** (read it before writing code). Reuse the shared helpers it lists (`TransformSearch`, `UiKit`, `CreatorKit`, `StillPose`...) and never paste a helper into a second file. Keep one topic per file. Commit no diagnostics or dead code. Keep comments to the why, and put the history in commits and docs. Keep the build at zero compiler warnings.
 
 ## Hard rules

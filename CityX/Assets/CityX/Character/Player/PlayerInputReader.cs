@@ -545,6 +545,10 @@ namespace CityX.Character
                 {
                     TickRopedSwing(controls, deltaTime);   // the rope's controls while the body hangs limp from it (GrappleSwing.Rope.cs)
                 }
+                else if (!IsHeld)
+                {
+                    TickHookWhileDown(controls);
+                }
 
                 // A DEATH RAGDOLL NEVER TICKS ANY OF THIS -- IsDead is
                 // checked here directly rather than relying on the ordinary
@@ -737,8 +741,6 @@ namespace CityX.Character
                     : (Camera.main != null ? Camera.main.transform : null);
                 float swingYaw = swingYawSource != null ? swingYawSource.eulerAngles.y : 0.0f;
 
-                bool boostedRelease = controls.Jump.Pressed;
-                bool plainRelease = controls.Attack.Pressed;
                 bool reelHeld = controls.Sprint.Held;
                 bool payoutHeld = controls.Crouch.Held;
 
@@ -780,8 +782,8 @@ namespace CityX.Character
                 // that arm, so the cast pose goes on top of the swing's.
                 _locomotion.SetCastPose(SpellCastFraction, SpellAim(swingYawSource));
 
-                _grappleSwing.Tick(swingMove, swingYaw, boostedRelease, plainRelease,
-                    reelHeld, payoutHeld, deltaTime);
+                _grappleSwing.Tick(swingMove, swingYaw, controls.Jump.Pressed, controls.Attack.Pressed,
+                    reelHeld, payoutHeld, deltaTime, GrappleAim());
 
                 // Bug report: "make it so my limbs cant clip
                 // through walls and get stuck... swinging around with

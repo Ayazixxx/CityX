@@ -13,8 +13,9 @@ namespace CityX.Tests
     {
         private readonly Vector3 _anchor;
         public FixedAnchorLauncher(Vector3 anchor) { _anchor = anchor; }
-        public bool FindAnchor(Vector3 origin, Vector3 direction, float maxRange, out Vector3 anchor)
+        public bool FindAnchor(Vector3 origin, Vector3 direction, float maxRange, out Vector3 anchor, out Vector3 normal)
         {
+            normal = Vector3.zero;
             anchor = _anchor;
             return true;
         }
@@ -164,8 +165,8 @@ namespace CityX.Tests
             Release(_keyboard.wKey);
 
             // Old bug 1: this used to be 0 or 1 (instant release the very
-            // first tick). GrappleSwing.AttachGraceSeconds (0.2s, ~12
-            // frames at 60fps) is the guaranteed floor now.
+            // first tick). A body that only stands with the rope keeps it now
+            // (GrappleSwing.Tick: only landing after a swing ends it).
             Assert.GreaterOrEqual(aliveFrames, 12,
                 $"the swing only survived {aliveFrames} frames from a real grounded start -- " +
                 "the grounded+low-speed auto-release grace period regressed");

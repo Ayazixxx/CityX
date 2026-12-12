@@ -290,6 +290,16 @@ namespace CityX.Tests
                 Assert.Less(typical, 0.2f, "B's copy of A is not posed as A was at the moment it shows");
                 Assert.Less(worstThen, 1.0f, "B's copy of A was once far from where A was at the moment it shows");
 
+                // A fires again without letting go: the copy's rope goes to the new spot.
+                Vector3 next = anchor + new Vector3(0.0f, 1.0f, 6.0f);
+                ownerSwing.Attach(next);
+                Assert.IsTrue(ownerSwing.IsRoped, "setup: firing again let go of A's rope");
+                yield return WaitUntil(() =>
+                {
+                    ownerSwing.Tick(Vector2.zero, 0.0f, false, false, false, false, Time.deltaTime);
+                    return copySwing.IsShowingRemoteRope && copyHook.IsShowingRope && Vector3.Distance(copySwing.RemoteRopeEnd, next) < 0.2f;
+                }, "B's copy of A's rope to go to the new spot A hooked");
+
                 ownerSwing.Release(false);
                 yield return WaitUntil(() => !copySwing.IsShowingRemoteRope && !copyHook.IsShowingRope, "B's copy of A to let go of the rope");
                 Assert.IsFalse(ownerSwing.IsShowingRemoteRope, "A was shown its own rope back");

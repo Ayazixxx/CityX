@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using CityX.Items;
 using UnityEngine;
 
@@ -101,6 +102,8 @@ namespace CityX.Weapons
         /// </summary>
         private Transform _wearerRoot;
 
+        private static RaycastHit[] _anchorHits = new RaycastHit[16];
+
         private PlayerLocomotion _wearerLocomotion;
         private Ragdoll _wearerRagdoll;
 
@@ -162,19 +165,29 @@ namespace CityX.Weapons
         /// different mechanic from "swing between buildings", matching the
         /// Godot original's own collision-mask restriction.
         /// </summary>
-        public bool FindAnchor(Vector3 origin, Vector3 direction, float maxRange, out Vector3 anchor)
+        public bool FindAnchor(Vector3 origin, Vector3 direction, float maxRange, out Vector3 anchor, out Vector3 normal)
         {
             anchor = Vector3.zero;
-            if (!Physics.Raycast(origin, direction.normalized, out RaycastHit hit, maxRange,
-                    ~0, QueryTriggerInteraction.Ignore))
+            normal = Vector3.zero;
+            // The nearest thing along the ray that is not the wearer: the camera looks past the body it follows, and a body hanging limp
+            // from the last rope is often between it and the next spot.
+            int count = Casts.Ray(origin, direction.normalized, ref _anchorHits, maxRange, ~0, QueryTriggerInteraction.Ignore);
+            int nearest = -1;
+            for (int i = 0; i < count; i++)
+            {
+                Collider found = _anchorHits[i].collider;
+                if (found != null && (_wearerRoot == null || !found.transform.IsChildOf(_wearerRoot))
+                    && (nearest < 0 || _anchorHits[i].distance < _anchorHits[nearest].distance))
+                {
+                    nearest = i;
+                }
+            }
+            if (nearest < 0 || _anchorHits[nearest].collider.GetComponentInParent<IDamageable>() != null)
             {
                 return false;
             }
-            if (hit.collider.GetComponentInParent<IDamageable>() != null)
-            {
-                return false;
-            }
-            anchor = hit.point;
+            anchor = _anchorHits[nearest].point;
+            normal = _anchorHits[nearest].normal;
             return true;
         }
 

@@ -13,8 +13,9 @@ namespace CityX.Tests
     {
         private readonly Vector3 _anchor;
         public RagdollDuringSwingFixedAnchorLauncher(Vector3 anchor) { _anchor = anchor; }
-        public bool FindAnchor(Vector3 origin, Vector3 direction, float maxRange, out Vector3 anchor)
+        public bool FindAnchor(Vector3 origin, Vector3 direction, float maxRange, out Vector3 anchor, out Vector3 normal)
         {
+            normal = Vector3.zero;
             anchor = _anchor;
             return true;
         }
@@ -130,7 +131,7 @@ namespace CityX.Tests
 
             // Short pre-trigger window, and bailing out of the loop the
             // instant IsActive flips -- a real swing can auto-release on
-            // its own (see GrappleSwing.AttachGraceSeconds), and this test
+            // its own (landing after a swing ends it, GrappleSwing.Tick), and this test
             // needs to catch it still genuinely attached, not after it has
             // already let go on its own.
             Press(_keyboard.wKey);

@@ -20,7 +20,58 @@ them part by 30-45 cm. The arm holds the rope line instead: the forearm is pulle
 reaches up the rope the hook draws. PhysX swings the hanging body under its own gravity and the rope's pull. Nothing kinematic is ever moved
 and the root is never moved while the body is limp (a dynamic body's parent moving teleports it). `GrappleSwing.Rope.cs`.
 
-## How it plays
+## A hook that works (2026-12-11)
+
+Owner: "can you make the grappling hook functional. the ragdoll part works but i always just fall on the ground immediately and if i
+can get some airtime it doesnt let me deploy a second hook after the first one. just use your own discretion switch up the mechanics
+... i do like the ragdoll aspect of it"; then "it should let you swing and get mobility like that but it should also let you shorten
+the rope so you go to the spot on the wall where you are hooked".
+
+**What was wrong.**
+- Hooked from the street, nothing lifted the body: the rope was as long as the hook was far, and after 0.35 s of standing it was cut.
+  Run off the ground with it, the hand-off to the limp swing asked the ragdoll to go limp while the swing was active, and the ragdoll
+  lets go of an active swing instead (`Ragdoll.GoLimp`): the rope dropped the moment it should have taken the weight.
+- Hooked in the air, the rope was still as long as the hook was far: the swing's lowest point was metres under the street.
+- Let go, the body flew limp, landed, lay and got up: nothing could be fired until then.
+- The camera's ray to the hook's spot stopped on the body it follows (a limp one hangs right in front of it).
+- The forces on the hanging body were asked for once a frame and taken once a physics step: at 200 frames a second the keys' push
+  was four times what it was at 50.
+
+**What it does now** (`GrappleSwing.cs`, `GrappleSwing.Rope.cs`):
+
+| | |
+|---|---|
+| Fire | left-click with the hook equipped (right-click aims), at world geometry within 45 m. On its feet, in the air, hanging from a rope already out (the body is on the new spot at once, without letting go), or flipping after a release |
+| The rope takes up its slack | by itself, until the swing under the hook clears the ground (`SwingLength`: the hook's height over the ground under it, less 3.6 m for a limp body). That lifts a body hooked from the street off its feet and into the swing. A hook too low to swing from takes nothing up |
+| Hanging | off the ground with the rope taut the body goes limp and physics swings it, the rope on its right shoulder and its arm up the rope (`ArmHold*`, the shoulder's limit widened while it hangs). WASD pushes every body of it (`RopedPush`) |
+| Reel (Shift, held) | winches the body all the way to the hook's spot: the rope's shortest is the arm's length, so its hand is on the hook |
+| Pay out (Ctrl, held) | lets it down; lying on the ground with the rope slack, it lets go and gets up |
+| Let go (Space in the air) | with a hop, and the body flips back onto its feet in the air (`Ragdoll.Recover`) and flies on with what it had: the walker's again in about half a second, to land running, grab a wall or fire the next hook (which can be fired during the flip) |
+| Over a ledge | let go of with the rope short (within 1.5 m of its shortest), the hop carries the feet 1.6 m over the hook's spot and, once they are over it, the body in over the top of the wall (`Hop`, `TickOverTheTop`). Hook just under a roof's edge, reel in, Space |
+| Fire at nothing | lets go without the hop |
+| On its feet with the rope | it walks at its pace and Space jumps, the rope stays (it no longer makes the street ice, nor is it cut for standing). Landing after a swing ends it |
+| Dying on the rope | drops it |
+
+**How the rope comes in.** Not by shrinking the joint's limit under the hanging body (that moves the torso alone, a step at a time,
+and the limbs follow by their joints). A winch: every body of the ragdoll is pushed toward the hook alike (`WinchAccel`, toward
+`ReelSpeed`, easing in), as gravity pulls them alike, and the limit follows the body in. The same for a rope that goes taut on a body
+flying away from it (`Catch*`) and for coming to the wall the hook is in (`WallCushion*`: no faster than 2.5 m/s at the wall). The
+rope's joint (stiffer now: 60000, 4500, for a body of 103 kg that keeps its speed) carries what is left, the steady load.
+
+**Speed.** On the rope the bodies' own drag is 0.05, not the ragdoll's 0.6, which took nearly half a swing's speed every second. Their
+speed across the rope is held under 18 m/s and under what pulls at them by 40 m/s² (on a short rope a kept speed whipped the body
+round the hook); along the rope it is the winch's.
+
+**Measured** (`RopeSwingPlayTests`, a 103 kg body): from the street limp after 0.07 s, no part under 1.9 m once lifted, the rope
+stopped at its swing length, joints at most 17-20 cm apart; three seconds of pushed swing: fastest body 15 m/s, joints 18-20 cm, the
+rope 15 cm past its length (it was 49), the hand 0.67 m up the rope from the shoulder; reeled in: the hand 0.3-0.4 m from the hook;
+the hop from under a 10 m roof's edge lands 3 m in on the roof.
+
+**Not done.** No on-screen hint of the keys. The swing still ends on the wall the hook is in (a hook is always in a wall): gently
+now, but there is nothing overhead to swing from in a street, so crossing one means hooking the far side and letting go on the way.
+Fall damage after letting go is the walker's own (the fall is counted from where the rope is let go of). Not played by hand.
+
+## How it played before 2026-12-11
 
 | | |
 |---|---|
@@ -42,8 +93,9 @@ Not yet: a limp swing through a car or water.
 
 ## Tests
 
-`RopeSwingPlayTests` (the body hangs limp and swings three seconds with the player pushing: the rope on the torso at the right shoulder, no
-body over the speed cap, no joint stretched past 25 cm, the rope's pull no more than 60 cm past its length, the hand above the torso; reel and
-payout; let go it flies limp, lands and stands up by itself; dying drops the rope; the classic swing behind the switch). Measured on
+`RopeSwingPlayTests` (lifted off the street into a swing that clears it; hanging and swinging with nothing torn off; reeled in to the
+hook's spot; fired again on the rope, and at nothing; let go, the flip, and the next hook during it; the hop over a ledge; walking and
+jumping with the rope; dying drops it; the classic swing behind the switch). `NetworkedPlayerStateSyncPlayTests` (another player's copy
+hangs with its rope, and the rope goes to a new spot hooked). Measured on
 2026-10-28: fastest body 16 m/s, worst joint stretch 20 cm, the rope 49 cm past its length at the bottom of the swing at most. The older
 `GrappleSwing*PlayTests` run the classic swing (they set the switch). Pictures: `RopeSwingCapture` (Logs/CityShots/rope-swing-*.png).
