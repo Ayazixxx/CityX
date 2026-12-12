@@ -118,10 +118,10 @@ namespace CityX.View
             // switched on"). A window glows only when the room behind it has its light switched on (RoomWindowGlow, below).
             const double litShare = 0.0;
 
-            // The building's footbridges (World/Footbridges) are known before anything else: its walls cut their doorways, and a corridor's far
+            // The building's footbridges (World/Bridges/Footbridges) are known before anything else: its walls cut their doorways, and a corridor's far
             // building wears the near one's look.
             Footbridges.For(world, site);
-            // And its stair up to the roof (World/RoofStairs): the roof's parapet opens for it, and what hangs on its wall keeps clear of it.
+            // And its stair up to the roof (World/Buildings/RoofStairs): the roof's parapet opens for it, and what hangs on its wall keeps clear of it.
             RoofStairs.For(world, site);
             // What the building is made of: one look for its walls, one for its ground floor, one for its roof and trim.
             SiteLooks looks = SiteLooks.For(world, site, WindowPlan.For(world, site).Style);
@@ -174,7 +174,7 @@ namespace CityX.View
                 // The footbridges it decides, across to the buildings facing it (CityMeshBuilder.Footbridges.cs); a corridor's glass breaks like a window's.
                 AddFootbridges(world, site, builderOrigin, structures,
                     new Glazing(litGlass, darkGlass, crackedGlass, damage, crackedOpenings, crackDecals, litShare), looks, false);
-                // Its stair up the outside to the roof (World/RoofStairs).
+                // Its stair up the outside to the roof (World/Buildings/RoofStairs).
                 AddRoofStair(world, site, builderOrigin, structures, looks, false);
                 // Every room's ceiling lights and the switch by its door; a powered building's glow (CityMeshBuilder.RoomLights.cs).
                 AddRoomLighting(site, concrete, structures, offset, roomGlows, windowGlow);
@@ -928,9 +928,9 @@ namespace CityX.View
         /// <paramref name="rise"/> to the real ground below it.
         /// </summary>
         /// (2026-10-09: rebuilt as a landing at the door and a flight down ALONG the wall, every step a solid block to the paving under it and the
-        /// flight ending where the ground meets it -- see World/EntranceStairs.cs for why the straight-out flight floated and blocked streets.)
+        /// flight ending where the ground meets it -- see World/Buildings/EntranceStairs.cs for why the straight-out flight floated and blocked streets.)
         /// (2026-10-16: on the hills a flight past the end of its own front ran into what stood beside it; the stair now folds back along the wall
-        /// within its ends, a lane further out each time, railed where it folds -- World/EntranceStairs.PlanFolded.)
+        /// within its ends, a lane further out each time, railed where it folds -- World/Buildings/EntranceStairs.PlanFolded.)
         /// <paramref name="doorThreshold"/> is in the building's own frame relative to its centre (the door wall's outward normal +z, along it +x);
         /// <paramref name="wallHalf"/> is how far the door wall runs either side of the door.
         private static void AddEntranceStairs(CityWorld world, BuildingSite site, MeshBuffer concrete, Vector3 doorThreshold, float wallHalf)
@@ -943,7 +943,7 @@ namespace CityX.View
                 return (float)(world.Plan.GroundHeight(wx, wz) + CityX.World.Plan.PlanBuildings.PavingRise);
             }
             // (2026-10-16) Along the wall from the door (x measured from it, the wall's ends wallHalf either side), folding back into a lane further
-            // out where it nears an end, as many lanes as fit before the road (World/EntranceStairs.ForDoor).
+            // out where it nears an end, as many lanes as fit before the road (World/Buildings/EntranceStairs.ForDoor).
             EntranceStairs.Folded stair = EntranceStairs.ForDoor(world.Plan, site, doorThreshold.x, doorThreshold.y, wallZ, wallHalf);
             float w = stair.LaneWidth;   // broad, or tight where the broad stair could not reach the ground
 
@@ -1152,7 +1152,7 @@ namespace CityX.View
         private static void AddRoof(MeshBuffer buffer, BuildingSite site, float x0, float x1, float z0, float z1, float roofY,
             SiteLooks looks, Rect hatch, bool far = false, MeshBuffer lit = null)
         {
-            // A pitched roof stands where the parapet and the plant would (CityMeshBuilder.Roofs.cs, World/RoofShape).
+            // A pitched roof stands where the parapet and the plant would (CityMeshBuilder.Roofs.cs, World/Buildings/RoofShape).
             RoofShape shape = RoofShape.For(site);
             if (shape.Pitched)
             {
@@ -1173,7 +1173,7 @@ namespace CityX.View
             float o = CopingOverhang;
 
             // The wall, in the walls' own look so it reads as the facade carried up past the roof. It opens where the building's stair up the
-            // outside comes onto the roof (World/RoofStairs).
+            // outside comes onto the roof (World/Buildings/RoofStairs).
             RoofStair stair = RoofStairs.Cached(site);
             buffer.Look = looks.Wall;
             AddParapetSide(buffer, stair, WindowGrid.Wall.South, x0, x0, x1, z0, z0 + t, roofY, roofY + h, false);
@@ -1190,7 +1190,7 @@ namespace CityX.View
             AddParapetSide(buffer, stair, WindowGrid.Wall.West, z0, z0 + t + o, z1 - t - o, x0 - o, x0 + t + o, c0, c1, true);
             AddParapetSide(buffer, stair, WindowGrid.Wall.East, z0, z0 + t + o, z1 - t - o, x1 - t - o, x1 + o, c0, c1, true);
 
-            // A billboard over the street wall (World/RoofBillboards), unless it would stand on the stair's hatch; the plant keeps off its ground.
+            // A billboard over the street wall (World/Buildings/RoofBillboards), unless it would stand on the stair's hatch; the plant keeps off its ground.
             RoofBillboard board = RoofBillboards.For(site);
             Rect boardGround = BillboardGround(board, x0, x1, z1);
             if (board.Exists && hatch.width > 0.0f && Grown(hatch, 1.2f).Overlaps(boardGround))
@@ -1203,11 +1203,11 @@ namespace CityX.View
                 AddRoofBillboard(buffer, lit, board, x0, x1, z1, roofY, far);
             }
 
-            // A tall tower's top (World/TowerTop): a mast, a spire or a crown. The plant keeps off its ground, and the "antenna" roof type's own
+            // A tall tower's top (World/Buildings/TowerTop): a mast, a spire or a crown. The plant keeps off its ground, and the "antenna" roof type's own
             // mast is left out beside it.
             TowerTop top = TowerTop.For(site);
             Rect topGround = top.Exists ? AddTowerTop(buffer, lit, top, x0, x1, z0, z1, roofY, looks, far) : Rect.zero;
-            // A terrace (World/RoofTerrace) on the biggest clear rectangle of the roof; the plant keeps to the rest.
+            // A terrace (World/Buildings/RoofTerrace) on the biggest clear rectangle of the roof; the plant keeps to the rest.
             Rect landing = RoofStairLanding(stair, x0, x1, z0, z1);
             Rect terrace = AddRoofTerrace(buffer, lit, site, x0, x1, z0, z1, roofY, hatch, boardGround, topGround, landing, far);
             AddRoofPlant(buffer, site, x0, x1, z0, z1, roofY, looks, hatch, boardGround, topGround, false, top.Exists, landing, terrace);

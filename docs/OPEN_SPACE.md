@@ -150,7 +150,7 @@ dead trees. No litter yet (a litter system is its own thing). And the empty role
 Only the bollard lights and the kiosk's sign band glow (the owner removed street lamps in September: "look bad"); on a dead block nothing does.
 
 ## 5. Build order
-1. **Roles + kit + paving patterns** on the plaza blocks (the biggest visual change per hour): `World/OpenSpace.cs` (pure: the role and the layout
+1. **Roles + kit + paving patterns** on the plaza blocks (the biggest visual change per hour): `World/Ground/OpenSpace.cs` (pure: the role and the layout
    from the block index and seed, every prop's rectangle, a walkability check that every prop keeps 1.2 m of clear paving on at least one side and
    the kerb-to-door lines free), `View/Streets/CityProps.cs` (the new props), `CitySurfaceBuilder.BuildPlazaFurniture` rewritten over the layout. Tests:
    shares of roles over a region, nothing inside a building or in the road, clearances, every role builds near and far; a PlayMode walk across a
@@ -162,7 +162,7 @@ Each phase: EditMode + PlayMode, the captures looked at, a new world seed where 
 
 ## 7. Built so far: phase 1, the roles and the kit (2026-10-15 night)
 
-- **`World/OpenSpace.cs`** (pure): every plaza block (Amenities.ChoosePlazas) gets a ROLE from its district and the world seed (`RoleOf`, the
+- **`World/Ground/OpenSpace.cs`** (pure): every plaza block (Amenities.ChoosePlazas) gets a ROLE from its district and the world seed (`RoleOf`, the
   weights of 4.1 by `ZoneKind`) and a LAYOUT (`LayoutFor`): a list of pieces (`OpenPiece`: kind, where, which way, a capsule footprint, a seed,
   fallen or not, whether a body walks round it) and dry-lawn outlines. Placement rules: every piece keeps `Clearance` 1.2 m of paving from every
   other and `KerbMargin` 1.4 m from the kerb, and keeps off the SPINES -- the straight walks from the middle of every kerb edge to the middle of
@@ -228,7 +228,7 @@ Each phase: EditMode + PlayMode, the captures looked at, a new world seed where 
 
 ## 9. Built: phase 2a, the pedestrian streets (2026-10-15 night)
 
-- **`World/PedestrianStreets.cs`** (pure): `Is(plan, edge)` -- a Street-class edge, no bridge, 30-120 m (times the plan's scale) in dense country
+- **`World/Streets/PedestrianStreets.cs`** (pure): `Is(plan, edge)` -- a Street-class edge, no bridge, 30-120 m (times the plan's scale) in dense country
   (population 0.5 at its middle), both ends at nodes with three or more live edges, with a building on at least one side (`PlanWorld.BlocksBeside`
   + `BlockHasLots`; the first pick ran between two empty paved blocks), not a step street (21 % or more: steps instead, 2026-10-16), chosen 5 % by a
   hash of the edge id and the world seed: 76 of 1705 such
@@ -326,7 +326,7 @@ touched no street, and a block was paved as one sheet from kerb to walls, so all
 - **A lot on an alley is a lot**: built on, its front to the alley. **No piece is cut off from every street and alley any more**: where a
   cut would do that the lot stays whole and its building is as deep as the lot.
 
-**What the ground round a building is** (`World/BlockGrounds`, a pure function of the plan; nothing stored):
+**What the ground round a building is** (`World/Ground/BlockGrounds`, a pure function of the plan; nothing stored):
 - Behind a building and down each side of it: under 5.5 m (7.5 m at a side) it is a **passage**, an alley in all but name; wider, a
   **yard** with a use by its district: a small **car park** with painted bays, a **service yard**, a **dead garden** (dry earth, bare
   trees, a bench), or **waste ground** with rubble. A lot that got no building is one of those, whole.
@@ -386,7 +386,7 @@ buildings; 0.6 % in no lot. The whole city: 50,800 patches of ground, 1,480 km o
 ## 12. Built 2026-12-01: the service side of a building (pipes, ducts, lamps, meters)
 
 A wall onto an alley was the same clean face as the one onto the street. Now the walls that face the inside of a block carry what a street
-front hides (`World/WallFixtures`, layout only; `View/Buildings/CityMeshBuilder.WallFixtures.cs` draws it):
+front hides (`World/Buildings/WallFixtures`, layout only; `View/Buildings/CityMeshBuilder.WallFixtures.cs` draws it):
 
 - **Which walls**: every wall but the door's whose ground 2 m out is still inside the block's lot lines (an alley, a yard, a court, a
   fenced strip), at least 5 m long, with no balconies along it and no stair up the outside. Only buildings with solid wall between their

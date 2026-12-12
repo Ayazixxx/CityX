@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// A block's paving laid in its sidewalks' own frames (World/Sidewalks, docs/AMERICAN_STREETS.md): the part of each piece that lies on
+    /// A block's paving laid in its sidewalks' own frames (World/Streets/Sidewalks, docs/AMERICAN_STREETS.md): the part of each piece that lies on
     /// a sidewalk gets that sidewalk's joints, square to its street, and what lies behind the sidewalks the block's own.
     /// </summary>
     public static partial class CitySurfaceBuilder

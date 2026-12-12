@@ -5,7 +5,7 @@ namespace CityX.Items
     /// <summary>
     /// THE FINGERLESS GLOVES' COLOURS (owner, 2026-11-23: "generate some fingerless gloves. just black and brown for now but make it so we can
     /// make more colorways easily"; docs/FINGERLESS_GLOVES.md). Every pair is the same gloves, made on the wearer's own hands at the moment
-    /// they are put on (Wearables/FingerlessGloves), in one flat colour. A NEW COLOURWAY IS ONE LINE HERE, then CityX/Rebuild Fingerless Gloves
+    /// they are put on (Wearables/Garments/FingerlessGloves), in one flat colour. A NEW COLOURWAY IS ONE LINE HERE, then CityX/Rebuild Fingerless Gloves
     /// (or the scene rebuild) and the title screen rebuild: the item, its prefab, its material, the console's name for it and the lists every
     /// body draws items from all follow from this table. An id is what a save stores: never change one once shipped.
     /// </summary>

@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: billboards on the roofs (World/RoofBillboards) in the real city -- from down the street by day, at dusk and at night (a powered
+    /// Not a test: billboards on the roofs (World/Buildings/RoofBillboards) in the real city -- from down the street by day, at dusk and at night (a powered
     /// building's floodlit board), close from across the street by day and at night, and from behind on the roof -- to
     /// Logs/CityShots/billboard-*.png. Explicit; needs -Graphics.
     /// </summary>

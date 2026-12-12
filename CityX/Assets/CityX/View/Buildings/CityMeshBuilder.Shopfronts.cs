@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// A street of shops (World/Shopfronts, World Gacha phase 3): a shop with its roller shutter down -- a slatted metal curtain in a shallow recess
+    /// A street of shops (World/Buildings/Shopfronts, World Gacha phase 3): a shop with its roller shutter down -- a slatted metal curtain in a shallow recess
     /// from the pavement up, the box it rolls into over it -- and the band of shop signs over the shopfronts, one per shop in its own colours, some
     /// lit from behind (lit glass: dark by day, glowing at night like the windows).
     /// </summary>

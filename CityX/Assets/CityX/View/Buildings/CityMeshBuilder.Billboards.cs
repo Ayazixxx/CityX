@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// A billboard on a flat roof (World/RoofBillboards, World Gacha phase 4): the board facing the street, its ad painted on in two colours, the
+    /// A billboard on a flat roof (World/Buildings/RoofBillboards, World Gacha phase 4): the board facing the street, its ad painted on in two colours, the
     /// steel behind it (legs, struts, rails), a catwalk with a railing in front and, mostly, floodlights on the railing turned on the board. Boxes
     /// like the rest of the roof plant; in the wall buffer and the collider. On a building with power a floodlit board is lit at night: its
     /// lamps' lenses glow and its face takes their light in its own colours (SurfaceLook.PackFloodlit), a pool over each lamp fading going up.

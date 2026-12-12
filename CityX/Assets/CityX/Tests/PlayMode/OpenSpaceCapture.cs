@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: one open block of each role (World/OpenSpace, docs/OPEN_SPACE.md), from over its street by day and at dusk and from a person's eye
+    /// Not a test: one open block of each role (World/Ground/OpenSpace, docs/OPEN_SPACE.md), from over its street by day and at dusk and from a person's eye
     /// at its kerb, to Logs/CityShots/open-&lt;role&gt;-*.png. Explicit; needs -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]

@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: what hangs on the service walls nearest the spawn in the game's own city (World/WallFixtures: pipes, ducts, lamps, meter
+    /// Not a test: what hangs on the service walls nearest the spawn in the game's own city (World/Buildings/WallFixtures: pipes, ducts, lamps, meter
     /// cabinets): along each wall by day, square on from across its yard or alley, and along it after dark for the lamps, to
     /// Logs/CityShots/walls-*.png. Explicit; needs -Graphics.
     /// </summary>

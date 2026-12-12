@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The step streets (World/StepStreets; owner, 2026-10-16: "san francisco has a lot of randoms staircases that go up hills"): every ordinary
+    /// The step streets (World/Streets/StepStreets; owner, 2026-10-16: "san francisco has a lot of randoms staircases that go up hills"): every ordinary
     /// street too steep to drive (21 % or more junction to junction) is steps from plate to plate unless an expressway ramp lands on it, and no
     /// other road is; its treads follow the road a riser apart with landings; it is built as steps with bollards across both ends and no
     /// asphalt; and no garage or car park opens onto one.

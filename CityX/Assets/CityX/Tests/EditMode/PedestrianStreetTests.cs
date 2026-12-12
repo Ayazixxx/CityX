@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CityX.Tests
 {
-    /// <summary>Pedestrian streets (World/PedestrianStreets, docs/OPEN_SPACE.md 8): which streets, what stands on them, and the chunk they draw.</summary>
+    /// <summary>Pedestrian streets (World/Streets/PedestrianStreets, docs/OPEN_SPACE.md 8): which streets, what stands on them, and the chunk they draw.</summary>
     public sealed class PedestrianStreetTests
     {
         private const int Seed = CitySeed.Default;

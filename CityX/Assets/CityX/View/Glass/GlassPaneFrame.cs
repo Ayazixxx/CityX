@@ -112,7 +112,7 @@ namespace CityX.View
         }
 
         /// <summary>
-        /// A door's sheet of glass (World/DoorGlass) in the world, as the door stands now: the corner at the low end of its glass, across it the way
+        /// A door's sheet of glass (World/Glass/DoorGlass) in the world, as the door stands now: the corner at the low end of its glass, across it the way
         /// the building's frame runs, up, its normal; its plane where the blow landed on it.
         /// </summary>
         private static bool TryDoorFrame(CityWorld world, BuildingSite site, PaneKey key, Vector3 onGlass, out PaneFrame frame)
@@ -136,7 +136,7 @@ namespace CityX.View
         }
 
         /// <summary>
-        /// A bay of a sky bridge's window (World/BridgeGlass): its sill's start, along it, up, its normal; its plane where the blow landed on it.
+        /// A bay of a sky bridge's window (World/Bridges/BridgeGlass): its sill's start, along it, up, its normal; its plane where the blow landed on it.
         /// A bay on a flight is slanted, not a rectangle: it keeps the old burst.
         /// </summary>
         private static bool TryBridgeFrame(CityWorld world, PaneKey key, Vector3 onGlass, out PaneFrame frame)

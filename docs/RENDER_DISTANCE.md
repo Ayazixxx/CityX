@@ -1,6 +1,6 @@
 # Render distance: the skyline tier (2026-10-15)
 
-*Later the same day:* a tall tower's mast, spire or crown (`World/TowerTop`, docs/WORLD_GACHA.md phase 2b) is drawn on its skyline box as a
+*Later the same day:* a tall tower's mast, spire or crown (`World/Buildings/TowerTop`, docs/WORLD_GACHA.md phase 2b) is drawn on its skyline box as a
 stub (`CityMeshBuilder.AddSkylineTop`: a pole, a few tapering boxes, four slabs in pale metal), so the far towers keep their silhouettes;
 `SkylineTests` lets a box rise to its top's reach.
 

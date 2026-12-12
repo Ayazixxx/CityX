@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// What stands in an American sidewalk's furnishing zone (World/StreetFurniture, docs/AMERICAN_STREETS.md): the hydrant, the parking
+    /// What stands in an American sidewalk's furnishing zone (World/Streets/StreetFurniture, docs/AMERICAN_STREETS.md): the hydrant, the parking
     /// meter, the mailbox, the newspaper boxes, the street tree in its grate, the utility cabinet. Each is built of turned boxes, square to
     /// its kerb, sized for the 2.6 m player (about 1.3x real).
     /// </summary>

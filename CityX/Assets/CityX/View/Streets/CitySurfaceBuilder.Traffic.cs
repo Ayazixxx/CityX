@@ -8,7 +8,7 @@ namespace CityX.View
 {
     /// <summary>
     /// STOP SIGNS AND TRAFFIC LIGHTS ON THE STREET (docs/TRAFFIC_CONTROL.md; owner, 2026-11-05: "realistically placed traffic lights and stop signs throughout the
-    /// city"). World/TrafficPlan says which junction gets what; this stands the hardware where the American standard (the MUTCD) puts it:
+    /// city"). World/Streets/TrafficPlan says which junction gets what; this stands the hardware where the American standard (the MUTCD) puts it:
     ///
     ///  - a STOP sign on the right of its approach, at the stop line, before the crossing; the stop line 4 ft before the crossing;
     ///  - a light's heads on the FAR side of the junction from the traffic they face, two or more to an approach: on a side street one on the pole at each far

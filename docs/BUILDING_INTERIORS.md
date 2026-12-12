@@ -11,7 +11,7 @@ own procedurally generated mini dungeon** (the plan for later), and **use Fallou
 
 ## 1. What a building interior is today
 
-All of it is `World/BuildingInterior.cs` (layout) and `View/CityMeshBuilder.BuildBuilding` (geometry). Ported from the Godot `city_chunk.gd`.
+All of it is `World/Buildings/BuildingInterior.cs` (layout) and `View/CityMeshBuilder.BuildBuilding` (geometry). Ported from the Godot `city_chunk.gd`.
 
 - One open room per floor, the full footprint. Per floor: a floor slab with one hole, **one straight flight of stairs**, and **one carved
   corner room** (40% x 42% of the plan, one doorway). That is the whole interior. No furniture, props, lights, corridors, or second room.
@@ -245,7 +245,7 @@ Not read in full (the fetch returned binary or was blocked): the Chalmers thesis
 
 ---
 
-## Implemented 2026-10-02: the stair kit (`World/BuildingStairs.cs`)
+## Implemented 2026-10-02: the stair kit (`World/Buildings/BuildingStairs.cs`)
 
 Asked: "there are still very steep staircases at the top floors of some buildings ... research stairwells, switchback stairs, staircases with
 landings, L shaped stairs ... make a wide variety of them appear and eliminate the super steep ones." The research above (section 2) already covered

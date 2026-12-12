@@ -12,7 +12,7 @@ namespace CityX.Tests
 {
     /// <summary>
     /// The folded stairs up to raised front doors are walked (owner, 2026-10-15: "make everything walkable and functionable as a pedestrian not
-    /// just look good"; the stairs fold back along their own front since 2026-10-16, World/EntranceStairs.PlanFolded): the real player controller,
+    /// just look good"; the stairs fold back along their own front since 2026-10-16, World/Buildings/EntranceStairs.PlanFolded): the real player controller,
     /// in a real streamed city, climbs from the paving at a stair's foot up every flight and round every platform where it turns to the landing at
     /// the door, on the broad folded stair near the spawn with the most lanes and on a tight one (EntranceStairs.NarrowWidth).
     /// </summary>

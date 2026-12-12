@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The street lights (World/StreetLights, docs/AMERICAN_STREETS.md): where the rule stands them along the real city's streets, what the
+    /// The street lights (World/Streets/StreetLights, docs/AMERICAN_STREETS.md): where the rule stands them along the real city's streets, what the
     /// chunks build at each (a pole on the pavement, a lamp over the road, lit glass only where the street has power), and which lamps the
     /// night's real lights are lent to.
     /// </summary>

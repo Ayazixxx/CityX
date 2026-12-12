@@ -26,7 +26,7 @@ conventions down and apply them every time.
    - `UI/Creator/CreatorKit`: the character creator's tool column, prompts and stage lights. The title screen's creator and ReDraw are both built
      from it, so they can no longer drift apart. They had drifted, which is how ReDraw's tools came to do nothing (fixed in fa8cefc).
    - `UI/Menus/PixelShot` and `UI/Editor/PixelIconImport`: a camera's picture made pixel art (rendered big, halved down, hard blocks) and imported sharp; the hair icons and the item icons (docs/ITEM_ICONS.md) both use them.
-   - `Wearables/BodyPoints`: the nearest of a body's (or its clothes') points, where a line crosses a face, and the faces in a box; for what is fitted onto a body (the cape, the back straps).
+   - `Wearables/Fitting/BodyPoints`: the nearest of a body's (or its clothes') points, where a line crosses a face, and the faces in a box; for what is fitted onto a body (the cape, the back straps).
    - `Items/ItemColourway`: one colour of a wearable made in several (its id, name, console name, colour) and the console-name lookup; the cape's,
      the fingerless gloves' and the hoodie's lists are made of them. A new one-colour wearable's list uses it.
    - `Wearables/Printing/PrintableTop`: a top a heat-press design prints on (the T-Shirts, the Hoodies): its print fit and its design shown worn,
@@ -44,10 +44,10 @@ conventions down and apply them every time.
    - `Items/InertModel`: an item's model with nothing of the item acting (another player's copy holds one; a dead body drops one).
    - `Character/Interaction/InteractionReach.LookSource`, `CanReach`, `LocalPlayerBody` and `IsLeaving`: where a player looks from, whether a
      pickup is in reach, and which body entering or leaving its trigger is this machine's player.
-   - `Wearables/GroundWearable`: a rigid wearable lying on the ground, picked up with E (headwear and shoes derive from it).
+   - `Wearables/Fitting/GroundWearable`: a rigid wearable lying on the ground, picked up with E (headwear and shoes derive from it).
    - `Wearables/Editor/ModelParts.Add`: one named part of an imported model, baked with its own material under a rigid wearable's prefab (the
      3D Glasses, the Squirrel Mask).
-   - `Wearables/WornBodyCover.Hide`/`Show`: hide the body under whatever is worn (garments, shoes), several at once.
+   - `Wearables/Fitting/WornBodyCover.Hide`/`Show`: hide the body under whatever is worn (garments, shoes), several at once.
    - `Character/Body/OutfitChange.Begin`/`End`: several things put on a body at once, what is made of all of them made once, at the end.
    - `Character/NPC/PlayerBodies`: every player's body here (the nearest, any within reach, this machine's own), from a list: never search the scene for one.
    - `Wearables/Editor/LongCoatBody`: what a long open-fronted coat hides of the body and how it lies on the ground (the Midnight Coat, the
@@ -107,6 +107,8 @@ conventions down and apply them every time.
    | `View` | `Streaming` (chunk streaming and mesh buffers), `Mobs` (the world's own enemies round the player: `MobSpawner`, `MobSpawnRules`), `Skyline`, `Buildings` (`CityMeshBuilder` and its partials, facades), `Streets` (`CitySurfaceBuilder`, props), `Glass`, `Interactables` (doors, switches, benches, books, the radio), `Lighting` (day and night, room lights, haze), `Weather` (rain, lightning, thunder), `Water` (water surfaces, splashes, rising water), `Tools` (the fly camera, the frame benchmark) |
    | `UI` | `Hud`, `Menus`, `Map`, `Title`, `Creator` (the character creator and ReDraw), `DevConsole`, `Story` (the tutorial's director); `UiKit` and `ButtonAction` at the root |
    | `Weapons` | `Melee`, `Drinks` (the PHIZZ can), `Firearms`, `Spells`, `Gear` (jetpack, parachute, grapple, spray can, flashlight), `Archery`, `Explosives` (the grenade and its explosion), `Thrown` (the boomerang), `NPC` (the enemies' minds); `GripMarker` at the root |
+   | `World` (since 2026-12-12) | `Plan` (the roads, blocks and lots), `Buildings` (a building's site, type, stairs, roof, front, room lights), `Glass` (windows, balcony doors, panes and how they break), `Bridges` (footbridges, their glass and stair posts, where the monorail meets a building), `Streets` (pavements, kerbs, crossings, lamps, furniture, traffic and its signals), `Ground` (what lies inside a block and in the open: `BlockGrounds`, `OpenSpace`, the terrain), `Interiors`, `Homes`, `Sewers`, `Fire`, `Water`, `Mobs` (who lives where, how strong), `State` (what is so now: the weather, the hour, where the player has been, what was changed), `Tutorial`; the world itself at the root (`CityWorld`, `CityLayout`, `CitySeed`, `WorldHash`, `DeterministicRandom`, `ZoneKind`) |
+   | `Wearables` (since 2026-12-12) | `Garments` (each thing worn on the body, shoes and gloves with them), `Headwear`, `Shields`, `Fitting` (what every skinned garment shares: `SkinnedGarment`, the combiner, `WornBodyCover`, `GarmentSets`, the skirt's cloth), `Printing`, `Capes`, `Straps` |
 
    Move a script together with its `.meta` file (`git mv` both, or move it in the Unity editor). The `.meta` holds the GUID that prefabs
    and scenes use to find the script; lose it and every reference to the script breaks. Namespaces stay one per assembly
@@ -254,6 +256,13 @@ What they said, and what was done:
   stair, stair posts, monorail fronts and station join; a storey's room doors and lights; a home; a lift). All are `KeptInUse`
   now, as the footbridges became the night before: what is asked for stays. It also all but closes a hole: a building's entry could be
   thrown out by another worker between being worked out and being read back for the same building's walls.
+- **Two areas had never been sorted into folders**: 76 scripts lay loose in `World` and 42 in `Wearables` (`Character`, `View`, `UI`
+  and `Weapons` were sorted in October). 109 scripts moved with their `.meta` files into the folders rule 3 now lists; the docs',
+  the tools' and the comments' 207 mentions of them follow.
+- **`tools/floorplan` had not built since 2026-12-10** (a file added to the game that day was never added to its list, and
+  `KeptInUse` was needed after this review's own change). It builds, and its survey of all 34,708 buildings with a floor plan finds
+  nothing wrong. A tool that lists the game's files by hand breaks without a sound: build `tools/cityplan` and `tools/floorplan`
+  after moving or adding a file under `World`.
 - **Four tests could not fail.** "Makes no garbage" was measured with `GC.GetAllocatedBytesForCurrentThread`, which always answers
   the same number in Unity's Mono. They count with Unity's own recorder now (`Tests/EditMode/GarbageMeasure`, which has a test that
   it sees a hundred arrays made), and all five claims held (the fifth in play mode, `FireSpellLookPlayTests`).

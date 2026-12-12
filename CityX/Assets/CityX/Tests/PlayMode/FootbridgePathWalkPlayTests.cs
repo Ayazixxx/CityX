@@ -233,7 +233,7 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator AStairTowerIsClimbedOntoTheBridge() => ClimbTheStreetStair(true);
 
-        // The stairs up the outside to the roofs (World/RoofStairs, 2026-11-09): from the paving up the tower and through the opening in the
+        // The stairs up the outside to the roofs (World/Buildings/RoofStairs, 2026-11-09): from the paving up the tower and through the opening in the
         // parapet onto the roof.
         [UnityTest]
         public IEnumerator ARoofStairIsClimbedFromThePavingOntoTheRoof()

@@ -27,7 +27,7 @@ picking them up (E); `/unequip mask` takes them off.
 | Item | `ItemRegistry.ThreeDGlasses` (`3d_glasses`, the **mask** slot) | a wearable on the face, worn beside any hat or helmet; kept on the character and shown on the character list; Common |
 | Prefab | `Wearables/Editor/ThreeDGlassesBuilder.cs` (menu CityX > Rebuild 3D Glasses, and with the scene) | the Frame, LensRed and LensBlue parts as the glb has them |
 | Look | the same builder | the frame white card (`CityX/Lit`, matte); the lenses unlit red and blue film at 40% cover, seen through (`SeeThroughMaterial`), in the transparent queue so the cel look's black lines leave them alone; the lenses cast no shadow |
-| Wearing | `Wearables/ThreeDGlasses.cs` (`HeadWearable`) | rigid on the head at its pivot; the hair stays |
+| Wearing | `Wearables/Headwear/ThreeDGlasses.cs` (`HeadWearable`) | rigid on the head at its pivot; the hair stays |
 | Other players | `ICosmeticMountable`, `NetworkedPlayerWiring` | a copy of the wearer wears them the same way |
 
 The mask slot was in the inventory and the HUD's list since 2026-10-15 with nothing to put in it; these are its first item.

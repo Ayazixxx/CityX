@@ -5,7 +5,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// An apartment block's faces (World/ApartmentFront): a balcony on every floor across the back wall -- the slab, a parapet or a railing along
+    /// An apartment block's faces (World/Buildings/ApartmentFront): a balcony on every floor across the back wall -- the slab, a parapet or a railing along
     /// its edge, a partition between one flat's and the next, a solid side wall closing each end, a laundry pole, now and then a futon airing over
     /// the parapet -- and an open walkway on every floor across the street wall. Every part is a box standing on the wall, in the wall buffer: it
     /// draws with the facade in the same draw call, and the chunk's collider takes it (a balcony is somewhere to land, a parapet a ledge to climb).

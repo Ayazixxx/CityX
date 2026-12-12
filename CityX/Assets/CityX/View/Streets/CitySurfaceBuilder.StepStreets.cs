@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// A step street drawn (World/StepStreets: a street too steep to drive, built as steps as San Francisco's are): from the junction plate at one
+    /// A step street drawn (World/Streets/StepStreets: a street too steep to drive, built as steps as San Francisco's are): from the junction plate at one
     /// end to the plate at the other, the carriageway's width in concrete treads following the ground (each a block down past the ground, which
     /// the road's cut has already taken away), a row of bollards across the level pad at each end, and -- where the street is wide -- a stepped
     /// concrete planter down the middle splitting it into two flights (the Lyon Street Steps), each flight with a handrail on posts. Its sides

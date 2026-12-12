@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Roof terraces (World/RoofTerrace; owner, 2026-12-10, with pictures of a planted terrace, a lounge round a fire table and a bar beside a
+    /// Roof terraces (World/Buildings/RoofTerrace; owner, 2026-12-10, with pictures of a planted terrace, a lounge round a fire table and a bar beside a
     /// pool: "make all of these roof types and building shapes possible to occur"): which roofs are terraces, and that whatever the roof
     /// and whatever is already on it, a terrace's pieces stand whole on clear deck and in nothing.
     /// </summary>

@@ -25,7 +25,7 @@ to a reasonable amount and add it as a wearable hat ingame called "Farmer Hat"".
 |---|---|---|
 | Item | `ItemRegistry.FarmerHat` (`farmer_hat`, helmet slot) | a wearable, kept on the character and shown on the select screen |
 | Prefab | `Wearables/Editor/FarmerHatBuilder.cs` (menu CityX > Rebuild Farmer Hat, and with the scene) | the glb with the head's centre taken off, so it sits on the Head bone's pivot with no offset |
-| Wearing | `Wearables/FarmerHat.cs` (`HeadWearable`) | rigid on the head; bald under it (below) |
+| Wearing | `Wearables/Headwear/FarmerHat.cs` (`HeadWearable`) | rigid on the head; bald under it (below) |
 | Other players | `ICosmeticMountable`, `NetworkedPlayerWiring` | a copy of the wearer wears it the same way |
 
 **Hair:** rendered with every hairstyle (`FarmerHatCapture`, `farmerhat-hair-*.png`), five of eleven come out through the crown and the band:

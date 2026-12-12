@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// The doors onto the balconies (World/BalconyDoors), opened: walking into a shut one opens it, and E (or the gamepad's left face button) at one
+    /// The doors onto the balconies (World/Glass/BalconyDoors), opened: walking into a shut one opens it, and E (or the gamepad's left face button) at one
     /// opens or shuts it; the one the player looks at is named under the crosshair and worked with E like any other thing looked at
     /// (HoverTarget). One of these in the scene (on the CityStreamer, like LightSwitchInteractor), not a component on every door: the doors are
     /// drawn in the chunks' own meshes (CityMeshBuilder.BalconyDoors), and the few near the player are found from the plan a few times a second.

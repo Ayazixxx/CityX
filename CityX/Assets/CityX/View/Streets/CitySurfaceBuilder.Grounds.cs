@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// The ground inside a block drawn by its use (World/BlockGrounds; owner, 2026-11-30: "there is still a lot of empty space in between
+    /// The ground inside a block drawn by its use (World/Ground/BlockGrounds; owner, 2026-11-30: "there is still a lot of empty space in between
     /// buildings this where alleyways or pedestrians zones or parking lots should be, start incorporating fences as well"): each alley, court,
     /// yard and passage is cut out of the block's one sheet of paving and laid in a look of its own at the paving's height, with its fences,
     /// its painted bays and the things standing on it. A distant chunk lays the ground alone.

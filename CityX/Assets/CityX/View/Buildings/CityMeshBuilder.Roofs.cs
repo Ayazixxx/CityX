@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// A pitched roof (World/RoofShape): gable, hip, skillion, saltbox, or a warehouse's low gable or shed, standing on the top of the walls in
+    /// A pitched roof (World/Buildings/RoofShape): gable, hip, skillion, saltbox, or a warehouse's low gable or shed, standing on the top of the walls in
     /// place of the parapet and the roof plant; and the flat roof with eaves, a slab carried out past the walls with no parapet. In the wall
     /// buffer: it draws with the facade in the same draw call, and the chunk's collider takes it (a 2.6 m body walks up any of them: the
     /// steepest is 32 degrees).

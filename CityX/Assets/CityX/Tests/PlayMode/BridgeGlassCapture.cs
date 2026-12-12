@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: a sky bridge's window breaking (World/BridgeGlass), seen from beside it over the street and from inside the corridor -- whole,
+    /// Not a test: a sky bridge's window breaking (World/Bridges/BridgeGlass), seen from beside it over the street and from inside the corridor -- whole,
     /// one bay shot three times (its holes and cracks), a moment after a blow takes the next bay out (its pieces falling), and after -- to
     /// Logs/CityShots/bridgeglass-*.png. Explicit; needs -Graphics.
     /// </summary>

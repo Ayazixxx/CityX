@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// A pedestrian street drawn (World/PedestrianStreets, docs/OPEN_SPACE.md 8): its ribbon is laid by BuildRoad in setts at the pavement's
+    /// A pedestrian street drawn (World/Streets/PedestrianStreets, docs/OPEN_SPACE.md 8): its ribbon is laid by BuildRoad in setts at the pavement's
     /// height with no paint; here its furniture -- bollards and planters across both ends, dead trees, tables, benches and lights down the
     /// middle -- goes into the chunks it stands in, with the open spaces' kit (DrawPiece, shared with the open blocks).
     /// </summary>

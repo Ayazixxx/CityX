@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: a balcony's glass door breaking (World/DoorGlass), seen from the balcony at a third-person camera's height -- whole, shot three
+    /// Not a test: a balcony's glass door breaking (World/Glass/DoorGlass), seen from the balcony at a third-person camera's height -- whole, shot three
     /// times (its holes and cracks), and a moment after the fifth bullet brings one sheet down (its pieces falling) -- then a footbridge's door the
     /// same way, to Logs/CityShots/doorglass-*.png. Explicit; needs -Graphics.
     /// </summary>

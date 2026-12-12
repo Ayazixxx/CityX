@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The open spaces (World/OpenSpace.cs, docs/OPEN_SPACE.md): every plaza block gets a role and a layout of pieces that keep a body's width
+    /// The open spaces (World/Ground/OpenSpace.cs, docs/OPEN_SPACE.md): every plaza block gets a role and a layout of pieces that keep a body's width
     /// apart and off the walks from kerb to kerb; a real share of the blocks stay empty; the same block lays out the same every time.
     /// </summary>
     public sealed class OpenSpaceTests

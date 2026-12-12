@@ -22,7 +22,7 @@ For whoever builds the parts behind the FACE tab. **Code** = what the code does 
 ## 4. Drawing it (Plan)
 - A pure `FaceLayer` makes a head-row overlay (768 x 256): per texel, invert HeadMesh (texel -> longitude, latitude -> sphere point), keep it if it faces forward (z > 0.25), project straight back onto the picture (picture right = character's left, as `Wearables/Editor/ShirtPrintBaker.cs:112` notes), apply up/size/spacing, average four bilinear taps, blend parts by `Layer`. Only texels under each part's opaque bounds.
 - Not BodyPaint's texel map: built per `Bind` from the creator's posed body, near 100 MB on the way (`BodyPaint.cs:72-77,408-534`); worn bodies never have one. HeadMesh inverts exactly, and only row 0 is touched, so nothing bleeds onto the neck.
-- Reuse: `Wearables/ShirtPrintLayout.cs:26-57,88-129` already lays a picture over cloth with a premultiplied bilinear sample, but privately, in Wearables, which Character cannot reference (Wearables -> Character -> Core): move the sampler to Core.
+- Reuse: `Wearables/Printing/ShirtPrintLayout.cs:26-57,88-129` already lays a picture over cloth with a premultiplied bilinear sample, but privately, in Wearables, which Character cannot reference (Wearables -> Character -> Core): move the sampler to Core.
 - Not a shader decal: sharper and animatable (blinks, talking), but it changes CityX/Lit and its outline for everything, adds a texture a body, and the eyedropper and bucket would not see it. The saved choices do not care, so it can come later.
 
 ## 5. Editable (Plan)

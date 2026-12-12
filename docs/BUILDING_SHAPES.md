@@ -33,7 +33,7 @@ Rules, all tested in `BuildingShapeTests`:
 
 - A roof with a sealed block on it (`BuildingSite.RoofSealed`) has no stair up to it (`BuildingStairs.Layout.RoofCovered`): there would be nowhere to come out.
 
-## Round towers (`World/RoundFootprint.cs`, `View/Buildings/CityMeshBuilder.Round.cs`)
+## Round towers (`World/Buildings/RoundFootprint.cs`, `View/Buildings/CityMeshBuilder.Round.cs`)
 
 `BuildingSite.Sides` > 0: the outline is a regular polygon whose corners lie on the circle `Width` across (`Width == Depth`), side 0 facing the front with the door.
 - **Every side is a short flat wall built by the ordinary wall code.** The buffers' frame is turned to each side (building turn, then side turn, out at the
@@ -71,7 +71,7 @@ overlapping buildings and nested lots in seconds (run with `CITYX_CITY_SCALE=cla
 
 Owner, with pictures of a planted terrace on a setback, a rooftop lounge round a long fire table and a rooftop bar beside a lit pool:
 "lets work on different rooftop/building types. make all of these roof types and building shapes possible to occur." Every flat roof was
-a deck of air handlers behind a parapet. Some are terraces now (`World/RoofTerrace.cs`, drawn by `CityMeshBuilder.RoofTerraces.cs` with
+a deck of air handlers behind a parapet. Some are terraces now (`World/Buildings/RoofTerrace.cs`, drawn by `CityMeshBuilder.RoofTerraces.cs` with
 `CityProps.Terrace.cs`).
 
 | Kind | What is on it |

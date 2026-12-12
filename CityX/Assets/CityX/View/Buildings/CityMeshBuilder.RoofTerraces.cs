@@ -5,7 +5,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// A roof's terrace (World/RoofTerrace, docs/BUILDING_SHAPES.md "Roof terraces"): its paving and what stands on it, on the biggest
+    /// A roof's terrace (World/Buildings/RoofTerrace, docs/BUILDING_SHAPES.md "Roof terraces"): its paving and what stands on it, on the biggest
     /// clear rectangle of the roof inside the parapet. In the wall buffer with the roof's plant (the chunk's collider takes it: the sofas are
     /// stood on, the pavilion walked into); what glows, in the lit glass of a block with power. Far off only what a skyline shows: the
     /// paving, the pavilion, the fire, the pool and the beds' boxes.

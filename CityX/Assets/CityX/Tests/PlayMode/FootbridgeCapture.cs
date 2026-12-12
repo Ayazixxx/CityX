@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: the footbridges (World/Footbridges) in the real city -- from the street under one, from on its deck, and a street with
+    /// Not a test: the footbridges (World/Bridges/Footbridges) in the real city -- from the street under one, from on its deck, and a street with
     /// several -- to Logs/CityShots/bridge-*.png. Explicit; needs -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]

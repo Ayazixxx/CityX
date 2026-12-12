@@ -884,7 +884,7 @@ namespace CityX.World
                     into.Add(StairClearing(site, s, length, margin));
                 }
             }
-            // The stair up to its roof (World/RoofStairs), as a bridge's stair down to the street.
+            // The stair up to its roof (World/Buildings/RoofStairs), as a bridge's stair down to the street.
             RoofStair roof = RoofStairs.Cached(site);
             if (roof != null && roof.Stair.Wall == wall)
             {
@@ -1686,7 +1686,7 @@ namespace CityX.World
         }
 
         /// <summary>
-        /// A zig-zag stair tower against a wall of a building for something other than a bridge (World/RoofStairs: one up to the roof): from
+        /// A zig-zag stair tower against a wall of a building for something other than a bridge (World/Buildings/RoofStairs: one up to the roof): from
         /// <paramref name="top"/> (a world height), where it starts <paramref name="u"/> along the wall, down to the paving, running
         /// <paramref name="way"/> along the wall (+1 toward its far end, -1 toward its start). Null where it will not fit
         /// (<see cref="SwitchbackStair"/>), or it would climb more than <paramref name="maxRise"/>.

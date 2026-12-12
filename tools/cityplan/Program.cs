@@ -801,7 +801,7 @@ public static class Program
             }
             return 0;
         }
-        // towers [seed] [chunkRadius]: the tall buildings round the spawn by mass and by the flags that keep a tower top (World/TowerTop) off them.
+        // towers [seed] [chunkRadius]: the tall buildings round the spawn by mass and by the flags that keep a tower top (World/Buildings/TowerTop) off them.
         if (args.Length > 0 && args[0] == "towers")
         {
             var w = CityX.World.Plan.PlanWorld.For(args.Length > 1 ? int.Parse(args[1]) : 88522927);

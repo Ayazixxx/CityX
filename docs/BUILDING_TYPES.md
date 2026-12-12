@@ -198,7 +198,7 @@ sunny landing by the tutorial house). On the game scale only; the classic city t
   in among them (up to population 0.68 and 0.62), the old quarter held low (8-20 m at the classic scale). Mid-density buildings are taller
   (`PlanConfig.MidRiseLow/Span` 16 + up to 48 m, was 10 + 28). On the new seed: Downtown 26 % of buildings (89 m on average), Business
   26 % (59 m), Living 40 % (58 m), Old quarter 5 % (19 m), Industrial 3 % (22 m).
-- **Every building has a type** (`World/BuildingType.cs`, `BuildingTypes.For(site)`): from its district, size and seed. Apartments 35 %,
+- **Every building has a type** (`World/Buildings/BuildingType.cs`, `BuildingTypes.For(site)`): from its district, size and seed. Apartments 35 %,
   office blocks 19 %, housing blocks 17 %, office towers 17 %, hotels 8 %, old walk-ups 1.5 %, warehouses and workshops 1.6 %; car parks
   and malls keep theirs. A walk-up is four storeys at most, an office tower 60 m at least, a hotel 25 m at least. **The outside follows
   the type** (`WindowGrid.PickStyle`): homes mostly separate windows in a wall, offices mostly glass; balconies and walkways only on homes
@@ -378,7 +378,7 @@ What the owner decided (above, "Elevators"), built:
   it stands at opens the doors again. A call made while it is busy is served next. It stays where it was last sent.
 - **Without power** (nine buildings in ten today: nothing in the game turns the power back on yet): the cabin is stuck at the top
   floor and the buttons only click. E on a landing's doors forces them apart for good; behind them is the shaft: a drop to the pit,
-  and **a ladder** on its side wall beside the doorways (`World/LiftLadder.cs`), from the pit to under the cabin. Jump while level
+  and **a ladder** on its side wall beside the doorways (`World/Buildings/LiftLadder.cs`), from the pit to under the cabin. Jump while level
   with a forced doorway steps off onto its landing (`Ladder.Landings`, `PlayerLadder.LandingAt`); at a shut one it hops back as on
   any ladder. So a dead tower is climbed from the street by forcing the ground floor's doors, and each storey wanted on the way.
 - **In a session** (`Character/Network/LiftsNetwork`): only the presses are sent (call, send, force), each machine runs the same

@@ -162,7 +162,7 @@ replace them with their own). Built so far, in the order of section 5:
 
 1. **Material and light pass.** One facade shader (`View/Shaders/CityXFacade.shader`, URP Lit's passes with the surface replaced) reads each vertex's *look*
    (`View/Buildings/SurfaceLook.cs`: tint, one of eight wall materials, wear) and draws it from texture arrays. `MeshBuffer` carries a `Look` and a `UvOffset` per building.
-   `World/BuildingLook.cs` decides a building's walls, ground floor, roof, trim, frames and glass tint from its seed, zone and facade style (restrained palettes,
+   `World/Buildings/BuildingLook.cs` decides a building's walls, ground floor, roof, trim, frames and glass tint from its seed, zone and facade style (restrained palettes,
    district wear). The eight materials (`View/Buildings/FacadeTextures.cs`: concrete, brick, plaster, metal, stone, tile, glazed spandrel, roof) are drawn procedurally to
    `View/Textures/FacadeAlbedo.png` and `FacadeNormal.png` (4 x 2 grids of 512 px tiles, imported as texture arrays). **Replace the two PNGs with your own set on the same
    grid and slice order and they are used as they are** (`CityX/Generate Facade Textures` never overwrites existing ones; `Regenerate` does). The roof is its own material, in
@@ -207,7 +207,7 @@ rasterize each chunk's paint into a small mask the road shader reads (needs a pe
 
 Reported with screenshots: floating staircases, some blocking streets. On a slope a building's floor is set by the highest ground under it, so a
 downhill front door can be metres up; its flight ran straight OUT from the door, sized from the ground 2 m out, so on a falling slope the foot
-hung in the air and a tall rise carried it across the pavement into the road. Now (`World/EntranceStairs.cs`, `CityMeshBuilder.AddEntranceStairs`)
+hung in the air and a tall rise carried it across the pavement into the road. Now (`World/Buildings/EntranceStairs.cs`, `CityMeshBuilder.AddEntranceStairs`)
 a landing stands in front of the door and the flight runs down ALONG the wall, on whichever side the ground comes up to meet it sooner; every step
 is a solid block down to the paving under it, and the flight stops at the first step the ground reaches. Tests: `EntranceStairsTests`.
 

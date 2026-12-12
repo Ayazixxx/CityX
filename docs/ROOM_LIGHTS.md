@@ -14,7 +14,7 @@ the electricity back on later."
   (warm); shops and lobbies = many small downlights (neutral).
 
 ## How it works
-- `World/RoomLighting.cs` (pure): every room -- each floor's open hall and its corner room (the rooms `BuildingStairs.RoomFor` carves) -- gets a
+- `World/Buildings/RoomLighting.cs` (pure): every room -- each floor's open hall and its corner room (the rooms `BuildingStairs.RoomFor` carves) -- gets a
   `LightPattern` by zone and seed (PanelGrid, FluorescentRows, Pendants, CentreFitting, Downlights), its fittings on a grid that keeps off the walls,
   the corner room and the stair holes (at most 16; nothing hangs below 3.2 m, the 2.6 m player's head room), 1-6 real light points (one per cell of a 1x1/2x2/3x3 split by room size), a colour per pattern,
   and a switch by the door (hall: front wall beside the entrance; corner room: inside, on the wall with its doorway), 1.45 m up.

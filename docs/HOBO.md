@@ -24,7 +24,7 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
   `SwordsmanBrain.Sheathing`; every other enemy keeps his weapon in hand (`CalmArmedShare` 1).
 - **Down the street** (owner, 2026-12-02: "make them walk down the sidewalks and wait for traffic lights to turn green to cross streets"): calm, he
   walks the pavements from corner to corner, round the block or over a painted crossing, at lights only on the white walking figure, standing at the
-  kerb till then, and stops to stand about now and then (`Character/NPC/StreetStroll`, pure, for any NPC; `World/StreetCrossings` gives the pavements and
+  kerb till then, and stops to stand about now and then (`Character/NPC/StreetStroll`, pure, for any NPC; `World/Streets/StreetCrossings` gives the pavements and
   crossings, and decides the zebras `CitySurfaceBuilder` paints). He keeps to his own line along the pavement and comes back to it round a lamp post. Put
   down out of doors he appears on the pavement. Where there is no street (indoors, a roof, a test's floor) he wanders as below. `HoboStreetCapture`: ten
   of them, 150 s in the real city, none stuck, 5 s in all in a road outside a crossing.

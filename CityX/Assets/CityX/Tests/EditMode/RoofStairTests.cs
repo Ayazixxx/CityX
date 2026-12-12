@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The stairs up the outside to the roofs (World/RoofStairs, docs/LAYERED_CITY_PLAN.md L3; owner, 2026-11-09: "improve upon ... layered
+    /// The stairs up the outside to the roofs (World/Buildings/RoofStairs, docs/LAYERED_CITY_PLAN.md L3; owner, 2026-11-09: "improve upon ... layered
     /// chongqing look"): which blocks have one and on which wall, that it is a stair a body can climb from the paving to the roof, that it
     /// stands clear of the roads, of every other building and of every other stair, that the roof's parapet opens where it comes on and the
     /// facade keeps clear of it, and that every machine puts the same stair in the same place.

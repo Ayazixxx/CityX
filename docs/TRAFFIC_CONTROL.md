@@ -18,7 +18,7 @@ The rulebook is the federal [MUTCD](https://mutcd.fhwa.dot.gov/htm/2009/part2/pa
 
 From memory, not checked: mounting a sign 7 ft up where people walk (2A.18), and the stop line 4 ft before the crossing (3B.16).
 
-## Which junction gets what (`World/TrafficPlan.cs`, pure)
+## Which junction gets what (`World/Streets/TrafficPlan.cs`, pure)
 
 The game has no traffic counts. A road's class (street, arterial, boulevard) and how built-up the place is (`PlanFields.Population`) stand for them. The thresholds are mine.
 
@@ -35,7 +35,7 @@ The game has no traffic counts. A road's class (street, arterial, boulevard) and
 
 In this city (seed 95998845) 254 of 1,834 junctions have lights (14%), 160 are all-way stops, 1,287 have a STOP on the side street and 133 have nothing (`tools/cityplan traffic` counts them and draws the map). American cities light roughly a tenth to a quarter of theirs. The spawn stands at lights.
 
-## How the lights are timed (`World/SignalTiming.cs`, pure)
+## How the lights are timed (`World/Streets/SignalTiming.cs`, pure)
 
 Fixed time: the main street's green, yellow, all-red, then the side street's.
 
@@ -67,7 +67,7 @@ Everything is drawn in boxes, as the city's other street furniture is. It is in 
 
 ## Every player sees the same light
 
-A lamp is a pure function of the plan (which is the seed's) and one clock (`World/SignalClock.cs`). In a session the clock is the session's own time (`NetworkedSignalClock`: FishNet's tick, which every machine keeps in step with the server's). Alone it is this machine's. Nothing is sent per light.
+A lamp is a pure function of the plan (which is the seed's) and one clock (`World/Streets/SignalClock.cs`). In a session the clock is the session's own time (`NetworkedSignalClock`: FishNet's tick, which every machine keeps in step with the server's). Alone it is this machine's. Nothing is sent per light.
 
 Late-night flashing follows each machine's own sky: the time of day is not yet shared between players, so two players can disagree about whether it is night at all. That is a gap of the day and night cycle, not of the lights.
 

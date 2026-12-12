@@ -185,10 +185,10 @@ namespace CityX.Tests
                 {
                     var lit = new MeshBuffer();
                     Build(site, far, new MeshBuffer(), new MeshBuffer(), lit, new MeshBuffer(), out _);
-                    // A floodlit billboard on the roof (World/RoofBillboards, 2026-10-15) lights its own face and lamps at night: over the roof, not a
+                    // A floodlit billboard on the roof (World/Buildings/RoofBillboards, 2026-10-15) lights its own face and lamps at night: over the roof, not a
                     // window (seed 45678679's building 483).
                     bool board = RoofBillboards.For(site).Exists;
-                    // And a roof terrace's fire, pool, lanterns and pavilion (World/RoofTerrace, 2026-12-10) glow on the roof's deck: what a
+                    // And a roof terrace's fire, pool, lanterns and pavilion (World/Buildings/RoofTerrace, 2026-12-10) glow on the roof's deck: what a
                     // terrace is at night, as its pictures are, and no window either.
                     bool terrace = RoofTerraces.KindFor(site) != RoofTerraceKind.None;
                     float roof = site.BaseHeight + site.Params.Height;

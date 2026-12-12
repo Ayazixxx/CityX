@@ -65,7 +65,7 @@ Meshy's arms-down model (the game's body is modelled and bound with its arms dow
 | Piece | What |
 |---|---|
 | `Items/HoodieColourways`, `Items/ItemColourway` | the colours; one colour of a wearable (the cape's and the gloves' use it too) |
-| `Wearables/Hoodie` | the worn hoodie: a `PrintableTop` |
+| `Wearables/Garments/Hoodie` | the worn hoodie: a `PrintableTop` |
 | `Wearables/Printing/PrintableTop` | a top a design can be pressed on (the T-Shirts and the Hoodies): its print fit, its design shown worn and on the ground |
 | `Wearables/Editor/HoodieBuilder` | the mesh, the flat ground mesh, one prefab and material a colour, the print fit, the body hidden under it |
 
@@ -92,7 +92,7 @@ and the hips' skin up to 4 cm over the waistband (hidden where covered, its cut 
 Owner: "fix the belt loops from the jeans clipping through the hoodie". The jeans' waistband was drawn in for a T-shirt's hem when they were
 fitted (docs/BLACK_JEANS.md), but the hoodie hangs closer round the hips, and the belt loops, 4 cm off the band, came out through it above its
 hem, most of all from below. Now trousers worn under any top (not under a coat, which has its own rule) are tucked inside it
-(`Wearables/UnderTop`, used by `SkinnedGarmentCombiner`): the top's cloth is read round the trunk as a cylinder, an angle and a height a
+(`Wearables/Garments/UnderTop`, used by `SkinnedGarmentCombiner`): the top's cloth is read round the trunk as a cylinder, an angle and a height a
 cell, and wherever it lies round the trousers they are kept 3.5 cm inside its innermost layer (room for the two to move apart in a sprint;
 1 cm left a loop showing mid-stride). Below its hem, and where it is not, the trousers are as they were. Made once for a pair and a top.
 `UnderTopTests`; `HoodieWaistCapture` (`hoodiewaist-*.png`: from below as the camera looks up, the side, behind, in a sprint).

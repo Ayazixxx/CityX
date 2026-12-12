@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The service side of a building (World/WallFixtures): pipes, ducts, lamps and meter cabinets on the walls that face an alley, a yard or
+    /// The service side of a building (World/Buildings/WallFixtures): pipes, ducts, lamps and meter cabinets on the walls that face an alley, a yard or
     /// a court. Never on the door's wall or a street front, never across glass, never where a body's head goes, and really in the mesh.
     /// </summary>
     public sealed class WallFixtureTests

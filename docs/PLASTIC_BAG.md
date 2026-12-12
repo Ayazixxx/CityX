@@ -15,14 +15,14 @@ to make a plastic bag wearable on head, something like this".
 
 ## How it is built
 
-- **Drawn in code** (`Wearables/PlasticBagShape.cs`), about the head's centre, so it sits on the Head bone with no offset
+- **Drawn in code** (`Wearables/Garments/PlasticBagShape.cs`), about the head's centre, so it sits on the Head bone with no offset
   (`PlasticBag : HeadWearable`). 3,640 triangles, one skin drawn from both sides.
 - **Crumpled twice, from one pattern** (`Facets`: flat-sided cells, bigger ones with smaller ones in them, as crumpled film has). In
   the shape each cell is puffed out and creased in along its edges, with folds hanging down the lower half, big enough to break the
   outline. And in its picture (`Shade`, baked by `PlasticBagBuilder` to a 512 x 256 grey map tinted the bag's pale colour): under the
   cel shading a pale thing is one flat tone however it is dented, so each small cell is drawn in one of three tones with a darker
   line down each crease. The first version, shape alone, was a smooth white helmet.
-- **See-through, and still outlined** (`Wearables/ThinFilm.cs`). The cel look's black lines are found in the frame's depth and normals
+- **See-through, and still outlined** (`Wearables/Fitting/ThinFilm.cs`). The cel look's black lines are found in the frame's depth and normals
   after the solid world is drawn, so a thing drawn with the see-through things has none: made an ordinary see-through material, the
   bag stood there with no outline. So it is a solid thing's material that is blended: drawn at the end of the solid world (after the
   head), writing its depth, laid over what is behind it by its colour's alpha, its outer face only. The bag sets this on its own copy

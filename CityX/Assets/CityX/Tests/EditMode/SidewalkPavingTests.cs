@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The sidewalk as an American one (World/Sidewalks, docs/AMERICAN_STREETS.md): concrete scored into flags whose joints run square to
+    /// The sidewalk as an American one (World/Streets/Sidewalks, docs/AMERICAN_STREETS.md): concrete scored into flags whose joints run square to
     /// the sidewalk's own street, the first a kerb stone's width in from the edge and the last at the back of the walk; and the street the
     /// chunks build is laid that way.
     /// </summary>

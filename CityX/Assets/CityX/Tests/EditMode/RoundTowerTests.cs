@@ -189,7 +189,7 @@ namespace CityX.Tests
                             // Within the circle, give or take the parapet's coping, awnings, signs and the entrance steps at the door.
                             Assert.LessOrEqual(new Vector2(v.x, v.z).magnitude, radius + 4.0f + steps, $"#{site.Id} far={far}: a vertex far off the circle");
                             Assert.GreaterOrEqual(v.y, lowest, $"#{site.Id}: below the podium (and its entrance stairs' footing)");
-                            // Nothing over the tallest antenna mast, or over the tower's own top (World/TowerTop: a spire on a tall round tower).
+                            // Nothing over the tallest antenna mast, or over the tower's own top (World/Buildings/TowerTop: a spire on a tall round tower).
                             Assert.LessOrEqual(v.y, site.Top + Mathf.Max(30.0f, TowerTop.For(site).Height + 1.0f), $"#{site.Id}: above the tallest antenna mast");
                         }
                         Assert.AreEqual(0, b.Triangles.Count % 3);

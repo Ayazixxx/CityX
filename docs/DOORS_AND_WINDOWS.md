@@ -53,7 +53,7 @@ of the longer articles blocked the fetch, so those points come from the search s
   code (`DoorSounds`), so the game gains no audio files.
 - Not done: a character reach/push animation (there is no such clip), auto-close, locked doors.
 
-**Windows** (`World/GlassDamage.cs`, `View/Glass/GlassBreaker.cs`, `Character/Combat/SoulsSwordCombat.cs`,
+**Windows** (`World/Glass/GlassDamage.cs`, `View/Glass/GlassBreaker.cs`, `Character/Combat/SoulsSwordCombat.cs`,
 `Character/Movement/PlayerLocomotion.cs`, `Weapons/Melee/ThrownBottle.cs`)
 - Blows have a **strength**. A fist or a bullet is *light* (a whole pane cracks, a second blow shatters it,
   as before). A **sword swing** (the blade is traced through space each active frame, so a fast swing cannot
@@ -247,7 +247,7 @@ Unity glass generates a 2D pattern at the impact, clips it to the pane and extru
 **What changed.**
 - Before: the pane vanished and the same twelve small pre-made prisms (convex mesh colliders) popped out of the point it was hit, whatever its
   size.
-- Now: `World/GlassFracture` (pure) cuts the pane's real rectangle (`View/Glass/GlassPaneFrame`: the cell less the frame's insets, a shop window's
+- Now: `World/Glass/GlassFracture` (pure) cuts the pane's real rectangle (`View/Glass/GlassPaneFrame`: the cell less the frame's insets, a shop window's
   big glass on the entrance row, at the depth the blow landed) into 7 to 11 radial cracks from the impact crossed by three jittered rings
   (10, 30, 70 cm); a big pane's outer corners are cut across once or twice more; at most 56 pieces, covering the pane exactly.
 - `View/Glass/GlassFractureBurst`: each piece a thin slab (8 mm) with a box collider and a body. The slivers round the blow are knocked through the
@@ -309,7 +309,7 @@ heavy blow. Test: `CrackedPaneKnockPlayTests` (a body walking into a cracked win
 
 Owner: "can you make the sliding glass doors fracturable like the glass windows". A sliding door's two panels and a pair's two leaves (the doors
 onto the balconies and a footbridge's doorway) each hold a sheet of glass, and each sheet is now a pane of its own in `GlassDamage`
-(`World/DoorGlass`: its key is the door's unit and the panel, past every window's column). Shot, it takes a bullet hole and cracks, the
+(`World/Glass/DoorGlass`: its key is the door's unit and the panel, past every window's column). Shot, it takes a bullet hole and cracks, the
 fifth bullet or a blow brings it down into its own pieces (`GlassFractureBurst`, cut from the sheet where it stands: `GlassPaneFrame`), and
 something walking into a cracked one breaks it into its pieces too. The damage goes with the sheet: a cracked panel slides open cracked, a
 broken leaf swings open empty, and a cracked or broken sheet is walkable like a cracked window (a locked door's broken half lets a body
@@ -331,13 +331,13 @@ a late message that changes nothing, a late joiner), `DoorGlassCapture` (`Logs/C
 
 Owner: "make it so the sky bridges that have windows have shatterable windows. right now the windows dont shatter on the skybridges that have
 them". An enclosed bridge's long window was one clear sheet down each stretch, drawn under the mullions and known to nothing that breaks glass.
-Now each bay between two mullions is a pane of its own in `GlassDamage` (`World/BridgeGlass`: keyed to the bridge's lower-numbered building,
+Now each bay between two mullions is a pane of its own in `GlassDamage` (`World/Bridges/BridgeGlass`: keyed to the bridge's lower-numbered building,
 which draws it; its column past every door's, from the bridge, its side, its stretch and its bay). Shot, a bay takes a bullet hole and cracks,
 the fifth bullet or a blow brings it down into its own pieces, something walking into a cracked one breaks it, and a broken one is open between
 its mullions (a body can climb through); the bays either side stay whole. A bay on a flight is slanted, not a rectangle: cracked it has no
 holes cut in it, and broken it throws the old handful of shards. Its break is shared like any pane's.
 
-`World/BridgeOutline` is now the one shape of a bridge in plan (its walking line pushed into the walls, its two edges, the stretches a rail or a
+`World/Bridges/BridgeOutline` is now the one shape of a bridge in plan (its walking line pushed into the walls, its two edges, the stretches a rail or a
 corridor's wall stands on, the bays), moved out of `CityMeshBuilder.Footbridges` so the mesh, the glass a blow finds (`BridgeGlass.TryPaneAt`,
 asked by `GlassBreaker` when the blow is on no building's pane: a bridge is over the street) and the pieces (`GlassPaneFrame`) agree.
 

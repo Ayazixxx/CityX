@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CityX.View
 {
-    /// <summary>The street lights along each driven street (World/StreetLights, docs/AMERICAN_STREETS.md), stood on the pavement chunk by chunk.</summary>
+    /// <summary>The street lights along each driven street (World/Streets/StreetLights, docs/AMERICAN_STREETS.md), stood on the pavement chunk by chunk.</summary>
     public static partial class CitySurfaceBuilder
     {
         /// <summary>

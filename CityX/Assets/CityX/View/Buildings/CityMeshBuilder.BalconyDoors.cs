@@ -5,7 +5,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// The doors onto the balconies (World/BalconyDoors): in the back wall of an apartment block, where a flat's door takes the place of a window in
+    /// The doors onto the balconies (World/Glass/BalconyDoors): in the back wall of an apartment block, where a flat's door takes the place of a window in
     /// every row, the doorway is cut through both faces of the wall and the door is built in it -- its frame (jambs, head, a threshold barely proud
     /// of the floor) and its panels or leaves: a sliding door's fixed panel on the outer track and its sliding one on the inner; a pair of glazed
     /// doors hinged at the jambs; or one solid door like the street doors, with a lever handle on each face.
@@ -304,7 +304,7 @@ namespace CityX.View
         [System.ThreadStatic] private static DoorPane[] s_doorPanes;
 
         /// <summary>
-        /// The glass of a door's panels or leaves (World/DoorGlass), each sheet as its damage has it: whole (the door's own glass, both faces),
+        /// The glass of a door's panels or leaves (World/Glass/DoorGlass), each sheet as its damage has it: whole (the door's own glass, both faces),
         /// cracked (the cracked glass, with a real hole and a crack decal at every bullet that hit it, and a trigger box a knock or a bullet finds:
         /// a cracked sheet is walkable, like a cracked window), or gone (its frame stands empty). <paramref name="floorY"/> is the building's floor
         /// in this frame (the door's heights are above it). A sheet standing in its wall has a street side, the one toward

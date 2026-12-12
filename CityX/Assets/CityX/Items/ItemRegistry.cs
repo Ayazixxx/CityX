@@ -210,10 +210,10 @@ namespace CityX.Items
         {
             [HoodedCloak] = new ItemDefinition(HoodedCloak, "Hooded Cloak", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
             [MidnightCoat] = new ItemDefinition(MidnightCoat, "Midnight Coat", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
-            // Meshy's parka remodelled onto this body (Wearables/FurHoodedParka); each colour is its own item.
+            // Meshy's parka remodelled onto this body (Wearables/Garments/FurHoodedParka); each colour is its own item.
             [GreenFurHoodedParka] = new ItemDefinition(GreenFurHoodedParka, "Green Fur Hooded Parka", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
             [MaroonFurHoodedParka] = new ItemDefinition(MaroonFurHoodedParka, "Maroon Fur Hooded Parka", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
-            // The owner's open-fronted hooded coat, made here (Wearables/HoodedCoat); each colour its own item; /hoodon puts its hood up.
+            // The owner's open-fronted hooded coat, made here (Wearables/Garments/HoodedCoat); each colour its own item; /hoodon puts its hood up.
             [BrownCoat] = new ItemDefinition(BrownCoat, "Brown Coat", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
             [BlackCoat] = new ItemDefinition(BlackCoat, "Black Coat", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
             [TShirt] = new ItemDefinition(TShirt, "T-Shirt", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
@@ -233,14 +233,14 @@ namespace CityX.Items
             [LongSleeveTShirt] = new ItemDefinition(LongSleeveTShirt, "Long Sleeve T-Shirt", ItemDefinition.WearableCategory, EquipSlots.Torso, 1),
             [BlackLongSleeveTShirt] = new ItemDefinition(BlackLongSleeveTShirt, "Black Long Sleeve T-Shirt", ItemDefinition.WearableCategory,
                 EquipSlots.Torso, 1),
-            // Denim jeans: the owner's cut of a Meshy model, fitted to this body (Wearables/Jeans), in black, blue, black-and-red, maroon, khaki and grey.
+            // Denim jeans: the owner's cut of a Meshy model, fitted to this body (Wearables/Garments/Jeans), in black, blue, black-and-red, maroon, khaki and grey.
             [BlackJeans] = new ItemDefinition(BlackJeans, "Black Jeans", ItemDefinition.WearableCategory, EquipSlots.Legs, 1),
             [BlueJeans] = new ItemDefinition(BlueJeans, "Blue Jeans", ItemDefinition.WearableCategory, EquipSlots.Legs, 1),
             [BredJeans] = new ItemDefinition(BredJeans, "Bred Jeans", ItemDefinition.WearableCategory, EquipSlots.Legs, 1),
             [MaroonJeans] = new ItemDefinition(MaroonJeans, "Maroon Jeans", ItemDefinition.WearableCategory, EquipSlots.Legs, 1),
             [Khakis] = new ItemDefinition(Khakis, "Khakis", ItemDefinition.WearableCategory, EquipSlots.Legs, 1),
             [GreyJeans] = new ItemDefinition(GreyJeans, "Grey Jeans", ItemDefinition.WearableCategory, EquipSlots.Legs, 1),
-            // A pair of chunky sneakers: the owner's trim of a Meshy model, each shoe on its foot (Wearables/Shoes), in white, in black and white, and all black.
+            // A pair of chunky sneakers: the owner's trim of a Meshy model, each shoe on its foot (Wearables/Garments/Shoes), in white, in black and white, and all black.
             [WhiteSneaker] = new ItemDefinition(WhiteSneaker, "White Sneaker", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),
             [BWSneakers] = new ItemDefinition(BWSneakers, "BW Sneakers", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),
             [BlackSneakers] = new ItemDefinition(BlackSneakers, "Black Sneakers", ItemDefinition.WearableCategory, EquipSlots.Shoes, 1),
@@ -302,19 +302,19 @@ namespace CityX.Items
             [TwoLitreBottle] = new ItemDefinition(TwoLitreBottle, "2 Liter Plastic Bottle", JunkCategory, string.Empty, BrokenPlasticStack),
             // Hats and helmets on the head; the face (the mask slot) is worn beside them.
             [KnightHelmet] = new ItemDefinition(KnightHelmet, "Knight Helmet", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
-            // A wide straw hat: Meshy's, cut off its figure (Wearables/FarmerHat).
+            // A wide straw hat: Meshy's, cut off its figure (Wearables/Headwear/FarmerHat).
             [FarmerHat] = new ItemDefinition(FarmerHat, "Farmer Hat", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
-            // A shopping bag pulled down over the head (Wearables/PlasticBag, drawn in code): it covers the whole head, so a helmet.
+            // A shopping bag pulled down over the head (Wearables/Garments/PlasticBag, drawn in code): it covers the whole head, so a helmet.
             [PlasticBag] = new ItemDefinition(PlasticBag, "Plastic Bag", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
-            // The Crimson Claw's own head, worn (Wearables/ClawSkull).
+            // The Crimson Claw's own head, worn (Wearables/Headwear/ClawSkull).
             [ClawSkull] = new ItemDefinition(ClawSkull, "Claw Skull", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
-            // The owner's furry mask for their superhero Squirrel Boy (Wearables/SquirrelMask): it covers the whole head, ears on top, so a helmet.
+            // The owner's furry mask for their superhero Squirrel Boy (Wearables/Headwear/SquirrelMask): it covers the whole head, ears on top, so a helmet.
             [SquirrelMask] = new ItemDefinition(SquirrelMask, "Squirrel Mask", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
-            // White paper cinema glasses, red and blue lenses seen through (Wearables/ThreeDGlasses): on the face, so with any hat.
+            // White paper cinema glasses, red and blue lenses seen through (Wearables/Headwear/ThreeDGlasses): on the face, so with any hat.
             [ThreeDGlasses] = new ItemDefinition(ThreeDGlasses, "3D Glasses", ItemDefinition.WearableCategory, EquipSlots.Mask, 1),
-            // A plain wooden round shield on the left forearm, to test shields with until the owner's model (Wearables/RoundShield, docs/SHIELD.md).
+            // A plain wooden round shield on the left forearm, to test shields with until the owner's model (Wearables/Shields/RoundShield, docs/SHIELD.md).
             [RoundShield] = new ItemDefinition(RoundShield, "Round Shield", "shield", EquipSlots.Shield, 1),
-            // The riot shield (owner, 2026-11-18; Wearables/RiotShield, docs/SHIELD.md): beside a pistol, a one-handed melee weapon or a wand.
+            // The riot shield (owner, 2026-11-18; Wearables/Shields/RiotShield, docs/SHIELD.md): beside a pistol, a one-handed melee weapon or a wand.
             [RiotShield] = new ItemDefinition(RiotShield, "Riot Shield", "shield", EquipSlots.Shield, 1),
             // Magic staffs (docs/STAFFS.md): the spell on the click, every shot paying mana. Drawn in code until the owner's models.
             [ArcaneStaff] = new ItemDefinition(ArcaneStaff, "Arcane Staff", "weapon", EquipSlots.Primary, 1),

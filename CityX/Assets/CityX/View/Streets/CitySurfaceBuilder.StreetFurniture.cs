@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// What stands along each sidewalk's kerb (World/StreetFurniture, docs/AMERICAN_STREETS.md), stood chunk by chunk, and the marks of
+    /// What stands along each sidewalk's kerb (World/Streets/StreetFurniture, docs/AMERICAN_STREETS.md), stood chunk by chunk, and the marks of
     /// the parking stalls in the road beside the meters.
     /// </summary>
     public static partial class CitySurfaceBuilder

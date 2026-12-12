@@ -5,7 +5,7 @@ Owner, 2026-12-07: "the level comes from where it is. make the level visible whe
 
 ## What it does
 
-- **A place has a level** (`World/AreaLevels`): level 1 within 300 m of where every character starts (Old Guy's house), then one
+- **A place has a level** (`World/Mobs/AreaLevels`): level 1 within 300 m of where every character starts (Old Guy's house), then one
   more every 150 m further out, up to level 30 on the surface (about 4.7 km out). The zones below and above (Sewers and on,
   `docs/GAME_DESIGN.md`) are meant to take over from there; nothing spawns in them yet.
 - **Each enemy rolls its own level in its place's band**: the place's level or up to 2 above, as a World of Warcraft zone holds a range.

@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The rules of rain (World/Weather.cs). Every number the visuals and the
+    /// The rules of rain (World/State/Weather.cs). Every number the visuals and the
     /// gameplay read is pinned here, including the ORDERINGS the research says
     /// matter: wetness rises fast and falls slowly, sheen fades before
     /// darkness, far thunder is quieter, later and duller.

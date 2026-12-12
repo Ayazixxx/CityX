@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// What stands in the alleys and yards inside a block (World/BlockGrounds): fences of four kinds, a span at a time, and the dumpsters,
+    /// What stands in the alleys and yards inside a block (World/Ground/BlockGrounds): fences of four kinds, a span at a time, and the dumpsters,
     /// crates and pallets against their walls. All boxes and quads in the chunk's own mesh.
     /// </summary>
     public static partial class CityProps

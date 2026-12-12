@@ -187,7 +187,7 @@ namespace CityX.Tests
                 Debug.Log($"CityX stair capture: the steepest street near the spawn, {steepest.Length:F0} m at {steepestGrade:P0}, {((foot + head) * 0.5 - spawn).Length:F0} m away");
             }
 
-            // The raised front door near the spawn whose stair folds into the most lanes (World/EntranceStairs.PlanFolded, 2026-10-16): from the road
+            // The raised front door near the spawn whose stair folds into the most lanes (World/Buildings/EntranceStairs.PlanFolded, 2026-10-16): from the road
             // in front, off to the side its first flight runs to, and from above the road at the door's height.
             BuildingSite folded = BuildingSite.None;
             EntranceStairs.Folded foldedStair = null;

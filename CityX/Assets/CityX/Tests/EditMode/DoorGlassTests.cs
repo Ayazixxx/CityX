@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The glass in the doors (World/DoorGlass; owner, 2026-10-16: "can you make the sliding glass doors fracturable like the glass windows"): every
+    /// The glass in the doors (World/Glass/DoorGlass; owner, 2026-10-16: "can you make the sliding glass doors fracturable like the glass windows"): every
     /// sliding door and pair has two sheets inside its doorway; the glass the city draws is exactly the glass a blow finds, shut and open; a cracked
     /// sheet is drawn cracked with its holes and leaves a trigger box, a broken one leaves its frame empty; and the messages that share broken glass
     /// between players (Character.GlassDamageNetwork) carry a pane and its holes, and merging one never takes a pane backwards.

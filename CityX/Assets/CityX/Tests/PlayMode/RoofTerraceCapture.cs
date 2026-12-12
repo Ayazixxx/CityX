@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: the roof terraces (World/RoofTerrace) in the game's own city -- one roof of each kind (a garden, a fire lounge, a pool
+    /// Not a test: the roof terraces (World/Buildings/RoofTerrace) in the game's own city -- one roof of each kind (a garden, a fire lounge, a pool
     /// lounge, a green roof) and one on a setback under a tower, each from over its corner and from a body's eye on the roof, by day, and
     /// the ones with power again by night -- to Logs/CityShots/roof-terrace-*.png. Explicit; needs -Graphics.
     /// </summary>

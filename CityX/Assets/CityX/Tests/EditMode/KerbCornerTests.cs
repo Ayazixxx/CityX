@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The kerb going round each street corner in an arc (World/KerbCorners, docs/AMERICAN_STREETS.md): the rule's own geometry on the real
+    /// The kerb going round each street corner in an arc (World/Streets/KerbCorners, docs/AMERICAN_STREETS.md): the rule's own geometry on the real
     /// city's corners, and the street the chunks build from it (road in the corner, pavement behind the arc, the kerb round it).
     /// </summary>
     public sealed class KerbCornerTests

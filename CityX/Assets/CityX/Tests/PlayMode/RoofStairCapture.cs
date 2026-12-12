@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: the stairs up the outside to the roofs (World/RoofStairs, docs/LAYERED_CITY_PLAN.md L3) in the city as it is played, to
+    /// Not a test: the stairs up the outside to the roofs (World/Buildings/RoofStairs, docs/LAYERED_CITY_PLAN.md L3) in the city as it is played, to
     /// Logs/CityShots/roofstairs-*.png: the first few near the spawn, each from the street, from along its wall, from the roof looking out
     /// through the opening in the parapet and from over its top looking down it; and the first one's street without the stairs and with
     /// them. Explicit; needs -Graphics.

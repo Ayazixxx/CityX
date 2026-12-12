@@ -41,7 +41,7 @@ Kept from the owner: no steps along roads (`feedback_no_stepped_sidewalks`), not
 The plan keeps its sharp corners: blocks, lots, pavements and junction plates are all cut from them, and none of that changed (no new
 world seed). What changed is what the chunks build at each corner.
 
-- **The rule** is `World/KerbCorners.TryAt` (pure): the arc round one vertex of a block's kerb, or none. Its radius is 4 m, 6 m or 7.5 m
+- **The rule** is `World/Streets/KerbCorners.TryAt` (pure): the arc round one vertex of a block's kerb, or none. Its radius is 4 m, 6 m or 7.5 m
   by the smaller of the two roads that meet (10, 15 and 19 ft at the city's 1.3 times life). It is made smaller where it would take more
   than 30% of either kerb it joins, reach more than 7 m along one (what stands along a pavement keeps 8 m off corners), or leave less
   than 1.5 m of pavement at the corner of the lots; under 1.5 m the corner stays sharp. Only a real corner is rounded (55 to 135
@@ -61,7 +61,7 @@ world seed). What changed is what the chunks build at each corner.
 
 ### Street lights (2026-11-05)
 
-- **The rule** is `World/StreetLights.Along` (pure): the lamps of one road, staggered from one side to the other, at most 44 m apart on
+- **The rule** is `World/Streets/StreetLights.Along` (pure): the lamps of one road, staggered from one side to the other, at most 44 m apart on
   a street, 36 m on an arterial, 32 m on a boulevard (100 to 150 ft at the city's 1.3 times life; a street shorter than half that has one
   lamp, at its middle), none within 13 m of a junction (the
   corner's arc, its lights and its signs have that stretch). The pole stands on the pavement 0.75 m in from the kerb; the arm reaches
@@ -86,7 +86,7 @@ east the joints crossed the walk at a slant, and it read as a plaza's paving, no
 - **The surface** is poured concrete scored into flags 2 m square (5 ft at the city's 1.3 times life): one tone from flag to flag, the
   tooled joints dark with a smooth margin beside them, the broom's lines across the walk between (`FacadeTextures.Paving`; the atlases
   are baked from it by `CityX/Regenerate Facade Textures`). The same slice is the mall's floor, the plazas' and the sky hub's paving.
-- **The joints run square to the street.** `World/Sidewalks.TryAlong` (pure) gives each side of a block its own frame: rows along the
+- **The joints run square to the street.** `World/Streets/Sidewalks.TryAlong` (pure) gives each side of a block its own frame: rows along the
   kerb, the first joint 0.2 m in from the kerb's face (so the kerb reads as a stone of its own), and the rows fitted so the last joint
   is the back of the walk. What lies behind the sidewalks is laid along the block's longest side (`Sidewalks.Behind`), and so is a
   plaza's ground.
@@ -100,7 +100,7 @@ east the joints crossed the walk at a slant, and it read as a plaza's paving, no
 
 ### What stands along the kerb (2026-11-05)
 
-- **The rule** is `World/StreetFurniture.Along` (pure): along every driven street on the ground, in the strip by the kerb (its middle
+- **The rule** is `World/Streets/StreetFurniture.Along` (pure): along every driven street on the ground, in the strip by the kerb (its middle
   0.85 m in; a meter 0.45 m, a hydrant 0.6 m), never within 8 m of a junction, and never in a street light's pole or another thing's
   place. The walk behind it is left clear.
 - **At a corner**, walking in from it: a bin, a blue mailbox, two or three newspaper boxes each in its own colour. Not every corner has

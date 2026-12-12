@@ -28,7 +28,7 @@ torso is a metre long (shoulders at 1.9 m, 0.7 m across), the hands hang at 0.88
 
 ## What was done
 
-`World/OpenPropSizes.cs` says how much bigger than life each kind is made; `CitySurfaceBuilder.DrawPiece` draws it at life size and
+`World/Ground/OpenPropSizes.cs` says how much bigger than life each kind is made; `CitySurfaceBuilder.DrawPiece` draws it at life size and
 grows it about its foot (`CityProps.Grow`), and the room it is given on the ground (`OpenPiece.HalfX`, `HalfZ`) grows with it, so
 things keep clear of each other, of the kerbs and of the ways through as before (where one no longer fits, it is not put down).
 

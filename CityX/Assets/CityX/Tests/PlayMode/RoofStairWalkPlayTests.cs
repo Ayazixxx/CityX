@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The real player goes up a stair to a roof (World/RoofStairs) as a player does (owner, 2026-11-12: "walking up this staircase is super glitchy
+    /// The real player goes up a stair to a roof (World/Buildings/RoofStairs) as a player does (owner, 2026-11-12: "walking up this staircase is super glitchy
     /// and barely works"): walking and sprinting with the camera turned toward the walking line a little ahead at each landing, and walking with
     /// the camera kept up the flight it came up and the keys sidestepping round the landing. Measured: the posts under the upper flights stood up
     /// through the lower ones (a walk stuck on them), and the arms' remembered walls held a sprint at the first landing and threw it back down the

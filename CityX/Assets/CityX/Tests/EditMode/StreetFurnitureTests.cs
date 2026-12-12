@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// What stands along the sidewalks (World/StreetFurniture, docs/AMERICAN_STREETS.md): where the rule stands each thing along the real
+    /// What stands along the sidewalks (World/Streets/StreetFurniture, docs/AMERICAN_STREETS.md): where the rule stands each thing along the real
     /// city's streets (in the strip by the kerb, clear of the corners, of the street lights and of each other), and what the chunks build
     /// there (the thing itself on the pavement, a parking stall's mark in the road at each meter's line).
     /// </summary>

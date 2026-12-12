@@ -28,7 +28,7 @@ Nothing during the fall runs on a timer. The camera and the cloud follow the bod
   (pitch 80, 10 m) to beside the body (pitch 15, 9 m) between 45 m and 4 m above the ground.
 - **Where it lands** (owner, 2026-11-10: "make him fall far enough away from the buildings that the camera changes dont clip into the
   building"): not on the spawn itself (the driveway, 3.5 m from Old Guy's house) but on the most open ground within 40 m of it
-  (`World/OpenGround`, from the plan: furthest from any building, Old Guy's house counted, out from under the expressways, off the water),
+  (`World/Ground/OpenGround`, from the plan: furthest from any building, Old Guy's house counted, out from under the expressways, off the water),
   that is also level all round as far as the cameras swing out (`IntroCutscene.LevelAround`, looking down at the built ground: no stair,
   raised plaza or drop; a kerb is fine). And the camera comes in short of anything solid rather than into it (`KeptOutOfWalls`). Tried:
   the most open ground on the roads only (it landed on a big stair the plan does not count as a building).

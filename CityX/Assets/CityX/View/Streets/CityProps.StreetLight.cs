@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CityX.View
 {
-    /// <summary>The street light (World/StreetLights, docs/AMERICAN_STREETS.md): the American cobra-head on its tapered steel pole.</summary>
+    /// <summary>The street light (World/Streets/StreetLights, docs/AMERICAN_STREETS.md): the American cobra-head on its tapered steel pole.</summary>
     public static partial class CityProps
     {
         /// <summary>A street light's unlit lens: the grey of glass with nothing behind it.</summary>

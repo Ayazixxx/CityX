@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: the pedestrian street nearest the spawn (World/PedestrianStreets), from over its mouth by day and at dusk and from a person's
+    /// Not a test: the pedestrian street nearest the spawn (World/Streets/PedestrianStreets), from over its mouth by day and at dusk and from a person's
     /// eye at its end, to Logs/CityShots/street-pedestrian-*.png. Explicit; needs -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]

@@ -128,7 +128,7 @@ namespace CityX.View
             {
                 structures.Look = looks.Roof;
                 AddRoundSlabFace(structures, fp, Rect.zero, roofY, Vector3.up);
-                // A tall round tower's top (World/TowerTop) on the roof's square inside the parapet, the plant kept off it.
+                // A tall round tower's top (World/Buildings/TowerTop) on the roof's square inside the parapet, the plant kept off it.
                 TowerTop farTop = TowerTop.For(site);
                 Rect farTopGround = farTop.Exists
                     ? AddTowerTop(structures, PowerGrid.IsOn(site) ? glazing.Lit : null, farTop, -innerHalf, innerHalf, -innerHalf, innerHalf, roofY, looks, true)

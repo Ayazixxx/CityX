@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The posts under the street stairs (World/StairPosts; owner, 2026-11-12: "walking up this staircase is super glitchy and barely works", "the
+    /// The posts under the street stairs (World/Bridges/StairPosts; owner, 2026-11-12: "walking up this staircase is super glitchy and barely works", "the
     /// camera should ignore the support beams"): none goes up through a flight or a landing of its stair, a tower's stand outside its walk, one
     /// column a place, and the camera knows them.
     /// </summary>

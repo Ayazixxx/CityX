@@ -104,7 +104,7 @@ stations a building's worth each.
 
 ## Built so far
 
-**L2 footbridges (2026-10-15, `World/Footbridges.cs`, `View/Buildings/CityMeshBuilder.Footbridges.cs`).** Between two ordinary blocks of three floors or more
+**L2 footbridges (2026-10-15, `World/Bridges/Footbridges.cs`, `View/Buildings/CityMeshBuilder.Footbridges.cs`).** Between two ordinary blocks of three floors or more
 facing each other across a street 5-34 m wide (not round towers, sealed blocks, wings or set pieces; never on a wall of balconies or a walkway,
 a party wall, or where an expressway runs): a 2.8 m concrete deck with 1.25 m solid parapets and a handrail, from a doorway in a floor of one
 into a doorway in the matching floor of the other (the floors within 1.6 m of each other, the deck sloping between at no more than 1 in 10;
@@ -238,7 +238,7 @@ as steps on a steep street (22nd Street at Vicksburg, a 31.5 % block). Concrete 
   as steps (22nd Street at Vicksburg); the owner, with two screenshots of one beside a steep road at the spawn: *"the along side the road
   stairs look like shit and serve no purpose get rid of them"*. The sidewalks beside steep roads are sloping paving again, as before
   (`StepStreetTests` checks the sidewalks of the steepest streets near the spawn are the smooth slope).
-- **Step streets** (`World/StepStreets`): an ordinary street (not an arterial, a boulevard or a bridge) climbing 21 % or more from junction to
+- **Step streets** (`World/Streets/StepStreets`): an ordinary street (not an arterial, a boulevard or a bridge) climbing 21 % or more from junction to
   junction over 15 m or more -- where the car stalls, and steeper than San Francisco built streets to be driven -- is steps from the junction
   plate at one end to the plate at the other, the Vallejo, Filbert and Lyon Street way: the carriageway's width of concrete treads on the
   stairways' profile (pads of 1 m at the ends), a row of bollards across each end's pad closing it to cars, and on a wide street a terraced
@@ -270,7 +270,7 @@ as steps on a steep street (22nd Street at Vicksburg, a 31.5 % block). Concrete 
 
 **Outside stairs up to the roofs (2026-11-09): L3, a first pass.** Owner: *"improve upon the ... layered chongqing look"*. Until now the
 only outside stairs were the few that come down from a footbridge (8 near the spawn). A block now often has one of its own
-(`World/RoofStairs.cs`): a zig-zag tower against a side or back wall from the paving up to the roof, where an opening in the parapet lets
+(`World/Buildings/RoofStairs.cs`): a zig-zag tower against a side or back wall from the paving up to the roof, where an opening in the parapet lets
 it onto the roof. It is the bridges' own tower (`Footbridges.TowerOn`: flights of 18 steps doubling back on two lanes, a landing across
 both at each end, rails, posts to the ground), with a landing at the top outside the opening, level with the roof.
 
@@ -289,7 +289,7 @@ both at each end, rails, posts to the ground), with a landing at the top outside
   two parts either side of the opening (`AddParapetSide`), a cornice stops either side of it too (`AddBand`'s gap: across the opening it
   was a bar across a doorway), the roof's plant keeps off the roof just inside it, and what hangs on the wall (piers, fins, signs,
   air conditioners) keeps clear of the tower as it does of a bridge's stair (`Footbridges.ClearingsOn`).
-- **The posts** (`World/StairPosts`, 2026-11-12; owner: "walking up this staircase is super glitchy and barely works", "the camera should
+- **The posts** (`World/Bridges/StairPosts`, 2026-11-12; owner: "walking up this staircase is super glitchy and barely works", "the camera should
   ignore the support beams"): a post under each flight's middle and each landing's outer corners went from the ground up through every
   flight and landing under it, so a tower's steps had columns standing in them, and a body stuck on them. A tower's posts now stand just
   outside its open side, one column from the ground to the highest landing in each place, and none stands in a flight or a landing at
@@ -514,7 +514,7 @@ What stage 1 built (`World/Plan/MonorailPlanner.Beside.cs`, `MonorailStations.cs
   a few metres along its kerb or across the street (`StreetLights.Along`), street furniture is left out (`StreetFurniture.Stand`),
   a footbridge whose path meets a column or a tower is not built, nor one whose deck would cross the beams, the piers' heads or
   the cars (`Footbridges.ThroughTheMonorail`, `ThroughTheBeams`: the gap noted under "Not done" above, closed).
-- **Fronts beside it** (`World/MonorailFronts.cs`, given with a footbridge's clearings by `Footbridges.ClearingsOn`): balconies,
+- **Fronts beside it** (`World/Bridges/MonorailFronts.cs`, given with a footbridge's clearings by `Footbridges.ClearingsOn`): balconies,
   fixtures and ornament keep off the stretch of a wall a platform, a stair tower or a passing car is within 1.8 m of.
 - No new world seed: roads, lots and buildings are as they were. Lamps and furniture beside the line moved, and some footbridges
   across its streets are gone.
@@ -695,7 +695,7 @@ corner after corner, the line is on its strip for half its way only.
   each station is the street's side. A storey is some 6.4 m and the platforms stand about 16.5 m up, half way between two
   floors as a rule: the nearest floor is 2 to 3 m over or under the platform nearly everywhere. So a join is a stair, and the
   gap is wide enough to hold one along the wall.
-- **The join** (`World/StationJoins.cs`, `StationJoin`; one for a platform at the most, one to a building): a doorway in the
+- **The join** (`World/Bridges/StationJoins.cs`, `StationJoin`; one for a platform at the most, one to a building): a doorway in the
   building's wall on the storey nearest the platform's height, in the middle of a window column clear of the corners; a
   landing before it (2.4 m) at that storey's floor; a flight along the wall up or down (steps of 0.19 m at the most, 0.36 m
   treads, 3.6 m of rise at the most) to a landing at the platform's level, which the platform's parapet (a hall's wall under
@@ -770,7 +770,7 @@ street, in through one end wall and out through the other, the front along the s
   storey), so every system sees the same one with no cache to be ahead of: whole storeys (`MonorailNetwork.TunnelStoreys`),
   its floor the storey's the beams' undersides are in, or the next up where they are within 0.7 m under it (the beams lie in
   that floor); two storeys as a rule, 12.8 m.
-- **The walls** (`World/MonorailTunnels.cs`): each mouth is rows of openings in the wall (`BalconyDoor`, kind `Opening`, unit
+- **The walls** (`World/Bridges/MonorailTunnels.cs`): each mouth is rows of openings in the wall (`BalconyDoor`, kind `Opening`, unit
   `MouthUnit`, the whole row high, given with the footbridges' doorways by `Footbridges.DoorsOf`), so the near wall is cut on
   both faces by the builder that cuts every doorway, no window is hung in a mouth (`IsMouthCell`) and the facade is kept clear
   before it. The distant building and a tall one's upper part are one panel a wall: four round a mouth

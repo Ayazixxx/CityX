@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// What hangs on a building's service walls (World/WallFixtures, docs/OPEN_SPACE.md section 12): rainwater pipes, a kitchen's duct,
+    /// What hangs on a building's service walls (World/Buildings/WallFixtures, docs/OPEN_SPACE.md section 12): rainwater pipes, a kitchen's duct,
     /// bulkhead lamps and meter cabinets on the walls that face an alley, a yard or a court. Each stands on a pier between two window
     /// columns and is narrower than one.
     /// </summary>

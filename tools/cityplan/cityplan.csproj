@@ -16,20 +16,20 @@
     <Compile Include="..\..\CityX\Assets\CityX\World\Plan\*.cs" />
     <!-- The monorail planner, while it is being written (it moves into World/Plan). -->
     <Compile Include="..\monorail\src\*.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingSite.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingParams.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Buildings\BuildingSite.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Buildings\BuildingParams.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\ZoneKind.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\BuildingType.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Buildings\BuildingType.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\DeterministicRandom.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\GarageEntrances.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\StepStreets.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\PedestrianStreets.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\OpenSpace.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\OpenPropSizes.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.Furnishing.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\BlockGrounds.CarParks.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\TrafficPlan.cs" />
-    <Compile Include="..\..\CityX\Assets\CityX\World\SignalTiming.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Buildings\GarageEntrances.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Streets\StepStreets.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Streets\PedestrianStreets.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Ground\OpenSpace.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Ground\OpenPropSizes.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Ground\BlockGrounds.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Ground\BlockGrounds.Furnishing.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Ground\BlockGrounds.CarParks.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Streets\TrafficPlan.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\Streets\SignalTiming.cs" />
   </ItemGroup>
 </Project>

@@ -76,7 +76,7 @@ Manhattan, Watch Dogs' Chicago riverwalk, Yakuza's Kamurocho with its Millennium
   such road inside a block (and takes it out of its junctions); one an expressway ramp or exit lands on stays, and the lots keep clear of it and
   its pavement (`ExpresswayNetwork.HeldStreets`, cut back like a deck). (2) The plan stands a building on the highest ground of its lot, so on a
   hillside a garage's deck stood on a solid podium up to 16 m over the street, and the bank between the road and its wall could be 2 m high and
-  45 % steep: 285 of 287 garages were a ledge to the street. `World/GarageEntrances.cs` now gives each opening a **drive** from the edge of the
+  45 % steep: 285 of 287 garages were a ledge to the street. `World/Buildings/GarageEntrances.cs` now gives each opening a **drive** from the edge of the
   carriageway in front (found along the opening's middle, `CarriagewayOut`), level with the road there, rising or falling at `Grade` **12 %** at
   most across the pavement (cut into the bank or built over a dip, a concrete face down each side), and on through the opening to the **lowest
   deck**, which stands where the drives reach it (as near the paving at the wall as a drive from the road climbs to, never over the plan's floor);

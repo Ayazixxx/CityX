@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: the doors onto the balconies (World/BalconyDoors) of real apartment blocks -- a sliding door, a pair and a single door, each
+    /// Not a test: the doors onto the balconies (World/Glass/BalconyDoors) of real apartment blocks -- a sliding door, a pair and a single door, each
     /// from the air off its balcony and from inside the flat, shut and then open, and the back of a block with its doors -- to
     /// Logs/CityShots/balcony-door-*.png. Explicit; needs -Graphics.
     /// </summary>

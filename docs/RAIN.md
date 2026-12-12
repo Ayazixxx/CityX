@@ -59,12 +59,12 @@ accumulates and dries on its own clock, and consequences for the player.
 | Wet walls and ladders: more stamina, and a slow slide | `Character/Movement/WallStick.cs`, `Character/Movement/PlayerClimbing.cs` |
 | Rain weakens flames (reach and damage) | `Weapons/Firearms/Flamethrower.cs` (`Weather.FlameStrength`) |
 | Pedestrians hurry, and seek a roof | `Character/NPC/CivilianBrain.cs` (`IRainSense`) |
-| The player soaks, darkens and dries: back to dry in a minute out of the rain, 1.5x faster standing in the sun (the sun out, nothing between the chest and it; owner 2026-10-27) | `Character/Player/PlayerWetness.cs`, `Weather.StepBodyWetness`, `World/CurrentSky.cs` (published by `DayNightCycle`) |
+| The player soaks, darkens and dries: back to dry in a minute out of the rain, 1.5x faster standing in the sun (the sun out, nothing between the chest and it; owner 2026-10-27) | `Character/Player/PlayerWetness.cs`, `Weather.StepBodyWetness`, `World/State/CurrentSky.cs` (published by `DayNightCycle`) |
 | Dev console | `/weather rain [light\|moderate\|heavy\|0.1-1]`, `clear`, `dry`, `lightning [metres]`, `status` |
 
 ### Design rules worth keeping
 
-- **Pure rules live in `World/Weather.cs`.** Everything with a number in it
+- **Pure rules live in `World/State/Weather.cs`.** Everything with a number in it
   (ramp times, traction, drain, speed of sound) is a pure function there with
   unit tests; the View and Character code only asks. `CurrentWeather` is the
   static bridge, so Character and Weapons read weather without referencing View.

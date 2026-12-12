@@ -41,7 +41,7 @@ namespace CityX.View
                 float yt = roofY + ParapetWallHeight + CopingHeight;
                 float yb = o.CorniceAboveRoof ? roofY : yt - o.CorniceHeight;
                 corniceBottom = yb;
-                // It stops either side of the building's stair up the outside (World/RoofStairs): over the opening the stair comes onto the roof
+                // It stops either side of the building's stair up the outside (World/Buildings/RoofStairs): over the opening the stair comes onto the roof
                 // through, and over the whole run of its tower, whose top flight climbs along the wall right under it. A cornice up to 0.85 m
                 // deep hung over that flight's inner lane and a body's head caught under it two metres short of the roof (seed 88522927,
                 // building 0 at the classic scale: RoofStairWalkPlayTests).

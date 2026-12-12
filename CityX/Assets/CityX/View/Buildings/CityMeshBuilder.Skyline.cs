@@ -119,7 +119,7 @@ namespace CityX.View
                 float hd = Mathf.Max(0.5f, site.Params.Depth * 0.5f - SkylineInset);
                 structures.AddBox(new Vector3(-hw, bottom, -hd), new Vector3(hw, top, hd));
             }
-            // A tall tower's top (World/TowerTop) as a stub on the box or prism: the far towers keep their masts, spires and crowns.
+            // A tall tower's top (World/Buildings/TowerTop) as a stub on the box or prism: the far towers keep their masts, spires and crowns.
             TowerTop tip = TowerTop.For(site);
             if (tip.Exists)
             {

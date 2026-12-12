@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// The footbridges between buildings (World/Footbridges, the layered city): a deck along the bridge's path from a doorway in one building's
+    /// The footbridges between buildings (World/Bridges/Footbridges, the layered city): a deck along the bridge's path from a doorway in one building's
     /// floor across the street to a doorway in the other's -- straight, on the slant, round a dog-leg's two landings or on an S-curve, mitred at
     /// each turn and cut along the walls at its ends; its flights of steps where the floors differ; its guard rails (a concrete parapet, a
     /// catwalk's rails, pickets, mesh panels or pipe rails); piers under its landings and long spans; and the stair down along the wall to the
@@ -341,7 +341,7 @@ namespace CityX.View
         }
 
         /// <summary>
-        /// An enclosed bridge's glass, bay by bay between its mullions (World/BridgeGlass), each as its damage has it, the way a window is drawn
+        /// An enclosed bridge's glass, bay by bay between its mullions (World/Bridges/BridgeGlass), each as its damage has it, the way a window is drawn
         /// (AddPane): whole, clear in the wall's middle plane, both faces, the corridor showing through it like a room; cracked, in the cracked
         /// glass with a real hole and a crack decal at every bullet that hit it, and a trigger box a knock finds (a cracked bay is walkable); gone,
         /// nothing between the mullions. A bay on a flight is slanted: cracked, it has no holes cut in it.
@@ -453,7 +453,7 @@ namespace CityX.View
             }
         }
 
-        /// <summary>The building's stair up the outside to its roof (World/RoofStairs), drawn as a bridge's stair down to the street is.</summary>
+        /// <summary>The building's stair up the outside to its roof (World/Buildings/RoofStairs), drawn as a bridge's stair down to the street is.</summary>
         private static void AddRoofStair(CityWorld world, BuildingSite site, Vector3 origin, MeshBuffer buffer, in SiteLooks looks, bool far)
         {
             RoofStair roof = RoofStairs.For(world, site);
@@ -467,9 +467,9 @@ namespace CityX.View
         }
 
         /// <summary>
-        /// A street stair (World/Footbridges.StreetStair): its flights of steps and landings down along the wall from the bridge to the paving, a
+        /// A street stair (World/Bridges/Footbridges.StreetStair): its flights of steps and landings down along the wall from the bridge to the paving, a
         /// rail along each open side (between a tower's two lanes, along its outer side, round its landings' open ends), and its posts down to the
-        /// ground (World/StairPosts).
+        /// ground (World/Bridges/StairPosts).
         /// </summary>
         private static void DrawStreetStair(CityWorld world, BuildingSite site, Vector3 origin, MeshBuffer buffer, StreetStair stair, BridgeRail rail,
             BridgeLooks looks, bool far)

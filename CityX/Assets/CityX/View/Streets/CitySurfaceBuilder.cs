@@ -433,7 +433,7 @@ namespace CityX.View
         }
 
         /// <summary>
-        /// ... its texture laid in a paving's own frame where one is given (World/Sidewalks): the pattern runs by that frame, the same from
+        /// ... its texture laid in a paving's own frame where one is given (World/Streets/Sidewalks): the pattern runs by that frame, the same from
         /// every chunk, and not by the world's north and east.
         /// </summary>
         private static void Fan(Context ctx, MeshBuffer buffer, IList<Vec2> poly, Func<double, double, double> heightAt, PavingFrame? frame, bool up = true)
@@ -1313,7 +1313,7 @@ namespace CityX.View
             !g.Edge.Bridge && g.Length - g.TrimA - g.TrimB >= 22.0 && g.Length > 40.0 && LatticeHash(g.Edge.Id, 7, 79) < 0.035f;
 
         /// <summary>
-        /// Now and then a row of barricades across a street: the evacuation's last cordons. On a pedestrian street (World/PedestrianStreets) the
+        /// Now and then a row of barricades across a street: the evacuation's last cordons. On a pedestrian street (World/Streets/PedestrianStreets) the
         /// whole ribbon is the footway, so the cordon stands across its middle only and leaves the walk along each side clear (a 2.6 m body walks
         /// the street end to end: PedestrianStreetWalkPlayTests; seed 46283197's street had its cordon's end barrier across the walk).
         /// </summary>

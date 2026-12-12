@@ -174,7 +174,7 @@ up past them, and a limb that has been left behind takes a quick step to a new h
 
 ## Update: leaning round courses and cornices (2026-10-09)
 
-Facades got real relief (`World/FacadeOrnament.cs`: a base course over the shop fronts, string courses, cornices up to 0.85 m deep). The first full PlayMode run after
+Facades got real relief (`World/Buildings/FacadeOrnament.cs`: a base course over the shop fronts, string courses, cornices up to 0.85 m deep). The first full PlayMode run after
 it showed every real-city facade climb letting go a metre up: the body rose into the underside of the base course, stopped rising, and the stuck guard released it.
 
 - `Character/Movement/ClimbJut.cs`: one box sweep per frame, a column as wide as the body from just under the feet to 0.5 m over the head (down past the feet when climbing
@@ -371,7 +371,7 @@ onto, `LedgeProbe`).
 
 ## Update: onto a pitched roof (2026-10-15)
 
-`LedgeProbe` has a third kind of ledge (`TryFindSlope`) for the eaves of a pitched roof (`World/RoofShape`): the top is a walkable slope (at most 33 degrees,
+`LedgeProbe` has a third kind of ledge (`TryFindSlope`) for the eaves of a pitched roof (`World/Buildings/RoofShape`): the top is a walkable slope (at most 33 degrees,
 `LedgeProbe.MaxSlopeDegrees`) rising away from the wall, its edge up to `MaxOverhangMetres` out past the face. Rows of probes up the slope must each be level across and rise steadily;
 the stand spot is on the slope, and the ledge's height is the stand spot's, so the mantle rises above the edge before it steps in and the feet pass over the slope.
 A 35-degree slab on a wall top is still refused (`ASlopedTopIsNotALedge`). Tests: `LedgeProbeTests.APitchedRoofsEavesAreALedge...`, `RoofClimbPlayTests`.

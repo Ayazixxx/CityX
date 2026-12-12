@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// The open spaces drawn (docs/OPEN_SPACE.md): a plaza block's layout (World/OpenSpace, pure) as paving in the role's look, dry lawns with a
+    /// The open spaces drawn (docs/OPEN_SPACE.md): a plaza block's layout (World/Ground/OpenSpace, pure) as paving in the role's look, dry lawns with a
     /// kerb round them, the pieces (CityProps), and bollards along the kerb. Each chunk draws the pieces standing in it and the parts of the
     /// lawns and kerbs inside its square, so a block that spans chunks comes out whole.
     /// </summary>

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// A tall tower's top (World/TowerTop): a communications mast, a spire on a drum, the stepped crown of an art-deco tower with its spire, a
+    /// A tall tower's top (World/Buildings/TowerTop): a communications mast, a spire on a drum, the stepped crown of an art-deco tower with its spire, a
     /// spire leaning at one corner, or a crown of fins round the roof's edge; rising from the flat roof inside the parapet, built of boxes and
     /// beams (a skyline is read from far off, so near and far get the same, less the small bars). The ground a top's base takes is handed back
     /// so the roof plant keeps off it; where it stands was decided off the stair's hatch by TowerTop. The skyline tier draws a stub of it on

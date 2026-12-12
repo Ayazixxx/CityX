@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// WHAT STANDS ON A ROOF TERRACE (World/RoofTerrace, docs/BUILDING_SHAPES.md "Roof terraces"), in boxes like everything of the streets:
+    /// WHAT STANDS ON A ROOF TERRACE (World/Buildings/RoofTerrace, docs/BUILDING_SHAPES.md "Roof terraces"), in boxes like everything of the streets:
     /// sofas, low and cafe tables, beds of dead planting, timber screens, a fire table, a pool, lanterns and the pavilion. Drawn at the
     /// player's size (a 2.6 m body's: a seat 0.6 m up, a table a metre, a roof to walk under at 3.8), each standing at (cx, cz) with its own
     /// +x the way it faces, (cos, sin) on the roof. What glows goes into <c>lit</c>, which is there only on a block with power; without it

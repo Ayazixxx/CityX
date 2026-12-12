@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CityX.View
 {
     /// <summary>
-    /// The kerb going round each street corner in an arc (World/KerbCorners, docs/AMERICAN_STREETS.md). The plan's blocks have sharp corners;
+    /// The kerb going round each street corner in an arc (World/Streets/KerbCorners, docs/AMERICAN_STREETS.md). The plan's blocks have sharp corners;
     /// here the pavement and the ground are cut away between the corner and the arc, the road's surface is laid in the cut, and the kerb
     /// is stood round it.
     /// </summary>

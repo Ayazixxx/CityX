@@ -9,7 +9,7 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The inside of a block (LotSubdivider.Interiors, World/BlockGrounds; owner, 2026-11-30: "there is still a lot of empty space in between
+    /// The inside of a block (LotSubdivider.Interiors, World/Ground/BlockGrounds; owner, 2026-11-30: "there is still a lot of empty space in between
     /// buildings this where alleyways or pedestrians zones or parking lots should be, start incorporating fences as well"): alleys and courts
     /// that can be walked into from a street, nothing built in them, every lot on a street or an alley, the ground round the buildings put to
     /// use, fences that stand on open ground with a way through where there is a gate, and no hole in the ground where a patch was cut out
