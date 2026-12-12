@@ -310,7 +310,10 @@ namespace CityX.Character
         /// control instead of going limp. Whatever triggered this call
         /// (death, a finisher, /sleep) still fires its own independent
         /// effects (PlayerVitals.Died, the HUD, etc.) exactly as before --
-        /// only the physical ragdoll hand-off is skipped.
+        /// only the physical ragdoll hand-off is skipped. That is the
+        /// upright swing's rule (/grapple classic). With the ragdoll swing,
+        /// the default since 2026-10-28, a body on its feet with the rope
+        /// out lets go of it and goes limp like any other (GoLimp).
         /// </summary>
         public void Activate(Vector3 velocity, bool allowImmediateStandUp = false)
         {
@@ -340,7 +343,8 @@ namespace CityX.Character
 
         /// <summary>
         /// The body is the ragdoll's from here (the walker, its controller and the Animator off), its bones still kinematic, in the pose the
-        /// Animator left them. False when it cannot go limp: already limp, a copy, or swinging on the grapple (the rope is let go instead).
+        /// Animator left them. False when it cannot go limp: already limp, a copy, or swinging upright on the grapple with the classic
+        /// swing on (the rope is let go instead).
         /// </summary>
         private bool GoLimp(bool allowImmediateStandUp)
         {
@@ -356,7 +360,12 @@ namespace CityX.Character
             if (_swing != null && _swing.IsActive)
             {
                 _swing.Release(false);
-                return false;
+                if (!GrappleSwing.RagdollMode)
+                {
+                    return false;
+                }
+                // With the rope a ragdoll's own (the default), a body on its feet with the rope out is knocked down like any other: it
+                // keeps the rope for as long as it stands now, and holding one must not be a way never to go down.
             }
 
             _limp = true;

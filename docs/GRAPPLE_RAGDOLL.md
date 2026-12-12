@@ -49,7 +49,7 @@ the rope so you go to the spot on the wall where you are hooked".
 | Let go (Space in the air) | with a hop, and the body flips back onto its feet in the air (`Ragdoll.Recover`) and flies on with what it had: the walker's again in about half a second, to land running, grab a wall or fire the next hook (which can be fired during the flip) |
 | Over a ledge | let go of with the rope short (within 1.5 m of its shortest), the hop carries the feet 1.6 m over the hook's spot and, once they are over it, the body in over the top of the wall (`Hop`, `TickOverTheTop`). Hook just under a roof's edge, reel in, Space |
 | Fire at nothing | lets go without the hop |
-| On its feet with the rope | it walks at its pace and Space jumps, the rope stays (it no longer makes the street ice, nor is it cut for standing). Landing after a swing ends it |
+| On its feet with the rope | it walks at its pace and Space jumps, the rope stays (it no longer makes the street ice) for three seconds of standing unpulled (`OnFootSeconds`: time to walk to an edge and step off, not a leash). Landing after a swing ends it. Knocked down, it lets go and goes down like anybody (it was let off the knockdown: a rule from the upright swing, kept behind `/grapple classic`) |
 | Dying on the rope | drops it |
 
 **How the rope comes in.** Not by shrinking the joint's limit under the hanging body (that moves the torso alone, a step at a time,

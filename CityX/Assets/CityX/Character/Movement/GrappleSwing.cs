@@ -16,7 +16,7 @@ namespace CityX.Character
     ///   down.
     /// - FIRE AGAIN catches a new spot without letting go first; at nothing in reach, it lets go.
     /// - JUMP in the air lets go with a hop (over the hook's spot, when the rope is short: a ledge is climbed that way); on the ground it is
-    ///   a jump, and the rope stays.
+    ///   a jump, and the rope stays (for a few seconds of standing: <see cref="OnFootSeconds"/>).
     ///
     /// Owns the whole movement frame while active: PlayerInputReader calls <see cref="Tick"/> instead of PlayerLocomotion.Tick. It keeps a
     /// velocity of its own across frames (PlayerLocomotion works its horizontal speed out afresh each frame) and hands all of it back on
@@ -48,6 +48,12 @@ namespace CityX.Character
 
         /// <summary>Landed after a swing, the rope goes once the body has stood this long, seconds: skimming a roof keeps the swing.</summary>
         public const float MaxGroundSeconds = 0.35f;
+
+        /// <summary>
+        /// A body that only stands with the rope out, the rope not pulling it, keeps it this long, seconds: time to walk to an edge and
+        /// step off, not a leash to go about on (with the rope out it cannot sprint, strike or shoot).
+        /// </summary>
+        public const float OnFootSeconds = 3.0f;
 
         /// <summary>
         /// The swing's lowest point is kept this far over the ground, metres, measured at the rope's end: an upright body's feet, and for a
@@ -374,6 +380,11 @@ namespace CityX.Character
             {
                 return;
             }
+            if (!IsRoped && _ragdoll != null && _ragdoll.IsLimp)
+            {
+                Release(false);   // knocked down with the rope out: a body that is down and not hanging from it has let go
+                return;
+            }
             if (IsRoped || (RopeDue() && TryAttachRope(_anchor, _moved)))
             {
                 TickRoped(moveInput, yawDegrees, jumpPressed, firePressed, reelHeld, payoutHeld, deltaTime, aim);
@@ -473,9 +484,9 @@ namespace CityX.Character
             bool standing = OnItsFeet;
             _locomotion?.DriveAnimatorFromExternalVelocity(_velocity, standing, deltaTime);
 
-            // Landed after a swing, and not being pulled: the swing is over. A body that only ever stood with the rope keeps it.
-            _groundTime = standing ? _groundTime + deltaTime : 0.0f;
-            if (_hasSwung && !_pulling && _groundTime >= MaxGroundSeconds)
+            // Landed after a swing, and not being pulled: the swing is over. A body that only ever stood with the rope keeps it a while.
+            _groundTime = standing && !_pulling ? _groundTime + deltaTime : 0.0f;
+            if (_groundTime >= (_hasSwung ? MaxGroundSeconds : OnFootSeconds))
             {
                 Release(false);
             }

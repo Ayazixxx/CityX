@@ -528,6 +528,56 @@ namespace CityX.Tests
             Assert.IsFalse(swing.IsActive, "fired at nothing, the rope stayed");
         }
 
+        /// <summary>The rope stays with a body that stands now, so holding one must not keep a body from being knocked down.</summary>
+        [UnityTest]
+        public IEnumerator KnockedDownOnItsFeetWithTheRopeTheBodyLetsGoAndGoesDown()
+        {
+            GameObject player = Body(new Vector3(-60.0f, 0.05f, 0.0f));
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            for (int i = 0; i < 20; i++)
+            {
+                locomotion.Tick(new LocomotionInput { YawDegrees = 0.0f }, Step);
+                yield return null;
+            }
+            var ragdoll = player.GetComponent<Ragdoll>();
+            GrappleSwing swing = Swing(player);
+            ragdoll.Bind();   // (the swing was added after the ragdoll woke: it is told of it, as on a body made with both)
+            swing.Attach(new Vector3(-60.0f, 3.0f, 20.0f), null, Vector3.back);
+            for (float t = 0.0f; t < 0.5f; t += Step)
+            {
+                swing.Tick(Vector2.zero, 0.0f, false, false, false, false, Step);
+                yield return null;
+            }
+            Assert.IsTrue(swing.IsActive && !swing.IsRoped && !ragdoll.IsLimp, "setup: the body is not standing with the rope out");
+
+            ragdoll.Activate(new Vector3(2.0f, 3.0f, 0.0f));
+            Assert.IsFalse(swing.IsActive, "knocked down, the body kept the rope");
+            Assert.IsTrue(ragdoll.IsLimp, "a body holding a rope cannot be knocked down");
+            Assert.IsFalse(swing.IsRoped, "a knockdown hung the body from the rope");
+        }
+
+        [UnityTest]
+        public IEnumerator StandingWithTheRopeOutAndNotPulledTheBodyLetsGoOfItAfterAWhile()
+        {
+            GameObject player = Body(new Vector3(-90.0f, 0.05f, 0.0f));
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            for (int i = 0; i < 20; i++)
+            {
+                locomotion.Tick(new LocomotionInput { YawDegrees = 0.0f }, Step);
+                yield return null;
+            }
+            GrappleSwing swing = Swing(player);
+            swing.Attach(new Vector3(-90.0f, 3.0f, 20.0f), null, Vector3.back);
+            float held = 0.0f;
+            for (; held < GrappleSwing.OnFootSeconds + 1.0f && swing.IsActive; held += Step)
+            {
+                swing.Tick(Vector2.zero, 0.0f, false, false, false, false, Step);
+                yield return null;
+            }
+            Assert.IsFalse(swing.IsActive, "a body standing about keeps the rope for ever");
+            Assert.AreEqual(GrappleSwing.OnFootSeconds, held, 0.2f, "the rope did not stay the while it gives to walk to an edge");
+        }
+
         [UnityTest]
         public IEnumerator DyingOnTheRopeDropsIt()
         {
