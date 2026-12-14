@@ -413,7 +413,7 @@ only with insects; the tail shield (below). **Everything else in this table is m
 | Plastivore | heals with plastic, found almost everywhere | **double damage with plastic weapons** (owner) | skinny: 10% less health (mine) |
 | Lizard person | 10% less damage taken (mine) and the tail shield (owner) | claws: unarmed hits do more and bleed (mine) | heals **only with insects** (owner); cold-blooded, slower to get stamina back in rain and at night (mine) |
 | Robot | **immune to poison, bleeding and burning** (owner, 2026-12-14) | heals with fuel and oil; robots kinder (owner) | **water and electricity do more to it** (owner); no bonus to electric spells (owner chose that over burning at half with faster electric spells); how much more, and whether heavy rain drains it, mine and open |
-| Cyclops | better accuracy (owner): tighter gun spread, more on a headshot (mine) | spell healing heals 25% more (mine) | cannot eat at all, heals only with spells (owner) |
+| Cyclops | better accuracy (owner); **higher crit chance and higher block chance** (owner, 2026-12-14: so a Cyclops who fights in melee is not all downside; the one big eye sees weak points and blows coming). Open: what "block chance" is, since blocking is held, not rolled (mine: a wider timing window to block and deflect) | spell healing heals 25% more (mine) | cannot eat at all, heals only with spells (owner) |
 
 Balanced (my reasoning): the rarer a species' healing, the stronger its benefit; no downside is an annoying penalty (no slowdown, no
 carry weight, the owner's rule); and they counter one another (Robots shrug off Necro Ultra's poison, water users beat Robots, Lizards soak
