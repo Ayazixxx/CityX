@@ -384,6 +384,48 @@ Minecraft Factions, in the city.
 - **What holding territory gives (owner, 2026-11-21; still being worked out):** a **faction home** every member can teleport to; claimed buildings' items never refill (already the rule), so land is not a loot farm; maybe **rankings** of the strongest faction and the most land ("but even that maybe is not enough"); a base to chill at. **Base defences are planned: turrets, traps, possibly NPC defenders or guards.** The owner wondered why anyone would keep items at a faction base an enemy can raid rather than at home, and answered: maybe the faction base is stronger and better defended than your own home. My suggestions, not decided: more land means more beds and so more NPC followers and what they offer; more or bigger territory allows more defences, making the faction base the safest place for valuables; land near something valuable (a sewer entrance, a dungeon gate, the hub's port) matters for where it is.
 - **Joining a good faction is a big opportunity for a low-level player** (owner, 2026-11-21): the higher-ups may give you good gear and set you up, and take you on raids or into higher zones you could not survive alone, like Hell. Open (mine): whether a low-level player tagging along earns full XP (fast power-levelling for recruits, but solo levelling must stay worthwhile); whether lent gear stays an ordinary item (dropped and lootable if the recruit dies, the faction's risk) or is marked; whether faction power grows with members' levels, so raising recruits makes the faction stronger.
 
+## Species and starter factions (owner, 2026-12-14; not built, still being thought out)
+
+Owner: "You know how most mmos have you select a race and a class? i was toying with the idea of having the player select a species and a
+starter faction in the character creator." The species and what they do are the owner's first list ("some specs that will likely need
+changing just wrote down everything that came to mind"):
+
+| Species | The owner's notes |
+|---|---|
+| Human | heals with regular food; humans are friendlier with you |
+| Plastivore | heals with plastics; more damage with plastic weaponry? |
+| Lizard person | more defense; heals with fish and insects; can use the tail as a shield?; claws; lizard people are kinder to you |
+| Robot | heals with fuel and oil; robots are kinder to you |
+| Cyclops | better accuracy; cannot eat anything (the head is one big eyeball): heals only with spells |
+| Angel | unlocked by rescuing a dead player from Heaven; has angel wings; starts with the most good notoriety |
+| Demon | unlocked by rescuing a dead player from Hell; has demon wings; starts with the most evil notoriety |
+
+**Starter factions** (owner, same day): **NPC factions** you start in and can leave later, and they are on the **faction leaderboard**,
+competing with the players' own factions.
+
+**The hobos as a faction, with street bases** (owner, same day), after GMod DarkRP, where hobos are the only ones who can build bases out
+of props on the street ("whenever i played darkrp i would play hobo and have fun building my own base"). Not building as such: stacking
+things, as a DarkRP hobo does.
+- **A tent is the hobo's bed**: placed anywhere outside, it claims the spot (the bed is the home point, "Getting home"). **One tent per
+  player** to start.
+- **The tent turns the area round it into an encampment**, and inside an encampment you can place other furniture round the tent (the
+  claimed room's furniture placing, outdoors).
+- **Maybe other hobos come and move in** to an encampment (the owner: "or maybe they can build encampment and other hobos will come move in
+  there").
+
+Open (my questions, 2026-12-14, not decided):
+- **Bodies.** Every garment is fitted to the one shared body: a species of another build would need all of them refitted. My suggestion:
+  the species share the body and differ in head, skin, tail, claws and wings, so every piece of clothing still fits.
+- A new Cyclops with no healing spell would have no way to heal at all: does the tutorial give one?
+- Wings are items today (angel, dark angel and bat wings): do they stay for everyone, or become the Angel's and the Demon's own?
+- Angel and Demon start at either end of notoriety: can a Demon be redeemed, or an Angel fall?
+- "Kinder to you" needs NPCs of that species: Humans and Plastivores exist; Lizard people, Robots and Cyclopes do not yet.
+- How an NPC faction's score rises and falls on the leaderboard (the players in it, its own land, both?).
+- Whether every species may start in every starter faction.
+- Encampments: how big the area is; whether others can knock the props over or take the tent (and when: always, only in a fight, not
+  while you are offline); whether it stays when you log off; where it may go (anywhere, or alleys, courts and under bridges where the
+  hobo camps stand, keeping roads and doors clear); what brings NPC hobos to move in, and whether they only come to the hobo faction's camps.
+
 ## Social
 
 - **Uncensored chat and names**, no forced filter. Still required by law and platforms: an in-game **report button** and removal of illegal content (UK Online Safety Act covers game chat with no small-company exemption; EU DSA notice-and-action), Xbox mute/block/report rules (XR-015), US child-privacy rules. Hence: **the game is 18+**, each player can switch on a filter for themselves, mute and block, a streamer mode that hides names and chat. Names: anything except impersonating staff and invisible characters.
