@@ -426,6 +426,10 @@ things, as a DarkRP hobo does.
   player** to start.
 - **The tent turns the area round it into an encampment**, and inside an encampment you can place other furniture round the tent (the
   claimed room's furniture placing, outdoors).
+- **A camp is at risk, and that is the point** (owner, 2026-12-14): hobos are vagrants, "more at risk but they can pack up and set up again
+  in different locations easily". **It stays when you log off and can be raided, unless you pack your stuff up beforehand.** So it needs
+  no protecting; what needs keeping clear is everyone else's way: my suggestion, not decided, no camp within a few metres of doors,
+  stations and stairs, and none in the sky hub.
 - **Maybe other hobos come and move in** to an encampment (the owner: "or maybe they can build encampment and other hobos will come move in
   there").
 
