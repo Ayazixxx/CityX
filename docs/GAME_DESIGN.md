@@ -412,7 +412,7 @@ only with insects; the tail shield (below). **Everything else in this table is m
 | Human | heals with any regular food, the easiest healing there is | friendlier humans: better prices, more quests from human NPCs (mine) | no combat bonus at all (mine): the all-rounder |
 | Plastivore | heals with plastic, found almost everywhere | **double damage with plastic weapons** (owner) | skinny: 10% less health (mine) |
 | Lizard person | 10% less damage taken (mine) and the tail shield (owner) | claws: unarmed hits do more and bleed (mine) | heals **only with insects** (owner); cold-blooded, slower to get stamina back in rain and at night (mine) |
-| Robot | immune to poison, does not bleed (mine) | heals with fuel and oil; robots kinder (owner) | water hurts it: the water staff does more, heavy rain drains it slowly (mine) |
+| Robot | **immune to poison, bleeding and burning** (owner, 2026-12-14) | heals with fuel and oil; robots kinder (owner) | **water and electricity do more to it** (owner); no bonus to electric spells (owner chose that over burning at half with faster electric spells); how much more, and whether heavy rain drains it, mine and open |
 | Cyclops | better accuracy (owner): tighter gun spread, more on a headshot (mine) | spell healing heals 25% more (mine) | cannot eat at all, heals only with spells (owner) |
 
 Balanced (my reasoning): the rarer a species' healing, the stronger its benefit; no downside is an annoying penalty (no slowdown, no
