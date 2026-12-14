@@ -416,6 +416,9 @@ competing with the players' own factions.
 - **Disciples**: "like Christians", **the good guys**. Choosing them starts you with **some good karma**.
 - **Cultists**: **the evil ones**. Choosing them starts you with **some bad karma**.
 - **Hobos**: below.
+- **No faction** (owner, 2026-12-14: "add the no faction option"): you start in none. You start at neutral karma and earn it only by what
+  you do, and you get none of a starter faction's benefits. (My notes, not decided: it fits the owner's solo players who are "auraful
+  like kirito"; such a player could be the one Old Guy has found a faction of their own, as the tutorial plans now.)
 
 (My note: the two line up with Heaven and Hell, and with the Angel and Demon species unlocked there.)
 
