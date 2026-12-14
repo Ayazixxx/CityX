@@ -403,6 +403,26 @@ changing just wrote down everything that came to mind"):
 | Angel | unlocked by rescuing a dead player from Heaven; has angel wings; starts with the most good notoriety |
 | Demon | unlocked by rescuing a dead player from Hell; has demon wings; starts with the most evil notoriety |
 
+**A balanced set, benefits and downsides** (2026-12-14). The owner asked for clear, balanced benefits and downsides for every species but
+the Angel and the Demon. **Decided by the owner:** the Plastivore does **double damage with plastic weapons (+100%)**; the Lizard heals
+only with insects; the tail shield (below). **Everything else in this table is my suggestion, not decided**, numbers to tune in play:
+
+| Species | Main benefit | Smaller perk | Downside |
+|---|---|---|---|
+| Human | heals with any regular food, the easiest healing there is | friendlier humans: better prices, more quests from human NPCs (mine) | no combat bonus at all (mine): the all-rounder |
+| Plastivore | heals with plastic, found almost everywhere | **double damage with plastic weapons** (owner) | skinny: 10% less health (mine) |
+| Lizard person | 10% less damage taken (mine) and the tail shield (owner) | claws: unarmed hits do more and bleed (mine) | heals **only with insects** (owner); cold-blooded, slower to get stamina back in rain and at night (mine) |
+| Robot | immune to poison, does not bleed (mine) | heals with fuel and oil; robots kinder (owner) | water hurts it: the water staff does more, heavy rain drains it slowly (mine) |
+| Cyclops | better accuracy (owner): tighter gun spread, more on a headshot (mine) | spell healing heals 25% more (mine) | cannot eat at all, heals only with spells (owner) |
+
+Balanced (my reasoning): the rarer a species' healing, the stronger its benefit; no downside is an annoying penalty (no slowdown, no
+carry weight, the owner's rule); and they counter one another (Robots shrug off Necro Ultra's poison, water users beat Robots, Lizards soak
+gunfire, a Cyclops punishes heads).
+
+**Plastic weapons** (owner, 2026-12-14): the plastic cutlery exists (weak, snaps after three blows). **A plastic toy gun** that does little
+for anyone else and a fair amount for a Plastivore: with the double damage, its own damage is set for that (my suggestion: 3 a shot, 6 for a
+Plastivore). Other plastic weapons I suggested, none decided: a plastic pipe, a plastic chair, a crate lid as a shield, a traffic cone.
+
 **The lizard's tail shield** (owner, 2026-12-14): a lizard can block with its tail, even while doing something else ("they can be shooting
 an ak47 and if they hold ctrl the tail comes in front"). It takes some amount of damage, then "breaks" and goes back to its normal
 place, with a cooldown before it can block again. The key, decided (owner, same day): **holding Ctrl crouches the lizard and brings the tail in front** ("they would have to crouch i guess
