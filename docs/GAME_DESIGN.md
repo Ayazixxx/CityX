@@ -421,8 +421,11 @@ things, as a DarkRP hobo does.
   there").
 
 Open (my questions, 2026-12-14, not decided):
-- **Bodies.** Every garment is fitted to the one shared body: a species of another build would need all of them refitted. My suggestion:
-  the species share the body and differ in head, skin, tail, claws and wings, so every piece of clothing still fits.
+- **Bodies: decided by the owner (2026-12-14).** Every species has the one shared body. The only other build is the Plastivores',
+  skinny (the thin body they already have, `GauntBody`: the same mesh pulled in to its bones), and armour and clothes go on it as they
+  are and just fit looser. Lizard people may have tails, which can clip through clothes; that is the only other difference. Still open:
+  the tail needs bones of its own; how it meets long coats (let it clip, or lift the coat's back for it); the thin body under clothes has
+  not been looked at in a picture yet.
 - A new Cyclops with no healing spell would have no way to heal at all: does the tutorial give one?
 - Wings are items today (angel, dark angel and bat wings): do they stay for everyone, or become the Angel's and the Demon's own?
 - Angel and Demon start at either end of notoriety: can a Demon be redeemed, or an Angel fall?
