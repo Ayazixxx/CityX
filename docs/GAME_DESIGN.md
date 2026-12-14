@@ -21,7 +21,8 @@ The owner's words, lightly tidied:
 - **Added 2026-12-14** (owner: "a few notable things ive added to the lore"):
   - **All the Asian peoples have become one** people, which is why names are a mix of Japanese, Chinese, Korean and others.
   - **After the rapture the women were almost all wiped out by the men**, almost at once.
-  - **Dinosaurs deep underground**, in the underground caves (the Caves layer, under the Sewers: "The world" below).
+  - **Dinosaurs deep underground**, in the **super deep caves beneath the underground sewer** (owner, same day; the Caves layer, under the
+    Sewers: "The world" below).
 
 How it lines up with what is already planned (not yet discussed with the owner):
 
