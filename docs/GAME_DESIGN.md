@@ -489,7 +489,8 @@ Open (my questions, 2026-12-14, not decided):
   not been looked at in a picture yet.
 - A new Cyclops with no healing spell would have no way to heal at all: does the tutorial give one?
 - Wings are items today (angel, dark angel and bat wings): do they stay for everyone, or become the Angel's and the Demon's own?
-- Angel and Demon start at either end of notoriety: can a Demon be redeemed, or an Angel fall?
+- **Angels and Demons can change their karma** (owner, 2026-12-14). **An Angel can become a fallen angel, and its angel wings turn black.**
+  Open: what a Demon who turns good becomes, and what its wings do.
 - "Kinder to you" needs NPCs of that species: Humans and Plastivores exist; Lizard people, Robots and Cyclopes do not yet.
 - How an NPC faction's score rises and falls on the leaderboard (the players in it, its own land, both?).
 - Whether every species may start in every starter faction.
