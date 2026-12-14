@@ -394,7 +394,7 @@ changing just wrote down everything that came to mind"):
 |---|---|
 | Human | heals with regular food; humans are friendlier with you |
 | Plastivore | heals with plastics; more damage with plastic weaponry? |
-| Lizard person | more defense; can use the tail as a shield?; claws; lizard people are kinder to you. Downside (owner, 2026-12-14): can heal ONLY with fish and insects |
+| Lizard person | more defense; can use the tail as a shield?; claws; lizard people are kinder to you. Downside (owner, 2026-12-14): can heal ONLY with insects (not fish: "then we would have to add fishing") |
 | Robot | heals with fuel and oil; robots are kinder to you |
 | Cyclops | better accuracy; cannot eat anything (the head is one big eyeball): heals only with spells |
 | Angel | unlocked by rescuing a dead player from Heaven; has angel wings; starts with the most good notoriety |
