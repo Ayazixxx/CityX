@@ -402,8 +402,8 @@ changing just wrote down everything that came to mind"):
 
 **The lizard's tail shield** (owner, 2026-12-14): a lizard can block with its tail, even while doing something else ("they can be shooting
 an ak47 and if they hold ctrl the tail comes in front"). It takes some amount of damage, then "breaks" and goes back to its normal
-place, with a cooldown before it can block again. Open (mine): Ctrl is crouch today (B held on a controller), so it needs another key, or
-Ctrl does it for lizards instead of crouching, or Ctrl while crouched; what it blocks (bullets, melee, spells); front only or all round;
+place, with a cooldown before it can block again. The key, decided (owner, same day): **holding Ctrl crouches the lizard and brings the tail in front** ("they would have to crouch i guess
+thats the idea"): one key, a crouched, shielded stance. Open (mine): what it blocks (bullets, melee, spells); front only or all round;
 whether the lizard walks at full speed with it up.
 
 **Starter factions** (owner, same day): **NPC factions** you start in and can leave later, and they are on the **faction leaderboard**,
