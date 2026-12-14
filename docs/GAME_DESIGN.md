@@ -489,8 +489,9 @@ Open (my questions, 2026-12-14, not decided):
   not been looked at in a picture yet.
 - A new Cyclops with no healing spell would have no way to heal at all: does the tutorial give one?
 - **Wings are not items** (owner, 2026-12-14): they are on the **Angel and Demon skill trees**; what flies as an item is the jetpack and the
-  like. The game has wings as items today (angel, dark angel and bat wings): to go when the owner says. Open: whether only the Angel and Demon
-  species may take those trees.
+  like. The game has wings as items today (angel, dark angel and bat wings): to go when the owner says. **Any species may take the Angel
+  or the Demon tree, but only one of them, never both** (owner, same day). **Light and dark spells may work the same way**: pick one or the
+  other (owner, "i think").
 - **Angels and Demons can change their karma** (owner, 2026-12-14). **An Angel can become a fallen angel, and its angel wings turn black.**
   **A Demon's wings do not change** (owner, same day), whatever its karma becomes.
 - "Kinder to you" needs NPCs of that species: Humans and Plastivores exist; Lizard people, Robots and Cyclopes do not yet.
