@@ -412,9 +412,10 @@ whether the lizard walks at full speed with it up.
 **Starter factions** (owner, same day): **NPC factions** you start in and can leave later, and they are on the **faction leaderboard**,
 competing with the players' own factions.
 
-**The starter factions so far** (owner, 2026-12-14): **Hobos, Disciples and Cultists**, not tied to a species.
-- **Disciples**: "like Christians", **the good guys**. Choosing them starts you with **some good karma**.
-- **Cultists**: **the evil ones**. Choosing them starts you with **some bad karma**.
+**The starter factions so far** (owner, 2026-12-14): **Hobos, Saint Grey and Necro Ultra**, not tied to a species. (First called Disciples
+and Cultists; renamed the same day: "just do saint grey and necro ultra for now".)
+- **Saint Grey**: **the good guys**, "like Christians but they wear like grey crosses". Choosing them starts you with **some good karma**.
+- **Necro Ultra**: **the evil ones**, "like futuristic satanists". Choosing them starts you with **some bad karma**.
 - **Hobos**: below.
 - **No faction** (owner, 2026-12-14: "add the no faction option"): you start in none. You start at neutral karma and earn it only by what
   you do, and you get none of a starter faction's benefits. (My notes, not decided: it fits the owner's solo players who are "auraful
