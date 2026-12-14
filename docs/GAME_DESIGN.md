@@ -422,7 +422,8 @@ gunfire, a Cyclops punishes heads).
 **Plastic weapons** (owner, 2026-12-14): the plastic cutlery exists (weak, snaps after three blows). **A plastic toy gun** that does little
 for anyone else and a fair amount for a Plastivore: with the double damage, its own damage is set for that (my suggestion: 3 a shot, 6 for a
 Plastivore). **A plastic version of every weapon type** (owner, 2026-12-14: "I think there should be a plastic version of each weapon type"). Each
-uses its type's moveset, so it needs a model and its numbers. My suggestions for all of them, not decided: low damage for anyone else
+uses its type's moveset, so it needs a model and its numbers. The owner went through my list (same day): "i like most of the plastic
+weapons you came up with a lot are the same that i had thought of", with the changes marked below. My suggestions for all of them, not decided: low damage for anyone else
 (double for a Plastivore), breaking or jamming sooner than the real thing, common in bins, shops and on hobos, in bright toy colours.
 
 | Weapon type | Plastic version |
@@ -430,17 +431,17 @@ uses its type's moveset, so it needs a model and its numbers. My suggestions for
 | Knife | the plastic knife (exists) |
 | One-handed blade | a toy sword (mine) |
 | Two-handed blunt | a wiffle bat (mine) |
-| Pole | a plastic broom or mop handle (mine) |
+| Pole | **a plastic pipe** (owner: "a broom doesnt really make sense") |
 | **Chain** | **coloured nylon rope** (owner, with a picture of twisted nylon rope in orange, blue, green, yellow and pink) |
-| Shield | a crate or bin lid (mine) |
-| Thrown | a plastic bottle that bounces instead of breaking (mine) |
+| Shield | **a clear plastic riot shield** (owner, with a picture of a curved, see-through polycarbonate one; the game's riot shield is a dark slab with a window) |
+| Thrown | **not for now** (owner) |
 | Boomerang | a toy boomerang (mine) |
 | Pistol | **the toy gun** (owner) |
 | Shotgun | a toy pump shotgun of pellets (mine) |
 | Rifle | a toy rifle or dart blaster (mine) |
 | Bow | a toy bow with suction-cup arrows (mine) |
 | Slingshot | a plastic slingshot (mine) |
-| Grenade | a water balloon or a squeeze bottle (mine) |
+| Grenade | **a water balloon, for now** (owner; no squeeze bottle) |
 | Staffs | a plastic toy wand (mine) |
 
 **Whips and laser whips, later** (owner, same day): built on the chain's moveset, which the nylon rope shares ("we could reuse these
