@@ -403,6 +403,13 @@ changing just wrote down everything that came to mind"):
 **Starter factions** (owner, same day): **NPC factions** you start in and can leave later, and they are on the **faction leaderboard**,
 competing with the players' own factions.
 
+**The starter factions so far** (owner, 2026-12-14): **Hobos, Disciples and Cultists**, not tied to a species.
+- **Disciples**: "like Christians", **the good guys**. Choosing them starts you with **some good karma**.
+- **Cultists**: **the evil ones**. Choosing them starts you with **some bad karma**.
+- **Hobos**: below.
+
+(My note: the two line up with Heaven and Hell, and with the Angel and Demon species unlocked there.)
+
 **The hobos as a faction, with street bases** (owner, same day), after GMod DarkRP, where hobos are the only ones who can build bases out
 of props on the street ("whenever i played darkrp i would play hobo and have fun building my own base"). Not building as such: stacking
 things, as a DarkRP hobo does.
