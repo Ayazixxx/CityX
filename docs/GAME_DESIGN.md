@@ -18,6 +18,10 @@ The owner's words, lightly tidied:
 - **The rapture.** The Demiurge, the false god who knows of no god greater than itself, has awoken and begun the great rapture. The endless megacities are left mostly abandoned. Spirits, monsters and leftover AI and machinery now fight for control of this abandoned space station / artificial planet.
 - **The players.** They are fallen angels who fell from the Demiurge's domain in the wake of the rapture, and have forgotten their memories. They must regain their strength and powers, and decide whether to join the Demiurge or fight for something greater.
 - **The Organization.** A mysterious group of artificial superintelligences implanted into human-like artificial bodies.
+- **Added 2026-12-14** (owner: "a few notable things ive added to the lore"):
+  - **All the Asian peoples have become one** people, which is why names are a mix of Japanese, Chinese, Korean and others.
+  - **After the rapture the women were almost all wiped out by the men**, almost at once.
+  - **Dinosaurs deep underground**, in the underground caves (the Caves layer, under the Sewers: "The world" below).
 
 How it lines up with what is already planned (not yet discussed with the owner):
 
