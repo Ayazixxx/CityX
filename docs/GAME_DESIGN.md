@@ -386,6 +386,9 @@ Minecraft Factions, in the city.
 
 ## Species and starter factions (owner, 2026-12-14; not built, still being thought out)
 
+**Only an idea being explored** (owner, same day: "im not even sure any of this species faction stuff will make it into the game im just
+exploring the idea"). Not to be built unless the owner says so.
+
 Owner: "You know how most mmos have you select a race and a class? i was toying with the idea of having the player select a species and a
 starter faction in the character creator." The species and what they do are the owner's first list ("some specs that will likely need
 changing just wrote down everything that came to mind"):
