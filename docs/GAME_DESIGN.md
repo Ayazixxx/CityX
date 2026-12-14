@@ -421,7 +421,30 @@ gunfire, a Cyclops punishes heads).
 
 **Plastic weapons** (owner, 2026-12-14): the plastic cutlery exists (weak, snaps after three blows). **A plastic toy gun** that does little
 for anyone else and a fair amount for a Plastivore: with the double damage, its own damage is set for that (my suggestion: 3 a shot, 6 for a
-Plastivore). Other plastic weapons I suggested, none decided: a plastic pipe, a plastic chair, a crate lid as a shield, a traffic cone.
+Plastivore). **A plastic version of every weapon type** (owner, 2026-12-14: "I think there should be a plastic version of each weapon type"). Each
+uses its type's moveset, so it needs a model and its numbers. My suggestions for all of them, not decided: low damage for anyone else
+(double for a Plastivore), breaking or jamming sooner than the real thing, common in bins, shops and on hobos, in bright toy colours.
+
+| Weapon type | Plastic version |
+|---|---|
+| Knife | the plastic knife (exists) |
+| One-handed blade | a toy sword (mine) |
+| Two-handed blunt | a wiffle bat (mine) |
+| Pole | a plastic broom or mop handle (mine) |
+| **Chain** | **coloured nylon rope** (owner, with a picture of twisted nylon rope in orange, blue, green, yellow and pink) |
+| Shield | a crate or bin lid (mine) |
+| Thrown | a plastic bottle that bounces instead of breaking (mine) |
+| Boomerang | a toy boomerang (mine) |
+| Pistol | **the toy gun** (owner) |
+| Shotgun | a toy pump shotgun of pellets (mine) |
+| Rifle | a toy rifle or dart blaster (mine) |
+| Bow | a toy bow with suction-cup arrows (mine) |
+| Slingshot | a plastic slingshot (mine) |
+| Grenade | a water balloon or a squeeze bottle (mine) |
+| Staffs | a plastic toy wand (mine) |
+
+**Whips and laser whips, later** (owner, same day): built on the chain's moveset, which the nylon rope shares ("we could reuse these
+animations when building whips and laser whips").
 
 **The lizard's tail shield** (owner, 2026-12-14): a lizard can block with its tail, even while doing something else ("they can be shooting
 an ak47 and if they hold ctrl the tail comes in front"). It takes some amount of damage, then "breaks" and goes back to its normal
