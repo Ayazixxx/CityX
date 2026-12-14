@@ -491,7 +491,8 @@ Open (my questions, 2026-12-14, not decided):
 - **Wings are not items** (owner, 2026-12-14): they are on the **Angel and Demon skill trees**; what flies as an item is the jetpack and the
   like. The game has wings as items today (angel, dark angel and bat wings): to go when the owner says. **Any species may take the Angel
   or the Demon tree, but only one of them, never both** (owner, same day). **Light and dark spells may work the same way**: pick one or the
-  other (owner, "i think"). **The skills chosen stay**: falling or being redeemed does not change the tree you took (owner, same day).
+  other (owner, "i think"). **The skills chosen stay**: falling or being redeemed does not change the tree you took (owner, same day). **Neither tree is open from the start**: you unlock
+  the Angel tree by doing good and the Demon tree by doing bad (owner, same day). Open: how much good or bad it takes.
 - **Angels and Demons can change their karma** (owner, 2026-12-14). **An Angel can become a fallen angel, and its angel wings turn black.**
   **A Demon's wings do not change** (owner, same day), whatever its karma becomes.
 - "Kinder to you" needs NPCs of that species: Humans and Plastivores exist; Lizard people, Robots and Cyclopes do not yet.
