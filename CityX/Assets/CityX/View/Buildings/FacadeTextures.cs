@@ -80,14 +80,14 @@ namespace CityX.View
             }
         }
 
-        /// <summary>One material's tile; <paramref name="clean"/>, as it was before the grit (the streets always are).</summary>
+        /// <summary>One material's tile; <paramref name="clean"/>, as it was before the grit (the streets and the metal always are).</summary>
         public static Tile Generate(int slice, int size = Size, bool clean = false)
         {
             var tile = new Tile(size);
             float tx = TileMetresX[slice];
             float ty = TileMetresY[slice];
-            // Drawn on a grid of TexelsAcross (FacadeTextures.Grit.cs): a bigger tile repeats each texel. The streets keep the clean look.
-            bool gritty = !clean && !IsStreet(slice);
+            // Drawn on a grid of TexelsAcross (FacadeTextures.Grit.cs): a bigger tile repeats each texel. The streets and the metal keep the clean look.
+            bool gritty = !clean && !KeepsTheCleanLook(slice);
             int texel = gritty ? Mathf.Max(1, size / TexelsAcross) : 1;
             int texels = size / texel;
             for (int y = 0; y < size; y++)

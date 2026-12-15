@@ -34,10 +34,10 @@ namespace CityX.View
         };
 
         /// <summary>
-        /// The pavement, the road and the setts: the clean look they had before the grit (owner, 2026-12-11: "return the street textures to
-        /// the previous version before i had fable improve the textures. just the streets").
+        /// What has the clean look of before the grit again: the pavement, the road and the setts (owner, 2026-12-11: "return the street textures to
+        /// the previous version"), and the metal, whose rust they did not want (2026-12-15: "get rid of whatever this rusted metal texture is").
         /// </summary>
-        public static bool IsStreet(int slice) => slice == 8 || slice == 9 || slice == 11;
+        public static bool KeepsTheCleanLook(int slice) => slice == 3 || slice == 8 || slice == 9 || slice == 11;
 
         private static readonly Color Rust = new Color(0.40f, 0.21f, 0.10f);
         private static readonly Color Damp = new Color(0.20f, 0.21f, 0.16f);
@@ -50,7 +50,6 @@ namespace CityX.View
             {
                 case 0: ConcreteWear(u, v, tx, ty, ref r, ref g, ref b, ref s, ref h); break;
                 case 2: PlasterWear(u, v, ref r, ref g, ref b, ref s, ref h); break;
-                case 3: MetalWear(u, v, tx, ty, ref r, ref g, ref b, ref s, ref h); break;
                 case 4: StoneWear(u, v, tx, ty, ref r, ref g, ref b, ref s, ref h); break;
                 case 5: CeramicWear(u, v, tx, ty, ref r, ref g, ref b, ref s, ref h); break;
                 case 6: SpandrelWear(u, v, tx, ty, ref r, ref g, ref b, ref s); break;
@@ -147,33 +146,6 @@ namespace CityX.View
             h -= 2.0f * crack;
             // A band of soot and splash along the foot of every lift of render, and the trowel's passes across it.
             Shade(ref r, ref g, ref b, 1.0f + (Fbm(u, v, 2, 40, 2, 349) - 0.5f) * 0.07f);
-        }
-
-        private static void MetalWear(float u, float v, float tx, float ty, ref float r, ref float g, ref float b, ref float s, ref float h)
-        {
-            // Plates half a metre across and a metre up, one a shade off the next, their seams lit on one side and dark on the other.
-            float mu = u * tx / 0.5f, mv = v * ty;
-            int plateX = FloorMod(Mathf.FloorToInt(mu), Mathf.RoundToInt(tx / 0.5f)), plateY = FloorMod(Mathf.FloorToInt(mv), Mathf.RoundToInt(ty));
-            Shade(ref r, ref g, ref b, 0.90f + 0.20f * Hash(plateX, plateY, 361));
-            float fu = mu - Mathf.Floor(mu), fv = mv - Mathf.Floor(mv);
-            Bevel(fu, fv, 0.5f, 1.0f, 0.008f, 0.02f, ref r, ref g, ref b, ref h);
-
-            // A row of rivets either side of each joint, every 125 mm: a lit dome with a shadow under it.
-            float alongRivets = Mathf.Repeat(u * tx, 0.125f) - 0.0625f;
-            float jointDist = Mathf.Min(fv, 1.0f - fv);
-            float acrossRivets = jointDist - 0.045f;
-            float dome = 1.0f - Smooth(0.008f, 0.013f, Mathf.Sqrt(alongRivets * alongRivets + acrossRivets * acrossRivets));
-            float under = 1.0f - Smooth(0.008f, 0.014f, Mathf.Sqrt((alongRivets - 0.004f) * (alongRivets - 0.004f) + (acrossRivets + (fv < 0.5f ? 0.005f : -0.005f)) * (acrossRivets + (fv < 0.5f ? 0.005f : -0.005f))));
-            Shade(ref r, ref g, ref b, 1.0f - 0.30f * Mathf.Max(0.0f, under - dome) + 0.22f * dome);
-            h += 2.5f * dome;
-
-            // Rust: blooming out of the joints, and run down from the rivets.
-            float bloom = Smooth(0.50f, 0.74f, Fbm(u, v, 6, 6, 4, 363)) * (1.0f - Smooth(0.0f, 0.22f, jointDist));
-            float run = Drips(u, v, Mathf.RoundToInt(tx / 0.125f), Mathf.RoundToInt(ty), 365);
-            float rust = Mathf.Clamp01(bloom * 0.8f + run * 0.55f);
-            Stain(ref r, ref g, ref b, Rust, rust * 0.7f);
-            s -= rust * 0.3f;
-            Shade(ref r, ref g, ref b, 1.0f + (Fbm(u, v, 3, 70, 2, 367) - 0.5f) * 0.10f);
         }
 
         private static void StoneWear(float u, float v, float tx, float ty, ref float r, ref float g, ref float b, ref float s, ref float h)

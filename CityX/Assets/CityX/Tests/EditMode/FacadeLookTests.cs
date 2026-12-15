@@ -352,7 +352,7 @@ namespace CityX.Tests
             };
             for (int slice = 0; slice < FacadeTextures.Columns * FacadeTextures.Rows; slice++)
             {
-                if (FacadeTextures.IsStreet(slice))
+                if (FacadeTextures.KeepsTheCleanLook(slice))
                 {
                     continue;
                 }
@@ -383,9 +383,9 @@ namespace CityX.Tests
             }
         }
 
-        /// <summary>The streets' tiles in the city's atlases are the ones kept from before the grit, texel for texel (owner, 2026-12-11).</summary>
+        /// <summary>The streets' and the metal's tiles in the city's atlases are the ones kept from before the grit, texel for texel (owner, 2026-12-11 and 12-15).</summary>
         [Test]
-        public void TheStreetsAreDrawnAsTheyWereBeforeTheGrit()
+        public void TheStreetsAndTheMetalAreDrawnAsTheyWereBeforeTheGrit()
         {
             string project = System.IO.Directory.GetParent(Application.dataPath).FullName;
             foreach (string file in new[] { "FacadeAlbedo.png", "FacadeNormal.png" })
@@ -410,7 +410,7 @@ namespace CityX.Tests
                         }
                     }
                     string name = FacadeTextures.SliceNames[slice] + " in " + file;
-                    if (FacadeTextures.IsStreet(slice))
+                    if (FacadeTextures.KeepsTheCleanLook(slice))
                     {
                         Assert.AreEqual(0, differ, $"{name} is not as it was");
                     }

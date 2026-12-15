@@ -57,8 +57,8 @@ the road. What is left is wear that reads as texture: many small streaks and sta
 ## The streets keep the classic look (2026-12-11)
 
 Owner: "return the street textures to the previous version before i had fable improve the textures. just the streets". The pavement, the
-road and the setts (`FacadeTextures.IsStreet`: slices 8, 9 and 11) are drawn clean and at full resolution again, with no wear and no short
-palette; every wall, the roofs and the bare earth keep the grit. `FacadeLookTests.TheStreetsAreDrawnAsTheyWereBeforeTheGrit` holds the
+road and the setts (`FacadeTextures.KeepsTheCleanLook`: slices 8, 9 and 11) are drawn clean and at full resolution again, with no wear and no short
+palette; every wall, the roofs and the bare earth keep the grit. `FacadeLookTests.TheStreetsAndTheMetalAreDrawnAsTheyWereBeforeTheGrit` holds the
 three street tiles in both atlases to the kept classic pictures, texel for texel. Going back to the whole classic set is unchanged.
 
 ## The lifts keep the classic metal (2026-12-14)
@@ -67,6 +67,12 @@ Owner: "restore the inner elevator textures back to how they were before the lat
 material of their own (`LiftMetal`, `FacadeTextureBuilder.EnsureLiftMaterial`, `CityStreamer.LiftMaterial`): the facade shader with a texture
 array of one tile, the metal drawn clean (`FacadeTextures.BuildClean`). `FacadeLookTests.TheLiftsMetalIsAsItWasBeforeTheGrit` holds it to the
 kept classic pictures, texel for texel. The shaft's own concrete is the buildings'.
+
+## The metal is clean again everywhere (2026-12-15)
+
+Owner, at a picture of a metal-clad wall streaked with rust: "get rid of whatever this rusted metal texture is return it back to its state before
+the big texture revamp". Slice 3 joins the streets in `KeepsTheCleanLook`: no rust, no rivets, no short palette. The same tile is on metal-clad walls,
+steel footbridges, roof plant, ducts, railings, shutters and metal furniture, so all of those lost their rust too.
 
 ## Not done
 
