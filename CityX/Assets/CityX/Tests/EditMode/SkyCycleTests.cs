@@ -233,10 +233,11 @@ namespace CityX.Tests
 
         /// <summary>
         /// Owner, 2026-12-15: "make the sky during daytime a more pretty shade of blue it looks a bit greyish. make it like the real world blue sky":
-        /// a strong blue overhead, lightening all the way down to a pale blue, not grey, horizon. A sun on the horizon has the sky it had.
+        /// and of a paler one, "i wanted it bluer":
+        /// a strong blue overhead and nearly down to a horizon that is blue itself. A sun on the horizon has the sky it had.
         /// </summary>
         [Test]
-        public void TheDaySkyIsBlueAllTheWayDownAndLightensTowardTheHorizon()
+        public void TheDaySkyIsAStrongBlueNearlyDownToTheHorizon()
         {
             SkyCycle.State noon = SkyCycle.At(SkyCycle.DaySeconds * 0.5f);
             Color.RGBToHSV(noon.DomeTopColour, out float topHue, out float topSaturation, out float topValue);
@@ -244,9 +245,9 @@ namespace CityX.Tests
             Assert.That(topHue * 360.0f, Is.InRange(205.0f, 222.0f), "overhead it is not a sky's blue");
             Assert.Greater(topSaturation, 0.75f, "overhead it is greyish");
             Assert.Greater(topValue, 0.9f, "overhead it is dull");
-            Assert.That(lowHue * 360.0f, Is.InRange(195.0f, 215.0f), "the horizon is not a pale blue");
-            Assert.Greater(lowSaturation, 0.33f, "the horizon is grey");
-            Assert.Greater(noon.DomeCurve, 0.25f, "one flat blue from a few degrees up");
+            Assert.That(lowHue * 360.0f, Is.InRange(195.0f, 218.0f), "the horizon is not blue");
+            Assert.Greater(lowSaturation, 0.5f, "the horizon is pale");
+            Assert.That(noon.DomeCurve, Is.InRange(0.12f, 0.28f), "one flat blue from a few degrees up, or the pale horizon half way up the sky");
             for (float t = 0.0f; t < SkyCycle.CycleSeconds; t += 1.0f)
             {
                 SkyCycle.State state = SkyCycle.At(t);

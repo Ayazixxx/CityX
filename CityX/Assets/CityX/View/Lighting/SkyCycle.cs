@@ -138,10 +138,11 @@ namespace CityX.View
 
         // --- THE DAY'S BLUE. Owner, 2026-12-15: "make the sky during daytime a more pretty shade of blue it looks a bit greyish. make it
         // --- like the real world blue sky". Godot's sky (the LowSun colours below) was one middling blue from a few degrees up to the
-        // --- zenith over a grey-white foot. A real clear sky is deepest overhead and lightens all the way down to a pale blue horizon, and is
-        // --- bright, a little toward cyan. A low sun keeps the old sky, whose sunsets the owner has not asked to change.
+        // --- zenith over a grey-white foot. Now it is a strong, clean blue that stays blue nearly to the
+        // --- rooftops. A first version that lightened all the way down, as a real sky does, was too pale: what is seen between towers is the low
+        // --- sky (owner: "did you make the sky whiter? i wanted it bluer"). A low sun keeps the old sky, whose sunsets the owner has not asked to change.
 
-        public static readonly Color SkyHorizonDay = new Color(0.61f, 0.81f, 1.0f);
+        public static readonly Color SkyHorizonDay = new Color(0.40f, 0.69f, 1.0f);
         public static readonly Color SkyHorizonNight = new Color(0.04f, 0.05f, 0.10f);
 
         // --- the dome itself. Godot's own day_night_cycle.gd drives all of
@@ -154,7 +155,7 @@ namespace CityX.View
         /// scatters more light back, and it is what stops a sky reading as a
         /// painted backdrop.
         /// </summary>
-        public static readonly Color SkyTopDay = new Color(0.16f, 0.50f, 0.97f);
+        public static readonly Color SkyTopDay = new Color(0.04f, 0.38f, 0.95f);
 
         /// <summary>The sky's blue under a low sun: what the sunset's colours are laid over.</summary>
         public static readonly Color LowSunHorizon = new Color(0.64f, 0.76f, 0.91f);
@@ -295,8 +296,8 @@ namespace CityX.View
         /// </summary>
         public const float GlowCurve = 1.0f;
 
-        /// <summary>The day's gradient from the horizon up: a quarter of the way to the zenith's blue ten degrees up, two thirds at thirty.</summary>
-        public const float SkyGradientCurve = 0.35f;
+        /// <summary>The day's gradient from the horizon up: nearly half way to the zenith's blue ten degrees up, nearly all at thirty.</summary>
+        public const float SkyGradientCurve = 0.2f;
 
         /// <summary>city.tscn's own ground_curve.</summary>
         public const float GroundGradientCurve = 0.02f;

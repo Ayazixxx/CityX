@@ -221,7 +221,8 @@ power a lit room, the dark room beside it, and the one dark room of a storey wit
 ## The day's sky is a real sky's blue (2026-12-15)
 
 Owner: "can we make the sky during daytime a more pretty shade of blue it looks a bit greyish. make it like the real world blue sky". It was Godot's:
-one middling blue from a few degrees up to the zenith, over a grey-white foot. Now (`SkyCycle`) it is deepest overhead (`SkyTopDay` (0.16, 0.50, 0.97)),
-lightening all the way down (`SkyGradientCurve` 0.35, was 0.09) to a pale blue horizon (`SkyHorizonDay` (0.61, 0.81, 1.0)). A first try, (0.07, 0.33, 0.86)
-overhead, was an electric blue no sky is. **A low sun keeps the old sky** (`LowSunTop`, `LowSunHorizon`, `LowSunGradientCurve`), so the sunsets are
+one middling blue from a few degrees up to the zenith, over a grey-white foot. Now (`SkyCycle`) it is a strong, clean blue
+(`SkyTopDay` (0.04, 0.38, 0.95)) that stays blue nearly to the rooftops (`SkyGradientCurve` 0.2, was 0.09), over a horizon that is blue itself (`SkyHorizonDay`
+(0.40, 0.69, 1.0)); far buildings fade into that, a little bluer than before. The first version lightened all the way down, as a real sky does, and was
+too pale (owner: "did you make the sky whiter? i wanted it bluer"): between towers it is the low sky that is seen. **A low sun keeps the old sky** (`LowSunTop`, `LowSunHorizon`, `LowSunGradientCurve`), so the sunsets are
 as they were; the night is its own. The haze takes the same colours and curve (`State.SkyCurve`). `NightSkyCapture.RenderTheDaySky` renders it.
