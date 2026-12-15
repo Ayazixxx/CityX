@@ -101,7 +101,7 @@ namespace CityX.View
             root.transform.SetPositionAndRotation(new Vector3((float)x, 0.0f, (float)z), Quaternion.LookRotation(forward, Vector3.up));
             for (int floor = 0; floor < lift.Floors; floor++)
             {
-                LiftDoors.Make(root.transform, lift, floor, 0.0f, lift.FloorY(floor), LeafOf(lift), _city.StructureMaterial);
+                LiftDoors.Make(root.transform, lift, floor, 0.0f, lift.FloorY(floor), LeafOf(lift), Metal);
             }
             _cabins[lift.Id] = MakeCabin(lift, root.transform, root.transform);
             return root;

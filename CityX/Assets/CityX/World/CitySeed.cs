@@ -17,8 +17,9 @@ namespace CityX.World
         /// 1 (2026-12-05): the monorail on a strip of its own, the lots along it cut back (docs/LAYERED_CITY_PLAN.md).
         /// 3 (2026-12-10): two more shapes of building, terraced and framed, in place of some stepped and staggered ones (docs/BUILDING_SHAPES.md).
         /// 4 (2026-12-10): the open blocks on slopes are cut level into them, in terraces (World.Plan.OpenTerraces): the ground there changed.
+        /// 5 (2026-12-14): bigger lift shafts, in the buildings and at the stations.
         /// </summary>
-        public const int PlanRevision = 4;
+        public const int PlanRevision = 5;
 
         /// <summary>
         /// The number a thing saved in a seed's city is kept under: the seed itself for the first laying-out (what was saved before

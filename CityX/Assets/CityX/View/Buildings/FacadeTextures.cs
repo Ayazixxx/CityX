@@ -80,13 +80,14 @@ namespace CityX.View
             }
         }
 
-        public static Tile Generate(int slice, int size = Size)
+        /// <summary>One material's tile; <paramref name="clean"/>, as it was before the grit (the streets always are).</summary>
+        public static Tile Generate(int slice, int size = Size, bool clean = false)
         {
             var tile = new Tile(size);
             float tx = TileMetresX[slice];
             float ty = TileMetresY[slice];
             // Drawn on a grid of TexelsAcross (FacadeTextures.Grit.cs): a bigger tile repeats each texel. The streets keep the clean look.
-            bool gritty = !IsStreet(slice);
+            bool gritty = !clean && !IsStreet(slice);
             int texel = gritty ? Mathf.Max(1, size / TexelsAcross) : 1;
             int texels = size / texel;
             for (int y = 0; y < size; y++)
@@ -168,16 +169,31 @@ namespace CityX.View
                 int rowFromTop = slice / Columns;
                 int originX = column * size;
                 int originY = (Rows - 1 - rowFromTop) * size;
-                for (int y = 0; y < size; y++)
+                Paint(tile, slice, albedo, normal, (originY * width) + originX, width);
+            }
+        }
+
+        /// <summary>One material's tile alone, as it was before the grit: its albedo and its normal.</summary>
+        public static void BuildClean(int slice, out Color32[] albedo, out Color32[] normal)
+        {
+            albedo = new Color32[Size * Size];
+            normal = new Color32[Size * Size];
+            Paint(Generate(slice, Size, true), slice, albedo, normal, 0, Size);
+        }
+
+        /// <summary>A tile's texels into two pictures <paramref name="width"/> texels across, its first at <paramref name="origin"/>.</summary>
+        private static void Paint(Tile tile, int slice, Color32[] albedo, Color32[] normal, int origin, int width)
+        {
+            int size = tile.Size;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
                 {
-                    for (int x = 0; x < size; x++)
-                    {
-                        int i = y * size + x;
-                        int o = (originY + y) * width + originX + x;
-                        albedo[o] = new Color32(ToByte(tile.R[i]), ToByte(tile.G[i]), ToByte(tile.B[i]), ToByte(tile.Smooth[i]));
-                        Vector3 n = NormalAt(tile, slice, x, y);
-                        normal[o] = new Color32(ToByte(n.x * 0.5f + 0.5f), ToByte(n.y * 0.5f + 0.5f), ToByte(n.z * 0.5f + 0.5f), 255);
-                    }
+                    int i = y * size + x;
+                    int o = origin + y * width + x;
+                    albedo[o] = new Color32(ToByte(tile.R[i]), ToByte(tile.G[i]), ToByte(tile.B[i]), ToByte(tile.Smooth[i]));
+                    Vector3 n = NormalAt(tile, slice, x, y);
+                    normal[o] = new Color32(ToByte(n.x * 0.5f + 0.5f), ToByte(n.y * 0.5f + 0.5f), ToByte(n.z * 0.5f + 0.5f), 255);
                 }
             }
         }

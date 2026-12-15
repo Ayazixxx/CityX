@@ -115,7 +115,7 @@ namespace CityX.Tests
                     lift.LocalToWorld(x, z, out double wx, out double wz);
                     return new Vector3((float)wx, y, (float)wz);
                 }
-                float street = lift.FloorY(0), liftTop = lift.FloorY(1), front = -(float)StationShape.LiftOuterHalf;
+                float street = lift.FloorY(0), liftTop = lift.FloorY(1), front = -(float)StationShape.LiftOuterHalfLong;
                 BuildingShapeCapture.Shoot(camera, folder, "monorail-37-lift-at-the-street", L(2.6f, front - 6.5f, street + 2.2f), L(0.0f, front, street + 1.7f));
                 BuildingShapeCapture.Shoot(camera, folder, "monorail-38-lift-at-the-platforms-end", L(-0.9f, front - 7.0f, liftTop + 2.3f), L(0.0f, front, liftTop + 1.6f));
                 // (From the strip beyond it, under the beams: across the street the other platform's stair stands before it.)

@@ -88,7 +88,7 @@ namespace CityX.Tests
             }
             Assert.IsNotNull(station, "no station between the line's ends has a lift");
             _lift = LiftPlan.ForStation(plan, station.Id, side);
-            float street = _lift.FloorY(0), platform = _lift.FloorY(1), front = -(float)StationShape.LiftOuterHalf;
+            float street = _lift.FloorY(0), platform = _lift.FloorY(1), front = -(float)StationShape.LiftOuterHalfLong;
             City.StreamAround(At(0.0f, 0.0f, street), 900);
             yield return null;
             yield return null;

@@ -91,10 +91,11 @@ namespace CityX.World
 
         /// <summary>
         /// A lift shaft, wall middle to wall middle, both ways at the least (owner, 2026-12-04, from inside one 2.6 m across: "make it so
-        /// the smallest elevators can be is a bit bigger, this is pretty tight"). A lift across a corridor's end is as wide as the
+        /// the smallest elevators can be is a bit bigger, this is pretty tight"; 2026-12-14, of 3.1 m: "make the minimum elevator size a bit
+        /// larger, as it is right now feels too small"). A lift across a corridor's end is as wide as the
         /// corridor, so it goes there only where the corridor is this wide.
         /// </summary>
-        public const float LiftShaft = 3.1f;
+        public const float LiftShaft = 3.7f;
 
         /// <summary>The recess in front of a stairwell that lies along its corridor, for its doorway.</summary>
         public const float StairRecess = 2.1f;

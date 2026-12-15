@@ -95,7 +95,7 @@ namespace CityX.Tests
                 {
                     lifts++;
                     string where = $"station {shape.Station.Id}, platform {side}";
-                    double sign = side == 0 ? 1.0 : -1.0, half = StationShape.LiftOuterHalf;
+                    double sign = side == 0 ? 1.0 : -1.0, half = StationShape.LiftOuterHalf, halfLong = StationShape.LiftOuterHalfLong;
                     Assert.AreEqual(2, lift.Floors, where);
                     Assert.AreEqual(shape.Station.Id, lift.Station, where);
                     Assert.AreEqual(side, lift.Platform, where);
@@ -104,14 +104,14 @@ namespace CityX.Tests
                     // The shaft: beyond the end the stair does not leave from, under the platform's own width, clear of the cars.
                     InStation(shape, InWorld(lift, Vector2.zero, 0.0f), out double along, out double left);
                     Assert.AreEqual(-shape.StairEnd(side), System.Math.Sign(along), where + ": the lift stands at the stair's end of the platform");
-                    Assert.AreEqual(StationShape.HalfLength + StationShape.LiftGangway + half, System.Math.Abs(along), 1e-3, where);
+                    Assert.AreEqual(StationShape.HalfLength + StationShape.LiftGangway + halfLong, System.Math.Abs(along), 1e-3, where);
                     Assert.Greater(sign * left - half, shape.Edge + 0.2, where + ": the shaft stands in the way of the cars");
                     Assert.Less(sign * left + half, shape.Outer, where + ": the shaft is wider than the platform it serves");
                     for (int a = -1; a <= 1; a += 2)
                     {
                         for (int b = -1; b <= 1; b += 2)
                         {
-                            Vector3 corner = InWorld(lift, new Vector2(a * (float)half, b * (float)half), 0.0f);
+                            Vector3 corner = InWorld(lift, new Vector2(a * (float)half, b * (float)halfLong), 0.0f);
                             var p = new Vec2(corner.x, corner.z);
                             Assert.IsTrue(MonorailPlanner.OwnGround(plan, p, 0.1), where + $": a corner of the shaft at {p.X:F0}, {p.Y:F0} is on a street or its pavement");
                             Assert.Less(plan.BuildingAt(p.X, p.Y, 0.1), 0, where + ": a corner of the shaft is in a building");
@@ -129,7 +129,7 @@ namespace CityX.Tests
                     // foot, no steeper than a ramp is walked.
                     for (float x = -(float)half; x <= (float)half; x += (float)half * 0.5f)
                     {
-                        for (float z = -(float)half; z <= (float)half; z += (float)half * 0.5f)
+                        for (float z = -(float)halfLong; z <= (float)halfLong; z += (float)halfLong * 0.5f)
                         {
                             Vector3 under = InWorld(lift, new Vector2(x, z), 0.0f);
                             Assert.LessOrEqual(plan.GroundHeight(under.x, under.z) + PlanBuildings.PavingRise, lift.FloorY(0) + 1e-3,
@@ -141,7 +141,7 @@ namespace CityX.Tests
                     Assert.Less(length, StationShape.LiftGangway + StationShape.EndFrame - MonorailPlanner.ColumnSize * 0.5, where + ": the apron runs into the frame under the platform's end");
                     for (int corner = 0; corner < 2; corner++)
                     {
-                        Vector3 foot = InWorld(lift, new Vector2((corner == 0 ? -1.0f : 1.0f) * (float)half, -(float)half - (float)length), 0.0f);
+                        Vector3 foot = InWorld(lift, new Vector2((corner == 0 ? -1.0f : 1.0f) * (float)half, -(float)halfLong - (float)length), 0.0f);
                         double ground = plan.GroundHeight(foot.x, foot.z) + PlanBuildings.PavingRise;
                         double nearest = System.Math.Min(System.Math.Abs(shape.LiftApronFoot[side][0] - ground), System.Math.Abs(shape.LiftApronFoot[side][1] - ground));
                         Assert.Less(nearest, 0.06, where + ": a corner of the apron's foot is not at the strip's paving");

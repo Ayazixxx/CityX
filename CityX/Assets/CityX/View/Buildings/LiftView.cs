@@ -62,6 +62,9 @@ namespace CityX.View
         /// <summary>A lift's cabin (by LiftPlan.Id: a building's number, or a station lift's), where it is built; null where it is not.</summary>
         public LiftCabin CabinOf(int lift) => _cabins.TryGetValue(lift, out LiftCabin cabin) ? cabin : null;
 
+        /// <summary>What a cabin and the doors are made of.</summary>
+        private Material Metal => _city.LiftMaterial != null ? _city.LiftMaterial : _city.StructureMaterial;
+
         private void Awake()
         {
             _city = GetComponent<CityStreamer>();
@@ -95,7 +98,7 @@ namespace CityX.View
             {
                 _city = GetComponent<CityStreamer>();
             }
-            LiftDoors.Make(storey, lift, floor, 0.0f, lift.FloorY(floor), LeafOf(lift), _city.StructureMaterial);
+            LiftDoors.Make(storey, lift, floor, 0.0f, lift.FloorY(floor), LeafOf(lift), Metal);
             if (!_cabins.TryGetValue(site.Id, out LiftCabin cabin) || cabin == null)
             {
                 _cabins[site.Id] = MakeCabin(lift, storey, root);
@@ -139,11 +142,11 @@ namespace CityX.View
             CityMeshBuilder.BuildLiftCabin(lift, _buffer);
             Mesh mesh = StoreyDetailStreamer.MeshOf(_buffer, go.name);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = _city.StructureMaterial;
+            go.AddComponent<MeshRenderer>().sharedMaterial = Metal;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             // Its own doors, between the shaft's wall and its front.
             float plane = -(FloorPlan.WallThickness * 0.5f + LiftPlan.CabinGap + LiftPlan.CabinFront * 0.5f);
-            LiftDoors doors = LiftDoors.Make(go.transform, lift, -1, plane, LiftPlan.CabinSill, LeafOf(lift), _city.StructureMaterial);
+            LiftDoors doors = LiftDoors.Make(go.transform, lift, -1, plane, LiftPlan.CabinSill, LeafOf(lift), Metal);
 
             var lamp = new GameObject("Lamp").AddComponent<Light>();
             lamp.transform.SetParent(go.transform, false);

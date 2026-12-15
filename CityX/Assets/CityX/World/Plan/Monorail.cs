@@ -869,7 +869,7 @@ namespace CityX.World.Plan
                         AddFooting(new Footing
                         {
                             P = shape.At(shape.LiftAlong[side] - shape.LiftEnd(side) * apron, (side == 0 ? 1.0 : -1.0) * shape.ColumnOut[side]), Along = station.Along,
-                            HalfAlong = StationShape.LiftOuterHalf + apron, HalfAcross = StationShape.LiftOuterHalf,
+                            HalfAlong = StationShape.LiftOuterHalfLong + apron, HalfAcross = StationShape.LiftOuterHalf,
                         });
                     }
                 }

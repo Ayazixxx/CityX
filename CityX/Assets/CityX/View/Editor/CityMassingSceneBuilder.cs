@@ -1068,6 +1068,7 @@ namespace CityX.ViewEditor
             streamer.GroundMaterial = ground;
             streamer.PavementMaterial = pavement;
             streamer.StructureMaterial = structure;
+            streamer.LiftMaterial = FacadeTextureBuilder.EnsureLiftMaterial();
             streamer.DarkGlassMaterial = darkGlass;
             streamer.LitGlassMaterial = litGlass;
             streamer.CrackedGlassMaterial = crackedGlass;

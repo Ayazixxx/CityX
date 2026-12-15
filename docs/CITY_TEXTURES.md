@@ -61,6 +61,13 @@ road and the setts (`FacadeTextures.IsStreet`: slices 8, 9 and 11) are drawn cle
 palette; every wall, the roofs and the bare earth keep the grit. `FacadeLookTests.TheStreetsAreDrawnAsTheyWereBeforeTheGrit` holds the
 three street tiles in both atlases to the kept classic pictures, texel for texel. Going back to the whole classic set is unchanged.
 
+## The lifts keep the classic metal (2026-12-14)
+
+Owner: "restore the inner elevator textures back to how they were before the latest new textures revamp". The cabins and the lifts' doors have a
+material of their own (`LiftMetal`, `FacadeTextureBuilder.EnsureLiftMaterial`, `CityStreamer.LiftMaterial`): the facade shader with a texture
+array of one tile, the metal drawn clean (`FacadeTextures.BuildClean`). `FacadeLookTests.TheLiftsMetalIsAsItWasBeforeTheGrit` holds it to the
+kept classic pictures, texel for texel. The shaft's own concrete is the buildings'.
+
 ## Not done
 
 - **A second and third tile of each material**, picked by where the wall is: that is how Half-Life got away with a big stain or

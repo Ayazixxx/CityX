@@ -424,6 +424,30 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>The lifts' metal is the one kept from before the grit, texel for texel (owner, 2026-12-14).</summary>
+        [Test]
+        public void TheLiftsMetalIsAsItWasBeforeTheGrit()
+        {
+            string project = System.IO.Directory.GetParent(Application.dataPath).FullName;
+            int size = FacadeTextures.Size, slice = (int)WallMaterial.Metal;
+            foreach ((string lift, string kept) in new[] { ("LiftMetalAlbedo.png", "FacadeAlbedo.png"), ("LiftMetalNormal.png", "FacadeNormal.png") })
+            {
+                Texture2D now = Load(System.IO.Path.Combine(project, "Assets/CityX/View/Textures", lift));
+                Texture2D before = Load(System.IO.Path.Combine(project, "SourceArt/CityTextures/Classic-2026-12-09", kept));
+                Color[] a = now.GetPixels();
+                Color[] b = before.GetPixels(slice % FacadeTextures.Columns * size, (FacadeTextures.Rows - 1 - slice / FacadeTextures.Columns) * size, size, size);
+                int differ = 0;
+                for (int i = 0; i < a.Length; i++)
+                {
+                    Vector4 off = a[i] - b[i];
+                    if (Mathf.Max(Mathf.Abs(off.x), Mathf.Abs(off.y), Mathf.Abs(off.z), Mathf.Abs(off.w)) > 1.5f / 255.0f) differ++;
+                }
+                Assert.AreEqual(0, differ, $"{lift} is not the metal it was");
+                Object.DestroyImmediate(now);
+                Object.DestroyImmediate(before);
+            }
+        }
+
         private static Texture2D Load(string path)
         {
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);

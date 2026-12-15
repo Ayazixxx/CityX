@@ -406,7 +406,7 @@ seek into the song came late, and the first notes heard were its start. At its l
 (`LiftMusicPlayer.Level`).
 
 **Bigger cabins** (owner, 2026-12-04, from inside a cabin 1.8 m across: "make it so the smallest elevators can be is a bit bigger, this is
-pretty tight"). A shaft is 3.1 m both ways at the least (`ApartmentLayout.LiftShaft`, was 2.6); a lift across a corridor's end, as wide
+pretty tight"). A shaft is 3.7 m both ways at the least (`ApartmentLayout.LiftShaft`; 2.6 at first, 3.1 until 2026-12-14: "make the minimum elevator size a bit larger, as it is right now feels too small"; about 230 of the game's 23,600 buildings with a lift lost it to that). A station's is 3.0 m across its platform, all there is between the cars and the platform's outside, and 3.7 m along it; a lift across a corridor's end, as wide
 as the corridor, goes only where the corridor is that wide (the 2.3 m corridors gave the tight ones). A cabin's floor is 2.5 m across
 and more. Where the column line behind the shaft or beside it is less than half a metre off, the shaft reaches it, so the room behind
 never has its wall against the shaft's. Test: `LiftTests.EveryLiftHasACabinABodyTurnsRoundIn`.

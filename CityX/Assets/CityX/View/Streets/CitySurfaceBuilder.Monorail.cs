@@ -518,7 +518,7 @@ namespace CityX.View
             }
             Vector3 V(Vec2 p, double y) => ctx.Local(p.X, y, p.Y);
             float ground = lift.FloorY(0), platform = lift.FloorY(1), top = platform + LiftPlan.CabinHeight + LiftPlan.CabinSlab + LiftOverrun;
-            float outer = (float)reach;
+            float outer = (float)reach, outerLong = (float)StationShape.LiftOuterHalfLong;
 
             // The gangway: the platform's floor on from its end to the shaft's front, railed either side (outside a hall's end wall too).
             double end = shape.LiftEnd(side), h0 = end * StationShape.HalfLength, h1 = end * (StationShape.HalfLength + StationShape.LiftGangway);
@@ -547,23 +547,23 @@ namespace CityX.View
             structures.Look = MonorailConcrete;
             if (far)
             {
-                structures.AddBox(new Vector3(-outer, ground - LiftFooting, -outer), new Vector3(outer, top, outer));
+                structures.AddBox(new Vector3(-outer, ground - LiftFooting, -outerLong), new Vector3(outer, top, outerLong));
             }
             else
             {
                 CityMeshBuilder.AddLiftShaft(structures, lift, 0.0f, 0.0f, ground, top, platform - ground, MonorailConcrete);
                 // (The footing stops short of the cabin's floor standing at the street.)
-                structures.AddBox(new Vector3(-outer, ground - LiftFooting, -outer), new Vector3(outer, ground - LiftPlan.CabinSlab - 0.03f, outer));
+                structures.AddBox(new Vector3(-outer, ground - LiftFooting, -outerLong), new Vector3(outer, ground - LiftPlan.CabinSlab - 0.03f, outerLong));
                 for (int floor = 0; floor < lift.Floors; floor++)
                 {
                     CityMeshBuilder.AddLiftButton(structures, lift.CallButton(floor), lift.DoorOut, lift.DoorSide < 2);
                 }
                 structures.Look = MonorailCanopy;
-                structures.AddBox(new Vector3(-outer - LiftBandProud, top - LiftBand, -outer - LiftBandProud), new Vector3(outer + LiftBandProud, top, outer + LiftBandProud),
+                structures.AddBox(new Vector3(-outer - LiftBandProud, top - LiftBand, -outerLong - LiftBandProud), new Vector3(outer + LiftBandProud, top, outerLong + LiftBandProud),
                     includeBottom: true);
             }
             structures.Look = MonorailSteel;
-            structures.AddBox(new Vector3(-outer - LiftEaves, top, -outer - LiftEaves), new Vector3(outer + LiftEaves, top + LiftRoof, outer + LiftEaves), includeBottom: true);
+            structures.AddBox(new Vector3(-outer - LiftEaves, top, -outerLong - LiftEaves), new Vector3(outer + LiftEaves, top + LiftRoof, outerLong + LiftEaves), includeBottom: true);
             structures.ClearFrame();
             structures.Look = MonorailConcrete;
         }

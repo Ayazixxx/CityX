@@ -155,7 +155,7 @@ namespace CityX.ViewEditor
         }
 
         /// <summary>Makes the atlas import as a 2D texture array: the 4 x 2 grid becomes eight slices.</summary>
-        private static void Configure(string assetPath, bool normalMap)
+        private static void Configure(string assetPath, bool normalMap, int columns = FacadeTextures.Columns, int rows = FacadeTextures.Rows)
         {
             AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
             var importer = (TextureImporter)AssetImporter.GetAtPath(assetPath);
@@ -167,8 +167,8 @@ namespace CityX.ViewEditor
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.textureShape = TextureImporterShape.Texture2DArray;
-            settings.flipbookColumns = FacadeTextures.Columns;
-            settings.flipbookRows = FacadeTextures.Rows;
+            settings.flipbookColumns = columns;
+            settings.flipbookRows = rows;
             settings.wrapMode = TextureWrapMode.Repeat;
             settings.filterMode = FilterMode.Trilinear;
             settings.aniso = 8;
@@ -181,11 +181,49 @@ namespace CityX.ViewEditor
             importer.SaveAndReimport();
 
             var array = AssetDatabase.LoadAssetAtPath<Texture2DArray>(assetPath);
-            if (array == null || array.depth != FacadeTextures.Columns * FacadeTextures.Rows)
+            if (array == null || array.depth != columns * rows)
             {
-                Debug.LogError($"CityX: {assetPath} did not import as a {FacadeTextures.Columns * FacadeTextures.Rows}-slice texture array " +
+                Debug.LogError($"CityX: {assetPath} did not import as a {columns * rows}-slice texture array " +
                                $"(got {(array == null ? "nothing" : array.depth + " slices")}).");
             }
+        }
+
+        public const string LiftAlbedoPath = Directory_ + "/LiftMetalAlbedo.png";
+        public const string LiftNormalPath = Directory_ + "/LiftMetalNormal.png";
+        public const string LiftMaterialPath = "Assets/CityX/View/Materials/LiftMetal.mat";
+
+        /// <summary>
+        /// What a lift's cabin and doors are made of: the facade shader with the metal alone, as it was before the grit (owner, 2026-12-14:
+        /// "restore the inner elevator textures back to how they were before the latest new textures revamp"). A texture array of one
+        /// slice: a look asking for any slice of it gets that one.
+        /// </summary>
+        [MenuItem("CityX/City Textures/Draw the lifts' metal")]
+        public static Material EnsureLiftMaterial()
+        {
+            if (!File.Exists(Absolute(LiftAlbedoPath)) || !File.Exists(Absolute(LiftNormalPath)))
+            {
+                FacadeTextures.BuildClean((int)CityX.World.WallMaterial.Metal, out Color32[] albedo, out Color32[] normal);
+                WritePng(LiftAlbedoPath, albedo, FacadeTextures.Size, FacadeTextures.Size);
+                WritePng(LiftNormalPath, normal, FacadeTextures.Size, FacadeTextures.Size);
+                AssetDatabase.Refresh();
+                Configure(LiftAlbedoPath, false, 1, 1);
+                Configure(LiftNormalPath, true, 1, 1);
+            }
+            Material walls = EnsureMaterial();
+            var material = AssetDatabase.LoadAssetAtPath<Material>(LiftMaterialPath);
+            if (material == null)
+            {
+                material = new Material(walls);
+                AssetDatabase.CreateAsset(material, LiftMaterialPath);
+            }
+            else
+            {
+                material.CopyPropertiesFromMaterial(walls);
+            }
+            material.SetTexture("_FacadeAlbedo", AssetDatabase.LoadAssetAtPath<Texture2DArray>(LiftAlbedoPath));
+            material.SetTexture("_FacadeNormal", AssetDatabase.LoadAssetAtPath<Texture2DArray>(LiftNormalPath));
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         /// <summary>The wall material (named CityConcrete, as it always was, so every reference to it still holds), now the facade shader.</summary>

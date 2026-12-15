@@ -132,6 +132,9 @@ namespace CityX.View
 
         public Material StructureMaterial;
 
+        [Tooltip("The lifts' cabins and doors: clean metal. None: the buildings' own.")]
+        public Material LiftMaterial;
+
         [Tooltip("Window glass with no light behind it.")]
         public Material DarkGlassMaterial;
 

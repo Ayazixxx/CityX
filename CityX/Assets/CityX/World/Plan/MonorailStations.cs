@@ -130,11 +130,12 @@ namespace CityX.World.Plan
         /// <summary>
         /// A PLATFORM'S LIFT (World.LiftPlan.ForStation): a shaft of its own on the strip beyond the end of the platform its stair
         /// does not leave from, its doorway toward the platform on both levels (the street's opens toward the platform's end). The
-        /// shaft is so wide and long, wall middle to wall middle, its walls so thick (a building's: FloorPlan.WallThickness) and
+        /// shaft is so wide (across the platform: between the cars' way and the platform's outside there is no more) and so long
+        /// (ApartmentLayout.LiftShaft, a building's), wall middle to wall middle, its walls so thick (a building's: FloorPlan.WallThickness) and
         /// its doorway so wide; its door wall's face stands a gangway's length beyond the platform's end, so the frame under that
         /// end is not before its doorway at the street.
         /// </summary>
-        public const double LiftShaft = 2.8, LiftWall = 0.16, LiftDoor = 1.4, LiftGangway = 1.6;
+        public const double LiftShaft = 3.0, LiftLength = 3.7, LiftWall = 0.16, LiftDoor = 1.4, LiftGangway = 1.6;
 
         /// <summary>
         /// At the street the lift's floor is the highest of the strip's paving under its shaft and before its doorway and this much
@@ -157,8 +158,10 @@ namespace CityX.World.Plan
         /// <summary>The end of a platform its lift stands beyond: the one its stair does not leave from.</summary>
         public int LiftEnd(int side) => -StairEnd(side);
 
-        /// <summary>Half the shaft's outside, wall face to wall face.</summary>
+        /// <summary>Half the shaft's outside, wall face to wall face: across the platform, and along it.</summary>
         public static double LiftOuterHalf => (LiftShaft + LiftWall) * 0.5;
+
+        public static double LiftOuterHalfLong => (LiftLength + LiftWall) * 0.5;
 
         /// <summary>From the line's middle to where the lane a platform runs on into ends, and its outer lane begins.</summary>
         public double LaneEdge(int side) => StairOut[side];
@@ -228,14 +231,14 @@ namespace CityX.World.Plan
         /// </summary>
         private void PlaceLift(PlanWorld world, int side)
         {
-            double sign = side == 0 ? 1.0 : -1.0, end = LiftEnd(side), half = LiftOuterHalf;
-            double middle = end * (HalfLength + LiftGangway + half), left = sign * ColumnOut[side];
+            double sign = side == 0 ? 1.0 : -1.0, end = LiftEnd(side), half = LiftOuterHalf, halfLong = LiftOuterHalfLong;
+            double middle = end * (HalfLength + LiftGangway + halfLong), left = sign * ColumnOut[side];
             bool stands = true;
             for (int a = -1; a <= 1 && stands; a++)
             {
                 for (int b = -1; b <= 1 && stands; b++)
                 {
-                    stands = Stands(world, At(middle + a * half, left + b * half), 0.2);
+                    stands = Stands(world, At(middle + a * halfLong, left + b * half), 0.2);
                 }
             }
             HasLift[side] = stands;
@@ -250,7 +253,7 @@ namespace CityX.World.Plan
             {
                 for (int b = -2; b <= 2; b++)
                 {
-                    Vec2 p = At(face + end * (a < 0 ? a * LiftApron * 0.5 : a * half * 0.5), left + b * half * 0.5);
+                    Vec2 p = At(face + end * (a < 0 ? a * LiftApron * 0.5 : a * halfLong * 0.5), left + b * half * 0.5);
                     ground = Math.Max(ground, Paving(world, p));
                 }
             }

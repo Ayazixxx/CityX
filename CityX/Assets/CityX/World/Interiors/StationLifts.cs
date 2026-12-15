@@ -92,12 +92,12 @@ namespace CityX.World
             }
             Vec2 middle = shape.At(shape.LiftAlong[side], (side == 0 ? 1.0 : -1.0) * shape.ColumnOut[side]);
             Vec2 away = shape.Station.Along * shape.LiftEnd(side);
-            float half = (float)StationShape.LiftShaft * 0.5f, wall = (float)StationShape.LiftWall * 0.5f, door = (float)StationShape.LiftDoor * 0.5f;
+            float half = (float)StationShape.LiftShaft * 0.5f, halfLong = (float)StationShape.LiftLength * 0.5f, wall = (float)StationShape.LiftWall * 0.5f, door = (float)StationShape.LiftDoor * 0.5f;
             return new LiftPlan
             {
                 Id = id, Station = shape.Station.Id, Platform = side,
-                Shaft = Rect.MinMaxRect(-half, -half, half, half),
-                Inside = Rect.MinMaxRect(-half + wall, -half + wall, half - wall, half - wall),
+                Shaft = Rect.MinMaxRect(-half, -halfLong, half, halfLong),
+                Inside = Rect.MinMaxRect(-half + wall, -halfLong + wall, half - wall, halfLong - wall),
                 DoorSide = 2, DoorFrom = -door, DoorTo = door,
                 _levels = new[] { (float)shape.LiftGround[side], (float)shape.PlatformTop },
                 // (+Z is away from the platform: +X is that turned a quarter clockwise.)
@@ -124,7 +124,7 @@ namespace CityX.World
         {
             MonorailNetwork monorail = MonorailPlan.For(plan);
             // (A shaft's middle is within a few metres of its platform's end, and the platform's middle some metres from the line's.)
-            double within = StationShape.HalfLength + StationShape.LiftShaft + StationReach + 12.0;
+            double within = StationShape.HalfLength + StationShape.LiftLength + StationReach + 12.0;
             LiftPlan found = null;
             float best = float.MaxValue;
             foreach (MonorailStation station in monorail.Stations)

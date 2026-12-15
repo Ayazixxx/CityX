@@ -123,7 +123,7 @@ namespace CityX.Tests
         /// <summary>
         /// Every lift in the city has room in its cabin (owner, 2026-12-04, from inside one with 1.8 m of floor across: "make it so the
         /// smallest elevators can be is a bit bigger, this is pretty tight"): the shaft is ApartmentLayout.LiftShaft both ways at the
-        /// least, a lift across a corridor's end included, and the cabin's floor 2.5 m across and more.
+        /// least, a lift across a corridor's end included, and the cabin's floor 3 m across and more.
         /// </summary>
         [Test]
         public void EveryLiftHasACabinABodyTurnsRoundIn()
@@ -137,8 +137,8 @@ namespace CityX.Tests
                 Assert.GreaterOrEqual(lift.Shaft.width, ApartmentLayout.LiftShaft - 0.01f, where + ": a shaft narrower than a lift's");
                 Assert.GreaterOrEqual(lift.Shaft.height, ApartmentLayout.LiftShaft - 0.01f, where + ": a shaft narrower than a lift's");
                 least = Mathf.Min(least, Mathf.Min(lift.Cabin.width, lift.Cabin.height));
-                Assert.GreaterOrEqual(lift.Cabin.width, 2.5f, where + ": a cramped cabin");
-                Assert.GreaterOrEqual(lift.Cabin.height, 2.5f, where + ": a cramped cabin");
+                Assert.GreaterOrEqual(lift.Cabin.width, 3.0f, where + ": a cramped cabin");
+                Assert.GreaterOrEqual(lift.Cabin.height, 3.0f, where + ": a cramped cabin");
             }
             Assert.Greater(lifts, 100, "setup: hardly a lift in the city");
             TestContext.WriteLine($"{lifts} lifts, the narrowest cabin {least:F2} m across");
