@@ -60,6 +60,7 @@ namespace CityX.Tests
             Vector3 eye = middle + outward * (ApartmentFront.For(site, WindowPlan.For(world, site)).Depth - 0.35f) + along * 0.5f + Vector3.up * 2.0f;
             camera.transform.position = eye;
             streamer.Viewer = camera.transform;
+            Object.FindFirstObjectByType<SkylineStreamer>().Viewer = camera.transform;   // or the far copy of the building stands behind its doors
             streamer.StreamAround(middle, int.MaxValue);
             for (float until = Time.realtimeSinceStartup + 20.0f; Time.realtimeSinceStartup < until;) yield return null;
 
