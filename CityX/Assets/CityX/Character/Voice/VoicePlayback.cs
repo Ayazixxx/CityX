@@ -48,6 +48,9 @@ namespace CityX.Character
 
         public int FramesHeard { get; private set; }
 
+        /// <summary>Every 20 ms of the voice as it comes in (the speaker's mouth moves by it).</summary>
+        public event System.Action<float[]> FrameHeard;
+
         public float Volume { get; private set; }
 
         public int Walls { get; private set; }
@@ -110,6 +113,7 @@ namespace CityX.Character
             _lastHeard = Time.time;
             FramesHeard++;
             _buffer.Write(_samples, _samples.Length);
+            FrameHeard?.Invoke(_samples);
             if (!_source.isPlaying)
             {
                 _sinceWallCheck = WallCheckSeconds;

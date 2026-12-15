@@ -127,6 +127,7 @@ namespace CityX.UI
             creator.SetHairStyle(character.HairStyle);
             creator.SetHairColour(character.HairColour);
             creator.SetBeard(string.IsNullOrEmpty(character.Beard) ? CharacterHair.None : character.Beard);
+            creator.SetFace(character.Face);
 
             // The colour picker beside the creator has to show the character's own hair colour, not the colour it was built with.
             HairColourControls hairControls = overlay.GetComponentInChildren<HairColourControls>(true);
@@ -245,9 +246,8 @@ namespace CityX.UI
             MeshCollider skull = null;
             if (headRenderer != null)
             {
-                var filter = headRenderer.GetComponent<MeshFilter>();
                 skull = headRenderer.gameObject.AddComponent<MeshCollider>();
-                skull.sharedMesh = filter != null ? filter.sharedMesh : null;
+                skull.sharedMesh = FaceMouth.PlainHead(headRenderer);
             }
             else
             {

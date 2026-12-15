@@ -69,8 +69,8 @@ namespace CityX.Core
                 return null;
             }
             CharacterSave made = CharacterSave.Create(requested.Name, requested.Skin);
-            CopyLook(requested, made);
             made.Species = requested.Species;   // only here: a save of a character being played never changes what it is
+            CopyLook(requested, made);
             made.Repair();
             file.Add(made);
             return made;
@@ -218,6 +218,7 @@ namespace CityX.Core
             to.HairStyle = from.HairStyle;
             to.HairColour = from.HairColour;
             to.Beard = from.Beard;
+            to.Face = from.Face.On(to.Species);
         }
 
         private static CharacterSave Find(CharacterFile file, string characterId)

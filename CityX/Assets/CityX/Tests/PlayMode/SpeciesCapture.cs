@@ -34,16 +34,9 @@ namespace CityX.Tests
         {
             CaptureGuard.NeedsGraphics();
             Time.captureFramerate = 60;
-            yield return CharacterCreatorPlayTests.LoadTitle();
-            _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
-            Object.FindFirstObjectByType<TitleScreen>().Show(TitleScreen.Panel.Creator);
-            yield return null;
-            var stage = Object.FindFirstObjectByType<TitleStage>();
-            for (int i = 0; i < 20000 && (!stage.Placed || stage.Curtain.alpha > 0.0f); i++) yield return null;
-            var creator = Object.FindFirstObjectByType<CharacterCreator>();
-            creator.EaseIntoPaintingView(1.0f);
-            creator.Camera.aspect = (float)BuildingShapeCapture.ShotWidth / BuildingShapeCapture.ShotHeight;
-            Canvas canvas = Object.FindFirstObjectByType<CreatorTabs>().GetComponentInParent<Canvas>().rootCanvas;
+            CharacterCreator creator = null;
+            Canvas canvas = null;
+            yield return CreatorShots.Open((title, opened, panel) => (_title, creator, canvas) = (title, opened, panel));
             foreach (Species.Entry species in Species.All)
             {
                 if (!species.Playable) continue;
@@ -51,14 +44,14 @@ namespace CityX.Tests
                 creator.SetSpecies(species.Key);
                 creator.TurnToFront(1.0f);
                 for (int i = 0; i < 30; i++) yield return null;
-                Shoot($"species-creator-{species.Key}", creator.Camera, canvas);
+                CreatorShots.Shoot($"species-creator-{species.Key}", creator.Camera, canvas);
                 CharacterCreatorPlayTests.OpenTheDrawing();
                 var beside = new Vector2(Screen.width - 4.0f, Screen.height * 0.5f);
                 creator.PressAt(beside);
                 creator.Drag(beside, new Vector2(560.0f, 0.0f));
                 creator.Release();
                 yield return null;
-                Shoot($"species-creator-{species.Key}-turned", creator.Camera, canvas);
+                CreatorShots.Shoot($"species-creator-{species.Key}-turned", creator.Camera, canvas);
             }
         }
 
@@ -156,32 +149,6 @@ namespace CityX.Tests
             {
                 BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, name + "-behind", middle - ahead * 4.6f + side * 2.6f + Vector3.up * 0.6f, middle);
             }
-        }
-
-        /// <summary>A camera's picture with the creator's panel drawn into it.</summary>
-        private static void Shoot(string name, Camera camera, Canvas canvas)
-        {
-            RenderMode modeWas = canvas.renderMode;
-            Transform[] drawn = canvas.GetComponentsInChildren<Transform>(true);
-            var layersWere = new int[drawn.Length];
-            for (int i = 0; i < drawn.Length; i++)
-            {
-                layersWere[i] = drawn[i].gameObject.layer;
-                drawn[i].gameObject.layer = camera.gameObject.layer;
-            }
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = camera;
-            canvas.planeDistance = 1.0f;
-            Canvas.ForceUpdateCanvases();
-            Vector3 place = camera.transform.position;
-            Quaternion turn = camera.transform.rotation;
-            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, name, place, place + turn * Vector3.forward);
-            camera.transform.SetPositionAndRotation(place, turn);
-            for (int i = 0; i < drawn.Length; i++)
-            {
-                drawn[i].gameObject.layer = layersWere[i];
-            }
-            canvas.renderMode = modeWas;
         }
     }
 }

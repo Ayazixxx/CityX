@@ -583,12 +583,19 @@ namespace CityX.Character
             PlayState(stateName, Mathf.Max(0.0f, startSeconds));
         }
 
+        /// <summary>
+        /// This body has just struck (false) or been struck (true), here or, on another player's copy of it, over there: for what shows it and is
+        /// not posed by this (the mouth).
+        /// </summary>
+        public event System.Action<bool> Fought;
+
         private void PlayState(string stateName, float startSeconds = 0.0f)
         {
             // A blow's recoil lies over whatever the body is doing: it cancels nothing (a swing that kept its poise goes on under it).
             if (HitReactions.TryGet(stateName, out HitDirection hitDirection, out bool stagger))
             {
                 _flinch?.Begin(hitDirection, stagger);
+                Fought?.Invoke(true);
                 return;
             }
             // The bare-handed guard (FistGuard): up, down, knocked back by a blow, swatting one aside. On the upper body: the legs walk on.
@@ -626,6 +633,7 @@ namespace CityX.Character
                 _guard?.Cancel();
                 _sword?.Cancel();
                 _fist?.Begin(fistKind);
+                Fought?.Invoke(false);
                 return;
             }
             // Nor has a sword attack or guard: SwordPoseDriver poses the sword arm, the blade and the torso.
@@ -634,6 +642,7 @@ namespace CityX.Character
                 _fist?.Cancel();
                 _guard?.Cancel();
                 _sword?.Begin(swordKind);
+                Fought?.Invoke(false);
                 return;
             }
             if (SwordStrikes.TryGetGuard(stateName, out bool guardOneHanded))

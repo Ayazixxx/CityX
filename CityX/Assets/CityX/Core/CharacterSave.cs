@@ -97,6 +97,9 @@ namespace CityX.Core
         /// <summary>One of <see cref="Core.Species"/>' playable keys, chosen when the character is made. Human in every save written before there were species.</summary>
         public string Species = Core.Species.Human;
 
+        /// <summary>The premade parts of the face (<see cref="FaceLook"/>). None in every save written before there were any: a face that is only painted.</summary>
+        public FaceLook Face = FaceLook.None;
+
         public int Level = 1;
 
         public int Experience;
@@ -362,6 +365,13 @@ namespace CityX.Core
             if (!Core.Species.IsPlayable(Species))
             {
                 Species = Core.Species.Human;
+                changed = true;
+            }
+
+            FaceLook face = Face.On(Species);
+            if (!face.Equals(Face))
+            {
+                Face = face;
                 changed = true;
             }
 

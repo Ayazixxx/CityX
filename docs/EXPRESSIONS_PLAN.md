@@ -24,7 +24,7 @@ proposal and stays open until the owner says so.
   faintly underneath to line things up (onion skin, as animation tools do). Only the head is drawn on in this tab, with the same brush, bucket,
   eyedropper, mirror and undo as DRAW. A PLAY button next to each shows it in motion on the body in the creator (a blink, a flinch, a swing).
 - Proposal, an expression never drawn falls back to the normal face, so a half-finished set still plays correctly.
-- Proposal, the premade face parts planned for the FACE tab (docs/FACE_PARTS_PLAN.md) would later come with their own expression versions, so
+- Proposal, the premade face parts planned for the FACE tab (docs/FACE_PARTS.md) would later come with their own expression versions, so
   players who pick parts instead of drawing get expressions too. Not needed for the first version.
 
 ## When each one shows in the game (proposal)

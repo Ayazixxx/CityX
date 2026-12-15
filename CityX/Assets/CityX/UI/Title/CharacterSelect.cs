@@ -104,6 +104,9 @@ namespace CityX.UI
         /// <summary>The species chosen in the creator, held for the same reason.</summary>
         public string PendingSpecies = Species.Human;
 
+        /// <summary>The face's premade parts the creator chose.</summary>
+        public FaceLook PendingFace = FaceLook.None;
+
         /// <summary>
         /// Set by whoever shows a NEW character off before the world loads (the conveyor belt it was made on carries it away, BeltIntro):
         /// handed the loading of the world, to call when it is done. Null: the world loads at once.
@@ -281,10 +284,12 @@ namespace CityX.UI
             requested.HairColour = PendingHairColour;
             requested.Beard = string.IsNullOrEmpty(PendingBeard) ? "none" : PendingBeard;
             requested.Species = Species.OrHuman(PendingSpecies);
+            requested.Face = PendingFace;
             PendingPaint = null;
             PendingHair = "none";
             PendingBeard = "none";
             PendingSpecies = Species.Human;
+            PendingFace = FaceLook.None;
             PendingHairColour = CharacterSave.DefaultHairColour;
             CharacterSave answered = null;
             CharacterSources.Current.Create(requested, made =>

@@ -473,6 +473,7 @@ namespace CityX.Tests
             var character = new CharacterSave
             {
                 Name = "Tester", HairStyle = CharacterHair.SpikeX, HairColour = new Color(0.9f, 0.1f, 0.1f), Beard = CharacterHair.SpikyBeard,
+                Species = Species.Lizard, Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow },
             };
             PlaySession.Begin(character, false);
             yield return StartTwoPlayers();
@@ -484,6 +485,14 @@ namespace CityX.Tests
             Assert.Less(Mathf.Abs(copyHair.Colour.g - 0.1f), 0.02f);
             Assert.AreEqual(CharacterHair.SpikyBeard, copyHair.Beard, "the beard did not arrive");
             Assert.IsNotNull(copyHair.BeardWorn, "the copy wears no beard");
+            Assert.AreEqual(Species.Lizard, SpeciesBody.Of(_aOnB.gameObject), "the species did not arrive");
+            Assert.AreEqual(Mouths.Grin, FaceMouth.Of(_aOnB.gameObject), "the mouth did not arrive");
+
+            // Nothing more is sent: the copy is told of the blow and of the voice already, and its mouth goes by those.
+            FaceMouth copyMouth = FaceMouth.On(_aOnB.gameObject);
+            _aOnA.GetComponent<PlayerAnimationDriver>().PlayLocalState(FistStrikes.RightStraightName);
+            yield return WaitUntil(() => copyMouth.Open < 0.5f, "player A's copy to bite as it strikes");
+            yield return WaitUntil(() => copyMouth.Open >= 1.0f, "player A's copy to grin again");
 #else
             Assert.Ignore("needs the editor to load the networked player prefab.");
             yield break;

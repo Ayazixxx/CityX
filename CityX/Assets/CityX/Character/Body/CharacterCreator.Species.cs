@@ -36,6 +36,7 @@ namespace CityX.Character
             Stand(_stillPose);
             SpeciesBody.Wear(gameObject, key);
             Species = SpeciesBody.Of(gameObject);
+            WearTheFace();   // what the new species cannot have comes off, and back on with one that can
             _paint.StandOn(SpeciesPaint.Of(Species));
             BindTheBody();
             Stand(pose);
@@ -69,7 +70,7 @@ namespace CityX.Character
             _surfaces.Add(new Surface(BodyRenderer.transform, BodyRenderer, posed, Matrix4x4.identity, 0));
 
             // Into the body's space. The head is a child of the head bone and the skull does not bend, so this is fixed.
-            Mesh head = HeadRenderer != null ? HeadRenderer.GetComponent<MeshFilter>()?.sharedMesh : null;
+            Mesh head = FaceMouth.PlainHead(HeadRenderer);
             if (head != null)
             {
                 AddSurface(HeadRenderer.transform, null, head);

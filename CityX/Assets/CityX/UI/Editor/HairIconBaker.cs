@@ -20,7 +20,7 @@ namespace CityX.UIEditor
     /// (RebuildAndBake does both); a later bake rewrites the same assets, which the built title already points at. The title scene is
     /// opened and left as the bake leaves it, never saved.
     /// </summary>
-    public static class HairIconBaker
+    public static partial class HairIconBaker
     {
         private const string TitleScenePath = "Assets/CityX/Scenes/Title.unity";
         private const string ParentFolder = "Assets/CityX/UI";
@@ -66,6 +66,43 @@ namespace CityX.UIEditor
         [MenuItem("CityX/Bake Hair Icons")]
         public static void Bake()
         {
+            CharacterCreator creator = OpenTheCreator();
+            if (creator == null)
+            {
+                return;
+            }
+            Camera camera = creator.Camera;
+            Bounds box = HeadAndEveryStyle(creator);
+            // The hair is worn by the body's root, so its transform faces the way the body does.
+            Pose pose = Framing(box, creator.Hair.transform.forward, FieldOfView);
+            camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
+
+            EnsureFolder(HairIcons.Folder);
+            try
+            {
+                Render(creator, camera);
+            }
+            finally
+            {
+                creator.gameObject.SetActive(false);
+            }
+
+            foreach (string style in CharacterHair.ValidStyles)
+            {
+                Import(PathFor(style), seeThrough: false);
+                if (style != CharacterHair.None)
+                {
+                    Import(HairPathFor(style), seeThrough: true);
+                }
+            }
+            RemoveStale();
+            Debug.Log($"CityX: {CharacterHair.ValidStyles.Length} hair icons baked into {IconFolder}, framed alike on the head and every style " +
+                      $"({box.size.x:0.00} x {box.size.y:0.00} x {box.size.z:0.00} m) from {Vector3.Distance(pose.position, box.center):0.00} m.");
+        }
+
+        /// <summary>The title's creator, up and standing as a picture wants it, its camera with the long lens; null when whoever is at the editor would not leave the scene they have open.</summary>
+        private static CharacterCreator OpenTheCreator()
+        {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
                 throw new InvalidOperationException("CityX: the hair icons are rendered, so the bake needs a graphics device: run Unity without -nographics.");
@@ -73,7 +110,7 @@ namespace CityX.UIEditor
             // The title scene replaces whatever is open: offer to save that first (a batch run has nothing of anybody's open).
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
-                return;
+                return null;
             }
             EditorSceneManager.OpenScene(TitleScenePath, OpenSceneMode.Single);
 
@@ -91,41 +128,14 @@ namespace CityX.UIEditor
                 cycle.Apply(View.SkyCycle.At(cycle.TimeOfDay));
             }
 
-            GameObject stage = creator.gameObject;
-            stage.SetActive(true);
+            creator.gameObject.SetActive(true);
             // Awake's job, which edit mode skips: the body in its white paint, not its world material over the paint's UVs.
             creator.Initialise();
             // Arms at the sides (owner, 2026-11-05: "have the arms down to his side"): the creator's T-pose put them across every picture.
             StillPose.ArmsDown(creator.transform);
 
-            Camera camera = creator.Camera;
-            camera.fieldOfView = FieldOfView;
-            Bounds box = HeadAndEveryStyle(creator);
-            // The hair is worn by the body's root, so its transform faces the way the body does.
-            Pose pose = Framing(box, creator.Hair.transform.forward, FieldOfView);
-            camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
-
-            EnsureFolders();
-            try
-            {
-                Render(creator, camera);
-            }
-            finally
-            {
-                stage.SetActive(false);
-            }
-
-            foreach (string style in CharacterHair.ValidStyles)
-            {
-                Import(PathFor(style), seeThrough: false);
-                if (style != CharacterHair.None)
-                {
-                    Import(HairPathFor(style), seeThrough: true);
-                }
-            }
-            RemoveStale();
-            Debug.Log($"CityX: {CharacterHair.ValidStyles.Length} hair icons baked into {IconFolder}, framed alike on the head and every style " +
-                      $"({box.size.x:0.00} x {box.size.y:0.00} x {box.size.z:0.00} m) from {Vector3.Distance(pose.position, box.center):0.00} m.");
+            creator.Camera.fieldOfView = FieldOfView;
+            return creator;
         }
 
         /// <summary>The title rebuilt, its pictures baked from it, and the title rebuilt again so its HAIR tab carries them: one editor start.</summary>
@@ -166,15 +176,15 @@ namespace CityX.UIEditor
 
         /// <summary>
         /// Where the camera stands for every picture: <see cref="TurnDegrees"/> round to the body's left of <paramref name="facing"/> and
-        /// <see cref="ElevationDegrees"/> above level, looking at <paramref name="box"/>'s centre from just far enough away that all eight of its
+        /// <paramref name="elevation"/> degrees above level, looking at <paramref name="box"/>'s centre from just far enough away that all eight of its
         /// corners are in a square picture <paramref name="fieldOfView"/> degrees high. Pure, so a test checks the fit without a scene.
         /// </summary>
-        public static Pose Framing(Bounds box, Vector3 facing, float fieldOfView)
+        public static Pose Framing(Bounds box, Vector3 facing, float fieldOfView, float elevation = ElevationDegrees)
         {
             facing.y = 0.0f;
             facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector3.forward;
             Vector3 round = Quaternion.AngleAxis(-TurnDegrees, Vector3.up) * facing;
-            float lift = ElevationDegrees * Mathf.Deg2Rad;
+            float lift = elevation * Mathf.Deg2Rad;
             Vector3 toCamera = round * Mathf.Cos(lift) + Vector3.up * Mathf.Sin(lift);
             Quaternion rotation = Quaternion.LookRotation(-toCamera, Vector3.up);
             Vector3 right = rotation * Vector3.right;
@@ -224,12 +234,37 @@ namespace CityX.UIEditor
             File.WriteAllBytes(OnDisk(path), picture.EncodeToPNG());
         }
 
-        /// <summary>Every style photographed and written as a PNG, in the game's cel look (which only play mode switches on, CelShading).</summary>
+        /// <summary>Every style photographed and written as a PNG.</summary>
         private static void Render(CharacterCreator creator, Camera camera)
         {
-            var shot = new PixelShot(Pixels);
-            var pixels = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false);
-            var hairPixels = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false);
+            Photograph(Pixels, (shoot, write) =>
+            {
+                foreach (string style in CharacterHair.ValidStyles)
+                {
+                    creator.SetHairStyle(style);
+                    // The hair white, then black: the black picture is the base, and where the two differ is the hair, its white shading a layer
+                    // the tile tints with the hair colour.
+                    creator.SetHairColour(Color.white);
+                    Color[] white = shoot(camera);
+                    creator.SetHairColour(Color.black);
+                    Color[] black = shoot(camera);
+                    write(black, PathFor(style));
+                    if (style != CharacterHair.None)
+                    {
+                        write(HairLayer(white, black), HairPathFor(style));
+                    }
+                }
+            });
+        }
+
+        /// <summary>
+        /// Runs <paramref name="pictures"/> in the game's cel look (which only play mode switches on, CelShading), handing it what takes a picture with
+        /// a camera, <paramref name="across"/> pixels wide, and what writes one as a PNG.
+        /// </summary>
+        private static void Photograph(int across, Action<Func<Camera, Color[]>, Action<Color[], string>> pictures)
+        {
+            var shot = new PixelShot(across);
+            var pixels = new Texture2D(across, across, TextureFormat.RGBA32, false);
             var picture = new Texture2D(HairIcons.Size, HairIcons.Size, TextureFormat.RGBA32, false);
             RenderTexture previous = RenderTexture.active;
             bool asyncShaders = ShaderUtil.allowAsyncCompilation;
@@ -239,28 +274,15 @@ namespace CityX.UIEditor
             {
                 // A shader still compiling in the background draws as a cyan stand-in, which a picture would keep for good.
                 ShaderUtil.allowAsyncCompilation = false;
-                View.CelShading.SetOutlineWidth(LinePixels * OutlineReferenceHeight / Pixels);
+                View.CelShading.SetOutlineWidth(LinePixels * OutlineReferenceHeight / across);
                 View.CelShading.Set(true);
-                foreach (string style in CharacterHair.ValidStyles)
+                pictures(camera => Opaque(shot.Shoot(camera)), (colours, path) =>
                 {
-                    creator.SetHairStyle(style);
-                    // The hair white, then black: the black picture is the base, and where the two differ is the hair, its white shading a layer
-                    // the tile tints with the hair colour.
-                    creator.SetHairColour(Color.white);
-                    Color[] white = Opaque(shot.Shoot(camera));
-                    creator.SetHairColour(Color.black);
-                    Color[] black = Opaque(shot.Shoot(camera));
-                    pixels.SetPixels(black);
+                    pixels.SetPixels(colours);
                     pixels.Apply();
-                    Write(pixels, picture, PathFor(style));
-                    if (style != CharacterHair.None)
-                    {
-                        hairPixels.SetPixels(HairLayer(white, black));
-                        hairPixels.Apply();
-                        Write(hairPixels, picture, HairPathFor(style));
-                    }
-                    Debug.Log($"CityX: hair icon \"{style}\" written to {PathFor(style)}");
-                }
+                    Write(pixels, picture, path);
+                    Debug.Log($"CityX: {path} written");
+                });
             }
             finally
             {
@@ -270,20 +292,19 @@ namespace CityX.UIEditor
                 View.CelShading.Set(celLook);
                 shot.Dispose();
                 Object.DestroyImmediate(pixels);
-                Object.DestroyImmediate(hairPixels);
                 Object.DestroyImmediate(picture);
             }
         }
 
-        private static void EnsureFolders()
+        private static void EnsureFolder(string folder)
         {
             if (!AssetDatabase.IsValidFolder(ResourcesFolder))
             {
                 AssetDatabase.CreateFolder(ParentFolder, "Resources");
             }
-            if (!AssetDatabase.IsValidFolder(IconFolder))
+            if (!AssetDatabase.IsValidFolder(ResourcesFolder + "/" + folder))
             {
-                AssetDatabase.CreateFolder(ResourcesFolder, HairIcons.Folder);
+                AssetDatabase.CreateFolder(ResourcesFolder, folder);
             }
         }
 

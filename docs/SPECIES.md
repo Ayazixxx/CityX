@@ -14,7 +14,7 @@ same day a robot: "our playermodel but the joints and limbs are connected with r
 | Robot | smooth shells and joints round a thin dark core, our own hands | shiny bare metal, darker joints |
 | Cyclops, angel, demon | greyed in the list: COMING SOON | |
 
-None has a face: the player draws it, as on a human.
+None comes with a face: the player gives it a premade mouth (`FACE_PARTS.md`; the grin is for humans and lizard people only), or draws one, as on a human.
 
 ## How it works
 

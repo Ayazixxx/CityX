@@ -26,6 +26,13 @@ namespace CityX.Character
             return skin != null ? skin.GetComponent<SkinnedMeshRenderer>() : null;
         }
 
+        /// <summary>The skull under <paramref name="root"/>; null on something that has none.</summary>
+        public static MeshRenderer Head(Transform root)
+        {
+            Transform head = TransformSearch.FindDeep(root, HeadName);
+            return head != null ? head.GetComponent<MeshRenderer>() : null;
+        }
+
         /// <summary>Whether <paramref name="renderer"/> is the body's own surface.</summary>
         public static bool Is(Renderer renderer)
         {

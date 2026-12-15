@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,8 +8,8 @@ namespace CityX.UI
     /// <summary>
     /// The creator's FACE tab (docs/CHARACTER_CREATOR.md): premade face parts for anybody who would rather not draw a face. A chip for each
     /// kind of part (FacePartCatalog: eyes, brows, mouth, nose, extras) and, under the lit chip, that kind's parts as pictures, laid out and
-    /// scrolled like the hairstyles (CreatorPageKit). None is made yet, so each kind says so, and the page says where a face is drawn until
-    /// then. Last, BEARD: the beards (CharacterHair.ValidBeards), worn at a click in the hair's colour (owner, 2026-11-22: "try making a few basic
+    /// scrolled like the hairstyles (CreatorPageKit). The mouths (Core.Mouths) are the first that can be worn, at a click; a kind with none yet
+    /// says so, and the page says where a face is drawn until then. Last, BEARD: the beards (CharacterHair.ValidBeards), worn at a click in the hair's colour (owner, 2026-11-22: "try making a few basic
     /// beard styles and put them into the editor"). Canvas units from the top of the creator's panel, under its tabs; for the title screen's
     /// creator and ReDraw's alike.
     /// </summary>
@@ -26,22 +27,27 @@ namespace CityX.UI
 
         public const string BeardNote = "Worn in the hair's colour: change it on the HAIR tab.";
 
-        private const float BeardNoteY = -430.0f;
+        /// <summary>The kind whose parts are <see cref="Mouths.All"/>.</summary>
+        public const string MouthKey = "mouth";
 
-        public const string ComingNote = "Premade eyes, brows and mouths are coming. Until then, paint your face on the PAINT tab.";
+        public const string MouthNote = "It moves when you talk, fight and get hit.";
+
+        private const float PicksNoteY = -430.0f;
+
+        public const string ComingNote = "Premade eyes, brows and noses are coming. Until then, paint them on the DRAW tab.";
 
         private const float NoteY = -374.0f;
 
         /// <summary>Behind a kind with no parts: the window's place, faintly, so the page shows where the parts will be.</summary>
         private static readonly Color EmptyWindow = new Color(0.17f, 0.18f, 0.22f, 0.45f);
 
-        /// <param name="creator">The body the beards go on (the face parts do nothing yet).</param>
+        /// <param name="creator">The body the mouths and the beards go on.</param>
         public static void Build(Transform page, CharacterCreator creator)
         {
             BuildFrom(page, FacePartCatalog.Current, creator);
         }
 
-        /// <summary>The page from <paramref name="catalog"/> (the game's, or a test's own), and the beards for <paramref name="creator"/>.</summary>
+        /// <summary>The page from <paramref name="catalog"/> (the game's, or a test's own), with the mouths and the beards for <paramref name="creator"/>.</summary>
         public static FacePartChips BuildFrom(Transform page, FacePartCatalog catalog, CharacterCreator creator = null)
         {
             int parts = catalog.Categories.Count;
@@ -75,7 +81,7 @@ namespace CityX.UI
                 chips.ChipFaces[i] = face;
                 // 10, not the tools' 13: EXTRAS has to fit a fifth of the row.
                 chips.ChipLabels[i] = CreatorKit.Caption(face.transform, beard ? BeardChipLabel : category.Label, ChipLabelSize, CreatorKit.Paper);
-                chips.Panels[i] = beard ? BuildBeardPanel(page, creator) : BuildPanel(page, category);
+                chips.Panels[i] = beard ? BuildBeardPanel(page, creator) : key == MouthKey ? BuildMouthPanel(page, creator) : BuildPanel(page, category);
             }
             chips.Show(0);
 
@@ -87,19 +93,47 @@ namespace CityX.UI
         /// <summary>The beards as tiles (their names until they have pictures), the one worn framed in gold (BeardTiles), each putting its beard on.</summary>
         private static CanvasGroup BuildBeardPanel(Transform page, CharacterCreator creator)
         {
-            var panel = new GameObject("FacebeardPanel", typeof(RectTransform));
+            string[] beards = CharacterHair.ValidBeards;
+            CanvasGroup group = BuildPicks(page, "beard", BeardNote, ButtonAction.Kind.CreatorBeard, creator, beards.Length,
+                i => ("Beard" + beards[i] + "Button", null, CharacterHair.BeardLabelFor(beards[i])), out GameObject window, out Image[] frames);
+            BeardTiles selection = window.AddComponent<BeardTiles>();
+            selection.Creator = creator;
+            selection.Frames = frames;
+            return group;
+        }
+
+        /// <summary>The mouths, the one worn framed in gold and those the species cannot have greyed (MouthTiles).</summary>
+        private static CanvasGroup BuildMouthPanel(Transform page, CharacterCreator creator)
+        {
+            Mouths.Entry[] mouths = Mouths.All;
+            CanvasGroup group = BuildPicks(page, MouthKey, MouthNote, ButtonAction.Kind.CreatorMouth, creator, mouths.Length,
+                i => ("Mouth" + mouths[i].Key + "Button", FaceIcons.ForMouth(mouths[i].Key), mouths[i].Label), out GameObject window, out Image[] frames);
+            MouthTiles selection = window.AddComponent<MouthTiles>();
+            selection.Creator = creator;
+            selection.Frames = frames;
+            return group;
+        }
+
+        /// <summary>
+        /// A kind's panel whose tiles put their part on at a click: each tile's name, picture and label from <paramref name="tile"/>, its number
+        /// the <paramref name="action"/>'s value. Gives back the window the tiles are in and their frames, for what lights the one worn.
+        /// </summary>
+        private static CanvasGroup BuildPicks(Transform page, string key, string note, ButtonAction.Kind action, CharacterCreator creator, int count,
+            System.Func<int, (string Name, Texture Picture, string Label)> tile, out GameObject window, out Image[] frames)
+        {
+            var panel = new GameObject($"Face{key}Panel", typeof(RectTransform));
             var rect = (RectTransform)panel.transform;
             rect.SetParent(page, false);
             UiKit.Stretch(rect);
             CanvasGroup group = panel.AddComponent<CanvasGroup>();
 
-            int count = CharacterHair.ValidBeards.Length;
-            Transform tiles = CreatorPageKit.MakeTileWindow(panel.transform, "FacebeardGrid", GridTopY, count);
-            var frames = new Image[count];
+            Transform tiles = CreatorPageKit.MakeTileWindow(panel.transform, $"Face{key}Grid", GridTopY, count);
+            window = tiles.parent.gameObject;
+            frames = new Image[count];
             for (int i = 0; i < count; i++)
             {
-                string beard = CharacterHair.ValidBeards[i];
-                Image frame = CreatorPageKit.MakeTile(tiles, "Beard" + beard + "Button", i);
+                (string name, Texture picture, string label) = tile(i);
+                Image frame = CreatorPageKit.MakeTile(tiles, name, i);
                 Button button = frame.gameObject.AddComponent<Button>();
                 button.targetGraphic = frame;
                 ColorBlock colours = button.colors;
@@ -107,16 +141,13 @@ namespace CityX.UI
                 colours.pressedColor = CreatorKit.Gold;
                 button.colors = colours;
                 var wiring = frame.gameObject.AddComponent<ButtonAction>();
-                wiring.Action = ButtonAction.Kind.CreatorBeard;
+                wiring.Action = action;
                 wiring.Creator = creator;
                 wiring.Value = i;
-                CreatorPageKit.ShowPicture(frame.transform, null, CharacterHair.BeardLabelFor(beard));
+                CreatorPageKit.ShowPicture(frame.transform, picture, label);
                 frames[i] = frame;
             }
-            BeardTiles selection = tiles.parent.gameObject.AddComponent<BeardTiles>();
-            selection.Creator = creator;
-            selection.Frames = frames;
-            CreatorKit.MakeLabel(panel.transform, "BeardNoteLabel", BeardNote, 11, CreatorKit.Hint, new Vector2(0.0f, BeardNoteY), 30.0f);
+            CreatorKit.MakeLabel(panel.transform, $"Face{key}NoteLabel", note, 11, CreatorKit.Hint, new Vector2(0.0f, PicksNoteY), 30.0f);
             return group;
         }
 

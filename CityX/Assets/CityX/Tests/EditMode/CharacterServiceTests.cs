@@ -75,6 +75,31 @@ namespace CityX.Tests
             played.Species = Species.Robot;
             Assert.IsTrue(_service.Save(Ayaz, played));
             Assert.AreEqual(Species.Lizard, _service.Play(Ayaz, made.Id).Species, "a character became another species by being played");
+        }
+
+        /// <summary>The face is part of the look, so a redraw changes it; what the species cannot have the server does not keep, whatever it is sent.</summary>
+        [Test]
+        public void AFaceIsKeptAndRedrawnAndNeverOneTheSpeciesCannotHave()
+        {
+            CharacterSave asked = CharacterSave.Create("Toothy", Color.white);
+            asked.Species = Species.Robot;
+            asked.Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow };
+            Assert.AreEqual(Mouths.None, _service.Create(Ayaz, asked).Face.Mouth, "a robot was made with a grin");
+
+            asked.Species = Species.Lizard;
+            CharacterSave made = _service.Create(Ayaz, asked);
+            Assert.AreEqual(asked.Face, made.Face);
+
+            CharacterSave played = _service.Play(Ayaz, made.Id);
+            played.Face = new FaceLook { Mouth = Mouths.Slit, Teeth = Color.white };
+            Assert.IsTrue(_service.Save(Ayaz, played));
+            Assert.AreEqual(played.Face, _service.Play(Ayaz, made.Id).Face, "the redrawn mouth was not kept");
+        }
+
+        [Test]
+        public void ASpeciesNobodyCanPlayIsMadeHuman()
+        {
+            CharacterSave asked = CharacterSave.Create("Scales", Color.white);
 
             asked.Species = "dragon";
             Assert.AreEqual(Species.Human, _service.Create(Ayaz, asked).Species, "the server made something nobody can play");
