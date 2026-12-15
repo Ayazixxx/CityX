@@ -17,8 +17,8 @@ namespace CityX.CharacterEditor
         public const string LookPath = "Assets/CityX/Character/NpcLooks/Plastivore.json";
         private const string PlayerPath = "Assets/CityX/Character/Player.prefab";
 
-        public static readonly Color Pink = new Color(0.95f, 0.45f, 0.72f);
-        public static readonly PaintFinish Plastic = PaintFinish.Percent(0, 0, 0, plastic: 70);
+        public static readonly Color Pink = SpeciesPaint.PlastivorePink;
+        public static readonly PaintFinish Plastic = SpeciesPaint.PlastivoreFinish;
 
         /// <summary>
         /// Which way the left eye lies from the head's centre (the body faces +z; each eye on the skull's surface that way), and how big (the

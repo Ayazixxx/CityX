@@ -55,6 +55,31 @@ namespace CityX.Tests
             Assert.AreSame(body, BodyCover.Cut(body, new List<(byte[], int)>()), "with nothing worn the body is not whole");
         }
 
+        /// <summary>What a robot has round its skin goes with the skin it lies by; a piece that lies by none is always drawn.</summary>
+        [Test]
+        public void PartsRoundTheSkinAreHiddenWithTheTriangleTheyLieBy()
+        {
+            Mesh body = Body(), parts = Body();
+            var liesBy = new int[Triangles];
+            for (int t = 0; t < Triangles; t++) liesBy[t] = t < 4 ? -1 : 2;
+            var shirt = new List<(byte[], int)> { (Mask(1, 2, 3), Triangles) };
+            Assert.AreEqual(4 * 3, BodyCover.CutParts(parts, liesBy, body, shirt).triangles.Length);
+            Assert.AreSame(BodyCover.CutParts(parts, liesBy, body, shirt), BodyCover.CutParts(parts, liesBy, body, shirt), "the same cut was made twice");
+            Assert.AreSame(parts, BodyCover.CutParts(parts, liesBy, body, new List<(byte[], int)>()));
+            Assert.AreSame(parts, BodyCover.CutParts(parts, new int[0], body, shirt), "parts no garment hides (a tail) were cut");
+        }
+
+        [Test]
+        public void TheMaskOfAllButAStubDrawsExactlyTheStub()
+        {
+            Mesh body = Body();
+            Mesh stub = BodyCover.Cut(body, Mask(0, 1, 5, 6, 7, 15), Triangles);
+            byte[] mask = BodyCover.AllBut(body, stub);
+            CollectionAssert.AreEqual(Mask(0, 1, 5, 6, 7, 15), mask);
+            BodyCover.HideWhere(mask, body, middle => middle.x > 2.0f && middle.x < 4.0f);
+            CollectionAssert.AreEqual(Mask(0, 1, 2, 3, 5, 6, 7, 15), mask, "what lies in a place was not hidden as well");
+        }
+
         [Test]
         public void TheCutKeepsOnlyThePointsItDrawsEachAsItWas()
         {

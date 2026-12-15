@@ -137,41 +137,16 @@ namespace CityX.Character
 
             if (BodyRenderer != null && BodyRenderer.sharedMesh != null)
             {
-                Mesh head = HeadRenderer != null
-                    ? HeadRenderer.GetComponent<MeshFilter>()?.sharedMesh
-                    : null;
-
-                // Into the body's space. The head is a child of the head bone
-                // and unposed while it is being painted, so this is fixed.
-                Matrix4x4 headToBody = head != null
-                    ? BodyRenderer.transform.worldToLocalMatrix
-                      * HeadRenderer.transform.localToWorldMatrix
-                    : Matrix4x4.identity;
-
-                // THE BODY AS IT STANDS, NOT ITS MESH AT REST. The mesh is modelled arms-down (BodyRig.RestBindMatrix) and the creator shows it in
-                // a T-pose, so a collider and a brush on the rest mesh put the arms where they are not: a click on an outstretched arm missed it,
-                // and one beside the hips painted an arm nobody could see. Baked once -- the body holds still here (Disarm).
-                Mesh posed = PosedBody();
-                _paint.Bind(posed, head, headToBody);
-                RememberStillSurface(posed, head, headToBody);
-                if (BodyCollider != null)
-                {
-                    BodyCollider.sharedMesh = posed;
-                }
+                _stillPose = PoseNow();
+                Species = SpeciesBody.Of(gameObject);   // a body being redrawn is something already
+                _paint.StandOn(SpeciesPaint.Of(Species));
+                BindTheBody();
                 if (Application.isPlaying)
                 {
                     _paint.PrepareBrush();
                 }
                 ApplyToRenderer();
             }
-        }
-
-        private Mesh PosedBody()
-        {
-            var posed = new Mesh { name = "CreatorPosedBody", hideFlags = HideFlags.DontSave };
-            BodyRenderer.BakeMesh(posed);
-            posed.RecalculateBounds();
-            return posed.vertexCount == BodyRenderer.sharedMesh.vertexCount ? posed : BodyRenderer.sharedMesh;
         }
 
         /// <summary>Points the body's material at the paint texture.</summary>
@@ -182,8 +157,9 @@ namespace CityX.Character
                 return;
             }
             Wear(BodyRenderer);
-            // The head wears the same atlas from its own row of it.
+            // The head wears the same atlas from its own row of it, and a species' parts from where the skin has none.
             Wear(HeadRenderer);
+            Wear(SpeciesParts);
         }
 
         private void Wear(Renderer target)
@@ -346,6 +322,7 @@ namespace CityX.Character
                 PourTheBucket();
             }
             KeepFinishShown();
+            PrepareTheBrushIfDue();
             Mouse mouse = Mouse.current;
             if (mouse == null || Camera == null || InputBlocked)
             {
@@ -523,6 +500,7 @@ namespace CityX.Character
 
             _paint.PushUndoSnapshot();
             _paint.BrushFinish = Erasing ? PaintFinish.None : Finish;
+            _paint.Erasing = Erasing;
 
             if (Current == Tool.Bucket)
             {
@@ -722,8 +700,8 @@ namespace CityX.Character
             }
 
             Transform body = BodyCollider.transform;
-            Vector3 centre = HoldingStill ? body.TransformPoint(at) : _hitNow;
-            Vector3 worldUp = HoldingStill ? body.TransformDirection(up).normalized : _normalNow;
+            Vector3 centre = !FindsItAsItStands ? body.TransformPoint(at) : _hitNow;
+            Vector3 worldUp = !FindsItAsItStands ? body.TransformDirection(up).normalized : _normalNow;
             float radius = BodyPaint.BrushRadiusMetres(BrushRadiusPixels) * body.lossyScale.x;
             Vector3 across = Vector3.Cross(worldUp, Mathf.Abs(worldUp.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
             Vector3 along = Vector3.Cross(worldUp, across);
@@ -797,13 +775,13 @@ namespace CityX.Character
             localPoint = Vector3.zero;
             triangle = -1;
 
-            if (Camera == null || BodyCollider == null)
+            if (Camera == null || BodyCollider == null || !BodyCollider.enabled)
             {
                 return false;
             }
 
             Ray ray = Camera.ScreenPointToRay(screenPosition);
-            if (!HoldingStill)
+            if (FindsItAsItStands)
             {
                 return RaycastAsItStands(ray, out localPoint, out triangle);
             }

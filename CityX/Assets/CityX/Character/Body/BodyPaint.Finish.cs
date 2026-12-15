@@ -109,12 +109,6 @@ namespace CityX.Character
             return finish;
         }
 
-        /// <summary>The brush's finish on a texel it has just painted.</summary>
-        private void LayFinish(int texel)
-        {
-            _finish[texel] = BrushFinish.Texel();
-        }
-
         private void ShowFinish()
         {
             if (_marks != null && _marksChanged && Picked != null)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine;
 
@@ -11,121 +12,143 @@ namespace CityX.Character
     /// </summary>
     public sealed partial class CharacterCreator
     {
-        private Mesh _bakedNow;
-        private Vector3[] _verticesNow;
-        private Vector3[] _verticesStill;
-        private int[] _triangles;
-        private float[] _boxesNow;
-        private Vector3[] _headVertices;
-        private int[] _headTriangles;
-        private float[] _headBoxes;
-        private Matrix4x4 _headToBodyStill = Matrix4x4.identity;
-        private int _bakedFrame = -1;
+        /// <summary>Everything the brush can reach: the skin, the skull, and what the species has beyond them.</summary>
+        private readonly List<Surface> _surfaces = new List<Surface>();
+
         private Vector3 _hitNow;
         private Vector3 _normalNow;
 
-        /// <summary>Called once the body has been bound as it stands: the same surfaces, for the ray to carry a hit back to.</summary>
-        private void RememberStillSurface(Mesh posed, Mesh head, Matrix4x4 headToBody)
-        {
-            _verticesStill = posed.vertices;
-            _triangles = posed.triangles;
-            _verticesNow = new Vector3[_verticesStill.Length];
-            _boxesNow = MeshRay.NewBoxes(_triangles.Length);
-            if (head != null)
-            {
-                _headVertices = head.vertices;
-                _headTriangles = head.triangles;
-                _headBoxes = MeshRay.NewBoxes(_headTriangles.Length);
-                MeshRay.FitBoxes(_headVertices, _headTriangles, _headBoxes);
-                _headToBodyStill = headToBody;
-            }
-        }
+        /// <summary>Whether a press is found by <see cref="RaycastAsItStands"/>: the body has left the pose its colliders are in, or has more to it than they have.</summary>
+        private bool FindsItAsItStands => !HoldingStill || _hasParts;
 
-        /// <summary>The body as drawn on the screen, once a frame and only while the pointer is asking.</summary>
-        private void BakeTheBodyAsItIs()
-        {
-            if (_bakedFrame == Time.frameCount)
-            {
-                return;
-            }
-            _bakedFrame = Time.frameCount;
-            if (_bakedNow == null)
-            {
-                _bakedNow = new Mesh { name = "CreatorBodyNow", hideFlags = HideFlags.DontSave };
-                _bakedNow.MarkDynamic();
-            }
-            BodyRenderer.BakeMesh(_bakedNow);
-            using (Mesh.MeshDataArray data = Mesh.AcquireReadOnlyMeshData(_bakedNow))
-            using (var vertices = new NativeArray<Vector3>(_verticesNow.Length, Allocator.Temp, NativeArrayOptions.UninitializedMemory))
-            {
-                data[0].GetVertices(vertices);
-                vertices.CopyTo(_verticesNow);
-            }
-            MeshRay.FitBoxes(_verticesNow, _triangles, _boxesNow);
-        }
+        private bool _hasParts;
 
         /// <summary>The ray against the body as it stands now. <paramref name="localPoint"/> and <paramref name="triangle"/> are as the brush knows them.</summary>
         private bool RaycastAsItStands(Ray ray, out Vector3 localPoint, out int triangle)
         {
             localPoint = Vector3.zero;
             triangle = -1;
-            if (BodyRenderer == null || _verticesStill == null)
+            Surface nearest = null;
+            var hit = new SurfaceHit { Metres = float.MaxValue };
+            foreach (Surface surface in _surfaces)
+            {
+                if (surface.Cast(ray, out SurfaceHit here) && here.Metres < hit.Metres)   // whichever is in front, as Raycast: they overlap at the neck
+                {
+                    nearest = surface;
+                    hit = here;
+                }
+            }
+            if (nearest == null)
             {
                 return false;
             }
-            BakeTheBodyAsItIs();
-
-            Transform body = BodyRenderer.transform;
-            bool onBody = Cast(body, _verticesNow, _triangles, _boxesNow, ray, out float bodyDistance, out int bodyFace, out float bodyU, out float bodyV);
-            float headDistance = float.MaxValue;
-            int headFace = -1;
-            float headU = 0.0f, headV = 0.0f;
-            bool onHead = HeadRenderer != null && _headVertices != null
-                && Cast(HeadRenderer.transform, _headVertices, _headTriangles, _headBoxes, ray, out headDistance, out headFace, out headU, out headV);
-            if (!onBody && !onHead)
-            {
-                return false;
-            }
-
-            if (onHead && (!onBody || headDistance < bodyDistance))   // whichever is in front, as Raycast: they overlap at the neck
-            {
-                localPoint = _headToBodyStill.MultiplyPoint3x4(Blend(_headVertices, _headTriangles, headFace, headU, headV));
-                triangle = _paint.BodyTriangleCount + headFace;
-                NoteHit(HeadRenderer.transform, _headVertices, _headTriangles, headFace, headU, headV);
-                return true;
-            }
-            localPoint = Blend(_verticesStill, _triangles, bodyFace, bodyU, bodyV);
-            triangle = bodyFace;
-            NoteHit(body, _verticesNow, _triangles, bodyFace, bodyU, bodyV);
+            localPoint = nearest.AsTheBrushKnowsIt(hit);
+            triangle = nearest.FirstTriangle + hit.Face;
+            nearest.OnTheScreen(hit, out _hitNow, out _normalNow);   // the brush ring is drawn there, not on the body as the brush knows it
             return true;
         }
 
-        /// <summary><see cref="MeshRay.Nearest"/> from the world into <paramref name="space"/>, with the distance back in metres.</summary>
-        private static bool Cast(Transform space, Vector3[] vertices, int[] triangles, float[] boxes, Ray ray, out float metres, out int face, out float u, out float v)
+        private struct SurfaceHit
         {
-            Vector3 origin = space.InverseTransformPoint(ray.origin);
-            Vector3 direction = space.InverseTransformVector(ray.direction).normalized;
-            bool hit = MeshRay.Nearest(vertices, triangles, boxes, origin, direction, out float distance, out face, out u, out v);
-            metres = hit ? Vector3.Distance(ray.origin, space.TransformPoint(origin + direction * distance)) : float.MaxValue;
-            return hit;
+            public float Metres;
+            public int Face;
+            public float U, V;
         }
 
-        private static Vector3 Blend(Vector3[] vertices, int[] triangles, int face, float u, float v)
+        /// <summary>One mesh of the body: as it stood when the brush was told of it, and as it stands this frame.</summary>
+        private sealed class Surface
         {
-            Vector3 a = vertices[triangles[face * 3]];
-            Vector3 b = vertices[triangles[face * 3 + 1]];
-            Vector3 c = vertices[triangles[face * 3 + 2]];
-            return a + (b - a) * u + (c - a) * v;
-        }
+            /// <summary>Where its triangles begin in the brush's count (BodyPaint.Add).</summary>
+            public readonly int FirstTriangle;
 
-        /// <summary>Where the hit is on the screen's body, for the brush ring, which is drawn on that and not on the body as the brush knows it.</summary>
-        private void NoteHit(Transform space, Vector3[] vertices, int[] triangles, int face, float u, float v)
-        {
-            Vector3 a = vertices[triangles[face * 3]];
-            Vector3 b = vertices[triangles[face * 3 + 1]];
-            Vector3 c = vertices[triangles[face * 3 + 2]];
-            _hitNow = space.TransformPoint(a + (b - a) * u + (c - a) * v);
-            _normalNow = space.TransformDirection(Vector3.Cross(b - a, c - a)).normalized;
+            private readonly Transform _space;
+            private readonly SkinnedMeshRenderer _skin;
+            private readonly Matrix4x4 _toBody;
+            private readonly Vector3[] _still;
+            private readonly Vector3[] _now;
+            private readonly int[] _triangles;
+            private readonly float[] _boxes;
+            private Mesh _baked;
+            private int _bakedFrame = -1;
+
+            /// <param name="skin">What bends it; null for one that does not bend (the skull).</param>
+            /// <param name="mesh">As it stands now, in <paramref name="space"/>.</param>
+            public Surface(Transform space, SkinnedMeshRenderer skin, Mesh mesh, Matrix4x4 toBody, int firstTriangle)
+            {
+                _space = space;
+                _skin = skin;
+                _toBody = toBody;
+                FirstTriangle = firstTriangle;
+                _still = mesh.vertices;
+                _triangles = mesh.triangles;
+                _now = skin != null ? new Vector3[_still.Length] : _still;
+                _boxes = MeshRay.NewBoxes(_triangles.Length);
+                if (skin == null)
+                {
+                    MeshRay.FitBoxes(_now, _triangles, _boxes);
+                }
+            }
+
+            /// <summary><see cref="MeshRay.Nearest"/> from the world into its space, with the distance back in metres.</summary>
+            public bool Cast(Ray ray, out SurfaceHit hit)
+            {
+                BakeItAsItIs();
+                Vector3 origin = _space.InverseTransformPoint(ray.origin);
+                Vector3 direction = _space.InverseTransformVector(ray.direction).normalized;
+                hit = default;
+                bool met = MeshRay.Nearest(_now, _triangles, _boxes, origin, direction, out float distance, out hit.Face, out hit.U, out hit.V);
+                hit.Metres = met ? Vector3.Distance(ray.origin, _space.TransformPoint(origin + direction * distance)) : float.MaxValue;
+                return met;
+            }
+
+            public Vector3 AsTheBrushKnowsIt(SurfaceHit hit)
+            {
+                Corners(_still, hit.Face, out Vector3 a, out Vector3 b, out Vector3 c);
+                return _toBody.MultiplyPoint3x4(a + (b - a) * hit.U + (c - a) * hit.V);
+            }
+
+            public void OnTheScreen(SurfaceHit hit, out Vector3 at, out Vector3 normal)
+            {
+                Corners(_now, hit.Face, out Vector3 a, out Vector3 b, out Vector3 c);
+                at = _space.TransformPoint(a + (b - a) * hit.U + (c - a) * hit.V);
+                normal = _space.TransformDirection(Vector3.Cross(b - a, c - a)).normalized;
+            }
+
+            public void LetGo()
+            {
+                CharacterCreator.LetGo(_baked, _skin);
+                _baked = null;
+            }
+
+            private void Corners(Vector3[] vertices, int face, out Vector3 a, out Vector3 b, out Vector3 c)
+            {
+                a = vertices[_triangles[face * 3]];
+                b = vertices[_triangles[face * 3 + 1]];
+                c = vertices[_triangles[face * 3 + 2]];
+            }
+
+            /// <summary>As drawn on the screen, once a frame and only while the pointer is asking.</summary>
+            private void BakeItAsItIs()
+            {
+                if (_skin == null || _bakedFrame == Time.frameCount)
+                {
+                    return;
+                }
+                _bakedFrame = Time.frameCount;
+                if (_baked == null)
+                {
+                    _baked = new Mesh { name = "CreatorBodyNow", hideFlags = HideFlags.DontSave };
+                    _baked.MarkDynamic();
+                }
+                _skin.BakeMesh(_baked);
+                using (Mesh.MeshDataArray data = Mesh.AcquireReadOnlyMeshData(_baked))
+                using (var vertices = new NativeArray<Vector3>(_now.Length, Allocator.Temp, NativeArrayOptions.UninitializedMemory))
+                {
+                    data[0].GetVertices(vertices);
+                    vertices.CopyTo(_now);
+                }
+                MeshRay.FitBoxes(_now, _triangles, _boxes);
+            }
         }
     }
 }

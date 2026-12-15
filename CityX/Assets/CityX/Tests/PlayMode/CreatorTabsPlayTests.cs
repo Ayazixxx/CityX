@@ -13,7 +13,7 @@ using UnityEngine.UI;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The creator's PAINT, HAIR and FACE tabs (docs/CHARACTER_CREATOR.md), in the real title scene and with a real mouse: a tab puts up its own
+    /// The creator's SPECIES, PAINT, HAIR and FACE tabs (docs/CHARACTER_CREATOR.md), in the real title scene and with a real mouse: a tab puts up its own
     /// page and no other, the body takes paint only on PAINT (on the others a drag on it turns it, as a drag beside it does), the brush ring
     /// follows the mouse only there, and the wheel over the hairstyles leaves the camera alone while over the body it still zooms.
     ///
@@ -22,9 +22,9 @@ namespace CityX.Tests
     /// </summary>
     public sealed class CreatorTabsPlayTests : InputTestFixture
     {
-        /// <summary>The tabs and their pages, in CreatorTabs order (Paint, Hair, Face).</summary>
-        private static readonly string[] TabNames = { "PaintTab", "HairTab", "FaceTab" };
-        private static readonly string[] PageNames = { "PaintPage", "HairPage", "FacePage" };
+        /// <summary>The tabs and their pages, in CreatorTabs order (Paint, Hair, Face, Species).</summary>
+        private static readonly string[] TabNames = { "PaintTab", "HairTab", "FaceTab", "SpeciesTab" };
+        private static readonly string[] PageNames = { "PaintPage", "HairPage", "FacePage", "SpeciesPage" };
 
         /// <summary>One notch of the wheel as Windows reports it; the creator only reads which way it turned.</summary>
         private const float WheelNotch = 120.0f;
@@ -127,13 +127,13 @@ namespace CityX.Tests
             yield return null;
         }
 
-        /// <summary>The creator opens on PAINT; each tab, clicked, puts up its own page alone and lights its own caption.</summary>
+        /// <summary>The creator opens on SPECIES; each tab, clicked, puts up its own page alone and lights its own caption.</summary>
         [UnityTest]
         public IEnumerator EachTabShowsOnlyItsOwnPageAndLightsItsLabel()
         {
             yield return Open();
-            AssertUp(CreatorTabs.Paint, "on opening");
-            foreach (int tab in new[] { CreatorTabs.Hair, CreatorTabs.Face, CreatorTabs.Paint })
+            AssertUp(CreatorTabs.Species, "on opening");
+            foreach (int tab in new[] { CreatorTabs.Paint, CreatorTabs.Hair, CreatorTabs.Face, CreatorTabs.Species })
             {
                 yield return Click(TabNames[tab]);
                 AssertUp(tab, $"after a click on {TabNames[tab]}");
@@ -172,7 +172,7 @@ namespace CityX.Tests
         /// hairstyle from behind leaves no mark on it -- and nothing to undo, or to be asked about on the way out.
         /// </summary>
         [UnityTest]
-        public IEnumerator OffThePaintTabADragOnTheBodyTurnsItAndPaintsNothing([Values("HairTab", "FaceTab")] string tab)
+        public IEnumerator OffThePaintTabADragOnTheBodyTurnsItAndPaintsNothing([Values("SpeciesTab", "HairTab", "FaceTab")] string tab)
         {
             yield return Open();
             yield return Click(tab);
@@ -226,10 +226,11 @@ namespace CityX.Tests
         {
             yield return Open();
             Assert.AreEqual(CharacterCreator.Tool.Brush, _creator.Current, "the creator does not open on the brush");
+            yield return Click("PaintTab");
             yield return MoveTo(CharacterCreatorPlayTests.ChestOnScreen(_creator));
             Assert.IsTrue(_creator.BrushRingVisible, "on PAINT, no brush ring under the mouse on the body, so this would prove nothing");
 
-            foreach (string tab in new[] { "HairTab", "FaceTab" })
+            foreach (string tab in new[] { "SpeciesTab", "HairTab", "FaceTab" })
             {
                 yield return Click(tab);
                 yield return MoveTo(CharacterCreatorPlayTests.ChestOnScreen(_creator));

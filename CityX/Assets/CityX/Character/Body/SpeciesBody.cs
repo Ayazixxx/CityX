@@ -1,0 +1,295 @@
+using System.Collections.Generic;
+using CityX.Core;
+using UnityEngine;
+
+namespace CityX.Character
+{
+    /// <summary>Something worn that draws the body's skin in its own way (cut where clothes hide it, a stub under a cloak) and keeps the whole one by.</summary>
+    public interface IKeepsWholeSkin
+    {
+        /// <summary>The whole skin it keeps; null while it keeps none (it is not worn).</summary>
+        Mesh WholeSkin { get; }
+
+        /// <summary>The body's whole skin has just become <paramref name="whole"/>, and the renderer draws it: kept, and drawn this thing's way again.</summary>
+        void SkinBecame(Mesh whole);
+    }
+
+    /// <summary>
+    /// A body shown as its species (owner, 2026-12-15: "make the species select in the creator with the lizard people, humans, and plastivores"):
+    /// a human is the body as it is built, a Plastivore the same one thinned (GauntSkin's amounts), a lizard person the same one with pointed
+    /// fingertips, scales under its paint and a tail, a robot metal shells and joints round the same one drawn in to a thin core. Put on whatever
+    /// shows a character: the one played, another player's copy, the belt's figures, the creator's. Sits on the skin, which every one of those has.
+    ///
+    /// It only ever takes off what it put on itself, so an enemy that is thin by its own prefab stays thin.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class SpeciesBody : MonoBehaviour
+    {
+        public const string ScalesKeyword = "_CITYX_SCALES";
+        public const string ScalesProperty = "_ScalesMap";
+
+        private const string LizardResource = "Species/LizardBody";
+        private const string RobotResource = "Species/RobotBody";
+        private const string ScalesResource = "Species/LizardScales";
+        private const string TailAnchor = "hips";
+
+        /// <summary>How far round the hips a species' parts can reach, metres: they are never left out for being off the screen while an end is on it.</summary>
+        private const float PartsRoom = 2.4f;
+
+        // Serialized, so a body copied as it stands (ReDraw's, a figure's) knows what it is wearing.
+        [SerializeField, HideInInspector] private string _species = Species.Human;
+        [SerializeField, HideInInspector] private Mesh _built;
+        [SerializeField, HideInInspector] private SkinnedMeshRenderer _skin;
+        [SerializeField, HideInInspector] private SkinnedMeshRenderer _parts;
+
+        /// <summary>The skins made for a species, one for each body mesh, shared by every body of it.</summary>
+        private static readonly Dictionary<(Mesh Built, string Species), Mesh> Skins = new Dictionary<(Mesh, string), Mesh>();
+
+        /// <summary>The parts' meshes, one for each species that has any.</summary>
+        private static readonly Dictionary<string, Mesh> PartMeshes = new Dictionary<string, Mesh>();
+
+        public string Kind => _species;
+
+        /// <summary>The body's mesh as it was built, whatever species it is shown as.</summary>
+        public Mesh Built => _built;
+
+        /// <summary>What this species has beyond the skin (a tail, a robot's joints); null for one that has nothing.</summary>
+        public SkinnedMeshRenderer Parts => _parts;
+
+        /// <summary>The parts' whole mesh (what is drawn may be a cut copy, under clothes), and for each of its triangles the one of the skin it lies by.</summary>
+        public Mesh WholeParts => _parts != null && PartMeshes.TryGetValue(_species, out Mesh mesh) ? mesh : null;
+        public int[] PartsLieBy => _parts != null ? Data.PartsLieBy : System.Array.Empty<int>();
+
+        /// <summary>
+        /// The body that what is worn is shaped to (a cape, a pack's straps): <paramref name="whole"/>, the skin itself, but for a robot the body
+        /// as it was built, which its shells follow: its skin is only the core inside them.
+        /// </summary>
+        public static Mesh ShapeOf(SkinnedMeshRenderer skin, Mesh whole)
+        {
+            return skin != null && skin.TryGetComponent(out SpeciesBody worn) && worn._species == Species.Robot ? worn._built : whole;
+        }
+
+        /// <summary>The file of what is different about a species' body; null for one that needs none.</summary>
+        private static string ResourceOf(string species) => species == Species.Lizard ? LizardResource : species == Species.Robot ? RobotResource : null;
+
+        private SpeciesBodyData Data => SpeciesBodyData.Load(ResourceOf(_species));
+
+        /// <summary>What <paramref name="body"/> is shown as (human when nothing has said otherwise).</summary>
+        public static string Of(GameObject body)
+        {
+            SpeciesBody worn = On(body);
+            return worn != null ? worn._species : Species.Human;
+        }
+
+        /// <summary>The species component of <paramref name="body"/>; null on a body that has only ever been human.</summary>
+        public static SpeciesBody On(GameObject body)
+        {
+            SkinnedMeshRenderer skin = body != null ? BodySurface.Skin(body.transform) : null;
+            return skin != null ? skin.GetComponent<SpeciesBody>() : null;
+        }
+
+        /// <summary>
+        /// Shows <paramref name="body"/> as <paramref name="species"/> (human for one nobody knows). Put it on before the paint: parts that
+        /// have just grown wear the colours the skin has.
+        /// </summary>
+        public static void Wear(GameObject body, string species)
+        {
+            species = Species.OrHuman(species);
+            SkinnedMeshRenderer skin = body != null ? BodySurface.Skin(body.transform) : null;
+            if (skin == null || skin.sharedMesh == null)
+            {
+                return;
+            }
+            SpeciesBody worn = skin.GetComponent<SpeciesBody>();
+            if (worn == null)
+            {
+                if (species == Species.Human)
+                {
+                    return;
+                }
+                worn = skin.gameObject.AddComponent<SpeciesBody>();
+                worn._skin = skin;
+            }
+            worn.Become(species, body.transform);
+        }
+
+        private void Become(string species, Transform body)
+        {
+            if (species == _species)
+            {
+                return;
+            }
+            var keepers = Keepers(body);
+            if (_built == null)
+            {
+                IKeepsWholeSkin keeper = keepers.Find(k => k.WholeSkin != null);
+                _built = keeper != null ? keeper.WholeSkin : _skin.sharedMesh;
+            }
+            string resource = ResourceOf(species);
+            if (resource != null && (SpeciesBodyData.Load(resource) == null || !SpeciesBodyData.Load(resource).Fits(_built)))
+            {
+                Debug.LogError($"CityX: {resource} was made for another build of the body (its folder in SourceArt says how it is made again).");
+                species = Species.Human;
+            }
+            _species = species;
+
+            LoseParts();
+            foreach (Renderer surface in BodySurface.Renderers(body))
+            {
+                ShowScales(surface, species == Species.Lizard);
+            }
+            if (ResourceOf(species) != null)
+            {
+                GrowParts();
+            }
+
+            // The skin last: whatever is worn hides of the parts what it hides of the skin, once both are there.
+            Mesh whole = SkinOf(species);
+            _skin.sharedMesh = whole;
+            foreach (IKeepsWholeSkin keeper in keepers)
+            {
+                if (keeper.WholeSkin != null)
+                {
+                    keeper.SkinBecame(whole);
+                }
+            }
+        }
+
+        /// <summary>Everything worn that keeps the whole skin by, what sits on the skin itself first: the others drew over what that left.</summary>
+        private List<IKeepsWholeSkin> Keepers(Transform body)
+        {
+            var keepers = new List<IKeepsWholeSkin>(_skin.GetComponents<IKeepsWholeSkin>());
+            foreach (IKeepsWholeSkin keeper in body.GetComponentsInChildren<IKeepsWholeSkin>(true))
+            {
+                if (!keepers.Contains(keeper))
+                {
+                    keepers.Add(keeper);
+                }
+            }
+            return keepers;
+        }
+
+        private Mesh SkinOf(string species)
+        {
+            if (species == Species.Human)
+            {
+                return _built;
+            }
+            if (!Skins.TryGetValue((_built, species), out Mesh skin) || skin == null)
+            {
+                skin = ResourceOf(species) != null ? Data.BodyFrom(_built) : GauntSkin.Thinned(_built, _skin.bones);
+                Skins[(_built, species)] = skin;
+            }
+            return skin;
+        }
+
+        private static void ShowScales(Renderer surface, bool scales)
+        {
+            Material material = surface.material;
+            if (scales)
+            {
+                material.SetTexture(ScalesProperty, Resources.Load<Texture2D>(ScalesResource));
+                material.EnableKeyword(ScalesKeyword);
+            }
+            else
+            {
+                material.DisableKeyword(ScalesKeyword);
+            }
+        }
+
+        private void GrowParts()
+        {
+            SpeciesBodyData data = Data;
+            Transform[] bodyBones = _skin.bones;
+            Matrix4x4[] bodyBinds = _built.bindposes;
+            int own = data.TailBones;
+            var bones = new Transform[data.BodyBones.Length + own];
+            var binds = new Matrix4x4[bones.Length];
+            Transform anchor = null;
+            Matrix4x4 anchorBind = Matrix4x4.identity;
+            for (int i = 0; i < data.BodyBones.Length; i++)
+            {
+                int at = System.Array.FindIndex(bodyBones, b => b != null && b.name == data.BodyBones[i]);
+                if (at < 0)
+                {
+                    return;   // a skeleton that is not the body's
+                }
+                bones[i] = bodyBones[at];
+                binds[i] = bodyBinds[at];
+                if (bodyBones[at].name == TailAnchor)
+                {
+                    anchor = bodyBones[at];
+                    anchorBind = bodyBinds[at];
+                }
+            }
+            if (anchor == null)
+            {
+                return;
+            }
+
+            var joints = new Vector3[own];
+            System.Array.Copy(data.TailJoints, joints, own);
+            Vector3[] local = HangingChain.LocalPositions(data.TailJoints, anchorBind);
+            Transform parent = anchor;
+            for (int k = 0; k < own; k++)
+            {
+                var bone = new GameObject($"TailBone{k + 1}").transform;
+                bone.SetParent(parent, false);
+                bone.localPosition = local[k];
+                bones[data.BodyBones.Length + k] = parent = bone;
+            }
+            HangingChain.Bindposes(joints, anchorBind).CopyTo(binds, data.BodyBones.Length);
+            if (!PartMeshes.TryGetValue(_species, out Mesh mesh) || mesh == null)
+            {
+                PartMeshes[_species] = mesh = data.Parts(binds);
+            }
+
+            var holder = new GameObject(BodySurface.PartsName) { layer = _skin.gameObject.layer };
+            holder.transform.SetParent(_skin.transform.parent, false);
+            _parts = holder.AddComponent<SkinnedMeshRenderer>();
+            _parts.sharedMesh = mesh;
+            _parts.bones = bones;
+            _parts.rootBone = anchor;
+            _parts.localBounds = new Bounds(Vector3.zero, Vector3.one * (2.0f * PartsRoom));
+            _parts.quality = _skin.quality;
+            _parts.shadowCastingMode = _skin.shadowCastingMode;
+            _parts.renderingLayerMask = _skin.renderingLayerMask;
+            _parts.sharedMaterial = _skin.sharedMaterial;   // the skin's own, scales and paint and all, until it is next painted
+
+            if (own == 0)
+            {
+                return;
+            }
+            var chain = new Transform[own];
+            System.Array.Copy(bones, data.BodyBones.Length, chain, 0, own);
+            holder.AddComponent<TailSway>().Hang(anchor, chain, local[own], anchorBind);
+        }
+
+        private void LoseParts()
+        {
+            if (_parts == null)
+            {
+                return;
+            }
+            if (_parts.TryGetComponent(out TailSway tail) && tail.Root != null)
+            {
+                Remove(tail.Root.gameObject);
+            }
+            _parts.gameObject.name += " (gone)";   // Destroy waits for the end of the frame: nothing painting the body before then finds it
+            Remove(_parts.gameObject);
+            _parts = null;
+        }
+
+        private static void Remove(GameObject gone)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(gone);
+            }
+            else
+            {
+                DestroyImmediate(gone);
+            }
+        }
+    }
+}

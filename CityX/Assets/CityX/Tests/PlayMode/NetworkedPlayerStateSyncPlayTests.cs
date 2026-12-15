@@ -490,6 +490,24 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>What a character is shows to everyone (docs/SPECIES.md): the copy has the robot's shells, in the robot's own paint.</summary>
+        [UnityTest]
+        public IEnumerator TheSpeciesShowsOnAnotherPlayersCopy()
+        {
+#if UNITY_EDITOR
+            var character = new CharacterSave { Name = "Tester", Species = Species.Robot };
+            PlaySession.Begin(character, false);
+            yield return StartTwoPlayers();
+
+            GameObject copy = _aOnB.gameObject;
+            yield return WaitUntil(() => SpeciesBody.Of(copy) == Species.Robot, "the species to arrive on player A's copy");
+            Assert.IsNotNull(SpeciesBody.On(copy).Parts, "the copy is a robot without its shells");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         // --- damage ---
 
         /// <summary>

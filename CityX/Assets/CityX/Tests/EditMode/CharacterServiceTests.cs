@@ -62,6 +62,24 @@ namespace CityX.Tests
             Assert.AreEqual(1, _service.List(Ayaz).Count);
         }
 
+        /// <summary>What a character is, is settled when it is made: a save of it being played cannot change it.</summary>
+        [Test]
+        public void ANewCharacterIsTheSpeciesAskedForAndStaysItWhateverALaterSaveSays()
+        {
+            CharacterSave asked = CharacterSave.Create("Scales", Color.white);
+            asked.Species = Species.Lizard;
+            CharacterSave made = _service.Create(Ayaz, asked);
+            Assert.AreEqual(Species.Lizard, made.Species);
+
+            CharacterSave played = _service.Play(Ayaz, made.Id);
+            played.Species = Species.Robot;
+            Assert.IsTrue(_service.Save(Ayaz, played));
+            Assert.AreEqual(Species.Lizard, _service.Play(Ayaz, made.Id).Species, "a character became another species by being played");
+
+            asked.Species = "dragon";
+            Assert.AreEqual(Species.Human, _service.Create(Ayaz, asked).Species, "the server made something nobody can play");
+        }
+
         [Test]
         public void APlayerReachesOnlyTheirOwnCharacters()
         {

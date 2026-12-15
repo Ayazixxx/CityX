@@ -27,6 +27,7 @@ namespace CityX.Tests
             _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
             Object.FindFirstObjectByType<TitleScreen>().Show(TitleScreen.Panel.Creator);
             yield return null;
+            CharacterCreatorPlayTests.OpenTheDrawing();
             _creator = Object.FindFirstObjectByType<CharacterCreator>();
             _camera = _creator.Camera;
         }

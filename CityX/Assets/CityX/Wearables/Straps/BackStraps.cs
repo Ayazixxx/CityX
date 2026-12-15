@@ -102,7 +102,7 @@ namespace CityX.Wearables
         private void Fit()
         {
             _clothesFittedOver = _clothes != null ? _clothes.CombinedMesh : null;
-            Mesh body = WornBodyCover.Whole(_skin);
+            Mesh body = SpeciesBody.ShapeOf(_skin, WornBodyCover.Whole(_skin));
             Transform spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
             Transform[] bones = _skin.bones;
             int spineIndex = System.Array.IndexOf(bones, spine);

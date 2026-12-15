@@ -5,17 +5,21 @@ using UnityEngine.UI;
 namespace CityX.UI
 {
     /// <summary>
-    /// The creator's tabs along the top of its panel, PAINT, HAIR and FACE (docs/CHARACTER_CREATOR.md), one page showing at a time. A page
+    /// The creator's tabs along the top of its panel, SPECIES, PAINT, HAIR and FACE (docs/CHARACTER_CREATOR.md), one page showing at a time; ReDraw
+    /// has no SPECIES, as what somebody is was settled when they were made. A page
     /// is hidden by its CanvasGroup rather than switched off, so everything on it has woken and wired itself (ButtonAction, the pickers)
     /// whichever page is up. The body is painted only on the PAINT tab: on the others a drag on it turns it, as a drag beside it does.
     /// </summary>
     public sealed class CreatorTabs : MonoBehaviour
     {
-        public const int Paint = 0, Hair = 1, Face = 2;
+        public const int Paint = 0, Hair = 1, Face = 2, Species = 3;
 
         public CharacterCreator Creator;
 
-        [Tooltip("Each tab's page, in tab order.")]
+        [Tooltip("The tab that is up when the creator wakes: SPECIES where there is one.")]
+        public int First = Paint;
+
+        [Tooltip("Each tab's page, by the numbers above.")]
         public CanvasGroup[] Pages;
 
         [Tooltip("Each tab's caption and the line under the one that is up.")]
@@ -31,7 +35,7 @@ namespace CityX.UI
 
         private void Awake()
         {
-            Show(Current);
+            Show(First);
         }
 
         /// <summary>

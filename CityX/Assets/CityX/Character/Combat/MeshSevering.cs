@@ -220,10 +220,12 @@ namespace CityX.Character
         private static Mesh Compact(Mesh shared, Vector3[] positions, Vector3[] normals, Vector2[] uvs, List<int>[] triangles, string name)
         {
             int subMeshes = triangles.Length;
+            Vector2[] places = shared.uv2;   // where a lizard person's hands are on its scales (none on anything else)
             var remap = new Dictionary<int, int>();
             var piecePositions = new List<Vector3>();
             var pieceNormals = new List<Vector3>();
             var pieceUvs = new List<Vector2>();
+            var piecePlaces = new List<Vector2>();
             var compacted = new List<int>[subMeshes];
             for (int s = 0; s < subMeshes; s++)
             {
@@ -237,6 +239,7 @@ namespace CityX.Character
                         piecePositions.Add(positions[index]);
                         pieceNormals.Add(normals.Length > index ? normals[index] : Vector3.up);
                         pieceUvs.Add(uvs.Length > index ? uvs[index] : Vector2.zero);
+                        if (places.Length > index) piecePlaces.Add(places[index]);
                     }
                     compacted[s].Add(to);
                 }
@@ -246,6 +249,7 @@ namespace CityX.Character
             piece.SetVertices(piecePositions);
             piece.SetNormals(pieceNormals);
             piece.SetUVs(0, pieceUvs);
+            if (piecePlaces.Count > 0) piece.SetUVs(1, piecePlaces);
             piece.subMeshCount = subMeshes;
             for (int s = 0; s < subMeshes; s++)
             {

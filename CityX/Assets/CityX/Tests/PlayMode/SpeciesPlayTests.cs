@@ -1,0 +1,244 @@
+using System.Collections;
+using System.Linq;
+using CityX.Character;
+using CityX.Core;
+using CityX.UI;
+using CityX.Wearables;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace CityX.Tests
+{
+    /// <summary>
+    /// The species worn (docs/SPECIES.md): on the body played, going to one and back to human; under clothes, which hide a robot's shells as they
+    /// hide the skin; and in the creator, where choosing one changes the body, keeps what is drawn, and lets its tail or its shells be painted.
+    /// </summary>
+    public sealed class SpeciesPlayTests
+    {
+        private GameObject _player;
+        private Scene _title;
+
+        [UnityTearDown]
+        public IEnumerator Clear()
+        {
+            if (_player != null) Object.Destroy(_player);
+            if (_title.IsValid() && _title.isLoaded) yield return SceneManager.UnloadSceneAsync(_title);
+            yield return null;
+        }
+
+#if UNITY_EDITOR
+        private SkinnedMeshRenderer SpawnThePlayer()
+        {
+            _player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"));
+            _player.GetComponent<PlayerInputReader>().enabled = false;
+            _player.GetComponent<PlayerLocomotion>().enabled = false;
+            return BodySurface.Skin(_player.transform);
+        }
+
+        private static T PutOn<T>(GameObject player, string prefab) where T : MonoBehaviour, Items.IEquippableItem
+        {
+            var worn = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/CityX/Wearables/{prefab}.prefab")).GetComponent<T>();
+            Assert.IsNotNull(worn, $"{prefab} is not what this test wears");
+            worn.OnEquip(player, Items.ItemInstanceData.None);
+            return worn;
+        }
+
+        private static long Triangles(SkinnedMeshRenderer skin) => skin.sharedMesh.GetIndexCount(0) / 3;
+
+        [UnityTest]
+        public IEnumerator EachSpeciesCanBePutOnAndHumanLeavesTheBodyAsItWasBuilt()
+        {
+            SkinnedMeshRenderer skin = SpawnThePlayer();
+            Mesh built = skin.sharedMesh;
+            int bones = _player.GetComponentsInChildren<Transform>(true).Length;
+            foreach (string species in new[] { Species.Lizard, Species.Robot, Species.Plastivore, Species.Robot, Species.Lizard })
+            {
+                SpeciesBody.Wear(_player, species);
+                yield return null;
+                Assert.AreEqual(species, SpeciesBody.Of(_player));
+                Assert.AreNotSame(built, skin.sharedMesh, $"a {species} is drawn as a human");
+                Assert.AreEqual(built.GetIndexCount(0), skin.sharedMesh.GetIndexCount(0));
+                SpeciesBody worn = SpeciesBody.On(_player);
+                Assert.AreEqual(species != Species.Plastivore, worn.Parts != null, $"{species}'s parts");
+                Assert.AreEqual(species == Species.Lizard, worn.Parts != null && worn.Parts.GetComponent<TailSway>() != null);
+                foreach (Renderer surface in BodySurface.Renderers(_player.transform))
+                {
+                    Assert.AreEqual(species == Species.Lizard, surface.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), $"scales on {species}'s {surface.name}");
+                }
+            }
+            SpeciesBody.Wear(_player, Species.Human);
+            yield return null;
+            Assert.AreSame(built, skin.sharedMesh, "going back to human did not give the body back");
+            Assert.AreEqual(bones, _player.GetComponentsInChildren<Transform>(true).Length, "something of another species was left hanging on the body");
+        }
+
+        [UnityTest]
+        public IEnumerator AShirtHidesTheRobotsShellsUnderItAndTakenOffGivesThemBack()
+        {
+            SkinnedMeshRenderer skin = SpawnThePlayer();
+            SpeciesBody.Wear(_player, Species.Robot);
+            SkinnedMeshRenderer parts = SpeciesBody.On(_player).Parts;
+            long wholeParts = Triangles(parts), wholeSkin = Triangles(skin);
+            var shirt = PutOn<SkinnedGarment>(_player, "TShirt");
+            yield return null;
+            Assert.Less(Triangles(skin), wholeSkin);
+            Assert.Less(Triangles(parts), wholeParts * 0.9f, "the shells under the shirt are still drawn");
+            Assert.Greater(Triangles(parts), wholeParts * 0.3f, "the shirt hid the robot's legs as well");
+            shirt.OnUnequip(_player);
+            yield return null;
+            Assert.AreEqual(wholeParts, Triangles(parts), "the shells did not come back when the shirt came off");
+            Assert.AreEqual(wholeSkin, Triangles(skin));
+        }
+
+        [UnityTest]
+        public IEnumerator ChangingSpeciesWhileDressedKeepsWhatTheClothesHideHidden()
+        {
+            SkinnedMeshRenderer skin = SpawnThePlayer();
+            Mesh built = skin.sharedMesh;
+            var shirt = PutOn<SkinnedGarment>(_player, "TShirt");
+            yield return null;
+            long covered = Triangles(skin);
+            foreach (string species in new[] { Species.Robot, Species.Lizard, Species.Plastivore })
+            {
+                SpeciesBody.Wear(_player, species);
+                yield return null;
+                Assert.AreEqual(covered, Triangles(skin), $"a dressed {species} is cut otherwise than a human");
+            }
+            SpeciesBody.Wear(_player, Species.Human);
+            shirt.OnUnequip(_player);
+            yield return null;
+            Assert.AreSame(built, skin.sharedMesh, "undressed and human again, the body is not the one it was");
+        }
+
+        [UnityTest]
+        public IEnumerator UnderACloakOnlyTheHeadsCollarTheHandsAndTheFeetAreDrawnOnEverySpecies()
+        {
+            SkinnedMeshRenderer skin = SpawnThePlayer();
+            long whole = Triangles(skin);
+            var cloak = PutOn<HoodedCloak>(_player, "HoodedCloak");
+            yield return null;
+            long cloaked = Triangles(skin);
+            Assert.Less(cloaked, whole);
+            Assert.Greater(cloaked, whole / 4, "the cloak hid the hands or the feet");
+            AssertNoShoulders(skin);
+            SpeciesBody.Wear(_player, Species.Robot);
+            yield return null;
+            Assert.AreEqual(cloaked, Triangles(skin), "a cloaked robot's skin is cut otherwise than a human's");
+            SkinnedMeshRenderer parts = SpeciesBody.On(_player).Parts;
+            AssertNoShoulders(parts);
+            cloak.OnUnequip(_player);
+            yield return null;
+            Assert.AreEqual(whole, Triangles(skin), "the body did not come back from under the cloak");
+            Assert.AreSame(SpeciesBody.On(_player).WholeParts, parts.sharedMesh);
+        }
+
+        private static void AssertNoShoulders(SkinnedMeshRenderer drawn)
+        {
+            Vector3[] points = drawn.sharedMesh.vertices;
+            Assert.IsFalse(drawn.sharedMesh.triangles.Any(v => Mathf.Abs(points[v].x) > 0.3f && points[v].y > 1.6f), $"the {drawn.name}'s shoulders are drawn under the cloak");
+        }
+
+        [UnityTest]
+        public IEnumerator TheTailStaysOffTheFloor()
+        {
+            SpawnThePlayer();
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.SetParent(_player.transform, false);
+            floor.transform.SetParent(null, true);
+            floor.transform.position = _player.transform.position + Vector3.down * 0.5f;
+            floor.transform.localScale = new Vector3(20.0f, 1.0f, 20.0f);
+            SpeciesBody.Wear(_player, Species.Lizard);
+            var look = new GameObject("Cam").AddComponent<Camera>();
+            look.transform.position = _player.transform.position + new Vector3(0.0f, 2.0f, -6.0f);
+            look.transform.LookAt(_player.transform.position + Vector3.up);
+            Transform root = SpeciesBody.On(_player).Parts.GetComponent<TailSway>().Root;
+            for (int i = 0; i < 90; i++) yield return null;
+            foreach (Transform bone in root.GetComponentsInChildren<Transform>())
+            {
+                Assert.Greater(bone.position.y, _player.transform.position.y, $"{bone.name} is under the floor");
+            }
+            Object.Destroy(look.gameObject);
+            Object.Destroy(floor);
+        }
+
+        private IEnumerator OpenTheCreator(System.Action<CharacterCreator> got)
+        {
+            yield return CharacterCreatorPlayTests.LoadTitle();
+            _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
+            Object.FindFirstObjectByType<TitleScreen>().Show(TitleScreen.Panel.Creator);
+            yield return null;
+            got(Object.FindFirstObjectByType<CharacterCreator>());
+        }
+
+        [UnityTest]
+        public IEnumerator TheCreatorOpensOnTheSpeciesAndPressingOneMakesTheBodyItWithTheDrawingKept()
+        {
+            CharacterCreator creator = null;
+            yield return OpenTheCreator(c => creator = c);
+            var tabs = Object.FindFirstObjectByType<CreatorTabs>();
+            Assert.AreEqual(CreatorTabs.Species, tabs.Current, "the creator does not open on the species");
+            Assert.AreEqual(Species.Human, creator.Species);
+
+            CharacterCreatorPlayTests.OpenTheDrawing();
+            creator.Colour = Color.red;
+            creator.BrushRadiusPixels = 8;
+            creator.PressAt(CharacterCreatorPlayTests.ChestOnScreen(creator));
+            creator.Release();
+            yield return null;
+            int red = Reds(creator);
+            Assert.Greater(red, 0, "nothing was drawn, so this would prove nothing");
+
+            foreach (string species in new[] { Species.Lizard, Species.Robot, Species.Plastivore, Species.Human })
+            {
+                ButtonAction row = Object.FindObjectsByType<ButtonAction>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .First(b => b.Action == ButtonAction.Kind.CreatorSpecies && Species.All[b.Value].Key == species);
+                row.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.AreEqual(species, creator.Species, $"pressing {species} made the body something else");
+                Assert.AreEqual(species, SpeciesBody.Of(creator.gameObject));
+                Assert.AreEqual(red, Reds(creator), $"becoming a {species} changed what had been drawn");
+            }
+        }
+
+        private static int Reds(CharacterCreator creator)
+        {
+            creator.Paint.Apply();
+            return creator.Paint.Atlas.GetPixels32().Count(t => t.r == 255 && t.g == 0 && t.b == 0);
+        }
+
+        [UnityTest]
+        public IEnumerator TheBrushPaintsALizardsTailAndARobotsShells()
+        {
+            CharacterCreator creator = null;
+            yield return OpenTheCreator(c => creator = c);
+            CharacterCreatorPlayTests.OpenTheDrawing();
+            creator.EaseIntoPaintingView(1.0f);
+            creator.Colour = Color.red;
+            creator.BrushRadiusPixels = 4;
+
+            creator.SetSpecies(Species.Lizard);
+            creator.HoldingStill = true;
+            creator.RotationPivot.localRotation *= Quaternion.Euler(0.0f, 90.0f, 0.0f);
+            yield return null;
+            Transform tail = SpeciesBody.On(creator.gameObject).Parts.GetComponent<TailSway>().Root;
+            Transform middle = tail.GetComponentsInChildren<Transform>().First(b => b.name == "TailBone5");
+            creator.PressAt(creator.Camera.WorldToScreenPoint(middle.position));
+            creator.Release();
+            yield return null;
+            Assert.Greater(Reds(creator), 0, "a press on the tail painted nothing");
+
+            creator.Undo();
+            creator.RotationPivot.localRotation *= Quaternion.Euler(0.0f, -90.0f, 0.0f);
+            creator.SetSpecies(Species.Robot);
+            yield return null;
+            Assert.AreEqual(0, Reds(creator));
+            creator.PressAt(CharacterCreatorPlayTests.ChestOnScreen(creator));
+            creator.Release();
+            yield return null;
+            Assert.Greater(Reds(creator), 0, "a press on the robot's chest painted nothing");
+        }
+#endif
+    }
+}

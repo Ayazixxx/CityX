@@ -43,6 +43,9 @@ Shader "CityX/Lit"
         [NoScaleOffset] _FinishMap("Finish (metal, rubber, cloth, plastic)", 2D) = "black" {}
         [NoScaleOffset] _FinishPick("Finish picked (the creator's select tool)", 2D) = "black" {}
 
+        // A lizard person's scales (CityXScales.hlsl), read where _CITYX_SCALES is on.
+        [NoScaleOffset] _ScalesMap("Scales", 2D) = "grey" {}
+
         _DetailMask("Detail Mask", 2D) = "white" {}
         _DetailAlbedoMapScale("Scale", Range(0.0, 2.0)) = 1.0
         _DetailAlbedoMap("Detail Albedo x2", 2D) = "linearGrey" {}
@@ -190,13 +193,28 @@ Shader "CityX/Lit"
             #pragma shader_feature_local_fragment _CITYX_SNOW
             // A bottle's glass shows the drink in it below a level (CityXLiquid.hlsl, FullBottle).
             #pragma shader_feature_local_fragment _CITYX_LIQUID
+            // A lizard person's scales, under the paint (CityXScales.hlsl, SpeciesBody).
+            #pragma shader_feature_local _CITYX_SCALES
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #define CITYX_FINISH_MAP
             #include "CityXToonLighting.hlsl"
             // URP's own forward pass, its one call to the lighting going to CityXLitFragment instead: the toon light with CITYX_TOON,
             // URP's UniversalFragmentPBR without. And its reading of the surface going by way of the paint's finish (CityXFinish.hlsl).
-            #define UniversalFragmentPBR CityXLitFragment
+            #if defined(_CITYX_SCALES)
+                #include "CityXScales.hlsl"
+                // Where a point's scales are in their picture rides along with URP's own light probe or lightmap coordinates, its struct being
+                // closed to anything new.
+                #undef DECLARE_LIGHTMAP_OR_SH
+                #if defined(LIGHTMAP_ON)
+                    #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) float2 lmName : TEXCOORD##index; float2 scalesPlace : TEXCOORD11
+                #else
+                    #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) half3 shName : TEXCOORD##index; float2 scalesPlace : TEXCOORD11
+                #endif
+                #define UniversalFragmentPBR(inputData, surfaceData) CityXScaledFragment(input.scalesPlace, inputData, surfaceData)
+            #else
+                #define UniversalFragmentPBR CityXLitFragment
+            #endif
             #define InitializeStandardLitSurfaceData CityXInitializeLitSurface
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #undef InitializeStandardLitSurfaceData
@@ -206,7 +224,11 @@ Shader "CityX/Lit"
             Varyings CityXLitPassVertex(Attributes input)
             {
                 input.positionOS.xyz = CityXHairPushObject(input.positionOS.xyz);
-                return LitPassVertex(input);
+                Varyings output = LitPassVertex(input);
+            #if defined(_CITYX_SCALES)
+                output.scalesPlace = CityXScalesPlace(input.texcoord, input.staticLightmapUV);
+            #endif
+                return output;
             }
             #undef UniversalFragmentPBR
             ENDHLSL

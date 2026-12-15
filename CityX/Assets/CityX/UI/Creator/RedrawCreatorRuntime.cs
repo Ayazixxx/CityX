@@ -233,7 +233,7 @@ namespace CityX.UI
             // runtime-safe (Destroy, not DestroyImmediate) for exactly this
             // reason: the editor's screenshot tool calls Initialise() too.
 
-            var renderer = body.GetComponentInChildren<SkinnedMeshRenderer>();
+            SkinnedMeshRenderer renderer = BodySurface.Skin(body.transform);
             MeshCollider surface = null;
             if (renderer != null)
             {

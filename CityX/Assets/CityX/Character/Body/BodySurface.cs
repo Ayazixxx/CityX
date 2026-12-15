@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Character
@@ -15,14 +16,30 @@ namespace CityX.Character
         /// <summary>The skull's object (the head BONE is "head", lower case).</summary>
         public const string HeadName = "Head";
 
+        /// <summary>What a species has beyond the skin (SpeciesBody: a lizard person's tail, a robot's joints), painted with the rest of it.</summary>
+        public const string PartsName = "SpeciesParts";
+
+        /// <summary>The skinned body under <paramref name="root"/>; null on something that has none.</summary>
+        public static SkinnedMeshRenderer Skin(Transform root)
+        {
+            Transform skin = TransformSearch.FindDeep(root, SkinName);
+            return skin != null ? skin.GetComponent<SkinnedMeshRenderer>() : null;
+        }
+
+        /// <summary>Whether <paramref name="renderer"/> is the body's own surface.</summary>
+        public static bool Is(Renderer renderer)
+        {
+            string name = renderer.gameObject.name;
+            return name == SkinName || name == HeadName || name == PartsName;
+        }
+
         /// <summary>The body's own renderers under <paramref name="root"/>: never a garment, hair, a hat or a weapon.</summary>
         public static List<Renderer> Renderers(Transform root)
         {
             var found = new List<Renderer>();
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
-                string name = renderer.gameObject.name;
-                if (name == SkinName || name == HeadName)
+                if (Is(renderer))
                 {
                     found.Add(renderer);
                 }

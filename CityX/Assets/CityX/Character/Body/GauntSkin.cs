@@ -10,12 +10,30 @@ namespace CityX.Character
     /// </summary>
     public sealed class GauntSkin : MonoBehaviour
     {
+        /// <summary>How much of each part's thickness is kept.</summary>
+        private readonly struct Amounts
+        {
+            public readonly float TrunkAcross, TrunkDeep, Neck, Arms, Legs;
+
+            /// <summary>A Plastivore's.</summary>
+            public static readonly Amounts Usual = new Amounts(0.82f, 0.6f, 0.68f, 0.58f, 0.6f);
+
+            public Amounts(float trunkAcross, float trunkDeep, float neck, float arms, float legs)
+            {
+                TrunkAcross = trunkAcross;
+                TrunkDeep = trunkDeep;
+                Neck = neck;
+                Arms = arms;
+                Legs = legs;
+            }
+        }
+
         [Header("How much of the body's thickness is kept (1: the body as it is)")]
-        [Range(0.3f, 1.0f)] public float TrunkAcross = 0.82f;
-        [Range(0.3f, 1.0f)] public float TrunkDeep = 0.6f;
-        [Range(0.3f, 1.0f)] public float Neck = 0.68f;
-        [Range(0.3f, 1.0f)] public float Arms = 0.58f;
-        [Range(0.3f, 1.0f)] public float Legs = 0.6f;
+        [Range(0.3f, 1.0f)] public float TrunkAcross = Amounts.Usual.TrunkAcross;
+        [Range(0.3f, 1.0f)] public float TrunkDeep = Amounts.Usual.TrunkDeep;
+        [Range(0.3f, 1.0f)] public float Neck = Amounts.Usual.Neck;
+        [Range(0.3f, 1.0f)] public float Arms = Amounts.Usual.Arms;
+        [Range(0.3f, 1.0f)] public float Legs = Amounts.Usual.Legs;
 
         private static readonly Dictionary<(int Mesh, float, float, float, float, float), Mesh> s_thinned = new Dictionary<(int, float, float, float, float, float), Mesh>();
 
@@ -33,7 +51,7 @@ namespace CityX.Character
             var key = (_whole.GetInstanceID(), TrunkAcross, TrunkDeep, Neck, Arms, Legs);
             if (!s_thinned.TryGetValue(key, out Mesh thinned) || thinned == null)
             {
-                thinned = Thinned(_whole, skin.bones);
+                thinned = Made(_whole, skin.bones, new Amounts(TrunkAcross, TrunkDeep, Neck, Arms, Legs));
                 s_thinned[key] = thinned;
             }
             skin.sharedMesh = thinned;
@@ -42,12 +60,18 @@ namespace CityX.Character
         /// <summary>The body's mesh as it was made, which every thinning starts from.</summary>
         private Mesh _whole;
 
-        private Mesh Thinned(Mesh whole, Transform[] bones)
+        /// <summary><paramref name="whole"/> thinned by the usual amounts, for a body that is one by species (SpeciesBody) and not by its prefab.</summary>
+        public static Mesh Thinned(Mesh whole, Transform[] bones)
+        {
+            return Made(whole, bones, Amounts.Usual);
+        }
+
+        private static Mesh Made(Mesh whole, Transform[] bones, Amounts amounts)
         {
             Mesh thinned = Instantiate(whole);
             thinned.name = whole.name;
             Vector3[] vertices = whole.vertices, normals = whole.normals;
-            GauntBody.Thin(vertices, normals, whole.boneWeights, Parts(bones));
+            GauntBody.Thin(vertices, normals, whole.boneWeights, Parts(bones, amounts));
             thinned.vertices = vertices;
             thinned.normals = normals;
             thinned.RecalculateBounds();
@@ -59,7 +83,7 @@ namespace CityX.Character
         /// straight up through the middle of the body; a limb's runs from its joint to the next one down. Hands, fingers and feet are left
         /// as they are.
         /// </summary>
-        private GauntBody.Part[] Parts(Transform[] bones)
+        private static GauntBody.Part[] Parts(Transform[] bones, Amounts amounts)
         {
             var parts = new GauntBody.Part[bones.Length];
             IReadOnlyList<BodyRig.Bone> rig = BodyRig.RestBones();
@@ -70,32 +94,32 @@ namespace CityX.Character
                 {
                     if (bones[i] != null && bone.Name == bones[i].name)
                     {
-                        parts[i] = PartOf(bone, rig);
+                        parts[i] = PartOf(bone, rig, amounts);
                     }
                 }
             }
             return parts;
         }
 
-        private GauntBody.Part PartOf(BodyRig.Bone bone, IReadOnlyList<BodyRig.Bone> rig)
+        private static GauntBody.Part PartOf(BodyRig.Bone bone, IReadOnlyList<BodyRig.Bone> rig, Amounts amounts)
         {
             switch (bone.Human)
             {
                 case HumanBodyBones.Hips:
                 case HumanBodyBones.Spine:
-                    return new GauntBody.Part(new Vector3(0.0f, bone.Position.y, 0.0f), Vector3.up, TrunkAcross, TrunkDeep);
+                    return new GauntBody.Part(new Vector3(0.0f, bone.Position.y, 0.0f), Vector3.up, amounts.TrunkAcross, amounts.TrunkDeep);
                 case HumanBodyBones.Neck:
-                    return new GauntBody.Part(bone.Position, Vector3.up, Neck, Neck);
+                    return new GauntBody.Part(bone.Position, Vector3.up, amounts.Neck, amounts.Neck);
                 case HumanBodyBones.LeftUpperArm:
                 case HumanBodyBones.RightUpperArm:
                 case HumanBodyBones.LeftLowerArm:
                 case HumanBodyBones.RightLowerArm:
-                    return Limb(bone, rig, Arms);
+                    return Limb(bone, rig, amounts.Arms);
                 case HumanBodyBones.LeftUpperLeg:
                 case HumanBodyBones.RightUpperLeg:
                 case HumanBodyBones.LeftLowerLeg:
                 case HumanBodyBones.RightLowerLeg:
-                    return Limb(bone, rig, Legs);
+                    return Limb(bone, rig, amounts.Legs);
                 default:
                     return GauntBody.Part.Untouched;
             }

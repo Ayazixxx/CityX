@@ -216,22 +216,29 @@ namespace CityX.Character
         public void Bind(Mesh body, Mesh head, Matrix4x4 headToBody)
         {
             Bind(body);
-            if (head == null)
+            if (head != null)
             {
-                return;
+                Add(head, headToBody);
             }
+        }
 
-            Soup(head, out Vector3[] headPositions, out Vector2[] headUvs);
+        /// <summary>
+        /// Another mesh of the body's surface put after those bound already (the head; a lizard person's tail): its triangles are counted on
+        /// from <see cref="TriangleCount"/> as it was before. <paramref name="toBody"/> takes its points into the body's space.
+        /// </summary>
+        public void Add(Mesh mesh, Matrix4x4 toBody)
+        {
+            Soup(mesh, out Vector3[] addedPositions, out Vector2[] addedUvs);
 
-            var positions = new Vector3[_positions.Length + headPositions.Length];
-            var uvs = new Vector2[_uvs.Length + headUvs.Length];
+            var positions = new Vector3[_positions.Length + addedPositions.Length];
+            var uvs = new Vector2[_uvs.Length + addedUvs.Length];
             _positions.CopyTo(positions, 0);
             _uvs.CopyTo(uvs, 0);
 
-            for (int i = 0; i < headPositions.Length; i++)
+            for (int i = 0; i < addedPositions.Length; i++)
             {
-                positions[_positions.Length + i] = headToBody.MultiplyPoint3x4(headPositions[i]);
-                uvs[_uvs.Length + i] = headUvs[i];
+                positions[_positions.Length + i] = toBody.MultiplyPoint3x4(addedPositions[i]);
+                uvs[_uvs.Length + i] = addedUvs[i];
             }
 
             _positions = positions;
@@ -343,7 +350,7 @@ namespace CityX.Character
             Vector3Int low = GridCellOf(centre - Vector3.one * search);
             Vector3Int high = GridCellOf(centre + Vector3.one * search);
 
-            bool finishing = _finish != null || !BrushFinish.IsNone;
+            bool finishing = BrushTouchesFinish;
             if (finishing)
             {
                 EnsureFinish();
@@ -373,11 +380,7 @@ namespace CityX.Character
                             float distanceSquared = (point.Position - centre).sqrMagnitude;
                             if (distanceSquared <= radiusSquared)
                             {
-                                _pixels[point.Texel] = texel;
-                                if (finishing)
-                                {
-                                    LayFinish(point.Texel);
-                                }
+                                Lay(point.Texel, texel, finishing);
                                 painted = true;
                             }
                             else if (distanceSquared < nearestSquared)
@@ -391,11 +394,7 @@ namespace CityX.Character
             }
             if (!painted && nearest >= 0)
             {
-                _pixels[nearest] = texel;
-                if (finishing)
-                {
-                    LayFinish(nearest);
-                }
+                Lay(nearest, texel, finishing);
             }
         }
 

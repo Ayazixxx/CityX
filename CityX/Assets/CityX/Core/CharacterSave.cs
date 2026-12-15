@@ -94,6 +94,9 @@ namespace CityX.Core
         /// </summary>
         public string Beard = "none";
 
+        /// <summary>One of <see cref="Core.Species"/>' playable keys, chosen when the character is made. Human in every save written before there were species.</summary>
+        public string Species = Core.Species.Human;
+
         public int Level = 1;
 
         public int Experience;
@@ -354,6 +357,11 @@ namespace CityX.Core
             if (string.IsNullOrEmpty(Beard))
             {
                 Beard = "none";
+                changed = true;
+            }
+            if (!Core.Species.IsPlayable(Species))
+            {
+                Species = Core.Species.Human;
                 changed = true;
             }
 

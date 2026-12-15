@@ -4,11 +4,9 @@ args: <work folder> <the Meshy fbx>
 """
 import os, sys, numpy as np, bpy
 S, SOURCE = sys.argv[sys.argv.index("--") + 1:][:2]
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import unity_mesh
-CHARACTER = os.path.join(HERE, "..", "..", "Assets", "CityX", "Character")
-for name, asset in (("body", "FusedBody.asset"), ("head", "Head.asset")):
-    np.savez(S + "/" + name + ".npz", **{k: v for k, v in unity_mesh.read(os.path.join(CHARACTER, asset)).items() if v is not None})
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "SpeciesTools"))
+import our_body
+our_body.save(S)
 
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=SOURCE)
 o = next(x for x in bpy.data.objects if x.type == 'MESH'); o.select_set(True); bpy.context.view_layer.objects.active = o

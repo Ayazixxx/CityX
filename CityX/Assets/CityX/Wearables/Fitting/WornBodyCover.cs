@@ -16,7 +16,7 @@ namespace CityX.Wearables
     /// Several put on together cut the skin once, when the last is on (OutfitChange): cutting it takes milliseconds, and every cut is kept.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class WornBodyCover : MonoBehaviour, OutfitChange.IMadeOfAllWorn
+    public sealed class WornBodyCover : MonoBehaviour, OutfitChange.IMadeOfAllWorn, IKeepsWholeSkin
     {
         private SkinnedMeshRenderer _skin;
         private Mesh _whole;
@@ -63,7 +63,16 @@ namespace CityX.Wearables
         public static Mesh Whole(SkinnedMeshRenderer skin)
         {
             WornBodyCover cover = skin.GetComponent<WornBodyCover>();
-            return cover != null && (cover._worn.Count > 0 || cover._due) && cover._whole != null ? cover._whole : skin.sharedMesh;
+            return cover != null && cover.WholeSkin != null ? cover.WholeSkin : skin.sharedMesh;
+        }
+
+        public Mesh WholeSkin => _worn.Count > 0 || _due ? _whole : null;
+
+        /// <summary>The body under the clothes became another species' (SpeciesBody): what they hide of it is cut from that.</summary>
+        public void SkinBecame(Mesh whole)
+        {
+            _whole = whole;
+            Draw();
         }
 
         /// <summary><paramref name="garment"/> taken off <paramref name="skin"/>: what it alone hid drawn again.</summary>
@@ -115,6 +124,10 @@ namespace CityX.Wearables
                 masks.Add((shod && withShoes != null && withShoes.Length > 0 ? withShoes : mask, madeForTriangles));
             }
             _skin.sharedMesh = BodyCover.Cut(_whole, masks);
+            if (_skin.TryGetComponent(out SpeciesBody species) && species.PartsLieBy.Length > 0)
+            {
+                species.Parts.sharedMesh = BodyCover.CutParts(species.WholeParts, species.PartsLieBy, _whole, masks);
+            }
         }
     }
 }

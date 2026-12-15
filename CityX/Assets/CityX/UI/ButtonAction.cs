@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -117,6 +118,9 @@ namespace CityX.UI
 
             /// <summary>One of the creator's beards: puts CharacterHair.ValidBeards[Value] on the body (FacePage). Needs Creator. Appended.</summary>
             CreatorBeard,
+
+            /// <summary>One of the creator's species: makes the body Species.All[Value] (SpeciesPage). Needs Creator. Appended.</summary>
+            CreatorSpecies,
         }
 
         public Kind Action;
@@ -295,6 +299,13 @@ namespace CityX.UI
                     if (Creator != null && Value >= 0 && Value < CharacterHair.ValidBeards.Length)
                     {
                         Creator.SetBeard(CharacterHair.ValidBeards[Value]);
+                    }
+                    break;
+
+                case Kind.CreatorSpecies:
+                    if (Creator != null && Value >= 0 && Value < Species.All.Length)
+                    {
+                        Creator.SetSpecies(Species.All[Value].Key);
                     }
                     break;
 

@@ -104,34 +104,6 @@ namespace CityX.Wearables
         }
 
         /// <summary>
-        /// Each chain bone's place in its parent's space at rest (the first's in the anchor bone's, each next one's in the one before's), turned
-        /// as the anchor is: <paramref name="anchorBind"/> is the anchor's bind pose (body space to its own).
-        /// </summary>
-        public static Vector3[] ChainLocalPositions(Vector3[] chainPoints, Matrix4x4 anchorBind)
-        {
-            var local = new Vector3[chainPoints.Length];
-            Vector3 parent = Vector3.zero;
-            for (int k = 0; k < chainPoints.Length; k++)
-            {
-                Vector3 inAnchor = anchorBind.MultiplyPoint3x4(chainPoints[k]);
-                local[k] = inAnchor - parent;
-                parent = inAnchor;
-            }
-            return local;
-        }
-
-        /// <summary>Each chain bone's bind pose: the anchor's, moved to the bone (the bones lie turned as the anchor does at rest).</summary>
-        public static Matrix4x4[] ChainBindposes(Vector3[] chainPoints, Matrix4x4 anchorBind)
-        {
-            var binds = new Matrix4x4[chainPoints.Length];
-            for (int k = 0; k < chainPoints.Length; k++)
-            {
-                binds[k] = Matrix4x4.Translate(-anchorBind.MultiplyPoint3x4(chainPoints[k])) * anchorBind;
-            }
-            return binds;
-        }
-
-        /// <summary>
         /// The mesh: every point twice (its outside, then its inside facing the body), the faces of both, the bones and weights
         /// (<see cref="Weights"/>) and the bind poses (the body's, then the chain's).
         /// </summary>

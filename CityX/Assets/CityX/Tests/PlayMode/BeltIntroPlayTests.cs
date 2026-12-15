@@ -282,6 +282,7 @@ namespace CityX.Tests
             Vector2 elbow = _belt.MakingCamera.WorldToScreenPoint(animator.GetBoneTransform(HumanBodyBones.RightLowerArm).position);
             Vector2 chest = _belt.MakingCamera.WorldToScreenPoint(animator.GetBoneTransform(HumanBodyBones.Spine).position);
 
+            CharacterCreatorPlayTests.OpenTheDrawing();
             creator.ShowBrushRing(elbow);
             Assert.IsTrue(creator.BrushRingVisible, "no brush ring over the living body");
             Vector3 ring = GameObject.Find("BrushRing").GetComponent<LineRenderer>().GetPosition(0);

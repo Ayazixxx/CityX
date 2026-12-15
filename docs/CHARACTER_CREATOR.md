@@ -135,7 +135,10 @@ builder writes came out identical, object for object. See docs/CODE_STYLE.md.
 Five pedestals in the night city from 2026-10-26, the furthest pair dark figures, the next one on the right, a bin on the card. Replaced on
 2026-11-11 by the row on the creator's own conveyor belt (docs/CHARACTER_SELECT.md), which keeps the next one on the right and the bin.
 
-## Tabs: DRAW, HAIR, FACE (2026-11-05)
+## Tabs: SPECIES, DRAW, HAIR, FACE (2026-11-05; SPECIES 2026-12-15)
+
+**SPECIES** comes first on the title screen's creator and is up when it opens (`SpeciesPage`, `SpeciesRows`, `CreatorTabs.First`): a row for each species, the body
+changing as one is pressed, the ones still to come greyed. ReDraw has not got it. What it does to the body and the paint: `SPECIES.md`.
 
 The first tab was called PAINT until 2026-11-10 (owner: "make the paint tab called "DRAW" instead"); the code still calls it `Paint`. The
 title screen's creator has no heading over the tabs since that day (owner: "get rid of the text that says create above paint hair and face");
@@ -157,7 +160,7 @@ Owner: "try to improve upon the UI of the character creation, I think later im g
 - **HAIR** shows each hairstyle as a picture of a plain white head wearing it, four to a row in a grid that scrolls past four rows (`HairPage`, `CreatorPageKit`). The worn style's tile is framed in gold (`HairStyleTiles`). The hair colour (square, swatches, hue, preview) sits under the styles and hides while bald. The right-hand hair cards are gone (`HairColourPanel` and `HairButtonRow` deleted).
 - **The pictures** are baked by CityX/Bake Hair Icons (`HairIconBaker`, batch: `CityX.UIEditor.HairIconBaker.RebuildAndBake`) into `UI/Resources/HairIcons/{style}.png`. It uses the creator's own camera, lights and cel lines, one framing for every style fitted to the largest, a 3/4 view from the key light's side, brown hair and 128 px. A new hairstyle needs a rebake and a title rebuild; until then its tile shows its short name.
 - **FACE** is the page for the premade parts to come (`FacePage`, `FacePartChips`): chips for EYES, BROWS, MOUTH, NOSE and EXTRAS, each with a grid of parts. None exist yet, so each grid says so, and a note points to the PAINT tab. Parts are data in `FacePartCatalog` (`Character/Resources/FacePartCatalog.asset` when made). Adding one shows it in ReDraw at once, and in the title screen's creator after a title rebuild.
-- **Paint only on PAINT** (`CharacterCreator.PaintEnabled`): on HAIR and FACE a drag on the body turns it and no brush ring shows, so looking at a hairstyle from every side never leaves a stray dot.
+- **Paint only on PAINT** (`CharacterCreator.PaintEnabled`): on the other tabs a drag on the body turns it and no brush ring shows, so looking at a hairstyle from every side never leaves a stray dot.
 - **The wheel over the panel scrolls it** and no longer zooms the body.
 
 ### Premade face parts: the plan

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CityX.Character;
 using CityX.Core;
 using CityX.Items;
@@ -11,22 +12,16 @@ namespace CityX.Wearables
     /// Ported from wearables/hooded_cloak.gd. Covers the whole body in one
     /// mesh, so there is no rigid-piece seam to hide.
     ///
-    /// SWAPS THE BODY FOR A STUB MESH UNDERNEATH, the way the Godot
-    /// original's set_body_stubs_only(true) does -- that class's own
-    /// comment names exactly why this is not optional for a full-coverage
-    /// garment: "rigid cloth over a mesh that moves on its own will always
-    /// let a limb through somewhere, and no amount of fitting fixes that."
-    /// The fix that holds is having no independently-posed body there to
-    /// poke through: FusedBodyBuilder.BuildStub bakes a filtered copy that
-    /// keeps only hands, feet and a collar under the chin -- exactly what
-    /// showed anyway -- and this swaps the body's own renderer to it while
-    /// worn, restoring the full mesh on unequip.
+    /// HIDES THE BODY UNDERNEATH but for its hands, its feet and a collar under the chin -- exactly what shows anyway -- the way the Godot
+    /// original's set_body_stubs_only(true) does. That class's own comment names why this is not optional for a full-coverage garment: "rigid
+    /// cloth over a mesh that moves on its own will always let a limb through somewhere, and no amount of fitting fixes that." What is left is
+    /// told by the copy FusedBodyBuilder.BuildStub bakes, and hidden as any garment hides skin (WornBodyCover), so it holds for every species.
     /// </summary>
     public sealed class HoodedCloak : SkinnedGarment
     {
         public override string ItemId => ItemRegistry.HoodedCloak;
 
-        [Tooltip("Baked by FusedBodyBuilder -- hands, feet and a chest collar only. Set by SkinnedGarmentBuilder.BuildCloak.")]
+        [Tooltip("Baked by FusedBodyBuilder -- hands, feet and a chest collar only: what of the body the cloak leaves showing. Set by SkinnedGarmentBuilder.BuildCloak.")]
         public Mesh BodyStubMesh;
 
         /// <summary>
@@ -48,8 +43,13 @@ namespace CityX.Wearables
         /// </summary>
         private const float SleeveArmSpreadDegrees = 15.0f;
 
+        /// <summary>The shoulders, on the body as it is modelled (arms down): how high they start, above the elbows, and how far out from the neck, metres.</summary>
+        private const float ShouldersAbove = 1.5f;
+        private const float ShouldersOutside = 0.2f;
+
         private SkinnedMeshRenderer _bodySkin;
-        private Mesh _fullBodyMesh;
+        private byte[] _hidden;
+        private int _hiddenTriangles;
         private Transform _leftUpperArm;
         private Transform _rightUpperArm;
         private Animator _animator;
@@ -58,28 +58,23 @@ namespace CityX.Wearables
         private GrappleSwing _swing;
         private bool _hiddenForSwing;
 
+        /// <summary>The masks made from the stubs, one for each body they were baked from.</summary>
+        private static readonly Dictionary<(Mesh Body, Mesh Stub), byte[]> Masks = new Dictionary<(Mesh, Mesh), byte[]>();
+
         protected override void OnEquipped(GameObject player)
         {
-            OutfitChange.CatchUp();   // (it keeps the skin as it is drawn, and puts the stub in its place)
-            Transform skin = TransformSearch.FindDeep(player.transform, "Skin");
-            if (skin != null)
+            _bodySkin = BodySurface.Skin(player.transform);
+            if (_bodySkin != null && BodyStubMesh != null)
             {
-                _bodySkin = skin.GetComponent<SkinnedMeshRenderer>();
-            }
-            if (_bodySkin != null)
-            {
-                if (BodyStubMesh != null)
+                // The stub is of the body as built; a species' skin has the same triangles in the same order.
+                SpeciesBody species = _bodySkin.GetComponent<SpeciesBody>();
+                Mesh built = species != null && species.Built != null ? species.Built : WornBodyCover.Whole(_bodySkin);
+                if (!Masks.TryGetValue((built, BodyStubMesh), out _hidden))
                 {
-                    _fullBodyMesh = _bodySkin.sharedMesh;
-                    _bodySkin.sharedMesh = BodyStubMesh;
+                    Masks[(built, BodyStubMesh)] = _hidden = HiddenOf(built);
                 }
-                else
-                {
-                    // No stub baked (BuildCloak never ran, or the prefab
-                    // predates it) -- fall back to hiding the whole body
-                    // rather than leaving bare skin visible under the cloak.
-                    _bodySkin.gameObject.SetActive(false);
-                }
+                _hiddenTriangles = (int)(built.GetIndexCount(0) / 3);
+                WornBodyCover.Hide(_bodySkin, this, _hidden, _hiddenTriangles);
             }
 
             _animator = player.GetComponentInChildren<Animator>();
@@ -89,6 +84,17 @@ namespace CityX.Wearables
                 _rightUpperArm = _animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             }
             _swing = player.GetComponent<GrappleSwing>();
+        }
+
+        /// <summary>
+        /// All of <paramref name="built"/> but its stub, and of that not the shoulders either: the stub keeps their ends with the collar, and they
+        /// came through beside the hood when the arms hung down.
+        /// </summary>
+        private byte[] HiddenOf(Mesh built)
+        {
+            byte[] hidden = BodyCover.AllBut(built, BodyStubMesh);
+            BodyCover.HideWhere(hidden, built, middle => middle.y > ShouldersAbove && Mathf.Abs(middle.x) > ShouldersOutside);
+            return hidden;
         }
 
         /// <summary>
@@ -133,8 +139,8 @@ namespace CityX.Wearables
         /// swing's own pose code because the bug was never in the body at
         /// all. No amount of re-weighting fixes a rigid cone stretched that
         /// far without real cloth simulation, so this hides the cloak's own
-        /// worn skin for the swing's duration instead -- the same
-        /// stub-body/full-body swap OnEquipped/OnUnequipped already do,
+        /// worn skin for the swing's duration instead, and shows the body
+        /// it hid, as OnUnequipped does,
         /// just triggered by the swing starting or ending rather than by
         /// the garment itself going on or off.
         /// </summary>
@@ -148,9 +154,16 @@ namespace CityX.Wearables
             _hiddenForSwing = swinging;
 
             SetSkinVisible(!swinging);
-            if (_bodySkin != null && _fullBodyMesh != null && BodyStubMesh != null)
+            if (_hidden != null)
             {
-                _bodySkin.sharedMesh = swinging ? _fullBodyMesh : BodyStubMesh;
+                if (swinging)
+                {
+                    WornBodyCover.Show(_bodySkin, this);
+                }
+                else
+                {
+                    WornBodyCover.Hide(_bodySkin, this, _hidden, _hiddenTriangles);
+                }
             }
         }
 
@@ -207,19 +220,9 @@ namespace CityX.Wearables
 
         protected override void OnUnequipped()
         {
-            if (_bodySkin != null)
-            {
-                if (_fullBodyMesh != null)
-                {
-                    _bodySkin.sharedMesh = _fullBodyMesh;
-                }
-                else
-                {
-                    _bodySkin.gameObject.SetActive(true);
-                }
-            }
+            WornBodyCover.Show(_bodySkin, this);
             _bodySkin = null;
-            _fullBodyMesh = null;
+            _hidden = null;
             // Stops LateUpdate from applying one more frame of spread after
             // unequip has already started -- clear_worn_top()'s own
             // "restores the normal stance" from the Godot original.

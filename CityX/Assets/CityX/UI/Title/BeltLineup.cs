@@ -408,6 +408,7 @@ namespace CityX.UI
         /// </summary>
         private void ApplyCosmetics(GameObject body, CharacterSave character, (Color32[] Texels, Color32[] Finish) skin)
         {
+            SpeciesBody.Wear(body, character.Species);   // before the paint, which its tail wears too
             Texture2D atlas = skin.Texels != null ? BodyPaint.Worn(skin.Texels) : null;
             Texture2D finish = atlas != null && skin.Finish != null ? BodyPaint.WornFinish(skin.Finish) : null;
 

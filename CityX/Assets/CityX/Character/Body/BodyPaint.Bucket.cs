@@ -47,10 +47,10 @@ namespace CityX.Character
         private bool _fillThroughOneFinish;
         private Color32 _fillFromFinish;
         private Color32 _fillToFinish;
-        private readonly Queue<(int Texel, Color32 Colour, PaintFinish Finish)> _fillSeeds = new Queue<(int, Color32, PaintFinish)>();
+        private readonly Queue<(int Texel, Color32 Colour, PaintFinish Finish, bool Erase)> _fillSeeds = new Queue<(int, Color32, PaintFinish, bool)>();
 
         /// <summary>A fill is still spreading (or waiting to start).</summary>
-        public bool BucketFilling => _fillHead < _fillTail || _fillSeeds.Count > 0;
+        public bool BucketFilling => _fillHead < _fillTail || _fillSeeds.Count > 0 || _fillErases;
 
         /// <summary>Fills the region at a hit at once (<see cref="BeginBucketFill"/> and done).</summary>
         public void BucketFillAt(Vector3 localPoint, int triangle, Color colour)
@@ -70,7 +70,7 @@ namespace CityX.Character
                 return false;
             }
             EnsureBucketLinks();
-            _fillSeeds.Enqueue((texel, colour, BrushFinish));
+            _fillSeeds.Enqueue((texel, colour, BrushFinish, Erasing));
             return true;
         }
 
@@ -143,10 +143,25 @@ namespace CityX.Character
         /// <summary>The next waiting fill, from the colour at its texel now. False with none (or none that would change anything).</summary>
         private bool StartNextFill()
         {
+            SettleErased();
             _fillHead = _fillTail = 0;
             while (_fillSeeds.Count > 0)
             {
-                (int texel, Color32 colour, PaintFinish finish) = _fillSeeds.Dequeue();
+                (int texel, Color32 colour, PaintFinish finish, bool erase) = _fillSeeds.Dequeue();
+                if (erase)
+                {
+                    if (IsBare(texel))
+                    {
+                        continue;
+                    }
+                    _fillQueue ??= new int[PaintAtlas.Width * PaintAtlas.Height];
+                    _fillErases = true;
+                    _fillThroughOneFinish = false;
+                    _fillFrom = _pixels[texel];
+                    Uncover(texel);
+                    _fillQueue[_fillTail++] = texel;
+                    return true;
+                }
                 bool sameColour = Same32(_pixels[texel], colour);
                 if (sameColour && FinishOf(texel) == finish)
                 {
@@ -186,6 +201,12 @@ namespace CityX.Character
             }
             if (_fillThroughOneFinish && !SameFinish(_finish[texel], _fillFromFinish))
             {
+                return;
+            }
+            if (_fillErases)
+            {
+                Uncover(texel);
+                _fillQueue[_fillTail++] = texel;
                 return;
             }
             _pixels[texel] = _fillTo;

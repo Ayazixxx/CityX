@@ -1,3 +1,4 @@
+using CityX.Character;
 using UnityEngine;
 
 namespace CityX.Wearables
@@ -61,8 +62,8 @@ namespace CityX.Wearables
             float swayTarget = Mathf.Clamp(-(turnDegreesPerSecond * SwayPerTurn + velocity.x * SwayPerSideSpeed), -MostSway, MostSway)
                                + BreezeDegrees * Mathf.Sin(time * BreezeRate);
             float lift = Lift, sway = Sway;
-            Spring(ref lift, ref _liftRate, liftTarget, dt);
-            Spring(ref sway, ref _swayRate, swayTarget, dt);
+            HangingChain.Spring(ref lift, ref _liftRate, liftTarget, Frequency, DampingRatio, dt);
+            HangingChain.Spring(ref sway, ref _swayRate, swayTarget, Frequency, DampingRatio, dt);
             if (lift < LeastLift)
             {
                 lift = LeastLift;
@@ -79,14 +80,6 @@ namespace CityX.Wearables
             Sway = 0.0f;
             _liftRate = 0.0f;
             _swayRate = 0.0f;
-        }
-
-        /// <summary>A damped spring, one step (semi-implicit, steady at any frame up to <see cref="LongestFrame"/>).</summary>
-        private static void Spring(ref float value, ref float rate, float target, float dt)
-        {
-            float w = 2.0f * Mathf.PI * Frequency;
-            rate += (w * w * (target - value) - 2.0f * DampingRatio * w * rate) * dt;
-            value += rate * dt;
         }
     }
 }

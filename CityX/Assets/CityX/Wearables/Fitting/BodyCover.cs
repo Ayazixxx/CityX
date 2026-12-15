@@ -158,10 +158,88 @@ namespace CityX.Wearables
         /// </summary>
         public static Mesh Cut(Mesh body, IReadOnlyList<(byte[] mask, int madeForTriangles)> garments)
         {
-            if (body == null)
+            byte[] hidden = body != null ? HiddenOf(body, garments) : null;
+            return hidden != null ? Cut(body, hidden, TrianglesOf(body)) : body;
+        }
+
+        /// <summary>
+        /// What a species has round its skin (SpeciesBody.WholeParts: a robot's shells and joints) without what any of <paramref name="garments"/>
+        /// hides of <paramref name="body"/>: each triangle goes with the one of the skin it lies by (<paramref name="liesBy"/>; -1 with none).
+        /// </summary>
+        public static Mesh CutParts(Mesh parts, int[] liesBy, Mesh body, IReadOnlyList<(byte[] mask, int madeForTriangles)> garments)
+        {
+            byte[] hidden = HiddenOf(body, garments);
+            if (hidden == null || liesBy.Length != TrianglesOf(parts))
             {
-                return null;
+                return parts;
             }
+            if (Made.TryGetValue((parts, hidden), out Mesh made) && made != null)
+            {
+                return made;
+            }
+            int[] triangles = parts.triangles;
+            var shown = new List<int>(triangles.Length);
+            for (int t = 0; t < liesBy.Length; t++)
+            {
+                if (liesBy[t] < 0 || !IsHidden(hidden, liesBy[t]))
+                {
+                    shown.Add(triangles[t * 3]);
+                    shown.Add(triangles[t * 3 + 1]);
+                    shown.Add(triangles[t * 3 + 2]);
+                }
+            }
+            made = Compact(parts, shown);
+            made.name = parts.name + "Covered";
+            Made[(parts, hidden)] = made;
+            return made;
+        }
+
+        /// <summary>
+        /// The mask hiding all of <paramref name="body"/> but what <paramref name="kept"/> draws: a copy of it with some of its triangles left
+        /// out, the rest in their order (FusedBodyBuilder.BuildStub). Reads both meshes whole: ask once and keep it.
+        /// </summary>
+        public static byte[] AllBut(Mesh body, Mesh kept)
+        {
+            int[] triangles = body.triangles, keptTriangles = kept.triangles;
+            Vector3[] points = body.vertices, keptPoints = kept.vertices;
+            var mask = new byte[(triangles.Length / 3 + 7) / 8];
+            int next = 0;
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                bool same = next < keptTriangles.Length;
+                for (int corner = 0; corner < 3 && same; corner++)
+                {
+                    same = points[triangles[t + corner]] == keptPoints[keptTriangles[next + corner]];
+                }
+                if (same)
+                {
+                    next += 3;
+                }
+                else
+                {
+                    mask[t / 24] |= (byte)(1 << (t / 3 % 8));
+                }
+            }
+            return mask;
+        }
+
+        /// <summary>Hides as well, in <paramref name="mask"/>, every triangle of <paramref name="body"/> whose middle (as it is modelled) is <paramref name="within"/>.</summary>
+        public static void HideWhere(byte[] mask, Mesh body, System.Predicate<Vector3> within)
+        {
+            int[] triangles = body.triangles;
+            Vector3[] points = body.vertices;
+            for (int t = 0; t < triangles.Length / 3; t++)
+            {
+                if (within((points[triangles[t * 3]] + points[triangles[t * 3 + 1]] + points[triangles[t * 3 + 2]]) / 3.0f))
+                {
+                    mask[t / 8] |= (byte)(1 << (t % 8));
+                }
+            }
+        }
+
+        /// <summary>What all of <paramref name="garments"/> made for this body hide of it together; null for nothing.</summary>
+        private static byte[] HiddenOf(Mesh body, IReadOnlyList<(byte[] mask, int madeForTriangles)> garments)
+        {
             int bodyTriangles = TrianglesOf(body);
             var masks = new List<byte[]>();
             foreach ((byte[] mask, int madeFor) in garments)
@@ -171,11 +249,7 @@ namespace CityX.Wearables
                     masks.Add(mask);
                 }
             }
-            if (masks.Count == 0)
-            {
-                return body;
-            }
-            return Cut(body, masks.Count == 1 ? masks[0] : Union(masks), bodyTriangles);
+            return masks.Count == 0 ? null : masks.Count == 1 ? masks[0] : Union(masks);
         }
 
         /// <summary>Counted, not read: reading the body's triangles copied a megabyte of them for every garment put on.</summary>

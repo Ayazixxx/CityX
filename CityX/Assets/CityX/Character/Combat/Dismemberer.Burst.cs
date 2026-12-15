@@ -66,7 +66,7 @@ namespace CityX.Character
         /// <summary>The body's own skin is flesh; whatever else is skinned on the body is clothes.</summary>
         private static GoreShatter.Layer LayerOf(Renderer renderer)
         {
-            return renderer.name == BodySurface.SkinName || renderer.name == BodySurface.HeadName ? GoreShatter.Layer.Flesh : GoreShatter.Layer.Cloth;
+            return BodySurface.Is(renderer) ? GoreShatter.Layer.Flesh : GoreShatter.Layer.Cloth;
         }
 
         /// <summary>A rider that bursts with its part (the skull, and the hair on it); anything else worn is knocked off whole.</summary>

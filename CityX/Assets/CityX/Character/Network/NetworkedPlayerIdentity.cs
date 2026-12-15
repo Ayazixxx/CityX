@@ -188,7 +188,7 @@ namespace CityX.Character
             }
 
             byte[] paint = character.GetPaint() ?? System.Array.Empty<byte>();
-            SendAppearanceToServer(character.Name, character.Skin, character.HairStyle, character.HairColour, character.Beard, paint);
+            SendAppearanceToServer(character.Name, character.Skin, character.HairStyle, character.HairColour, character.Beard, character.Species, paint);
         }
 
         public override void OnOwnershipClient(FishNet.Connection.NetworkConnection prevOwner)
@@ -242,12 +242,13 @@ namespace CityX.Character
         /// </summary>
         public const int MaxPaintBytes = 1 << 20;
 
-        /// <summary>A look as the server passes it on: a name no longer than a character's may be, a hairstyle and a beard the game has, real colours, paint of a sane size.</summary>
-        public static bool AppearanceIsSane(string characterName, Color skin, string hairStyle, Color hairColour, string beard, byte[] paint)
+        /// <summary>A look as the server passes it on: a name no longer than a character's may be, a hairstyle, a beard and a species the game has, real colours, paint of a sane size.</summary>
+        public static bool AppearanceIsSane(string characterName, Color skin, string hairStyle, Color hairColour, string beard, string species, byte[] paint)
         {
             return (characterName == null || characterName.Length <= CharacterSave.MaximumNameLength)
                 && (string.IsNullOrEmpty(hairStyle) || System.Array.IndexOf(CharacterHair.ValidStyles, hairStyle) >= 0)
                 && (string.IsNullOrEmpty(beard) || System.Array.IndexOf(CharacterHair.ValidBeards, beard) >= 0)
+                && (string.IsNullOrEmpty(species) || Species.IsPlayable(species))
                 && IsColour(skin) && IsColour(hairColour)
                 && (paint == null || paint.Length <= MaxPaintBytes);
         }
@@ -255,18 +256,19 @@ namespace CityX.Character
         private static bool IsColour(Color c) => WireChecks.Finite(new Vector3(c.r, c.g, c.b)) && !float.IsNaN(c.a) && !float.IsInfinity(c.a);
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendAppearanceToServer(string characterName, Color skin, string hairStyle, Color hairColour, string beard, byte[] paint)
+        private void SendAppearanceToServer(string characterName, Color skin, string hairStyle, Color hairColour, string beard, string species, byte[] paint)
         {
-            if (!AppearanceIsSane(characterName, skin, hairStyle, hairColour, beard, paint))
+            if (!AppearanceIsSane(characterName, skin, hairStyle, hairColour, beard, species, paint))
             {
                 return;
             }
-            BroadcastAppearance(characterName, skin, hairStyle, hairColour, beard, paint);
+            BroadcastAppearance(characterName, skin, hairStyle, hairColour, beard, species, paint);
         }
 
         [ObserversRpc(BufferLast = true)]
-        private void BroadcastAppearance(string characterName, Color skin, string hairStyle, Color hairColour, string beard, byte[] paint)
+        private void BroadcastAppearance(string characterName, Color skin, string hairStyle, Color hairColour, string beard, string species, byte[] paint)
         {
+            SpeciesBody.Wear(gameObject, species);   // before the paint, which its tail wears too
             var hair = GetComponentInChildren<CharacterHair>(includeInactive: true);
             if (hair != null)
             {

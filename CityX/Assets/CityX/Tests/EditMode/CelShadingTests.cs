@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using CityX.Character;
 using CityX.Core;
 using CityX.View;
 using CityX.ViewEditor;
@@ -68,14 +69,15 @@ namespace CityX.Tests
             Shader urp = Shader.Find(UrpLitName);
             Shader ours = LitShader.Find();
             Assert.IsNotNull(ours, $"no {LitShader.Name} shader");
-            // URP Lit's, and two of its own: a painted body's finish and what the creator has picked of it (docs/PAINT_FINISH.md).
-            string[] own = { "_FinishMap", "_FinishPick" };
+            // URP Lit's, and three of its own: a painted body's finish and what the creator has picked of it (docs/PAINT_FINISH.md), and a lizard
+            // person's scales (docs/SPECIES.md).
+            string[] own = { "_FinishMap", "_FinishPick", SpeciesBody.ScalesProperty };
             foreach (string property in own)
             {
                 Assert.GreaterOrEqual(ours.FindPropertyIndex(property), 0, $"CityX/Lit has no {property}");
                 Assert.Less(urp.FindPropertyIndex(property), 0, $"URP's Lit has a {property} of its own now");
             }
-            Assert.AreEqual(urp.GetPropertyCount() + own.Length, ours.GetPropertyCount(), "CityX/Lit's properties are not URP Lit's and its own two");
+            Assert.AreEqual(urp.GetPropertyCount() + own.Length, ours.GetPropertyCount(), "CityX/Lit's properties are not URP Lit's and its own");
             for (int i = 0; i < urp.GetPropertyCount(); i++)
             {
                 int at = ours.FindPropertyIndex(urp.GetPropertyName(i));

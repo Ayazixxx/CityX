@@ -31,13 +31,13 @@ namespace CityX.UI
         /// </summary>
         public const float ColumnWidth = 232.0f;
 
-        /// <summary>The PAINT / HAIR / FACE tabs, under the heading (CreatorTabs).</summary>
+        /// <summary>The SPECIES / PAINT / HAIR / FACE tabs, under the heading (CreatorTabs).</summary>
         public const float TabStripY = -58.0f;
 
         /// <summary>How much lower the PAINT page sits than the column's top: its tools were laid out before there were tabs.</summary>
         public const float PaintPageDrop = 38.0f;
 
-        private const float TabWidth = 72.0f, TabHeight = 26.0f, TabPitch = 76.0f;
+        private const float TabHeight = 26.0f, TabGap = 4.0f;
 
         public const float ActionBarHeight = 88.0f;
 
@@ -99,14 +99,15 @@ namespace CityX.UI
         // --- the tool column ---
 
         /// <summary>
-        /// The tool column down the left: the heading (none if null), then the PAINT / HAIR / FACE tabs (CreatorTabs) over their pages -- PAINT the
+        /// The tool column down the left: the heading (none if null), then the SPECIES / PAINT / HAIR / FACE tabs (CreatorTabs) over their pages --
+        /// SPECIES what the body is (SpeciesPage; left out unless <paramref name="choosesSpecies"/>, and the first up where it is there), PAINT the
         /// tools, the colour square and palette, the brush size, mirror and eraser, undo and redo, the hint; HAIR the styles and their
         /// colour (HairPage); FACE the premade parts to come (FacePage) -- and under every tab the opaque bar pinned to the bottom, on
         /// which <paramref name="addActions"/> puts the creator's own two buttons (it is handed the column).
         /// <paramref name="buttonOverlays"/> goes on mirror, eraser, undo and redo (ReDraw's do carry it, the title screen's do not).
         /// </summary>
         public static void BuildToolColumn(Transform parent, CharacterCreator creator, string heading,
-            CreatorOverlays buttonOverlays, System.Action<Transform> addActions)
+            CreatorOverlays buttonOverlays, System.Action<Transform> addActions, bool choosesSpecies = false)
         {
             // Down the left, so the body stays centred and a stroke near the
             // edge of it does not start under a button.
@@ -139,13 +140,19 @@ namespace CityX.UI
             Transform hair = MakePage(t, "HairPage", 0.0f, out CanvasGroup hairPage);
             Transform face = MakePage(t, "FacePage", 0.0f, out CanvasGroup facePage);
             tabs.Pages = new[] { paintPage, hairPage, facePage };
-            MakeTabStrip(t, tabs, creator);
+            if (choosesSpecies)
+            {
+                SpeciesPage.Build(MakePage(t, "SpeciesPage", 0.0f, out CanvasGroup speciesPage), creator);
+                tabs.Pages = new[] { paintPage, hairPage, facePage, speciesPage };
+            }
+            MakeTabStrip(t, tabs, creator, choosesSpecies ? TabsWithSpecies : PlainTabs);
 
             BuildPaintPage(paint, creator, controls, buttonOverlays);
             HairPage.Build(hair, creator);
             FacePage.Build(face, creator);
             // Here as well as on waking: the title screen's creator is saved by the editor, where nothing wakes.
-            tabs.Show(CreatorTabs.Paint);
+            tabs.First = choosesSpecies ? CreatorTabs.Species : CreatorTabs.Paint;
+            tabs.Show(tabs.First);
 
             // Pinned to the bottom rather than following the stack, so it stays
             // put as tools are added above it -- ON ITS OWN OPAQUE BAR, because
@@ -181,20 +188,37 @@ namespace CityX.UI
             return go.transform;
         }
 
-        /// <summary>PAINT, HAIR and FACE in a row under the heading, each with its caption and the gold line under the one that is up.</summary>
-        private static void MakeTabStrip(Transform column, CreatorTabs tabs, CharacterCreator creator)
+        /// <summary>The tabs from left to right: which one, its button's name, its caption and how wide it is. DRAW, not PAINT: the owner's word, 2026-11-10.</summary>
+        private static readonly (int Tab, string Name, string Caption, float Width)[] PlainTabs =
         {
-            string[] names = { "PaintTab", "HairTab", "FaceTab" };
-            string[] captions = { "DRAW", "HAIR", "FACE" };   // DRAW, not PAINT: the owner's word, 2026-11-10
-            var labels = new Text[names.Length];
-            var underlines = new Image[names.Length];
-            for (int i = 0; i < names.Length; i++)
+            (CreatorTabs.Paint, "PaintTab", "DRAW", 72.0f), (CreatorTabs.Hair, "HairTab", "HAIR", 72.0f), (CreatorTabs.Face, "FaceTab", "FACE", 72.0f),
+        };
+
+        private static readonly (int Tab, string Name, string Caption, float Width)[] TabsWithSpecies =
+        {
+            (CreatorTabs.Species, "SpeciesTab", "SPECIES", 70.0f), (CreatorTabs.Paint, "PaintTab", "DRAW", 48.0f),
+            (CreatorTabs.Hair, "HairTab", "HAIR", 48.0f), (CreatorTabs.Face, "FaceTab", "FACE", 48.0f),
+        };
+
+        /// <summary>The tabs in a row under the heading, each with its caption and the gold line under the one that is up.</summary>
+        private static void MakeTabStrip(Transform column, CreatorTabs tabs, CharacterCreator creator,
+            (int Tab, string Name, string Caption, float Width)[] strip)
+        {
+            var labels = new Text[strip.Length];
+            var underlines = new Image[strip.Length];
+            float left = TabGap * 0.5f;
+            foreach ((_, _, _, float width) in strip)
             {
-                Image tab = MakeButton(column, names[i], string.Empty, Gold,
-                    new Vector2((i - 1) * TabPitch, TabStripY), new Vector2(TabWidth, TabHeight),
+                left -= (width + TabGap) * 0.5f;
+            }
+            foreach ((int i, string name, string caption, float width) in strip)
+            {
+                Image tab = MakeButton(column, name, string.Empty, Gold,
+                    new Vector2(left + width * 0.5f, TabStripY), new Vector2(width, TabHeight),
                     ButtonAction.Kind.CreatorTab, creator, value: i);
+                left += width + TabGap;
                 tab.GetComponent<ButtonAction>().Tabs = tabs;
-                labels[i] = Caption(tab.transform, captions[i], 13, Hint);
+                labels[i] = Caption(tab.transform, caption, 13, Hint);
 
                 var line = new GameObject("Underline", typeof(RectTransform));
                 var lineRect = (RectTransform)line.transform;

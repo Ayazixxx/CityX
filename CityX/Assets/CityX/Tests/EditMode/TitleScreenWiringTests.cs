@@ -367,18 +367,19 @@ namespace CityX.Tests
         }
 
         /// <summary>
-        /// The creator's PAINT, HAIR and FACE tabs: each a button that puts up its own page, the pages on the creator's panel and SAVED SWITCHED
+        /// The creator's SPECIES, PAINT, HAIR and FACE tabs: each a button that puts up its own page, the pages on the creator's panel and SAVED SWITCHED
         /// ON. A page is hidden by its CanvasGroup, never switched off: one saved off would wake with its buttons unwired the first time its tab
         /// came up (ButtonAction wires itself in Awake). No tab sits on a page, or it would go with it.
         /// </summary>
         [Test]
-        public void TheCreatorHasPaintHairAndFaceTabsEachWiredToItsOwnPage()
+        public void TheCreatorHasSpeciesPaintHairAndFaceTabsEachWiredToItsOwnPage()
         {
             var tabs = Find<CreatorTabs>();
             Assert.IsNotNull(tabs, "the creator has no tabs -- rebuild the title screen");
             Assert.AreSame(Find<CharacterCreator>(), tabs.Creator, "the tabs cannot switch the painting on the creator's body off");
             Assert.IsNotNull(tabs.Pages, "the tabs have no pages");
-            Assert.AreEqual(3, tabs.Pages.Length, "expected a PAINT, a HAIR and a FACE page");
+            Assert.AreEqual(4, tabs.Pages.Length, "expected a PAINT, a HAIR, a FACE and a SPECIES page");
+            Assert.AreEqual(CreatorTabs.Species, tabs.First, "the creator does not open on the species");
             CollectionAssert.AllItemsAreNotNull(tabs.Pages, "a page is missing");
 
             foreach ((int index, string tab, string page) in new[]
@@ -386,6 +387,7 @@ namespace CityX.Tests
                 (CreatorTabs.Paint, "PaintTab", "PaintPage"),
                 (CreatorTabs.Hair, "HairTab", "HairPage"),
                 (CreatorTabs.Face, "FaceTab", "FacePage"),
+                (CreatorTabs.Species, "SpeciesTab", "SpeciesPage"),
             })
             {
                 CanvasGroup group = tabs.Pages[index];
@@ -402,6 +404,35 @@ namespace CityX.Tests
                 {
                     Assert.IsFalse(action.transform.IsChildOf(other.transform), $"{tab} is on {other.name}: it would go when that page does");
                 }
+            }
+        }
+
+        /// <summary>
+        /// A row for each species (owner, 2026-12-15: "leave the rest as coming soon"): one that can be played is a button that makes the body it,
+        /// the rest say they are coming soon and cannot be pressed.
+        /// </summary>
+        [Test]
+        public void TheSpeciesPageHasARowForEachAndTheOnesStillToComeCannotBePressed()
+        {
+            Transform page = OnTheCreator("SpeciesPage");
+            var rows = page.GetComponent<SpeciesRows>();
+            Assert.IsNotNull(rows, "nothing frames the species that is chosen");
+            Assert.AreSame(Find<CharacterCreator>(), rows.Creator);
+            Assert.AreEqual(Core.Species.All.Length, rows.Frames.Length);
+            for (int i = 0; i < rows.Frames.Length; i++)
+            {
+                Core.Species.Entry species = Core.Species.All[i];
+                GameObject row = rows.Frames[i].gameObject;
+                Assert.AreEqual("Species_" + species.Key, row.name);
+                string caption = row.GetComponentInChildren<Text>(true).text;
+                StringAssert.StartsWith(species.Label, caption);
+                Assert.AreEqual(species.Playable, !caption.Contains(SpeciesPage.ComingSoon), $"{species.Key}'s row reads '{caption}'");
+                Assert.AreEqual(species.Playable, row.GetComponent<Button>() != null, $"{species.Key}'s row");
+                if (!species.Playable) continue;
+                var action = row.GetComponent<ButtonAction>();
+                Assert.AreEqual(ButtonAction.Kind.CreatorSpecies, action.Action);
+                Assert.AreEqual(i, action.Value, $"{species.Key}'s row makes the body something else");
+                Assert.AreSame(Find<CharacterCreator>(), action.Creator);
             }
         }
 

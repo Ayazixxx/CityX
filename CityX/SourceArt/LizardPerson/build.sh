@@ -1,5 +1,5 @@
 #!/bin/sh
-# The lizard person, start to finish (Git Bash, about four minutes):
+# The lizard person, start to finish (Git Bash, about five minutes):
 #   sh build.sh <work folder> <the Meshy fbx>
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)"; WORK="$1"; SOURCE="$2"
@@ -19,3 +19,4 @@ step build.py measure       # how long and how thick the tail comes out
 step tail_texture.py
 step build.py               # the body, the tail, its spikes, the bones
 step export.py "$HERE"
+step game_data.py "$HERE/../../Assets/CityX/Character/Resources/Species"   # as the game reads it

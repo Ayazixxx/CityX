@@ -44,6 +44,7 @@ namespace CityX.Tests
             made.Level = 7;
             made.Vitality = 3;
             made.PlaytimeSeconds = 1234.0;
+            made.Species = Species.Robot;
             CharacterStore.Add(made);
 
             List<CharacterSave> loaded = CharacterStore.Load();
@@ -53,6 +54,7 @@ namespace CityX.Tests
             Assert.AreEqual(made.Id, loaded[0].Id);
             Assert.AreEqual(7, loaded[0].Level);
             Assert.AreEqual(3, loaded[0].Vitality);
+            Assert.AreEqual(Species.Robot, loaded[0].Species);
             Assert.AreEqual(1234.0, loaded[0].PlaytimeSeconds, 0.001);
             Assert.AreEqual(0.4f, loaded[0].Skin.g, 0.001f, "the colour did not survive");
         }

@@ -47,7 +47,7 @@ namespace CityX.UIEditor
                     BackAt, ButtonAction.Kind.CreatorTryBack, creator, title, overlays);
                 Wire(ArrowButtons.Straight(column, "EnterCityButton", "PROCEED", ProceedSize, ArrowButtons.GreenTop, ArrowButtons.GreenBottom),
                     ProceedAt, ButtonAction.Kind.CreatorAskName, creator, title, overlays);
-            });
+            }, choosesSpecies: true);
             BuildBelt(panel, stage, creator, title, overlays);
             BuildNamePrompt(panel.transform, overlays);
             BuildDiscardPrompt(panel.transform, overlays);

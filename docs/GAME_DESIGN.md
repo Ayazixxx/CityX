@@ -389,10 +389,13 @@ Minecraft Factions, in the city.
 - **What holding territory gives (owner, 2026-11-21; still being worked out):** a **faction home** every member can teleport to; claimed buildings' items never refill (already the rule), so land is not a loot farm; maybe **rankings** of the strongest faction and the most land ("but even that maybe is not enough"); a base to chill at. **Base defences are planned: turrets, traps, possibly NPC defenders or guards.** The owner wondered why anyone would keep items at a faction base an enemy can raid rather than at home, and answered: maybe the faction base is stronger and better defended than your own home. My suggestions, not decided: more land means more beds and so more NPC followers and what they offer; more or bigger territory allows more defences, making the faction base the safest place for valuables; land near something valuable (a sewer entrance, a dungeon gate, the hub's port) matters for where it is.
 - **Joining a good faction is a big opportunity for a low-level player** (owner, 2026-11-21): the higher-ups may give you good gear and set you up, and take you on raids or into higher zones you could not survive alone, like Hell. Open (mine): whether a low-level player tagging along earns full XP (fast power-levelling for recruits, but solo levelling must stay worthwhile); whether lent gear stays an ordinary item (dropped and lootable if the recruit dies, the faction's risk) or is marked; whether faction power grows with members' levels, so raising recruits makes the faction stronger.
 
-## Species and starter factions (owner, 2026-12-14; not built, still being thought out)
+## Species and starter factions (owner, 2026-12-14; only the choice of a species is built)
 
-**Only an idea being explored** (owner, same day: "im not even sure any of this species faction stuff will make it into the game im just
-exploring the idea"). Not to be built unless the owner says so.
+**Built 2026-12-15, at the owner's word:** the creator's SPECIES page, with the Human, the Lizard person, the Plastivore and the Robot to play and the
+rest greyed as coming soon (`SPECIES.md`). It changes how a character looks and nothing else.
+
+**All the rest here is only an idea being explored** (owner, 2026-12-14: "im not even sure any of this species faction stuff will make it into the
+game im just exploring the idea"). Not to be built unless the owner says so.
 
 Owner: "You know how most mmos have you select a race and a class? i was toying with the idea of having the player select a species and a
 starter faction in the character creator." The species and what they do are the owner's first list ("some specs that will likely need
@@ -500,7 +503,7 @@ Open (my questions, 2026-12-14, not decided):
   the Angel tree by doing good and the Demon tree by doing bad (owner, same day). Open: how much good or bad it takes.
 - **Angels and Demons can change their karma** (owner, 2026-12-14). **An Angel can become a fallen angel, and its angel wings turn black.**
   **A Demon's wings do not change** (owner, same day), whatever its karma becomes.
-- "Kinder to you" needs NPCs of that species: Humans and Plastivores exist; Lizard people, Robots and Cyclopes do not yet.
+- "Kinder to you" needs NPCs of that species: Humans and Plastivores exist; there are bodies for Lizard people and Robots, but none live in the city yet.
 - How an NPC faction's score rises and falls on the leaderboard (the players in it, its own land, both?).
 - Whether every species may start in every starter faction.
 - Encampments: how big the area is; whether others can knock the props over or take the tent (and when: always, only in a fight, not

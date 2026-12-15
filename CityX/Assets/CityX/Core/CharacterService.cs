@@ -70,6 +70,7 @@ namespace CityX.Core
             }
             CharacterSave made = CharacterSave.Create(requested.Name, requested.Skin);
             CopyLook(requested, made);
+            made.Species = requested.Species;   // only here: a save of a character being played never changes what it is
             made.Repair();
             file.Add(made);
             return made;

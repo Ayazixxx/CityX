@@ -135,6 +135,7 @@ namespace CityX.UI
             Title.Select.PendingHair = Creator.HairStyle;
             Title.Select.PendingHairColour = Creator.HairColour;
             Title.Select.PendingBeard = Creator.Beard;
+            Title.Select.PendingSpecies = Creator.Species;
             if (Title.Select.NameField != null)
             {
                 Title.Select.NameField.text = typed;

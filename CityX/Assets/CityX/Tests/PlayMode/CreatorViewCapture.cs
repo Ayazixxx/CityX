@@ -29,6 +29,7 @@ namespace CityX.Tests
             _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
             Object.FindFirstObjectByType<TitleScreen>().Show(TitleScreen.Panel.Creator);
             yield return null;
+            CharacterCreatorPlayTests.OpenTheDrawing();
             _creator = Object.FindFirstObjectByType<CharacterCreator>();
             _life = _creator.GetComponent<CreatorLife>();
             _creator.EaseIntoPaintingView(1.0f);

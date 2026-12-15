@@ -33,6 +33,7 @@ namespace CityX.Tests
             _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
             Object.FindFirstObjectByType<TitleScreen>().Show(TitleScreen.Panel.Creator);
             yield return null;
+            CharacterCreatorPlayTests.OpenTheDrawing();
             _creator = Object.FindFirstObjectByType<CharacterCreator>();
             Assert.IsNotNull(_creator, "showing the creator did not switch its stage on");
             _controls = Object.FindObjectsByType<CreatorControls>(FindObjectsSortMode.None).First(c => c.Creator == _creator);

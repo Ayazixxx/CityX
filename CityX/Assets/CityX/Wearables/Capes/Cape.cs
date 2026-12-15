@@ -132,7 +132,7 @@ namespace CityX.Wearables
         private void Fit()
         {
             _clothesFittedOver = _clothes != null ? _clothes.CombinedMesh : null;
-            Mesh body = _skin != null ? WornBodyCover.Whole(_skin) : null;   // the whole body, not what clothes leave of it
+            Mesh body = _skin != null ? SpeciesBody.ShapeOf(_skin, WornBodyCover.Whole(_skin)) : null;   // the whole body, not what clothes leave of it
             bool readable = body != null && body.isReadable && _skin.bones.Length == body.bindposes.Length;
             Vector3[] rest;
             var onBody = new BoneWeight[CapeShape.Points];
@@ -184,7 +184,7 @@ namespace CityX.Wearables
 
             Matrix4x4 anchorBind = bodyBinds[anchorIndex];
             Vector3[] chainPoints = CapeSkin.ChainPoints(rest);
-            MakeChain(CapeSkin.ChainLocalPositions(chainPoints, anchorBind));
+            MakeChain(HangingChain.LocalPositions(chainPoints, anchorBind));
             _sideways = anchorBind.MultiplyVector(Vector3.right).normalized;
             _ahead = anchorBind.MultiplyVector(Vector3.forward).normalized;
 
@@ -192,7 +192,7 @@ namespace CityX.Wearables
             bodyBones.CopyTo(bones, 0);
             _chain.CopyTo(bones, bodyBones.Length);
             if (_mesh != null) Destroy(_mesh);
-            _mesh = CapeSkin.Build(rest, CapeSkin.Weights(onBody, bodyBones.Length), bodyBinds, CapeSkin.ChainBindposes(chainPoints, anchorBind));
+            _mesh = CapeSkin.Build(rest, CapeSkin.Weights(onBody, bodyBones.Length), bodyBinds, HangingChain.Bindposes(chainPoints, anchorBind));
             Look.bones = bones;
             Look.rootBone = _anchor;
             Look.sharedMesh = _mesh;

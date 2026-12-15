@@ -260,8 +260,8 @@ namespace CityX.Tests
             Vector3[] rest = CapeShape.RestPoints();
             Matrix4x4 anchorBind = Matrix4x4.TRS(new Vector3(0.0f, -1.2f, 0.05f), Quaternion.Euler(8.0f, 0.0f, 0.0f), Vector3.one);
             Vector3[] chain = CapeSkin.ChainPoints(rest);
-            Vector3[] local = CapeSkin.ChainLocalPositions(chain, anchorBind);
-            Matrix4x4[] binds = CapeSkin.ChainBindposes(chain, anchorBind);
+            Vector3[] local = HangingChain.LocalPositions(chain, anchorBind);
+            Matrix4x4[] binds = HangingChain.Bindposes(chain, anchorBind);
             Matrix4x4 bone = anchorBind.inverse;   // the anchor's place in body space at rest
             for (int k = 0; k < chain.Length; k++)
             {

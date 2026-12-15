@@ -53,7 +53,11 @@ namespace CityX.Tests
             Assert.IsNotNull(_creator, "showing the creator did not switch its stage on");
             _camera = _creator.Camera;
             Assert.IsNotNull(_camera, "the creator has no camera");
+            OpenTheDrawing();
         }
+
+        /// <summary>The DRAW tab put up: the creator opens on the species, and its body takes paint only on this one.</summary>
+        internal static void OpenTheDrawing() => Object.FindFirstObjectByType<CreatorTabs>().Show(CreatorTabs.Paint);
 
         /// <summary>
         /// ADDITIVELY, AND UNLOADED AGAIN AFTERWARDS. Loading it as the single

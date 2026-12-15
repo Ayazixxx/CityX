@@ -177,6 +177,7 @@ namespace CityX.Tests
                 yield return null;
             }
             Assert.IsTrue(creator.HoldingStill, "the body never held still to be painted");
+            CharacterCreatorPlayTests.OpenTheDrawing();
 
             creator.Colour = Color.magenta;
             creator.BrushRadiusPixels = 5;
