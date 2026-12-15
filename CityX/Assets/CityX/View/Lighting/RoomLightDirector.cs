@@ -48,6 +48,11 @@ namespace CityX.View
         /// <summary>The most lit rooms whose bounced light (RoomFill) the facade shader draws at once: the nearest. MUST match CITYX_MAX_ROOM_FILLS.</summary>
         public const int MaxFilledRooms = 32;
 
+        /// <summary>The most floors and openings those rooms have between them (RoomFill.Pack). MUST match CITYX_MAX_ROOM_REACHES.</summary>
+        public const int MaxRoomReaches = 640;
+
+        private static readonly Vector4[] Reaches = new Vector4[MaxRoomReaches];
+        private static readonly int ReachesId = Shader.PropertyToID("_CityXRoomReaches");
         private static readonly Vector4[] Fills = new Vector4[MaxFilledRooms * RoomFill.Stride];
         private static readonly int FillsId = Shader.PropertyToID("_CityXRoomFills");
         private static readonly int FillCountId = Shader.PropertyToID("_CityXRoomFillCount");
@@ -239,7 +244,7 @@ namespace CityX.View
 
             // The bounced light of the nearest lit rooms, lamps or not (a lit room seen from down the street glows inside), as many as the
             // shader's array holds.
-            int filled = 0;
+            int filled = 0, reaches = 0;
             foreach (RoomLightGroup room in Order)
             {
                 if (filled == MaxFilledRooms)
@@ -248,9 +253,10 @@ namespace CityX.View
                     continue;
                 }
                 room.MarkLights(filled);
-                room.Fill.Pack(Fills, filled++);
+                room.Fill.Pack(Fills, filled++, Reaches, ref reaches);
             }
             Shader.SetGlobalVectorArray(FillsId, Fills);
+            Shader.SetGlobalVectorArray(ReachesId, Reaches);
             Shader.SetGlobalFloat(FillCountId, filled);
         }
 

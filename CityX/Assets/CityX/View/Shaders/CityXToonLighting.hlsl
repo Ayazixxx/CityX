@@ -129,35 +129,79 @@ bool CityXShineOutThroughWindows(inout Light light, uint i)
 
 // THE LIT ROOMS nearest the camera, as boxes (View/Lighting/RoomFill.cs packs them, RoomLightDirector sets them): per room,
 // CITYX_ROOM_FILL_STRIDE entries: (origin x, origin z, floor y, height), (x axis x, z, z axis x, z), floor plan (xMin, zMin, xMax, zMax),
-// two rooms cut out of it the same, colour. MUST match RoomFill.Stride / RoomFill.Nudge and RoomLightDirector.MaxFilledRooms.
+// two rooms cut out of it the same, colour, and where its floors are among the reaches: (the first of its own, the first of the rooms no
+// wall parts it from, the first of the openings to them, one past the last), each a floor plan in the same frame; an opening is a line.
+// MUST match RoomFill.Stride / Nudge / Spill and RoomLightDirector.MaxFilledRooms / MaxRoomReaches.
 #define CITYX_MAX_ROOM_FILLS 32
-#define CITYX_ROOM_FILL_STRIDE 6
+#define CITYX_MAX_ROOM_REACHES 640
+#define CITYX_ROOM_FILL_STRIDE 7
 #define CITYX_ROOM_FILL_NUDGE 0.05
+#define CITYX_ROOM_FILL_SPILL 9.0
 
 CBUFFER_START(CityXRoomFills)
 float4 _CityXRoomFills[CITYX_MAX_ROOM_FILLS * CITYX_ROOM_FILL_STRIDE];
+float4 _CityXRoomReaches[CITYX_MAX_ROOM_REACHES];
 float _CityXRoomFillCount;
 CBUFFER_END
 
-// Whether the point q is in lit room <room>'s box, less the rooms carved from it.
-bool CityXInRoomFill(int room, float3 q)
+bool CityXOnFloor(float2 p, float4 plan)
+{
+    return all(p >= plan.xy) && all(p <= plan.zw);
+}
+
+// Where the point q is to lit room <room>: 2 in it (its box less the rooms carved from it, or another leg of it), 1 in a room no wall parts
+// it from, 0 anywhere else. <p> is q in the building's frame.
+int CityXWhereToRoom(int room, float3 q, out float2 p)
 {
     int at = room * CITYX_ROOM_FILL_STRIDE;
     float4 frame = _CityXRoomFills[at];
     float4 axes = _CityXRoomFills[at + 1];
-    float4 area = _CityXRoomFills[at + 2];
-    float4 cutA = _CityXRoomFills[at + 3];
-    float4 cutB = _CityXRoomFills[at + 4];
     float2 d = q.xz - frame.xy;
-    float2 p = float2(dot(d, axes.xy), dot(d, axes.zw));
+    p = float2(dot(d, axes.xy), dot(d, axes.zw));
     float y = q.y - frame.z;
-    bool inside = y >= 0.0 && y <= frame.w && all(p >= area.xy) && all(p <= area.zw);
-    bool cut = (all(p >= cutA.xy) && all(p <= cutA.zw)) || (all(p >= cutB.xy) && all(p <= cutB.zw));
-    return inside && !cut;
+    if (y < 0.0 || y > frame.w)
+    {
+        return 0;
+    }
+    if (CityXOnFloor(p, _CityXRoomFills[at + 2]) && !CityXOnFloor(p, _CityXRoomFills[at + 3]) && !CityXOnFloor(p, _CityXRoomFills[at + 4]))
+    {
+        return 2;
+    }
+    int4 reach = (int4)_CityXRoomFills[at + 6];
+    [loop] for (int i = reach.x; i < reach.z; i++)
+    {
+        if (CityXOnFloor(p, _CityXRoomReaches[i]))
+        {
+            return i < reach.y ? 2 : 1;
+        }
+    }
+    return 0;
+}
+
+// How much of lit room <room>'s bounced light reaches q: all of it in the room, less the further it is past an opening into the next.
+// RoomFill.ShareAt is the same sum.
+float CityXRoomFillShare(int room, float3 q)
+{
+    float2 p;
+    int where = CityXWhereToRoom(room, q, p);
+    if (where != 1)
+    {
+        return where == 2 ? 1.0 : 0.0;
+    }
+    int4 reach = (int4)_CityXRoomFills[room * CITYX_ROOM_FILL_STRIDE + 6];
+    float nearest = CITYX_ROOM_FILL_SPILL;
+    [loop] for (int i = reach.z; i < reach.w; i++)
+    {
+        float4 opening = _CityXRoomReaches[i];
+        nearest = min(nearest, length(max(0.0, max(opening.xy - p, p - opening.zw))));
+    }
+    float left = 1.0 - nearest / CITYX_ROOM_FILL_SPILL;
+    return left * left;
 }
 
 // A ROOM'S LAMP LIGHTS ITS OWN ROOM. A ceiling lamp carries the number of its room's box in its layers (CityLightLayers.MarkRoom: one
-// more than its place among the lit rooms above, 0 for none). In its room it lights as it always did. Out of it, it lights only as far
+// more than its place among the lit rooms above, 0 for none). In its room, and in the rooms no wall parts from it (an office's aisle and the
+// desks beside it: the light does not stop where there is nothing to stop it), it lights as it always did. Out of them, only as far
 // as it holds a shadow map, the one thing that knows where the walls and the doorways are (the few lamps nearest the eye do:
 // RoomLampShadows), its shadow solid there and its brightness following the map as it fades in; with no map it lights nothing beyond its
 // own walls. Without this every lamp past those few shone through the partitions onto the floor of the room next door and the storey's
@@ -169,8 +213,9 @@ bool CityXInRoomFill(int room, float3 q)
 void CityXKeepLampToItsRoom(inout Light light, uint i, float3 positionWS, float3 normalWS)
 {
     uint room = (light.layerMask >> CITYX_ROOM_SHIFT) & CITYX_ROOM_MASK;
+    float2 p;
     if (room == 0u || (int)room > min((int)_CityXRoomFillCount, CITYX_MAX_ROOM_FILLS)
-        || CityXInRoomFill((int)room - 1, positionWS + normalWS * CITYX_ROOM_FILL_NUDGE))
+        || CityXWhereToRoom((int)room - 1, positionWS + normalWS * CITYX_ROOM_FILL_NUDGE, p) > 0)
     {
         return;
     }

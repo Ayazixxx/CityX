@@ -87,6 +87,7 @@ namespace CityX.World
                     RoomLightPlan lights = PlanOf(RoomShell.Of(site, interior, floor, index), plan.Rooms[index]);
                     if (lights != null)
                     {
+                        FindWhereItIsOpen(lights, site, plan, index);
                         plans.Add(lights);
                     }
                 }

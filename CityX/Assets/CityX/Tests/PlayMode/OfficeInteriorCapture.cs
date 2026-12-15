@@ -43,7 +43,14 @@ namespace CityX.Tests
         /// flipped, each room of <paramref name="shots"/> (storey, type, the picture's name after <paramref name="prefix"/>) from inside its door.
         /// </summary>
         internal static IEnumerator Render(string prefix, string cameraName, System.Func<BuildingSite, InteriorPlan, bool> wanted,
-            params (int Storey, RoomType Type, string Name)[] shots)
+            params (int Storey, RoomType Type, string Name)[] shots) => RenderLit(prefix, cameraName, wanted, Afternoon, null, shots);
+
+        /// <summary>The time of day the rooms are seen at: in daylight, and in the dead of night (their lamps alone).</summary>
+        internal const float Afternoon = SkyCycle.DaySeconds * 0.45f, Night = SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.4f;
+
+        /// <summary>The same at a time of day, with the switches flipped only of the rooms whose kind is <paramref name="lit"/> (null: all).</summary>
+        internal static IEnumerator RenderLit(string prefix, string cameraName, System.Func<BuildingSite, InteriorPlan, bool> wanted, float time,
+            System.Predicate<RoomType> lit, params (int Storey, RoomType Type, string Name)[] shots)
         {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
@@ -60,7 +67,7 @@ namespace CityX.Tests
             BuildingShapeCapture.UseTheScenesAir();
             var cycle = Object.FindFirstObjectByType<DayNightCycle>();
             cycle.Running = false;
-            cycle.TimeOfDay = SkyCycle.DaySeconds * 0.45f;
+            cycle.TimeOfDay = time;
             cycle.Apply(SkyCycle.At(cycle.TimeOfDay));
             DynamicGI.UpdateEnvironment();
             GameObject player = LocalPlayerBody.Find();
@@ -90,9 +97,19 @@ namespace CityX.Tests
             int top = plan.FloorCount - 1;
             foreach (int storey in new[] { 0, 1, top })
             {
-                foreach (RoomLightPlan lights in RoomLighting.PlansFor(site, storey)) RoomLights.Set(lights.Key, true);
+                FloorPlan rooms = plan.Floor(storey);
+                for (int index = 0; index < rooms.Rooms.Count; index++)
+                {
+                    if (lit == null || lit(rooms.Rooms[index].Type))
+                    {
+                        RoomLights.Set(new RoomKey(site.Id, storey, InteriorPlan.RoomNumber(index)), true);
+                    }
+                }
             }
-            foreach (RoomLightPlan lights in RoomLighting.PlansFor(site)) RoomLights.Set(lights.Key, true);
+            if (lit == null)
+            {
+                foreach (RoomLightPlan lights in RoomLighting.PlansFor(site)) RoomLights.Set(lights.Key, true);
+            }
             var furniture = Object.FindFirstObjectByType<HomeFurnitureView>();
             StoreyDetailStreamer storeys = StoreyDetailStreamer.Of(streamer);
 

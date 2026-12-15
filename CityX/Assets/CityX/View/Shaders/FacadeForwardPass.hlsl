@@ -45,7 +45,8 @@ void CityXSoftenFitting(inout Light light, uint i, float3 positionWS)
 }
 
 // The bounced light of the lit rooms nearest the camera (CityXToonLighting.hlsl has their boxes): an even light on every surface of a lit
-// room, which its lamps (spots shining down) do not give. A surface belongs to the room it FACES (RoomFill.Covers is the same test).
+// room, which its lamps (spots shining down) do not give. A surface belongs to the room it FACES. Where a room is
+// open to the next its light goes on into it, fading; the brightest counts there, or two lit rooms would be twice as bright where they meet.
 half3 CityXRoomFill(float3 positionWS, float3 normalWS)
 {
     float3 q = positionWS + normalWS * CITYX_ROOM_FILL_NUDGE;
@@ -53,9 +54,10 @@ half3 CityXRoomFill(float3 positionWS, float3 normalWS)
     int count = min((int)_CityXRoomFillCount, CITYX_MAX_ROOM_FILLS);
     [loop] for (int i = 0; i < count; i++)
     {
-        if (CityXInRoomFill(i, q))
+        float share = CityXRoomFillShare(i, q);
+        if (share > 0.0)
         {
-            fill += half3(_CityXRoomFills[i * CITYX_ROOM_FILL_STRIDE + 5].rgb);
+            fill = max(fill, half3(_CityXRoomFills[i * CITYX_ROOM_FILL_STRIDE + 5].rgb * share));
         }
     }
     return fill;

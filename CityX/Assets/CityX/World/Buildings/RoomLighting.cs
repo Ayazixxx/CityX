@@ -103,6 +103,18 @@ namespace CityX.World
         /// <summary>The floor plan its bounced light fills, in the building's frame: <see cref="Area"/>, out to the glass of the windows in its outer walls.</summary>
         public Rect FillArea;
 
+        /// <summary>All the room's floors to the middle of their walls, where it has more than one (an L) or is open to another room; else none.</summary>
+        public readonly List<Rect> Legs = new List<Rect>();
+
+        /// <summary>
+        /// The floors of the rooms no wall parts from this one (an open office from its aisle), and of the ones open to those: they have
+        /// their own switches, but this room's light falls into them.
+        /// </summary>
+        public readonly List<Rect> OpenTo = new List<Rect>();
+
+        /// <summary>Where this room is open to another, each a line (a rectangle of no width).</summary>
+        public readonly List<Rect> Openings = new List<Rect>();
+
         /// <summary>
         /// The light the room's own floor, walls and ceiling throw back and forth (<see cref="RoomLighting.FillFor"/>), the same units as the
         /// lamps' floor light: it reaches every surface of the room, where the lamps shine and where they do not.

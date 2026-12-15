@@ -217,6 +217,60 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void WhereThereIsNoWallALitRoomsLightGoesOnIntoTheNextAndWhereThereIsOneItStops()
+        {
+            // Owner, 2026-12-14, of an office tower and a warehouse: "there are parts of buildings where the light just cuts off when it shouldnt".
+            int openings = 0, walls = 0, legs = 0;
+            foreach (BuildingSite site in TestSites.NearSpawn(World, 25))
+            {
+                InteriorPlan interior = site.Exists ? InteriorPlan.For(site) : null;
+                if (interior == null) continue;
+                int storey = Mathf.Min(1, interior.FloorCount - 1);
+                FloorPlan floor = interior.Floor(storey);
+                foreach (RoomLightPlan plan in RoomLighting.PlansFor(site, storey))
+                {
+                    int index = 0;
+                    while (InteriorPlan.RoomNumber(index) != plan.Key.Room) index++;
+                    RoomFill fill = FillOf(plan);
+                    float Share(Vector2 p) => fill.ShareAt(InTheWorld(new Vector3(p.x, plan.FloorY, p.y)), Vector3.up);
+                    bool Lamps(Vector2 p) => fill.LampsReach(InTheWorld(new Vector3(p.x, plan.FloorY, p.y)), Vector3.up);
+                    for (int part = 0; part < floor.Rooms[index].Parts; part++)
+                    {
+                        legs++;
+                        Assert.IsTrue(Lamps(floor.Rooms[index].Part(part).center) && Share(floor.Rooms[index].Part(part).center) >= 1.0f, $"{plan.Key}: its own leg {part} is dark");
+                    }
+                    foreach (PlannedSpan open in floor.Open)
+                    {
+                        FloorWalls.Sides(floor, open, out int one, out int other);
+                        if (one == other || one < 0 || other < 0 || (one != index && other != index)) continue;
+                        if (!RoomLighting.IsLitByItsStorey(floor.Rooms[one].Type) || !RoomLighting.IsLitByItsStorey(floor.Rooms[other].Type)) continue;
+                        openings++;
+                        float mid = (open.From + open.To) * 0.5f, into = one == index ? 1.0f : -1.0f;
+                        Vector2 At(float metres) => open.AlongX ? new Vector2(mid, open.At + into * metres) : new Vector2(open.At + into * metres, mid);
+                        for (float metres = -0.3f; metres <= 0.3f; metres += 0.02f)
+                        {
+                            Assert.IsTrue(Lamps(At(metres)), $"{plan.Key}: its lamps stop {metres:0.00} m past where it is open");
+                            Assert.Greater(Share(At(metres)), 0.9f, $"{plan.Key}: its bounced light stops {metres:0.00} m past where it is open");
+                        }
+                        Assert.Less(Share(At(0.9f)), Share(At(0.3f)), $"{plan.Key}: its bounced light does not fade past the opening");
+                    }
+                    foreach (Vector2Int link in floor.Links)
+                    {
+                        // The room behind a doorway, with no way to it but doorways: none of this room's light but what its shadow maps let through.
+                        int behind = link.x == index ? link.y : link.y == index ? link.x : -1;
+                        if (behind < 0 || floor.Open.Exists(o => { FloorWalls.Sides(floor, o, out int a, out int b); return a == behind || b == behind; })) continue;
+                        walls++;
+                        Assert.IsFalse(Lamps(floor.Rooms[behind].Area.center), $"{plan.Key}: its lamps shine through the wall into room {behind}");
+                        Assert.AreEqual(0.0f, Share(floor.Rooms[behind].Area.center), $"{plan.Key}: its bounced light goes through the wall into room {behind}");
+                    }
+                }
+            }
+            Assert.Greater(openings, 100, "need rooms open to each other");
+            Assert.Greater(walls, 100, "need rooms walled off from each other");
+            Assert.Greater(legs, 100, "need a real sample");
+        }
+
+        [Test]
         public void TheShaderKnowsHowARoomIsPacked()
         {
             // The shaders read the rooms with their own constants (CityXInRoomFill, in the lighting both of them share); they have to say
@@ -226,6 +280,8 @@ namespace CityX.Tests
             Assert.AreEqual(RoomLightDirector.MaxFilledRooms, Define("CITYX_MAX_ROOM_FILLS"));
             Assert.AreEqual(RoomFill.Stride, Define("CITYX_ROOM_FILL_STRIDE"));
             Assert.AreEqual(RoomFill.Nudge, Define("CITYX_ROOM_FILL_NUDGE"), 1e-6f);
+            Assert.AreEqual(RoomFill.Spill, Define("CITYX_ROOM_FILL_SPILL"));
+            Assert.AreEqual(RoomLightDirector.MaxRoomReaches, Define("CITYX_MAX_ROOM_REACHES"));
             Assert.AreEqual(CityLightLayers.RoomShift, Define("CITYX_ROOM_SHIFT"), "where a lamp's room is in its layers");
             uint mask = System.Convert.ToUInt32(Regex.Match(text, @"#define CITYX_ROOM_MASK 0x([0-9A-Fa-f]+)u").Groups[1].Value, 16);
             Assert.AreEqual(CityLightLayers.RoomBits >> CityLightLayers.RoomShift, mask, "how many layers a lamp's room takes");
@@ -240,7 +296,8 @@ namespace CityX.Tests
             Assert.IsNotNull(plan);
             RoomFill fill = FillOf(plan);
             var packed = new Vector4[RoomFill.Stride * 2];
-            fill.Pack(packed, 1);
+            int used = 0;
+            fill.Pack(packed, 1, new Vector4[RoomLightDirector.MaxRoomReaches], ref used);
             Assert.AreEqual(Vector4.zero, packed[0], "room 1 wrote over room 0");
             Assert.AreEqual(Origin.x, packed[RoomFill.Stride].x, 1e-3f);
             Assert.AreEqual(Origin.y + plan.FloorY, packed[RoomFill.Stride].z, 1e-3f);

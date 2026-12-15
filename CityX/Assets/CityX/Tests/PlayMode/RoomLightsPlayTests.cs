@@ -190,7 +190,8 @@ namespace CityX.Tests
             RoomLightDirector.Direct(room.Centre);
             Assert.AreEqual(1.0f, Shader.GetGlobalFloat(FillCountId), "the lit room's bounced light is not drawn");
             var expected = new Vector4[RoomFill.Stride];
-            room.Fill.Pack(expected, 0);
+            int used = 0;
+            room.Fill.Pack(expected, 0, new Vector4[RoomLightDirector.MaxRoomReaches], ref used);
             Vector4[] given = Shader.GetGlobalVectorArray(FillsId);
             for (int i = 0; i < RoomFill.Stride; i++) Assert.AreEqual(expected[i], given[i], $"entry {i} of the room's bounced light");
             Assert.IsTrue(room.Fill.Covers(room.Lamps[0].transform.position, Vector3.down), "the room's bounced light is not where its lamps are");

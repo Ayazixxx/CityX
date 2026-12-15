@@ -194,6 +194,12 @@ especially when you are in shade". "research how modern day games handle lightin
   URP needs to pass them on). In its room nothing changes. Out of it, it lights only by its shadow map (the nearest lamps': through the
   doorway, with a shadow's edge), and with no map not at all. The same on bodies: one in the street under a lit window is no longer lit
   through the wall.
+- **Where there is no wall a room's light goes on** (2026-12-14; owner: "there are parts of buildings where the light just cuts off when it
+  shouldnt"). An office's aisle and the desks beside it, or a warehouse's aisle and its halls, are rooms of their own on the plan with no
+  wall between them, and both the lamps and the bounced light stopped dead on the plan's line. `RoomLightPlan` now knows the room's other
+  legs, the rooms it is open to (and the ones open to those) and where the openings are (`RoomLighting.Openings.cs`, from `FloorPlan.Open`);
+  the shaders let a lamp through to them, and the bounced light fades over `RoomFill.Spill` (9 m) from the opening. Doorways and walls are
+  as they were. Where two lit rooms meet, the brighter bounced light counts, not the sum. `OpenFloorLightCapture` renders it.
 - **Plastic has a glaze** (CityXFinish.hlsl, `CITYX_PLASTIC_GLAZE_*`): what turns the eye's line up toward the sky shows it as a pale,
   crisp-edged glaze, whatever lights the surface, and the edge line starts lower on the slider and is wider. It fades at night as the
   metal's mirrored sky does.
