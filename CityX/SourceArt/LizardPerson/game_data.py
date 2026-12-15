@@ -62,17 +62,7 @@ species_file.write_paint(OUT + "/LizardPaint.bytes", srgb(paint))
 # ---- our body: what is moved, and the hands' places on the scales
 B, F, M = np.load(S + "/body.npz"), np.load(S + "/tips.npz"), np.load(S + "/handmesh.npz"); nb = len(B["co"]); tri = B["tri"]
 co, no = to_unity(F["P"]), to_unity(F["N"]); moved = np.nonzero(np.linalg.norm(co - B["co"], axis=1) > 1e-5)[0]
-pick = M["pick"]; elsewhere = np.ones(len(tri), bool); elsewhere[pick] = False; taken = np.zeros(nb, bool); taken[tri[elsewhere].ravel()] = True
-place = np.round(on(HANDS, M["UV"][:, 0].astype(float), M["UV"][:, 1].astype(float)) * 65535).astype(int)
-corner = (pick[:, None] * 3 + np.array([0, 2, 1])).ravel(); whose = tri.ravel()[corner]                       # the model's triangles run the other way round
-made, extras, places, changed = {}, [], {}, []
-for c, v, (a, b) in zip(corner.tolist(), whose.tolist(), place.tolist()):
-    k = (v, a, b); n = made.get(k)
-    if n is None:
-        if taken[v]: n = nb + len(extras); extras.append(v)
-        else: n = v; taken[v] = True
-        made[k] = n; places[n] = (a, b)
-    if n != v: changed.append((c, n))
+extras, places, changed = species_file.own_places(tri, nb, M["pick"], on(HANDS, M["UV"][:, 0].astype(float), M["UV"][:, 1].astype(float)))
 print("moved", len(moved), "points doubled", len(extras), "placed", len(places), "corners changed", len(changed))
 
 # ---- the tail and its spikes

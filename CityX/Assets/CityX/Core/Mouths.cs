@@ -40,7 +40,7 @@ namespace CityX.Core
         public static readonly Entry[] All =
         {
             new Entry(None, "NONE"),
-            new Entry(Slit, "SLIT"),
+            new Entry(Slit, "SLIT", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot),   // (a cyclops's head is all eye)
             new Entry(Grin, "GRIN", Species.Human, Species.Lizard),
         };
 

@@ -125,6 +125,7 @@ namespace CityX.CharacterEditor
             GetOrAdd<FireEnhancementAbility>(player);
             GetOrAdd<FlashlightSync>(player);
             GetOrAdd<HoodSync>(player);   // a worn hood up or down, told to other players (docs/BROWN_COAT.md)
+            GetOrAdd<PlayerGaze>(player);   // where an eye that shows it looks, told to other players (docs/SPECIES.md, the cyclops)
             GetOrAdd<PlayerSitting>(player);   // sitting down on a seat, told to other players (docs/SITTING.md)
             GetOrAdd<FrostSprayCaster>(player);
 

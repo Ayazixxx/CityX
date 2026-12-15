@@ -53,7 +53,7 @@ namespace CityX.Tests
             SkinnedMeshRenderer skin = SpawnThePlayer();
             Mesh built = skin.sharedMesh;
             int bones = _player.GetComponentsInChildren<Transform>(true).Length;
-            foreach (string species in new[] { Species.Lizard, Species.Robot, Species.Plastivore, Species.Robot, Species.Lizard })
+            foreach (string species in new[] { Species.Lizard, Species.Cyclops, Species.Robot, Species.Plastivore, Species.Cyclops, Species.Robot, Species.Lizard })
             {
                 SpeciesBody.Wear(_player, species);
                 yield return null;
@@ -65,7 +65,7 @@ namespace CityX.Tests
                 Assert.AreEqual(species == Species.Lizard, worn.Parts != null && worn.Parts.GetComponent<TailSway>() != null);
                 foreach (Renderer surface in BodySurface.Renderers(_player.transform))
                 {
-                    Assert.AreEqual(species == Species.Lizard, surface.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), $"scales on {species}'s {surface.name}");
+                    Assert.AreEqual(species == Species.Lizard || species == Species.Cyclops, surface.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), $"scales on {species}'s {surface.name}");
                 }
             }
             SpeciesBody.Wear(_player, Species.Human);
@@ -100,7 +100,7 @@ namespace CityX.Tests
             var shirt = PutOn<SkinnedGarment>(_player, "TShirt");
             yield return null;
             long covered = Triangles(skin);
-            foreach (string species in new[] { Species.Robot, Species.Lizard, Species.Plastivore })
+            foreach (string species in new[] { Species.Robot, Species.Lizard, Species.Cyclops, Species.Plastivore })
             {
                 SpeciesBody.Wear(_player, species);
                 yield return null;
@@ -190,7 +190,7 @@ namespace CityX.Tests
             int red = Reds(creator);
             Assert.Greater(red, 0, "nothing was drawn, so this would prove nothing");
 
-            foreach (string species in new[] { Species.Lizard, Species.Robot, Species.Plastivore, Species.Human })
+            foreach (string species in new[] { Species.Lizard, Species.Robot, Species.Cyclops, Species.Plastivore, Species.Human })
             {
                 ButtonAction row = Object.FindObjectsByType<ButtonAction>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                     .First(b => b.Action == ButtonAction.Kind.CreatorSpecies && Species.All[b.Value].Key == species);

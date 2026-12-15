@@ -8,10 +8,10 @@ step() { script="$1"; shift; echo "== $script $*"; "$BLENDER" --background --fac
 mkdir -p "$WORK"
 step read_models.py "$SOURCE"
 step tips.py                # the fingertips drawn out to points
-step raster.py              # where on the body every texel of its paint is
-step hands.py               # an unwrap of their own for the hands
-step raster.py rest
-step raster.py hand
+step ../SpeciesTools/raster.py              # where on the body every texel of its paint is
+step ../SpeciesTools/hands.py               # an unwrap of their own for the hands
+step ../SpeciesTools/raster.py rest
+step ../SpeciesTools/raster.py hand
 step cells.py               # the Meshy figure's scales, one by one
 step scales.py              # the missing ones grown between them; the body's textures
 step scales.py hand

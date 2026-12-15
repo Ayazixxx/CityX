@@ -69,11 +69,13 @@ namespace CityX.Character
             return BodySurface.Is(renderer) ? GoreShatter.Layer.Flesh : GoreShatter.Layer.Cloth;
         }
 
-        /// <summary>A rider that bursts with its part (the skull, and the hair on it); anything else worn is knocked off whole.</summary>
+        /// <summary>A rider that bursts with its part (the skull, an eyeball's iris, and the hair on it); anything else worn is knocked off whole.</summary>
         private bool Shatters(Renderer renderer)
         {
-            return renderer.name == BodySurface.HeadName || IsHair(renderer.transform);
+            return IsSkull(renderer) || IsHair(renderer.transform);
         }
+
+        private static bool IsSkull(Renderer renderer) => renderer.name == BodySurface.HeadName || renderer.name == EyeBall.IrisName;
 
         private bool IsHair(Transform part)
         {
@@ -93,7 +95,7 @@ namespace CityX.Character
         /// </summary>
         private int BreakOrKnockOff(Renderer renderer, List<Gore.Source> sources, Vector3 away)
         {
-            if (Shatters(renderer) && AddRider(sources, renderer, renderer.name == BodySurface.HeadName ? GoreShatter.Layer.Flesh : GoreShatter.Layer.Hair))
+            if (Shatters(renderer) && AddRider(sources, renderer, IsSkull(renderer) ? GoreShatter.Layer.Flesh : GoreShatter.Layer.Hair))
             {
                 return 0;
             }

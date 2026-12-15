@@ -26,6 +26,21 @@ def write_body(path, vertices, triangles, moved, doubled, placed, corners, bones
     data = b"SPB2" + gzip.compress(b"".join(out), 9, mtime=0); open(path, "wb").write(data); print(path.split("/")[-1], len(data) // 1024, "KB")
 
 
+def own_places(tri, count, pick, uv):
+    """Places of their own on the scales picture for the triangles `pick` (hands.py's unwrap; uv: for each of their corners, in Blender's order).
+    Returns the points doubled, since a point can have only one place, {point: place}, and the corners changed, for write_body."""
+    elsewhere = np.ones(len(tri), bool); elsewhere[pick] = False; taken = np.zeros(count, bool); taken[tri[elsewhere].ravel()] = True; place = np.round(uv * PLACE).astype(int)
+    corner = (pick[:, None] * 3 + np.array([0, 2, 1])).ravel(); whose = tri.ravel()[corner]; made, extras, places, changed = {}, [], {}, []      # Blender's triangles run the other way round
+    for c, v, (a, b) in zip(corner.tolist(), whose.tolist(), place.tolist()):
+        k = (v, a, b); n = made.get(k)
+        if n is None:
+            if taken[v]: n = count + len(extras); extras.append(v)
+            else: n = v; taken[v] = True
+            made[k] = n; places[n] = (a, b)
+        if n != v: changed.append((c, n))
+    return extras, places, changed
+
+
 def weight_bytes(weights):
     """Weights as bytes that add up to 255, the biggest (first) taking what rounding leaves."""
     b = np.round(np.asarray(weights, float) * 255).astype(int); b[:, 0] += 255 - b.sum(1); return b

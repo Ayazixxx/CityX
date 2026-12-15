@@ -17,7 +17,8 @@ namespace CityX.Character
     /// <summary>
     /// A body shown as its species (owner, 2026-12-15: "make the species select in the creator with the lizard people, humans, and plastivores"):
     /// a human is the body as it is built, a Plastivore the same one thinned (GauntSkin's amounts), a lizard person the same one with pointed
-    /// fingertips, scales under its paint and a tail, a robot metal shells and joints round the same one drawn in to a thin core. Put on whatever
+    /// fingertips, scales under its paint and a tail, a robot metal shells and joints round the same one drawn in to a thin core, a cyclops bare
+    /// slimy meat with an eyeball for a head (EyeBall). Put on whatever
     /// shows a character: the one played, another player's copy, the belt's figures, the creator's. Sits on the skin, which every one of those has.
     ///
     /// It only ever takes off what it put on itself, so an enemy that is thin by its own prefab stays thin.
@@ -30,7 +31,9 @@ namespace CityX.Character
 
         private const string LizardResource = "Species/LizardBody";
         private const string RobotResource = "Species/RobotBody";
+        private const string CyclopsResource = "Species/CyclopsBody";
         private const string ScalesResource = "Species/LizardScales";
+        private const string FleshResource = "Species/CyclopsFlesh";
         private const string TailAnchor = "hips";
 
         /// <summary>How far round the hips a species' parts can reach, metres: they are never left out for being off the screen while an end is on it.</summary>
@@ -53,7 +56,7 @@ namespace CityX.Character
         /// <summary>The body's mesh as it was built, whatever species it is shown as.</summary>
         public Mesh Built => _built;
 
-        /// <summary>What this species has beyond the skin (a tail, a robot's joints); null for one that has nothing.</summary>
+        /// <summary>What this species has beyond the skin (a tail, a robot's joints, the veins under a cyclops's eye); null for one that has nothing.</summary>
         public SkinnedMeshRenderer Parts => _parts;
 
         /// <summary>The parts' whole mesh (what is drawn may be a cut copy, under clothes), and for each of its triangles the one of the skin it lies by.</summary>
@@ -70,7 +73,19 @@ namespace CityX.Character
         }
 
         /// <summary>The file of what is different about a species' body; null for one that needs none.</summary>
-        private static string ResourceOf(string species) => species == Species.Lizard ? LizardResource : species == Species.Robot ? RobotResource : null;
+        private static string ResourceOf(string species)
+        {
+            switch (species)
+            {
+                case Species.Lizard: return LizardResource;
+                case Species.Robot: return RobotResource;
+                case Species.Cyclops: return CyclopsResource;
+                default: return null;
+            }
+        }
+
+        /// <summary>The picture of what a species has under its paint (CityXScales.hlsl): scales, slimy flesh; null for bare skin.</summary>
+        private static string ScalesOf(string species) => species == Species.Lizard ? ScalesResource : species == Species.Cyclops ? FleshResource : null;
 
         private SpeciesBodyData Data => SpeciesBodyData.Load(ResourceOf(_species));
 
@@ -136,12 +151,13 @@ namespace CityX.Character
             LoseParts();
             foreach (Renderer surface in BodySurface.Renderers(body))
             {
-                ShowScales(surface, species == Species.Lizard);
+                ShowScales(surface, ScalesOf(species));
             }
             if (ResourceOf(species) != null)
             {
                 GrowParts();
             }
+            EyeBall.Wear(body, species == Species.Cyclops, _parts);
 
             // The skin last: whatever is worn hides of the parts what it hides of the skin, once both are there.
             Mesh whole = SkinOf(species);
@@ -183,12 +199,12 @@ namespace CityX.Character
             return skin;
         }
 
-        private static void ShowScales(Renderer surface, bool scales)
+        private static void ShowScales(Renderer surface, string picture)
         {
             Material material = surface.material;
-            if (scales)
+            if (picture != null)
             {
-                material.SetTexture(ScalesProperty, Resources.Load<Texture2D>(ScalesResource));
+                material.SetTexture(ScalesProperty, Resources.Load<Texture2D>(picture));
                 material.EnableKeyword(ScalesKeyword);
             }
             else
@@ -255,6 +271,10 @@ namespace CityX.Character
             _parts.shadowCastingMode = _skin.shadowCastingMode;
             _parts.renderingLayerMask = _skin.renderingLayerMask;
             _parts.sharedMaterial = _skin.sharedMaterial;   // the skin's own, scales and paint and all, until it is next painted
+            if (_species == Species.Cyclops)
+            {
+                DrawNoLinesOn(_parts.material);
+            }
 
             if (own == 0)
             {
@@ -263,6 +283,14 @@ namespace CityX.Character
             var chain = new Transform[own];
             System.Array.Copy(bones, data.BodyBones.Length, chain, 0, own);
             holder.AddComponent<TailSway>().Hang(anchor, chain, local[own], anchorBind);
+        }
+
+        /// <summary>The game's black lines are drawn from a picture of how far off everything is and which way it faces (CityXOutline): left out of
+        /// it, a thing is drawn without any. A cyclops's veins are finer than two lines, so with them they were all black.</summary>
+        private static void DrawNoLinesOn(Material material)
+        {
+            material.SetShaderPassEnabled("DepthNormals", false);
+            material.SetShaderPassEnabled("DepthOnly", false);
         }
 
         private void LoseParts()
@@ -280,7 +308,8 @@ namespace CityX.Character
             _parts = null;
         }
 
-        private static void Remove(GameObject gone)
+        /// <summary>Takes away something a species put on the body.</summary>
+        internal static void Remove(GameObject gone)
         {
             if (Application.isPlaying)
             {

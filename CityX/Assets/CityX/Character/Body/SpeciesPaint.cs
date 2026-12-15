@@ -7,7 +7,7 @@ namespace CityX.Character
     /// <summary>
     /// The colours a species is before anybody paints it: what the creator opens on and what its eraser brings back. A human is plain white,
     /// as the creator's body always was; a lizard person green with a pale belly; a Plastivore pink plastic; a robot shiny bare metal, its
-    /// joints darker. None of them has a face: the player draws it, as on a human.
+    /// joints darker; a cyclops red meat under the white of its eye. None of the others has a face: the player gives it one, as on a human.
     /// </summary>
     public sealed class SpeciesPaint
     {
@@ -16,6 +16,7 @@ namespace CityX.Character
 
         private const string LizardResource = "Species/LizardPaint";
         private const string RobotResource = "Species/RobotPaint";
+        private const string CyclopsResource = "Species/CyclopsPaint";
 
         /// <summary>The atlas's texels, and their finish (null: plain paint). Shared: never written to.</summary>
         public Color32[] Texels { get; private set; }
@@ -43,6 +44,8 @@ namespace CityX.Character
                     return Saved(LizardResource);
                 case Species.Robot:
                     return Saved(RobotResource);
+                case Species.Cyclops:
+                    return Saved(CyclopsResource);
                 case Species.Plastivore:
                     return Flat(PlastivorePink, PlastivoreFinish);
                 default:

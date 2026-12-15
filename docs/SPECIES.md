@@ -4,7 +4,7 @@ What a character is: chosen on the creator's SPECIES page, kept in its save, sho
 faster, tougher or stronger for it. The owner's thoughts on benefits, downsides and starter factions are in `GAME_DESIGN.md`, not built.
 
 Owner, 2026-12-15: "make the species select in the creator with the lizard people, humans, and plastivores. leave the rest as coming soon", and the
-same day a robot: "our playermodel but the joints and limbs are connected with robotics ... defaulted as metallic and shiny."
+same day a robot: "our playermodel but the joints and limbs are connected with robotics ... defaulted as metallic and shiny." Then a cyclops: an eyeball for a head, on a body of bare meat.
 
 | Species | What is different | Before anybody paints it |
 |---|---|---|
@@ -12,9 +12,10 @@ same day a robot: "our playermodel but the joints and limbs are connected with r
 | Lizard person | pointed fingertips, a tail with eight bones, scales under the paint | green, a pale belly |
 | Plastivore | the same body thinned (`GauntSkin`, as the enemies are) | pink plastic |
 | Robot | smooth shells and joints round a thin dark core, our own hands | shiny bare metal, darker joints |
-| Cyclops, angel, demon | greyed in the list: COMING SOON | |
+| Cyclops | an eyeball for a head, held by veins; bare muscles, slimy | red all over, a white eye with a blue iris |
+| Angel, demon | greyed in the list: COMING SOON | |
 
-None comes with a face: the player gives it a premade mouth (`FACE_PARTS.md`; the grin is for humans and lizard people only), or draws one, as on a human.
+A cyclops's head is all eye: no mouth fits it. None of the others comes with a face: the player gives it a premade mouth (`FACE_PARTS.md`; the grin is for humans and lizard people only), or draws one, as on a human.
 
 ## How it works
 
@@ -27,11 +28,17 @@ None comes with a face: the player gives it a premade mouth (`FACE_PARTS.md`; th
   skin hold for every species. Each triangle of the robot's shells knows which of the skin's it lies by and goes with it (`BodyCover.CutParts`).
 - **Whoever keeps the whole skin by** (what clothes cut, a cape, the cloak) is told when it changes: `IKeepsWholeSkin`. A cape and a pack's straps
   are fitted to the human shape on a robot (`SpeciesBody.ShapeOf`): its own skin is only the core.
-- **The files** are `Character/Resources/Species`, made by `SourceArt/LizardPerson` and `SourceArt/RobotPerson` (their READMEs). They name our body's points and
-  triangles by number: after a change to `FusedBody.asset` both have to be made again, or the game says so and shows a human.
-- **Scales** are in the body's shader (`CityXScales.hlsl`, keyword `_CITYX_SCALES`), over any paint. `LizardScales.mat` keeps that version of the shader in
+- **The files** are `Character/Resources/Species`, made by `SourceArt/LizardPerson`, `RobotPerson` and `CyclopsPerson` (their READMEs). They name our body's points and
+  triangles by number: after a change to `FusedBody.asset` all three have to be made again, or the game says so and shows a human.
+- **Scales, and a cyclops's slimy meat,** are in the body's shader (`CityXScales.hlsl`, keyword `_CITYX_SCALES`), over any paint: one picture each, whose
+  alpha says how dry it is. Where it is wet the shader lays two glints on as paint before the light, so they are dark in the dark. `LizardScales.mat` keeps that version of the shader in
   the built game; its other keywords must stay `PlayerSkin.mat`'s.
 - **The tail** (`TailSway`, `TailSwing`, `HangingChain`) lags behind turns and steps and is kept off the floor. Nothing of it is sent.
+- **The eyeball** (`EyeBall` on the head's object, `EyeTurn`) turns to where the player looks: from the eye to what the crosshair is on, at any angle to
+  the body. Only the veins stop it: looking down, the iris halts just above them while the camera goes on (owner: "it just stops there"). They lie on
+  the ball from under it, where the neck hides them, and never turn with it (in the game's poses the head sits 7 cm further back than in the model, so
+  they follow the ball's middle, not the neck). `PlayerGaze` reads the look and tells other players' copies. In the creator and on the belt nobody looks out
+  of it, so it looks ahead; dead, it stays as it was. The veins are drawn without the game's black lines, which were wider than they are.
 
 ## In the creator
 
@@ -45,4 +52,6 @@ ReDraw has no SPECIES page: what somebody is was settled when they were made (my
 
 - A robot bleeds like everybody else.
 - No species has anything of its own but its looks.
-- Nobody in the city is a lizard person or a robot.
+- Nobody in the city is a lizard person, a robot or a cyclops.
+- A cyclops's iris is always blue: choosing its colour comes with the other colours of a face (`FACE_PARTS.md`).
+- A cyclops can have hair or a beard, as anybody can; nothing was made to suit it.

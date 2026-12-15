@@ -8,9 +8,9 @@ using UnityEngine.Rendering;
 namespace CityX.Character
 {
     /// <summary>
-    /// What is different about a species' body, written by its model's scripts (SourceArt/LizardPerson, SourceArt/Robot): the points of the
-    /// skin that are moved (a lizard's fingertips; a robot's drawn in to a thin core), where some of them are on the scales picture, and the parts
-    /// it has beyond the skin (a lizard's tail with its own bones; a robot's shells and joints). Not a second body: it is laid over the game's own, whose
+    /// What is different about a species' body, written by its model's scripts (SourceArt/LizardPerson, RobotPerson, CyclopsPerson): the points of the
+    /// skin that are moved (a lizard's fingertips; a robot's drawn in to a thin core; a cyclops's, muscle by muscle), where some of them are on the scales picture, and the parts
+    /// it has beyond the skin (a lizard's tail with its own bones; a robot's shells and joints; a cyclops's veins). Not a second body: it is laid over the game's own, whose
     /// triangles stay the same ones in the same order, so whatever clothes hide of a human they hide of every species.
     /// </summary>
     public sealed class SpeciesBodyData

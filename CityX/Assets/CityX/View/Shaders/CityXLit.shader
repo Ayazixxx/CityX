@@ -43,7 +43,7 @@ Shader "CityX/Lit"
         [NoScaleOffset] _FinishMap("Finish (metal, rubber, cloth, plastic)", 2D) = "black" {}
         [NoScaleOffset] _FinishPick("Finish picked (the creator's select tool)", 2D) = "black" {}
 
-        // A lizard person's scales (CityXScales.hlsl), read where _CITYX_SCALES is on.
+        // A lizard person's scales, a cyclops's slimy flesh (CityXScales.hlsl), read where _CITYX_SCALES is on.
         [NoScaleOffset] _ScalesMap("Scales", 2D) = "grey" {}
 
         _DetailMask("Detail Mask", 2D) = "white" {}
