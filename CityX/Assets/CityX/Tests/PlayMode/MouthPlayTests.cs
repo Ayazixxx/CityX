@@ -152,7 +152,7 @@ namespace CityX.Tests
         {
             CharacterCreator creator = null;
             yield return OpenTheCreator(c => creator = c);
-            MouthTiles tiles = Object.FindFirstObjectByType<MouthTiles>(FindObjectsInactive.Include);
+            FacePartTiles tiles = Object.FindObjectsByType<FacePartTiles>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(t => t.Of == FacePartTiles.Kind.Mouth);
             UnityEngine.UI.Button Tile(string mouth) => tiles.Frames[System.Array.FindIndex(Mouths.All, m => m.Key == mouth)].GetComponent<UnityEngine.UI.Button>();
             int paintable = creator.Paint.TriangleCount;
 

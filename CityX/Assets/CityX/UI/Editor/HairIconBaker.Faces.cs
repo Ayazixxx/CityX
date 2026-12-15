@@ -1,3 +1,4 @@
+using System;
 using CityX.Character;
 using CityX.Core;
 using CityX.UI;
@@ -7,7 +8,7 @@ using UnityEngine;
 namespace CityX.UIEditor
 {
     /// <summary>
-    /// The FACE tab's pictures (FaceIcons), taken as the hairstyles' are: the creator's white head with each mouth at rest, seen level, the mouth
+    /// The FACE tab's pictures (FaceIcons), taken as the hairstyles' are: the creator's white head with each part at rest, seen level, the part
     /// filling the picture and the pixels half the size, or a row of teeth is a smudge.
     ///
     ///     Unity.exe -batchmode -quit -projectPath CityX -executeMethod CityX.UIEditor.HairIconBaker.BakeFacesAndRebuild
@@ -16,10 +17,11 @@ namespace CityX.UIEditor
     {
         private const int FacePixels = 64;
 
-        /// <summary>The piece of the face a mouth's picture is of, from the head's middle, metres: the widest mouth, and the chin under it.</summary>
-        private static readonly Vector3 MouthAt = new Vector3(0.0f, -0.09f, 0.22f), MouthBox = new Vector3(0.58f, 0.44f, 0.1f);
+        /// <summary>The piece of the face a kind's pictures are of, from the head's middle, metres: the widest mouth, and the chin under it; both eyes.</summary>
+        private static readonly Bounds MouthBox = new Bounds(new Vector3(0.0f, -0.09f, 0.22f), new Vector3(0.58f, 0.44f, 0.1f)),
+            EyesBox = new Bounds(new Vector3(0.0f, 0.035f, 0.28f), new Vector3(0.42f, 0.34f, 0.1f));
 
-        public static string MouthPathFor(string mouth) => ResourcesFolder + "/" + FaceIcons.Folder + "/" + FaceIcons.NameOfMouth(mouth) + ".png";
+        public static string FacePathFor(string kind, string key) => ResourcesFolder + "/" + FaceIcons.Folder + "/" + FaceIcons.NameOf(kind, key) + ".png";
 
         [MenuItem("CityX/Bake Face Icons")]
         public static void BakeFaces()
@@ -29,30 +31,37 @@ namespace CityX.UIEditor
             {
                 return;
             }
-            Transform facing = creator.Hair.transform;
-            var mouthBox = new Bounds(creator.HeadRenderer.bounds.center + facing.rotation * MouthAt, MouthBox);
-            Pose pose = Framing(mouthBox, facing.forward, FieldOfView, elevation: 0.0f);
-            creator.Camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
             EnsureFolder(FaceIcons.Folder);
             try
             {
-                Photograph(FacePixels, (shoot, write) =>
-                {
-                    foreach (Mouths.Entry mouth in Mouths.All)
-                    {
-                        creator.SetMouth(mouth.Key);
-                        write(shoot(creator.Camera), MouthPathFor(mouth.Key));
-                    }
-                });
+                Bake(creator, FacePage.MouthKey, Mouths.All, MouthBox, creator.SetMouth);
+                Bake(creator, FacePage.EyesKey, Eyes.All, EyesBox, creator.SetEyes);
             }
             finally
             {
                 creator.gameObject.SetActive(false);
             }
-            foreach (Mouths.Entry mouth in Mouths.All)
+            foreach (FacePart part in Mouths.All) Import(FacePathFor(FacePage.MouthKey, part.Key), seeThrough: false);
+            foreach (FacePart part in Eyes.All) Import(FacePathFor(FacePage.EyesKey, part.Key), seeThrough: false);
+        }
+
+        /// <summary>A picture of each of a kind's parts, worn alone.</summary>
+        private static void Bake(CharacterCreator creator, string kind, FacePart[] parts, Bounds box, Action<string> wear)
+        {
+            Transform facing = creator.Hair.transform;
+            var at = new Bounds(creator.HeadRenderer.bounds.center + facing.rotation * box.center, box.size);
+            Pose pose = Framing(at, facing.forward, FieldOfView, elevation: 0.0f);
+            creator.Camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            creator.SetFace(FaceLook.None);
+            Photograph(FacePixels, (shoot, write) =>
             {
-                Import(MouthPathFor(mouth.Key), seeThrough: false);
-            }
+                foreach (FacePart part in parts)
+                {
+                    wear(part.Key);
+                    write(shoot(creator.Camera), FacePathFor(kind, part.Key));
+                }
+            });
+            creator.SetFace(FaceLook.None);
         }
 
         /// <summary>The pictures baked, and the title rebuilt so its FACE tab carries them: one editor start.</summary>

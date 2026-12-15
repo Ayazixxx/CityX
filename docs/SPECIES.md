@@ -15,7 +15,7 @@ same day a robot: "our playermodel but the joints and limbs are connected with r
 | Cyclops | an eyeball for a head, held by veins; bare muscles, slimy | red all over, a white eye with a blue iris |
 | Angel, demon | greyed in the list: COMING SOON | |
 
-A cyclops's head is all eye: no mouth fits it. None of the others comes with a face: the player gives it a premade mouth (`FACE_PARTS.md`; the grin is for humans and lizard people only), or draws one, as on a human.
+A cyclops's head is all eye: no mouth and no other eyes fit it. None of the others comes with a face: the player gives it premade eyes and a mouth (`FACE_PARTS.md`; the grin is for humans and lizard people only), or draws one, as on a human.
 
 ## How it works
 

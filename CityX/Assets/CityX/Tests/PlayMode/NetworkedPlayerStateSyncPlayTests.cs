@@ -473,7 +473,7 @@ namespace CityX.Tests
             var character = new CharacterSave
             {
                 Name = "Tester", HairStyle = CharacterHair.SpikeX, HairColour = new Color(0.9f, 0.1f, 0.1f), Beard = CharacterHair.SpikyBeard,
-                Species = Species.Lizard, Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow },
+                Species = Species.Lizard, Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow, Eyes = Eyes.Round, EyesApart = 12, EyesUp = -5 },
             };
             PlaySession.Begin(character, false);
             yield return StartTwoPlayers();
@@ -487,6 +487,11 @@ namespace CityX.Tests
             Assert.IsNotNull(copyHair.BeardWorn, "the copy wears no beard");
             Assert.AreEqual(Species.Lizard, SpeciesBody.Of(_aOnB.gameObject), "the species did not arrive");
             Assert.AreEqual(Mouths.Grin, FaceMouth.Of(_aOnB.gameObject), "the mouth did not arrive");
+            Assert.AreEqual(Eyes.Round, FaceEyes.Of(_aOnB.gameObject), "the eyes did not arrive");
+            FaceEyes copyEyes = FaceEyes.On(_aOnB.gameObject);
+            Assert.AreEqual((12, -5), (copyEyes.Look.EyesApart, copyEyes.Look.EyesUp), "the copy's eyes are not where player A put them");
+            copyEyes.Blink();
+            yield return WaitUntil(() => copyEyes.Shut > 0.9f, "player A's copy to blink");
 
             // Nothing more is sent: the copy is told of the blow and of the voice already, and its mouth goes by those.
             FaceMouth copyMouth = FaceMouth.On(_aOnB.gameObject);

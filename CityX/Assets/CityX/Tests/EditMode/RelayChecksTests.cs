@@ -35,9 +35,13 @@ namespace CityX.Tests
                 Assert.AreEqual(species.Playable, NetworkedPlayerIdentity.AppearanceIsSane("x", Skin, CharacterHair.Hyde, Brown, null, species.Key, FaceLook.None, null),
                     $"the species {species.Key}: only those that can be played yet");
             }
-            foreach (Mouths.Entry mouth in Mouths.All)
+            foreach (FacePart mouth in Mouths.All)
             {
                 Assert.IsTrue(WithMouth(mouth.Key, Species.Lizard, Mouths.Ivory), $"the mouth {mouth.Key}");
+            }
+            foreach (FacePart eyes in Eyes.All)
+            {
+                Assert.IsTrue(WithFace(new FaceLook { Eyes = eyes.Key }, Species.Robot), $"the eyes {eyes.Key}");
             }
             Assert.IsTrue(WithMouth(null, null, default), "a look from before there were mouths");
         }
@@ -56,11 +60,16 @@ namespace CityX.Tests
             Assert.IsFalse(WithMouth("not a mouth", Species.Human, Mouths.Ivory), "a mouth the game does not have");
             Assert.IsFalse(WithMouth(Mouths.Grin, Species.Robot, Mouths.Ivory), "a mouth its species cannot have");
             Assert.IsFalse(WithMouth(Mouths.Grin, Species.Human, new Color(1.0f, float.PositiveInfinity, 1.0f)), "teeth of a broken colour");
+            Assert.IsFalse(WithFace(new FaceLook { Eyes = "not eyes" }, Species.Human), "eyes the game does not have");
+            Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round }, Species.Cyclops), "eyes its species cannot have");
+            Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round, Pupil = new Color(float.NaN, 0.0f, 0.0f) }, Species.Human), "a pupil of a broken colour");
         }
 
-        private static bool WithMouth(string mouth, string species, Color teeth)
+        private static bool WithMouth(string mouth, string species, Color teeth) => WithFace(new FaceLook { Mouth = mouth, Teeth = teeth }, species);
+
+        private static bool WithFace(FaceLook face, string species)
         {
-            return NetworkedPlayerIdentity.AppearanceIsSane("x", Skin, CharacterHair.Hyde, Brown, null, species, new FaceLook { Mouth = mouth, Teeth = teeth }, null);
+            return NetworkedPlayerIdentity.AppearanceIsSane("x", Skin, CharacterHair.Hyde, Brown, null, species, face, null);
         }
     }
 }

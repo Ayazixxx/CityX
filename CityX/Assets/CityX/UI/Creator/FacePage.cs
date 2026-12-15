@@ -8,8 +8,9 @@ namespace CityX.UI
     /// <summary>
     /// The creator's FACE tab (docs/CHARACTER_CREATOR.md): premade face parts for anybody who would rather not draw a face. A chip for each
     /// kind of part (FacePartCatalog: eyes, brows, mouth, nose, extras) and, under the lit chip, that kind's parts as pictures, laid out and
-    /// scrolled like the hairstyles (CreatorPageKit). The mouths (Core.Mouths) are the first that can be worn, at a click; a kind with none yet
-    /// says so, and the page says where a face is drawn until then. Last, BEARD: the beards (CharacterHair.ValidBeards), worn at a click in the hair's colour (owner, 2026-11-22: "try making a few basic
+    /// scrolled like the hairstyles (CreatorPageKit). The eyes (Core.Eyes) and the mouths (Core.Mouths) are worn at a click, and the eyes' page has
+    /// the sliders that put them where they are wanted (EyePlacing); a kind with none yet says so, and the page says where a face is drawn until
+    /// then. Last, BEARD: the beards (CharacterHair.ValidBeards), worn at a click in the hair's colour (owner, 2026-11-22: "try making a few basic
     /// beard styles and put them into the editor"). Canvas units from the top of the creator's panel, under its tabs; for the title screen's
     /// creator and ReDraw's alike.
     /// </summary>
@@ -27,27 +28,32 @@ namespace CityX.UI
 
         public const string BeardNote = "Worn in the hair's colour: change it on the HAIR tab.";
 
-        /// <summary>The kind whose parts are <see cref="Mouths.All"/>.</summary>
-        public const string MouthKey = "mouth";
+        /// <summary>The kinds whose parts are <see cref="Eyes.All"/> and <see cref="Mouths.All"/>.</summary>
+        public const string EyesKey = "eyes", MouthKey = "mouth";
+
+        public const string EyesNote = "They blink. Drag an eye on the head, or use these: both move together.";
 
         public const string MouthNote = "It moves when you talk, fight and get hit.";
 
-        private const float PicksNoteY = -430.0f;
+        private const float PicksNoteY = -418.0f;
 
-        public const string ComingNote = "Premade eyes, brows and noses are coming. Until then, paint them on the DRAW tab.";
+        /// <summary>The eyes' two sliders, under their note.</summary>
+        private const float ApartY = -450.0f, HeightY = -474.0f;
+
+        public const string ComingNote = "Premade brows and noses are coming. Until then, paint them on the DRAW tab.";
 
         private const float NoteY = -374.0f;
 
         /// <summary>Behind a kind with no parts: the window's place, faintly, so the page shows where the parts will be.</summary>
         private static readonly Color EmptyWindow = new Color(0.17f, 0.18f, 0.22f, 0.45f);
 
-        /// <param name="creator">The body the mouths and the beards go on.</param>
+        /// <param name="creator">The body the parts and the beards go on.</param>
         public static void Build(Transform page, CharacterCreator creator)
         {
             BuildFrom(page, FacePartCatalog.Current, creator);
         }
 
-        /// <summary>The page from <paramref name="catalog"/> (the game's, or a test's own), with the mouths and the beards for <paramref name="creator"/>.</summary>
+        /// <summary>The page from <paramref name="catalog"/> (the game's, or a test's own), with the parts and the beards for <paramref name="creator"/>.</summary>
         public static FacePartChips BuildFrom(Transform page, FacePartCatalog catalog, CharacterCreator creator = null)
         {
             int parts = catalog.Categories.Count;
@@ -81,7 +87,10 @@ namespace CityX.UI
                 chips.ChipFaces[i] = face;
                 // 10, not the tools' 13: EXTRAS has to fit a fifth of the row.
                 chips.ChipLabels[i] = CreatorKit.Caption(face.transform, beard ? BeardChipLabel : category.Label, ChipLabelSize, CreatorKit.Paper);
-                chips.Panels[i] = beard ? BuildBeardPanel(page, creator) : key == MouthKey ? BuildMouthPanel(page, creator) : BuildPanel(page, category);
+                chips.Panels[i] = beard ? BuildBeardPanel(page, creator)
+                    : key == EyesKey ? BuildEyesPanel(page, creator)
+                    : key == MouthKey ? BuildPartsPanel(page, creator, FacePartTiles.Kind.Mouth, key, MouthNote, ButtonAction.Kind.CreatorMouth)
+                    : BuildPanel(page, category);
             }
             chips.Show(0);
 
@@ -102,15 +111,27 @@ namespace CityX.UI
             return group;
         }
 
-        /// <summary>The mouths, the one worn framed in gold and those the species cannot have greyed (MouthTiles).</summary>
-        private static CanvasGroup BuildMouthPanel(Transform page, CharacterCreator creator)
+        /// <summary>The parts of a kind that can be worn, the one that is framed in gold and those the species cannot have greyed (FacePartTiles).</summary>
+        private static CanvasGroup BuildPartsPanel(Transform page, CharacterCreator creator, FacePartTiles.Kind kind, string key, string note, ButtonAction.Kind action)
         {
-            Mouths.Entry[] mouths = Mouths.All;
-            CanvasGroup group = BuildPicks(page, MouthKey, MouthNote, ButtonAction.Kind.CreatorMouth, creator, mouths.Length,
-                i => ("Mouth" + mouths[i].Key + "Button", FaceIcons.ForMouth(mouths[i].Key), mouths[i].Label), out GameObject window, out Image[] frames);
-            MouthTiles selection = window.AddComponent<MouthTiles>();
+            FacePart[] parts = FacePartTiles.PartsOf(kind);
+            CanvasGroup group = BuildPicks(page, key, note, action, creator, parts.Length,
+                i => (kind + parts[i].Key + "Button", FaceIcons.For(key, parts[i].Key), parts[i].Label), out GameObject window, out Image[] frames);
+            FacePartTiles selection = window.AddComponent<FacePartTiles>();
             selection.Creator = creator;
+            selection.Of = kind;
             selection.Frames = frames;
+            return group;
+        }
+
+        /// <summary>The eyes, and where on the head they are.</summary>
+        private static CanvasGroup BuildEyesPanel(Transform page, CharacterCreator creator)
+        {
+            CanvasGroup group = BuildPartsPanel(page, creator, FacePartTiles.Kind.Eyes, EyesKey, EyesNote, ButtonAction.Kind.CreatorEyes);
+            EyePlacing placing = group.gameObject.AddComponent<EyePlacing>();
+            placing.Creator = creator;
+            placing.Apart = CreatorKit.MakeSliderRow(group.transform, "EyesApart", "APART", ApartY, Eyes.Nearest, Eyes.Furthest, 0.0f, out _);
+            placing.Height = CreatorKit.MakeSliderRow(group.transform, "EyesHeight", "HEIGHT", HeightY, Eyes.Lowest, Eyes.Highest, 0.0f, out _);
             return group;
         }
 

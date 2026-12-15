@@ -83,7 +83,7 @@ namespace CityX.Tests
         {
             CharacterSave asked = CharacterSave.Create("Toothy", Color.white);
             asked.Species = Species.Robot;
-            asked.Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow };
+            asked.Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow, Eyes = Eyes.Round, EyesUp = 9 }.On(Species.Lizard);
             Assert.AreEqual(Mouths.None, _service.Create(Ayaz, asked).Face.Mouth, "a robot was made with a grin");
 
             asked.Species = Species.Lizard;
@@ -91,9 +91,9 @@ namespace CityX.Tests
             Assert.AreEqual(asked.Face, made.Face);
 
             CharacterSave played = _service.Play(Ayaz, made.Id);
-            played.Face = new FaceLook { Mouth = Mouths.Slit, Teeth = Color.white };
+            played.Face = new FaceLook { Mouth = Mouths.Slit, Teeth = Color.white, EyesApart = 3 }.On(Species.Lizard);
             Assert.IsTrue(_service.Save(Ayaz, played));
-            Assert.AreEqual(played.Face, _service.Play(Ayaz, made.Id).Face, "the redrawn mouth was not kept");
+            Assert.AreEqual(played.Face, _service.Play(Ayaz, made.Id).Face, "the redrawn face was not kept");
         }
 
         [Test]

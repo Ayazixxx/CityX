@@ -159,13 +159,13 @@ Owner: "try to improve upon the UI of the character creation, I think later im g
   `...EachPickersBarShowsTheColourCodeAndTakesOneTypedIn`; picture `CharacterCreatorPlayTests.PickersCapture` (Explicit, -Graphics).
 - **HAIR** shows each hairstyle as a picture of a plain white head wearing it, four to a row in a grid that scrolls past four rows (`HairPage`, `CreatorPageKit`). The worn style's tile is framed in gold (`HairStyleTiles`). The hair colour (square, swatches, hue, preview) sits under the styles and hides while bald. The right-hand hair cards are gone (`HairColourPanel` and `HairButtonRow` deleted).
 - **The pictures** are baked by CityX/Bake Hair Icons (`HairIconBaker`, batch: `CityX.UIEditor.HairIconBaker.RebuildAndBake`) into `UI/Resources/HairIcons/{style}.png`. It uses the creator's own camera, lights and cel lines, one framing for every style fitted to the largest, a 3/4 view from the key light's side, brown hair and 128 px. A new hairstyle needs a rebake and a title rebuild; until then its tile shows its short name.
-- **FACE** is the page of premade parts (`FacePage`, `FacePartChips`; docs/FACE_PARTS.md): chips for EYES, BROWS, MOUTH, NOSE, EXTRAS and BEARD, each with a grid of parts. The mouths (2026-12-15) and the beards are worn at a click; a mouth the species cannot have is greyed. The others have none yet, so each grid says so, and a note points to the DRAW tab.
+- **FACE** is the page of premade parts (`FacePage`, `FacePartChips`; docs/FACE_PARTS.md): chips for EYES, BROWS, MOUTH, NOSE, EXTRAS and BEARD, each with a grid of parts. The eyes and mouths (2026-12-15) and the beards are worn at a click; what the species cannot have is greyed. The eyes are moved by dragging either on the head, or by two sliders under them (`EyePlacing`). The others have none yet, so each grid says so, and a note points to the DRAW tab.
 - **Paint only on PAINT** (`CharacterCreator.PaintEnabled`): on the other tabs a drag on the body turns it and no brush ring shows, so looking at a hairstyle from every side never leaves a stray dot.
 - **The wheel over the panel scrolls it** and no longer zooms the body.
 
 ### Premade face parts
 
-Since 2026-12-15 a premade mouth is part of the head and opens and closes: `docs/FACE_PARTS.md`, which also says how to add one. The brush goes on drawing on the round head under it.
+Since 2026-12-15 a premade mouth is part of the head and opens and closes, and premade eyes lie on it and blink: `docs/FACE_PARTS.md`, which also says how to add one. The brush goes on drawing on the round head under them.
 
 Tests: `CreatorTabsPlayTests` (each tab its own page, painting only on PAINT, the ring, the wheel over the grid), `CharacterCreatorPlayTests` (each hair tile its own style, on screen and uncovered, the gold frame, the colour card, the swatches), `RedrawRealInputPlayTests` (ReDraw's tabs and tiles by mouse), `TitleScreenWiringTests` (tabs and pages wired, each tool on its own page), `HairIconTests`. Pictures: `TitleScreenCapture.RebuildAndCaptureSelect` (`creator.png`, `creator-hair.png`, `creator-face.png`).
 

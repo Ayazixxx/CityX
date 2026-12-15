@@ -28,14 +28,10 @@ namespace CityX.Character
         /// <summary>An iris on the front of <paramref name="head"/>, drawn, lit and shadowed as the head is.</summary>
         public static GameObject On(MeshRenderer head)
         {
-            var iris = new GameObject(EyeBall.IrisName) { layer = head.gameObject.layer };
-            iris.transform.SetParent(head.transform, false);
-            iris.AddComponent<MeshFilter>().sharedMesh = _mesh != null ? _mesh : _mesh = Dome(FusedBodyShape.HeadRadius);
-            var renderer = iris.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = LookOn(head.sharedMaterial);
-            renderer.shadowCastingMode = head.shadowCastingMode;
-            renderer.renderingLayerMask = head.renderingLayerMask;
-            return iris;
+            MeshRenderer iris = BodySurface.AddToHead(head, EyeBall.IrisName);
+            iris.GetComponent<MeshFilter>().sharedMesh = _mesh != null ? _mesh : _mesh = Dome(FusedBodyShape.HeadRadius);
+            iris.sharedMaterial = LookOn(head.sharedMaterial);
+            return iris.gameObject;
         }
 
         /// <summary>The dome, facing +z, over a ball of <paramref name="radius"/>.</summary>

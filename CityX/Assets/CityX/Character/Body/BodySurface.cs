@@ -33,6 +33,18 @@ namespace CityX.Character
             return head != null ? head.GetComponent<MeshRenderer>() : null;
         }
 
+        /// <summary>A new piece on <paramref name="head"/>, empty yet, that goes with it and is drawn, lit and shadowed as it is.</summary>
+        public static MeshRenderer AddToHead(MeshRenderer head, string name)
+        {
+            var piece = new GameObject(name) { layer = head.gameObject.layer };
+            piece.transform.SetParent(head.transform, false);
+            piece.AddComponent<MeshFilter>();
+            var renderer = piece.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode = head.shadowCastingMode;
+            renderer.renderingLayerMask = head.renderingLayerMask;
+            return renderer;
+        }
+
         /// <summary>Whether <paramref name="renderer"/> is the body's own surface.</summary>
         public static bool Is(Renderer renderer)
         {

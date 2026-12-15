@@ -1,0 +1,133 @@
+using CityX.Core;
+using UnityEngine;
+
+namespace CityX.Character
+{
+    /// <summary>
+    /// The eyes a head wears (Eyes; docs/FACE_PARTS.md), on the head's own object: two pieces lying on it, which blink together
+    /// (<see cref="EyeMotion"/>). They are drawn over the paint, and the head under them stays as it is.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class FaceEyes : MonoBehaviour
+    {
+        public const string EyesName = "FaceEyes";   // (each of the two)
+
+        // Serialized, so a body copied as it stands (ReDraw's, a figure's) knows what it is wearing.
+        [SerializeField, HideInInspector] private MeshFilter[] _drawn = new MeshFilter[0];
+        [SerializeField, HideInInspector] private FaceLook _look;
+
+        private EyeMotion _motion;
+        private PlayerVitals _vitals;
+
+        /// <summary>How far shut they are drawn, 0 open to 1 shut.</summary>
+        public float Shut => _motion != null ? _motion.Shut : 0.0f;
+
+        /// <summary>The look the eyes were put on with.</summary>
+        public FaceLook Look => _look;
+
+        /// <summary>The eyes of <paramref name="body"/>; null on one that has none.</summary>
+        public static FaceEyes On(GameObject body)
+        {
+            MeshRenderer head = body != null ? BodySurface.Head(body.transform) : null;
+            return head != null && head.TryGetComponent(out FaceEyes worn) && worn._drawn.Length > 0 ? worn : null;
+        }
+
+        /// <summary>Which eyes <paramref name="body"/> has.</summary>
+        public static string Of(GameObject body)
+        {
+            FaceEyes worn = On(body);
+            return worn != null ? worn._look.Eyes : Eyes.None;
+        }
+
+        /// <summary>Gives <paramref name="body"/> the eyes of <paramref name="look"/> where it has them, or none where its species (put on first) cannot have any.</summary>
+        public static void Wear(GameObject body, FaceLook look)
+        {
+            MeshRenderer head = body != null ? BodySurface.Head(body.transform) : null;
+            if (head == null)
+            {
+                return;
+            }
+            look = look.On(SpeciesBody.Of(body));
+            bool any = look.Eyes != Eyes.None;
+            if (!head.TryGetComponent(out FaceEyes worn))
+            {
+                if (!any)
+                {
+                    return;
+                }
+                worn = head.gameObject.AddComponent<FaceEyes>();
+            }
+            worn._look = look;
+            if (any)
+            {
+                worn.PutOn(head);
+            }
+            else
+            {
+                worn.TakeOff();
+            }
+        }
+
+        private void PutOn(MeshRenderer head)
+        {
+            if (_drawn.Length == 0)
+            {
+                _drawn = new[] { AddAnEye(head), AddAnEye(head) };
+            }
+            for (int i = 0; i < _drawn.Length; i++)
+            {
+                _drawn[i].transform.localRotation = Eyes.TurnTo(_look.EyesApart, _look.EyesUp, i == 0 ? -1 : 1);
+                _drawn[i].GetComponent<MeshRenderer>().sharedMaterial = FaceColours.For(_look, head.sharedMaterial);
+            }
+            Draw();
+        }
+
+        private static MeshFilter AddAnEye(MeshRenderer head)
+        {
+            MeshRenderer eye = BodySurface.AddToHead(head, EyesName);
+            eye.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // (it lies on what casts it)
+            return eye.GetComponent<MeshFilter>();
+        }
+
+        private void TakeOff()
+        {
+            foreach (MeshFilter eye in _drawn)
+            {
+                SpeciesBody.Remove(eye.gameObject);
+            }
+            _drawn = new MeshFilter[0];
+        }
+
+        private void OnEnable()
+        {
+            _vitals = GetComponentInParent<PlayerVitals>(true);
+            _motion ??= new EyeMotion(GetInstanceID());
+        }
+
+        /// <summary>Blinks now.</summary>
+        public void Blink() => _motion?.Blink();
+
+        private void Draw()
+        {
+            Mesh now = EyeShape.At(Shut);
+            if (_drawn[0].sharedMesh == now)
+            {
+                return;
+            }
+            foreach (MeshFilter eye in _drawn)
+            {
+                eye.sharedMesh = now;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_drawn.Length == 0)
+            {
+                return;
+            }
+            _motion.Tick(Time.deltaTime, _vitals != null && _vitals.IsDead);
+            Draw();
+        }
+    }
+}

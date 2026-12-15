@@ -10,9 +10,10 @@ namespace CityX.UI
     {
         public const string Folder = "FaceIcons";
 
-        public static string NameOfMouth(string mouth) => "mouth_" + mouth;
+        /// <summary>The name of the picture of the part <paramref name="key"/> of <paramref name="kind"/>, one of FacePartCatalog's keys.</summary>
+        public static string NameOf(string kind, string key) => kind + "_" + key;
 
-        /// <summary>The picture of a mouth; null where none has been baked.</summary>
-        public static Texture2D ForMouth(string mouth) => Resources.Load<Texture2D>(Folder + "/" + NameOfMouth(mouth));
+        /// <summary>The picture of a part; null where none has been baked.</summary>
+        public static Texture2D For(string kind, string key) => Resources.Load<Texture2D>(Folder + "/" + NameOf(kind, key));
     }
 }

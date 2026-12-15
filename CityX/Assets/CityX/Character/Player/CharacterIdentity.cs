@@ -253,7 +253,7 @@ namespace CityX.Character
                 return;
             }
             SpeciesBody.Wear(gameObject, character.Species);   // before the paint, which its tail wears too
-            FaceMouth.Wear(gameObject, character.Face);
+            FaceParts.Wear(gameObject, character.Face);
             var hair = GetComponentInChildren<CharacterHair>(includeInactive: true);
             if (hair != null)
             {

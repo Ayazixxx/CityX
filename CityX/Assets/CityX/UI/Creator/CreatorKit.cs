@@ -317,13 +317,7 @@ namespace CityX.UI
             for (int i = 0; i < FinishNames.Length; i++)
             {
                 float y = -36.0f - i * FinishRowPitch;
-                labels[i] = MakeLabel(go.transform, FinishNames[i] + "Label", FinishNames[i] + "  0", 11, Paper, new Vector2(-60.0f, y), 16.0f);
-                ((RectTransform)labels[i].transform).sizeDelta = new Vector2(76.0f, 16.0f);
-                labels[i].alignment = TextAnchor.MiddleLeft;
-                sliders[i] = MakeSlider(panel, FinishNames[i] + "Slider", new Vector2(38.0f, y), 0.0f, 100.0f, 0.0f, wholeNumbers: true);
-                ((RectTransform)sliders[i].transform).sizeDelta = new Vector2(112.0f, 12.0f);
-                // (A slider stretches its handle to its own height: this is added to it. A fixed height here ran the handles into one bar.)
-                sliders[i].handleRect.sizeDelta = new Vector2(8.0f, 4.0f);
+                sliders[i] = MakeSliderRow(panel, FinishNames[i], FinishNames[i] + "  0", y, 0.0f, 100.0f, 0.0f, out labels[i]);
             }
             controls.FinishSliders = sliders;
             controls.FinishLabels = labels;
@@ -560,6 +554,19 @@ namespace CityX.UI
             slider.maxValue = maximum;
             slider.wholeNumbers = wholeNumbers;
             slider.value = value;
+            return slider;
+        }
+
+        /// <summary>A row of a panel: a name and, after it, its slider, in whole numbers; small enough for several under each other.</summary>
+        public static Slider MakeSliderRow(Transform parent, string name, string caption, float y, float minimum, float maximum, float value, out Text label)
+        {
+            label = MakeLabel(parent, name + "Label", caption, 11, Paper, new Vector2(-60.0f, y), 16.0f);
+            ((RectTransform)label.transform).sizeDelta = new Vector2(76.0f, 16.0f);
+            label.alignment = TextAnchor.MiddleLeft;
+            Slider slider = MakeSlider(parent, name + "Slider", new Vector2(38.0f, y), minimum, maximum, value, wholeNumbers: true);
+            ((RectTransform)slider.transform).sizeDelta = new Vector2(112.0f, 12.0f);
+            // (A slider stretches its handle to its own height: this is added to it. A fixed height here ran the handles into one bar.)
+            slider.handleRect.sizeDelta = new Vector2(8.0f, 4.0f);
             return slider;
         }
 

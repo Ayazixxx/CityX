@@ -470,7 +470,7 @@ namespace CityX.Character
         {
             if (!PaintEnabled)
             {
-                _rotating = true;
+                _rotating = !TakeAnEye(screenPosition);
                 return;
             }
             if (!Raycast(screenPosition, out Vector3 local, out int triangle))
@@ -548,6 +548,7 @@ namespace CityX.Character
         {
             _painting = false;
             _rotating = false;
+            _eyeHeld = 0;
         }
 
         /// <summary>Continues whatever PressAt started. Public for the same reason.</summary>
@@ -556,6 +557,11 @@ namespace CityX.Character
             if (_painting)
             {
                 PaintAlong(screenPosition);
+                return;
+            }
+            if (_eyeHeld != 0)
+            {
+                MoveTheEyes(screenPosition);
                 return;
             }
             if (!_rotating || RotationPivot == null)

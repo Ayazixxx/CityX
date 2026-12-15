@@ -124,6 +124,9 @@ namespace CityX.UI
 
             /// <summary>One of the creator's mouths: gives the body Mouths.All[Value] (FacePage). Needs Creator. Appended.</summary>
             CreatorMouth,
+
+            /// <summary>One of the creator's eyes: gives the body Eyes.All[Value] (FacePage). Needs Creator. Appended.</summary>
+            CreatorEyes,
         }
 
         public Kind Action;
@@ -316,6 +319,13 @@ namespace CityX.UI
                     if (Creator != null && Value >= 0 && Value < Mouths.All.Length)
                     {
                         Creator.SetMouth(Mouths.All[Value].Key);
+                    }
+                    break;
+
+                case Kind.CreatorEyes:
+                    if (Creator != null && Value >= 0 && Value < Eyes.All.Length)
+                    {
+                        Creator.SetEyes(Eyes.All[Value].Key);
                     }
                     break;
 

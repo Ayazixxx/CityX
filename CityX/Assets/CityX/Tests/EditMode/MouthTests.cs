@@ -168,7 +168,7 @@ namespace CityX.Tests
             old.Repair();
             Assert.AreEqual(FaceLook.None, old.Face, "a save from before there were mouths");
 
-            var green = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.green };
+            FaceLook green = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.green }.On(Species.Lizard);
             var kept = JsonUtility.FromJson<CharacterSave>(JsonUtility.ToJson(new CharacterSave { Species = Species.Lizard, Face = green }));
             kept.Repair();
             Assert.AreEqual(green, kept.Face);
@@ -185,24 +185,30 @@ namespace CityX.Tests
             var page = new GameObject("FacePage", typeof(RectTransform));
             try
             {
-                FacePartChips chips = FacePage.BuildFrom(page.transform, FacePartCatalog.Current);
-                MouthTiles tiles = chips.GetComponentInParent<Transform>().root.GetComponentInChildren<MouthTiles>(true);
-                Assert.IsNotNull(tiles, "the mouths' page has no tiles");
-                Assert.AreEqual(Mouths.All.Length, tiles.Frames.Length);
-                for (int i = 0; i < tiles.Frames.Length; i++)
-                {
-                    string mouth = Mouths.All[i].Key;
-                    Assert.IsNotNull(tiles.Frames[i].GetComponent<Button>(), $"{mouth} cannot be clicked");
-                    var wiring = tiles.Frames[i].GetComponent<ButtonAction>();
-                    Assert.AreEqual(ButtonAction.Kind.CreatorMouth, wiring.Action);
-                    Assert.AreEqual(i, wiring.Value, $"{mouth}'s tile puts another mouth on");
-                    Assert.IsTrue(File.Exists(HairIconBaker.MouthPathFor(mouth)), $"no picture of {mouth} -- run CityX/Bake Face Icons");
-                    Assert.AreSame(FaceIcons.ForMouth(mouth), tiles.Frames[i].GetComponentInChildren<RawImage>(true).texture);
-                }
+                FacePage.BuildFrom(page.transform, FacePartCatalog.Current);
+                TheTilesAre(page, FacePartTiles.Kind.Mouth, FacePage.MouthKey, ButtonAction.Kind.CreatorMouth);
             }
             finally
             {
                 Object.DestroyImmediate(page);
+            }
+        }
+
+        /// <summary>A kind's page has a tile for every one of its parts, with its picture, that puts that one on.</summary>
+        internal static void TheTilesAre(GameObject page, FacePartTiles.Kind kind, string key, ButtonAction.Kind action)
+        {
+            FacePartTiles tiles = page.GetComponentsInChildren<FacePartTiles>(true).Single(t => t.Of == kind);
+            FacePart[] parts = FacePartTiles.PartsOf(kind);
+            Assert.AreEqual(parts.Length, tiles.Frames.Length);
+            for (int i = 0; i < tiles.Frames.Length; i++)
+            {
+                string part = parts[i].Key;
+                Assert.IsNotNull(tiles.Frames[i].GetComponent<Button>(), $"{part} cannot be clicked");
+                var wiring = tiles.Frames[i].GetComponent<ButtonAction>();
+                Assert.AreEqual(action, wiring.Action);
+                Assert.AreEqual(i, wiring.Value, $"{part}'s tile puts another one on");
+                Assert.IsTrue(File.Exists(HairIconBaker.FacePathFor(key, part)), $"no picture of {part} -- run CityX/Bake Face Icons");
+                Assert.AreSame(FaceIcons.For(key, part), tiles.Frames[i].GetComponentInChildren<RawImage>(true).texture);
             }
         }
     }
