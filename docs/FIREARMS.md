@@ -196,6 +196,9 @@ crosshair, pointing at it; a test checks it is on screen and that the line from 
    `NetworkedPlayerWiring` and the scene builder's item list. A shotgun or a sniper rifle may want a new `FirearmKind` (pump,
    bolt action) -- the reload by name and the profile take that without touching the shot.
 
+A new item of any kind also needs `CityX.UIEditor.TitleScreenBuilder.Build`: the title's body keeps its own list of what it can show
+(`TitleHeroPlayTests` says which are missing; the Venom Staff was, from 2026-12-12 to 14).
+
 ## Not done / limits
 
 - **The reload while aiming** plays the same motion: the gun comes down out of the aim (as in Fortnite, where a Heavy AR cannot be

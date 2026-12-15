@@ -41,6 +41,7 @@ namespace CityX.UIEditor
             city.GroundMaterial = Load("CityGround");
             city.PavementMaterial = Load("CityPavement");
             city.StructureMaterial = Load("CityConcrete");
+            city.LiftMaterial = Load("LiftMetal");
             city.DarkGlassMaterial = Load("CityGlassDark");
             city.LitGlassMaterial = Load("CityGlassLit");
             city.CrackedGlassMaterial = Load("CityGlassCracked");
