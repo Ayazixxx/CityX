@@ -31,7 +31,16 @@ namespace CityX.Tests
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator RenderTheNightSky()
+        public IEnumerator RenderTheNightSky() => Render("nightsky",
+            ("midnight", SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.5f), ("late-dusk", SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.06f));
+
+        /// <summary>The day's sky over the same city (owner, 2026-12-15: "make it like the real world blue sky"); CITYX_SHOT_TAG names the set.</summary>
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator RenderTheDaySky() => Render("daysky" + (System.Environment.GetEnvironmentVariable("CITYX_SHOT_TAG") ?? ""),
+            ("noon", SkyCycle.DaySeconds * 0.5f), ("morning", SkyCycle.DaySeconds * 0.2f), ("sunset", SkyCycle.DaySeconds * 0.97f));
+
+        private IEnumerator Render(string prefix, params (string name, float seconds)[] times)
         {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
@@ -83,12 +92,6 @@ namespace CityX.Tests
             Vector3 street = spawn + Vector3.up * 2.4f;
             Vector3 high = spawn + Vector3.up * 320.0f;   // over the roofs: the far city against the horizon
 
-            (string name, float seconds)[] times =
-            {
-                ("midnight", SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.5f),
-                ("late-dusk", SkyCycle.DaySeconds + SkyCycle.NightSeconds * 0.06f),
-                ("noon", SkyCycle.DaySeconds * 0.5f),   // unchanged by day: the dome and the air are one
-            };
             foreach ((string name, float seconds) in times)
             {
                 cycle.TimeOfDay = seconds;
@@ -98,9 +101,9 @@ namespace CityX.Tests
                 WallLampDirector.Direct(street);
                 yield return null;
                 yield return null;
-                BuildingShapeCapture.Shoot(camera, directory, $"nightsky-{name}-street", street, street + along * 30.0f + Vector3.up * 14.0f);
-                BuildingShapeCapture.Shoot(camera, directory, $"nightsky-{name}-horizon", high, high + along * 400.0f - Vector3.up * 20.0f);
-                BuildingShapeCapture.Shoot(camera, directory, $"nightsky-{name}-up", street, street + along * 8.0f + Vector3.up * 20.0f);
+                BuildingShapeCapture.Shoot(camera, directory, $"{prefix}-{name}-street", street, street + along * 30.0f + Vector3.up * 14.0f);
+                BuildingShapeCapture.Shoot(camera, directory, $"{prefix}-{name}-horizon", high, high + along * 400.0f - Vector3.up * 20.0f);
+                BuildingShapeCapture.Shoot(camera, directory, $"{prefix}-{name}-up", street, street + along * 8.0f + Vector3.up * 20.0f);
             }
             Object.Destroy(cameraObject);
             Object.Destroy(viewer.gameObject);

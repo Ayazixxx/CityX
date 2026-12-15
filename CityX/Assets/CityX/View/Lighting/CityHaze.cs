@@ -78,17 +78,17 @@ namespace CityX.View
 
         /// <summary>
         /// The haze for a sky: its horizon and zenith colours (already weathered) and energy, the sun's colour and intensity, how overcast it is, how
-        /// much of the sun the clouds let through, and the fog distances the edge of the streamed city is hidden by.
+        /// much of the sun the clouds let through, the fog distances the edge of the streamed city is hidden by, and the sky's gradient curve.
         /// </summary>
         public static Settings For(Color horizon, Color skyTop, float skyEnergy, Color sunColour, float sunIntensity, float overcast, float sunVisible,
-            float fogStart, float fogEnd)
+            float fogStart, float fogEnd, float skyCurve = SkyCycle.SkyGradientCurve)
         {
             float density = ClearDensity * (1.0f + OvercastThickening * Mathf.Clamp01(overcast));
             Color glow = horizon + sunColour * (Mathf.Max(0.0f, sunIntensity) * SunGlow * Mathf.Clamp01(sunVisible));
             glow.a = 1.0f;
             float end = Mathf.Max(1.0f, fogEnd);
             float start = Mathf.Clamp(Mathf.Lerp(fogStart, end, EdgeFadeFraction), 0.0f, end - 0.5f);
-            return new Settings(horizon, glow, skyTop, SkyCycle.SkyGradientCurve, skyEnergy, density, 1.0f / ScaleHeight, 0.0f, start, end);
+            return new Settings(horizon, glow, skyTop, skyCurve, skyEnergy, density, 1.0f / ScaleHeight, 0.0f, start, end);
         }
 
         private static readonly int ColourId = Shader.PropertyToID("_CityXHazeColor");

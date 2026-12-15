@@ -227,7 +227,33 @@ namespace CityX.Tests
                 Assert.Less(Apart(state.HorizonColour, state.DomeHorizonColour), 0.005f, $"by day the dome's horizon is not the air's at t={t}");
                 Assert.Less(Apart(state.SkyTopColour, state.DomeTopColour), 0.005f, $"by day the dome's top is not the air's at t={t}");
                 Assert.AreEqual(state.SkyEnergy, state.DomeEnergy, 0.005f);
-                Assert.AreEqual(SkyCycle.SkyGradientCurve, state.DomeCurve, 0.005f);
+                Assert.AreEqual(state.SkyCurve, state.DomeCurve, 0.005f);
+            }
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-15: "make the sky during daytime a more pretty shade of blue it looks a bit greyish. make it like the real world blue sky":
+        /// a strong blue overhead, lightening all the way down to a pale blue, not grey, horizon. A sun on the horizon has the sky it had.
+        /// </summary>
+        [Test]
+        public void TheDaySkyIsBlueAllTheWayDownAndLightensTowardTheHorizon()
+        {
+            SkyCycle.State noon = SkyCycle.At(SkyCycle.DaySeconds * 0.5f);
+            Color.RGBToHSV(noon.DomeTopColour, out float topHue, out float topSaturation, out float topValue);
+            Color.RGBToHSV(noon.DomeHorizonColour, out float lowHue, out float lowSaturation, out _);
+            Assert.That(topHue * 360.0f, Is.InRange(205.0f, 222.0f), "overhead it is not a sky's blue");
+            Assert.Greater(topSaturation, 0.75f, "overhead it is greyish");
+            Assert.Greater(topValue, 0.9f, "overhead it is dull");
+            Assert.That(lowHue * 360.0f, Is.InRange(195.0f, 215.0f), "the horizon is not a pale blue");
+            Assert.Greater(lowSaturation, 0.33f, "the horizon is grey");
+            Assert.Greater(noon.DomeCurve, 0.25f, "one flat blue from a few degrees up");
+            for (float t = 0.0f; t < SkyCycle.CycleSeconds; t += 1.0f)
+            {
+                SkyCycle.State state = SkyCycle.At(t);
+                if (state.SunsetAmount > 0.999f)
+                {
+                    Assert.AreEqual(SkyCycle.LowSunGradientCurve, state.SkyCurve, 0.001f, "the sunset's own gradient changed");
+                }
             }
         }
 

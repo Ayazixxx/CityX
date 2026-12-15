@@ -317,7 +317,7 @@ namespace CityX.View
                 Vector3 towardSun = SkyCycle.TowardBody(state.SunPitchDegrees);
                 CityHaze.Push(CityHaze.For(horizon, SkyCycle.Weathered(state.SkyTopColour, Overcast, Flash), state.SkyEnergy,
                     state.SunColour, state.SunIntensity, Overcast, 1.0f - Overcast * OvercastDiscHiding,
-                    RenderSettings.fogStartDistance, RenderSettings.fogEndDistance), towardSun, aboveGround);
+                    RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, state.SkyCurve), towardSun, aboveGround);
             }
             else
             {
