@@ -402,3 +402,18 @@ Both were done, each where it helps. Near a window the room shows, with its furn
 To turn it down or off: `CITYX_GLASS_ONE_WAY_ALPHA` (0.4 is off) and `CITYX_GLASS_ONE_WAY_SHINE` (0.1 is off); the distances are
 the two `FROM`/`FULL` pairs (the far one must stay under `StoreyDetailRules.BuildWithin`, which a test holds).
 Tests: `OneWayGlassTests`. Pictures: `StoreyFurnitureCapture`'s `-glass-away-clear` / `-glass-away-one-way` and `-glass-from-the-room`.
+
+## Update 2026-12-15: the balcony doors move
+
+Owner: "make the sliding glass doors actually slide open instead of just appearing open instantly when pressing E". A balcony door (and a footbridge's) is drawn in
+its chunk's mesh, open or shut, so it changed from one to the other when its rebuilt chunk landed. `View/Buildings/BalconyDoorSlides` now shows the way
+between: the moved door is marked as moving (`BalconyDoorState.IsOpen(..., out moving)`), its chunk is built without its moving panels
+(`CityMeshBuilder.TakeDoorsLeftOut`), and in the frame that chunk comes on screen (`CityStreamer.ChunkShown`) the panels appear as objects of their own and roll
+along the track (0.5 s) or turn on their hinge (0.32 s, the pairs and the single doors too). There, the door is settled and the chunk built again with it; the stand-in
+goes when that lands. They are drawn by the same code as the chunk's (`AddBalconyPanels`), bullet holes and all. They start 30 to 80 ms after E.
+
+A moving panel stops nobody. Turned back on its way it goes back from where it is. Further than 45 m from the eye a door simply changes. It follows the shared state, so
+another player's door slides on every screen. Not done: another player's door makes no sound here (it never did).
+
+Tests: `BalconyDoorSlidePlayTests` (all three kinds, with chunks built in the background: never there twice, never missing, every corner ending where the building draws
+it); `BalconyDoorCapture.RenderDoorsMoving` renders it.

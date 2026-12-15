@@ -13,7 +13,7 @@ namespace CityX.View
     /// SHUT OR OPEN, IN THE CHUNK'S OWN MESH. There are thousands of these doors (a block of flats has fifty), so none of them is an object of its
     /// own: each is drawn the way BalconyDoorState has it -- shut, or open (the sliding panel run across behind the fixed one; a leaf turned a
     /// quarter round into the flat) -- and opening one rebuilds its chunk in the background, the way a broken window does (BalconyDoorInteractor,
-    /// CityStreamer). The frame, the leaves and the handles are in the wall buffer, the glass in the dark glass buffer (double-sided, clear where a
+    /// CityStreamer). One that is moving is drawn without its moving panels: BalconyDoorSlides has them. The frame, the leaves and the handles are in the wall buffer, the glass in the dark glass buffer (double-sided, clear where a
     /// room is behind it); both are in the chunk's collider, so a shut door is something you walk into.
     /// </summary>
     public static partial class CityMeshBuilder
@@ -222,12 +222,15 @@ namespace CityX.View
         private static void AddBalconyDoor(MeshBuffer wallBuffer, in Glazing glazing, BuildingSite site, in Wall wall, in BalconyDoor door, float y0,
             Vector3 outward, SiteLooks looks)
         {
-            bool open = door.Opens && BalconyDoorState.Shared.IsOpen(site.Id, door.Unit, door.Row);
+            bool moving = false;
+            bool open = door.Opens && BalconyDoorState.Shared.IsOpen(site.Id, door.Unit, door.Row, out moving);
+            if (moving)
+            {
+                (s_doorsLeftOut ??= new List<long>()).Add(BalconyDoorState.Key(site.Id, door.Unit, door.Row));
+            }
             Vector3 along = wall.RunsInZ ? Vector3.forward : Vector3.right;
             Vector3 inward = -outward;
             Color32 frame = looks.Frame;
-            Color32 glass = SurfaceLook.PackGlass(looks.GlassTint, 0, 0.0f, y0 + door.Height * 0.5f < glazing.ClearBelow);
-            MeshBuffer glassBuffer = glazing.Dark ?? glazing.Lit;
 
             // The frame: the jambs and the head the full depth of the tracks, and a threshold barely proud of the floor.
             const float jamb = BalconyDoors.Jamb;
@@ -240,6 +243,43 @@ namespace CityX.View
             AddFrameBox(wallBuffer, low, along, inward, jamb, width - jamb, height - BalconyDoors.HeadBar, height, f0, f1);
             AddFrameBox(wallBuffer, low, along, inward, jamb, width - jamb, 0.0f, BalconyDoors.Threshold, f0, f1);
 
+            AddBalconyPanels(wallBuffer, glazing, site, wall, door, y0, outward, looks, open, moving ? StillPanels : AllPanels);
+        }
+
+        /// <summary>Which of a door's panels or leaves to draw: one of them (0 or 1), all, or only those that never move.</summary>
+        private const int AllPanels = -1, StillPanels = -2;
+
+        [System.ThreadStatic] private static List<long> s_doorsLeftOut;
+
+        /// <summary>The doors this thread's last chunk was built without because they were moving (BalconyDoorState's keys), or null; forgotten as it is read.</summary>
+        internal static long[] TakeDoorsLeftOut()
+        {
+            if (s_doorsLeftOut == null || s_doorsLeftOut.Count == 0)
+            {
+                return null;
+            }
+            long[] keys = s_doorsLeftOut.ToArray();
+            s_doorsLeftOut.Clear();
+            return keys;
+        }
+
+        /// <summary>Whether a door's panel is one that moves: the sliding one of two, and every hinged leaf.</summary>
+        private static bool Moves(BalconyDoorKind kind, int panel) => kind != BalconyDoorKind.Sliding || panel == 1;
+
+        /// <summary>A door's panels or leaves with their glass, standing open or shut; <paramref name="only"/>: which of them.</summary>
+        private static void AddBalconyPanels(MeshBuffer wallBuffer, in Glazing glazing, BuildingSite site, in Wall wall, in BalconyDoor door, float y0,
+            Vector3 outward, SiteLooks looks, bool open, int only)
+        {
+            BalconyDoorKind kind = door.Kind;
+            bool Draws(int panel) => only == AllPanels || only == panel || (only == StillPanels && !Moves(kind, panel));
+            const float jamb = BalconyDoors.Jamb;
+            float width = door.Width, height = door.Height;
+            Vector3 along = wall.RunsInZ ? Vector3.forward : Vector3.right;
+            Vector3 inward = -outward;
+            Vector3 low = wall.At(door.U0, y0);
+            Color32 frame = looks.Frame;
+            Color32 glass = SurfaceLook.PackGlass(looks.GlassTint, 0, 0.0f, y0 + door.Height * 0.5f < glazing.ClearBelow);
+            MeshBuffer glassBuffer = glazing.Dark ?? glazing.Lit;
             float clear = width - 2.0f * jamb;   // between the jambs
             float panelHeight = height - BalconyDoors.HeadBar - BalconyDoors.Threshold;
             Vector3 sill = low + Vector3.up * BalconyDoors.Threshold;   // the panels stand on the threshold
@@ -254,11 +294,11 @@ namespace CityX.View
                     float slidingShut = lowSide ? width - jamb - panel : jamb;
                     // Open, the sliding panel stands behind the fixed one (a little short of all the way: its handle stops it).
                     float slidingAt = open ? fixedAt + (lowSide ? BalconyDoors.SlidingStop : -BalconyDoors.SlidingStop) : slidingShut;
-                    AddGlazedPanel(wallBuffer, null, sill + along * fixedAt + inward * BalconyDoors.OuterTrack, along, inward, panel,
+                    if (Draws(0)) AddGlazedPanel(wallBuffer, null, sill + along * fixedAt + inward * BalconyDoors.OuterTrack, along, inward, panel,
                         panelHeight, frame, glass);
-                    AddGlazedPanel(wallBuffer, null, sill + along * slidingAt + inward * BalconyDoors.InnerTrack, along, inward, panel,
+                    if (Draws(1)) AddGlazedPanel(wallBuffer, null, sill + along * slidingAt + inward * BalconyDoors.InnerTrack, along, inward, panel,
                         panelHeight, frame, glass);
-                    AddDoorGlass(glazing, glassBuffer, site, door, open, y0 - door.Y0, glass, outward);
+                    AddDoorGlass(glazing, glassBuffer, site, door, open, y0 - door.Y0, glass, outward, only);
                     break;
                 }
                 case BalconyDoorKind.Double:
@@ -269,20 +309,24 @@ namespace CityX.View
                     Vector3 plane = inward * BalconyDoors.LeafPlane;
                     if (open)
                     {
-                        AddGlazedPanel(wallBuffer, null, sill + along * (jamb + t) + plane, inward, along, leaf, panelHeight, frame, glass);
-                        AddGlazedPanel(wallBuffer, null, sill + along * (width - jamb - t) + plane, inward, -along, leaf, panelHeight, frame,
+                        if (Draws(0)) AddGlazedPanel(wallBuffer, null, sill + along * (jamb + t) + plane, inward, along, leaf, panelHeight, frame, glass);
+                        if (Draws(1)) AddGlazedPanel(wallBuffer, null, sill + along * (width - jamb - t) + plane, inward, -along, leaf, panelHeight, frame,
                             glass);
                     }
                     else
                     {
-                        AddGlazedPanel(wallBuffer, null, sill + along * jamb + plane, along, inward, leaf, panelHeight, frame, glass);
-                        AddGlazedPanel(wallBuffer, null, sill + along * (width - jamb) + plane, -along, inward, leaf, panelHeight, frame, glass);
+                        if (Draws(0)) AddGlazedPanel(wallBuffer, null, sill + along * jamb + plane, along, inward, leaf, panelHeight, frame, glass);
+                        if (Draws(1)) AddGlazedPanel(wallBuffer, null, sill + along * (width - jamb) + plane, -along, inward, leaf, panelHeight, frame, glass);
                     }
-                    AddDoorGlass(glazing, glassBuffer, site, door, open, y0 - door.Y0, glass, outward);
+                    AddDoorGlass(glazing, glassBuffer, site, door, open, y0 - door.Y0, glass, outward, only);
                     break;
                 }
                 default:
                 {
+                    if (!Draws(0))
+                    {
+                        break;
+                    }
                     // One solid leaf like the street doors, hinged at the jamb FixedOnLow names; open, it stands against that jamb, into the flat.
                     float t = BalconyDoors.SolidLeafThickness * 0.5f;
                     Vector3 plane = inward * BalconyDoors.LeafPlane;
@@ -311,12 +355,16 @@ namespace CityX.View
         /// <paramref name="outward"/> (SurfaceLook.StreetSide); an open leaf, square to the wall, has none.
         /// </summary>
         private static void AddDoorGlass(in Glazing glazing, MeshBuffer glassBuffer, BuildingSite site, in BalconyDoor door, bool open, float floorY,
-            Color32 glassLook, Vector3 outward)
+            Color32 glassLook, Vector3 outward, int only)
         {
             DoorPane[] panes = s_doorPanes ?? (s_doorPanes = new DoorPane[2]);
             int n = DoorGlass.Panes(site, door, open, panes);
             for (int i = 0; i < n; i++)
             {
+                if (only != AllPanels && only != i && (only != StillPanels || Moves(door.Kind, i)))
+                {
+                    continue;
+                }
                 DoorPane pane = panes[i];
                 PaneState state = glazing.Damage == null ? PaneState.Intact : glazing.Damage.StateOf(pane.Key);
                 if (state == PaneState.Shattered)
@@ -381,6 +429,68 @@ namespace CityX.View
                 glassBuffer.AddQuad(a, b, c, d, -normal, new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, h), new Vector2(0, h));
                 glassBuffer.Look = saved;
             }
+        }
+
+        /// <summary>How one panel gets from shut, as it is drawn (BuildBalconyLeaf), to open, in the building's frame: along its track, or round its hinge.</summary>
+        internal readonly struct BalconyLeafMotion
+        {
+            private readonly Vector3 _hinge, _shift;
+            private readonly float _degrees;
+
+            internal BalconyLeafMotion(Vector3 hinge, Vector3 shift, float degrees)
+            {
+                _hinge = hinge;
+                _shift = shift;
+                _degrees = degrees;
+            }
+
+            /// <summary>Where it is <paramref name="share"/> of the way open (0 shut, 1 open).</summary>
+            public void At(float share, out Vector3 position, out Quaternion rotation)
+            {
+                rotation = Quaternion.AngleAxis(_degrees * share, Vector3.up);
+                position = _hinge - rotation * _hinge + _shift * share;
+            }
+        }
+
+        /// <summary>
+        /// One moving panel or leaf of a door, shut, in the building's own frame (its middle at the origin, heights as in the world), exactly as
+        /// the chunk draws it, and how it opens (BalconyDoorSlides). False for a panel that does not move or is not there.
+        /// </summary>
+        internal static bool BuildBalconyLeaf(CityWorld world, BuildingSite site, in BalconyDoor door, int panel, GlassDamage damage, MeshBuffer frame,
+            MeshBuffer glass, MeshBuffer cracked, MeshBuffer cracks, out BalconyLeafMotion motion)
+        {
+            motion = default;
+            if (!Moves(door.Kind, panel) || (door.Kind == BalconyDoorKind.Single && panel > 0))
+            {
+                return false;
+            }
+            float hw = site.Params.Width * 0.5f, hd = site.Params.Depth * 0.5f;
+            bool side = door.Wall == WindowGrid.Wall.East || door.Wall == WindowGrid.Wall.West;
+            Vector3 outward = door.Wall == WindowGrid.Wall.North ? Vector3.forward : door.Wall == WindowGrid.Wall.South ? Vector3.back
+                : door.Wall == WindowGrid.Wall.East ? Vector3.right : Vector3.left;
+            float plane = side ? outward.x * hw : outward.z * hd, half = side ? hd : hw, y0 = site.BaseHeight + door.Y0;
+            var wall = new Wall(side, plane, -half, half);
+            SiteLooks looks = SiteLooks.For(world, site, WindowPlan.For(world, site).Style);
+            frame.UvOffset = looks.UvOffset;
+            AddBalconyPanels(frame, new Glazing(null, glass, cracked, damage, null, cracks).WithClearBelow(float.MaxValue), site, wall, door, y0, outward,
+                looks, false, panel);
+
+            Vector3 along = side ? Vector3.forward : Vector3.right, inward = -outward;
+            bool lowSide = BalconyDoors.FixedOnLow(site, door.Unit);
+            float clear = door.Width - 2.0f * BalconyDoors.Jamb;
+            if (door.Kind == BalconyDoorKind.Sliding)
+            {
+                // Across to the fixed panel, and short of the jamb by its handle.
+                float run = clear * 0.5f - BalconyDoors.SlidingOverlap * 0.5f - BalconyDoors.SlidingStop;
+                motion = new BalconyLeafMotion(Vector3.zero, along * (lowSide ? -run : run), 0.0f);
+                return true;
+            }
+            bool hingedLow = door.Kind == BalconyDoorKind.Double ? panel == 0 : lowSide;
+            float thick = (door.Kind == BalconyDoorKind.Double ? BalconyDoors.PanelThickness : BalconyDoors.SolidLeafThickness) * 0.5f;
+            Vector3 across = hingedLow ? along : -along;   // from the hinge over the doorway, shut
+            Vector3 hinge = wall.At(hingedLow ? door.U0 + BalconyDoors.Jamb : door.U1 - BalconyDoors.Jamb, 0.0f) + inward * BalconyDoors.LeafPlane;
+            motion = new BalconyLeafMotion(hinge, across * thick, Vector3.SignedAngle(across, inward, Vector3.up));
+            return true;
         }
 
         /// <summary>

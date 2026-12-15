@@ -267,6 +267,9 @@ namespace CityX.View
             /// </summary>
             public ChunkMeshData Main;
 
+            /// <summary>The balcony doors it was built without, because they were moving (BalconyDoorSlides), or null.</summary>
+            public long[] DoorsLeftOut;
+
             /// <summary>Given back (Recycle) and waiting to be used for another chunk: nothing may read it.</summary>
             public bool Recycled;
         }
@@ -407,6 +410,7 @@ namespace CityX.View
             Interlocked.Decrement(ref _payloadsOut);
             payload.Main?.Release();
             payload.Main = null;
+            payload.DoorsLeftOut = null;
             payload.CrackedGlass.Reset();
             payload.CrackDecals.Reset();
             payload.CrackedOpenings.Clear();
@@ -459,6 +463,7 @@ namespace CityX.View
             StoreyDetailStreamer.Of(this);   // the rooms of the storeys near the viewer, in buildings with a floor plan
             LiftView.Of(this);   // their lifts: the doors, the cabins, the buttons
             RoomDoorSwings.Of(this);   // and the doors between their rooms
+            BalconyDoorSlides.Of(this);   // and the doors onto the balconies, as they move
             StoreyFurnitureView.Of(this);   // and their furniture, as it is seen from outside its room
             MonorailTrains.Of(this);   // the monorail's trains, where the shared clock has them
             MonorailStationLamps.Of(this);   // and the lamps of its stations
@@ -602,6 +607,12 @@ namespace CityX.View
 
         /// <summary>The world being streamed (null until the first build).</summary>
         public CityWorld World => _world;
+
+        /// <summary>A chunk has come on screen, new or built again, with the balcony doors it was built without (they are moving; null: none).</summary>
+        internal event System.Action<Vector2Int, long[]> ChunkShown;
+
+        /// <summary>Whether a chunk is on screen, and not its distant version.</summary>
+        internal bool IsShownInFull(Vector2Int chunk) => _loaded.ContainsKey(chunk) && !_far.Contains(chunk);
 
         private void OnEnable()
         {
@@ -779,10 +790,6 @@ namespace CityX.View
             {
                 Rebuild();
             }
-            if (_workers == null)
-            {
-                _workers = new SemaphoreSlim(Mathf.Max(1, WorkerThreads));
-            }
 
             int centreX = Mathf.FloorToInt(position.x / CityLayout.ChunkSize);
             int centreY = Mathf.FloorToInt(position.z / CityLayout.ChunkSize);
@@ -917,7 +924,7 @@ namespace CityX.View
             // Read here, on the main thread: a UnityEngine.Object is not something to touch from a worker.
             bool withGreenery = GrassMaterial != null && BarkMaterial != null && !far;
             int generation = _generation;
-            SemaphoreSlim workers = _workers;
+            SemaphoreSlim workers = _workers ??= new SemaphoreSlim(Mathf.Max(1, WorkerThreads));
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 workers.Wait();
@@ -1136,6 +1143,7 @@ namespace CityX.View
         {
             ChunkPayload payload = GenerateChunk(key, GrassMaterial != null && BarkMaterial != null && !far, far);
             GameObject go = AssembleChunk(payload);
+            long[] doorsLeftOut = payload.DoorsLeftOut;
             Recycle(payload);
             if (far)
             {
@@ -1145,6 +1153,7 @@ namespace CityX.View
             {
                 _far.Remove(key);
             }
+            ChunkShown?.Invoke(key, doorsLeftOut);
             return go;
         }
 
@@ -1165,6 +1174,7 @@ namespace CityX.View
                 Vector3 origin = new Vector3(
                     key.x * CityLayout.ChunkSize, 0.0f, key.y * CityLayout.ChunkSize);
 
+                CityMeshBuilder.TakeDoorsLeftOut();   // none left over from a chunk that failed on this thread
                 // The far version has no cracked glass, no decals and no markings; its guard-rail buffer is still handed
                 // in (elevated decks are only built when there is one) and simply never turned into an object.
                 CityMeshBuilder.BuildChunk(_world, key.x, key.y, origin,
@@ -1179,6 +1189,7 @@ namespace CityX.View
                 // off its vertices), so they are ONE submesh: a draw call each used to be spent on up to three of them in every chunk. Laid out
                 // here, the way the Mesh keeps it, tangents and bounds included: the main thread only copies it in (AssembleChunk).
                 payload.Main = ChunkMeshData.Combine(scratch.Groups);
+                payload.DoorsLeftOut = CityMeshBuilder.TakeDoorsLeftOut();
                 Interlocked.Increment(ref _chunksGenerated);
                 return payload;
             }
@@ -1811,6 +1822,9 @@ namespace CityX.View
             /// <summary>A window in it changed while it was being generated: a rebuild follows it on screen.</summary>
             public bool ChangedMeanwhile;
 
+            /// <summary>The payload's DoorsLeftOut, kept past it.</summary>
+            public long[] DoorsLeftOut;
+
             /// <summary>
             /// Its dressing still to be made (the glass and decals, the markings, the doors, the lamps, the interiors, the room lights), a step
             /// a frame or so while its collider cooks (CompleteSwaps), and the payload those steps read, given back once they are done.
@@ -1921,6 +1935,7 @@ namespace CityX.View
             {
                 Key = payload.Key, Fresh = fresh, Replaces = replaces, Collider = collider, Mesh = mesh, Cook = cook,
                 Streamed = streamed, Far = payload.Far, ChangedMeanwhile = changedMeanwhile, Dressing = dressing, Payload = payload,
+                DoorsLeftOut = payload.DoorsLeftOut,
             };
             _pendingSwaps.Add(swap);
             Cook(cook);
@@ -2023,6 +2038,7 @@ namespace CityX.View
                         _far.Remove(swap.Key);
                     }
                 }
+                ChunkShown?.Invoke(swap.Key, swap.DoorsLeftOut);
                 if (!IsAtTheDetailWanted(swap.Key, centre))
                 {
                     _wantedStale = true;   // the viewer moved while it was on its way: the other version is asked for

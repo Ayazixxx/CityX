@@ -591,6 +591,12 @@ namespace CityX.World
         private readonly object _lock = new object();
         private readonly HashSet<long> _open = new HashSet<long>();
 
+        /// <summary>The doors on their way from one to the other (<see cref="Mover"/>): their panels are left out of their chunk.</summary>
+        private readonly HashSet<long> _moving = new HashSet<long>();
+
+        /// <summary>What shows a door moving (View.BalconyDoorSlides); null: a door is open or shut at once.</summary>
+        public IBalconyDoorMover Mover;
+
         /// <summary>Raised with the building's id when one of its doors opens or shuts (on the thread that set it: the main thread).</summary>
         public event Action<int> Changed;
 
@@ -616,6 +622,32 @@ namespace CityX.World
             }
         }
 
+        /// <summary>How a door is to be drawn: open or shut, and whether it is moving (read together, so a builder never sees half a change).</summary>
+        public bool IsOpen(int building, int unit, int row, out bool moving)
+        {
+            long key = Key(building, unit, row);
+            lock (_lock)
+            {
+                moving = _moving.Contains(key);
+                return _open.Contains(key);
+            }
+        }
+
+        /// <summary>A door has got where it was going: its chunk is built again with it there.</summary>
+        public void Settle(long key)
+        {
+            bool was;
+            lock (_lock)
+            {
+                was = _moving.Remove(key);
+            }
+            if (was)
+            {
+                Unkey(key, out int building, out _, out _);
+                Changed?.Invoke(building);
+            }
+        }
+
         /// <summary>What a player does at a door: opens or shuts it, here and (through the session, when there is one) on every machine.</summary>
         public void Use(int building, int unit, int row, bool open)
         {
@@ -626,14 +658,27 @@ namespace CityX.World
         /// <summary>Opens or shuts a door (a player here, or heard from another machine). Raises <see cref="Changed"/> when it moved.</summary>
         public void Set(int building, int unit, int row, bool open)
         {
+            if (IsOpen(building, unit, row) == open)
+            {
+                return;
+            }
+            bool shown = Mover != null && Mover.Shows(building, unit, row);
             bool changed;
             lock (_lock)
             {
                 long key = Key(building, unit, row);
                 changed = open ? _open.Add(key) : _open.Remove(key);
+                if (changed && shown)
+                {
+                    _moving.Add(key);
+                }
             }
             if (changed)
             {
+                if (shown)
+                {
+                    Mover.Moved(building, unit, row, open);
+                }
                 Changed?.Invoke(building);
             }
         }
@@ -666,6 +711,7 @@ namespace CityX.World
             lock (_lock)
             {
                 _open.Clear();
+                _moving.Clear();
             }
             foreach (long key in was)
             {
@@ -673,6 +719,16 @@ namespace CityX.World
                 Changed?.Invoke(building);
             }
         }
+    }
+
+    /// <summary>Shows a balcony door on its way between shut and open (View.BalconyDoorSlides).</summary>
+    public interface IBalconyDoorMover
+    {
+        /// <summary>Whether a door about to move is somewhere it would be seen moving.</summary>
+        bool Shows(int building, int unit, int row);
+
+        /// <summary>It moves: it is to be shown from where it is to open or shut, then settled (BalconyDoorState.Settle).</summary>
+        void Moved(int building, int unit, int row, bool open);
     }
 
     /// <summary>Carries a balcony door opened or shut to the other machines in a session (Character.BalconyDoorsNetwork).</summary>

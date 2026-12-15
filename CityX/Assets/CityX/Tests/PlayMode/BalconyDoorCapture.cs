@@ -20,6 +20,71 @@ namespace CityX.Tests
     {
         private const string ScenePath = "Assets/CityX/Scenes/CityMassing.unity";
 
+        /// <summary>A sliding door and a pair opening, frame by frame as they move (BalconyDoorSlides), from the balcony: balcony-slide-*.png.</summary>
+        [UnityTest]
+        public IEnumerator RenderDoorsMoving([Values(BalconyDoorKind.Sliding, BalconyDoorKind.Double)] BalconyDoorKind kind)
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            LogAssert.ignoreFailingMessages = true;
+            Time.captureFramerate = 60;
+            string directory = BuildingShapeCapture.ShotsFolder;
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Additive));
+            yield return null;
+            yield return null;
+            var streamer = Object.FindFirstObjectByType<CityStreamer>();
+            CityWorld world = streamer.World;
+            BuildingShapeCapture.UseTheScenesAir();
+            BalconyDoorState.Shared.Clear();
+            BuildingSite site = default;
+            BalconyDoor door = default;
+            var doors = new List<BalconyDoor>();
+            foreach (BuildingSite candidate in TestSites.NearSpawn(world, 40))
+            {
+                if (candidate.Contacts != null && candidate.Contacts.Length > 0) continue;
+                BalconyDoors.For(candidate, WindowPlan.For(world, candidate), doors);
+                int at = doors.FindIndex(d => d.Opens && d.Kind == kind);
+                if (at < 0) continue;
+                site = candidate;
+                door = doors[at];
+                break;
+            }
+            Assert.IsTrue(site.Exists, $"no {kind} door near the spawn");
+            BalconyDoors.InWorld(site, door, out Vector3 corner, out Vector3 along, out Vector3 outward);
+            Vector3 middle = corner + along * (door.Width * 0.5f);
+            foreach (Camera other in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) other.gameObject.SetActive(false);
+            Camera camera = new GameObject("BalconySlideCam") { tag = "MainCamera" }.AddComponent<Camera>();
+            camera.fieldOfView = 80.0f;
+            camera.nearClipPlane = 0.05f;
+            camera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().renderPostProcessing = true;
+            Vector3 eye = middle + outward * (ApartmentFront.For(site, WindowPlan.For(world, site)).Depth - 0.35f) + along * 0.5f + Vector3.up * 2.0f;
+            camera.transform.position = eye;
+            streamer.Viewer = camera.transform;
+            streamer.StreamAround(middle, int.MaxValue);
+            for (float until = Time.realtimeSinceStartup + 20.0f; Time.realtimeSinceStartup < until;) yield return null;
+
+            BalconyDoorSlides slides = BalconyDoorSlides.Of(streamer);
+            void Shot(string name) => BuildingShapeCapture.Shoot(camera, directory, $"balcony-slide-{kind}-{name}", eye, middle - along * 0.2f + Vector3.up * 1.2f);
+            Shot("0-shut");
+            BalconyDoorState.Shared.Use(site.Id, door.Unit, door.Row, true);
+            float next = 0.0f;
+            int shot = 1;
+            for (float until = Time.realtimeSinceStartup + 30.0f; Time.realtimeSinceStartup < until && slides.Count > 0;)
+            {
+                yield return null;
+                if (slides.StandInOf(site.Id, door.Unit, door.Row, out float share) == null || share < next) continue;
+                Shot($"{shot++}-moving");
+                next = share >= 0.999f ? 2.0f : Mathf.Min(0.999f, next + 0.33f);
+            }
+            Shot("9-open");
+            BalconyDoorState.Shared.Clear();
+            Object.Destroy(camera.gameObject);
+            yield return SceneManager.UnloadSceneAsync(streamer.gameObject.scene);   // the next kind films its own city, not this one
+#else
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator RenderTheBalconyDoors()
         {
