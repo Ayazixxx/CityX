@@ -48,6 +48,8 @@ namespace CityX.Weapons
             [ItemRegistry.Pistol] = "Bullet",
             [ItemRegistry.AK47] = "Bullet",
             [ItemRegistry.Shotgun] = "Bullet",
+            [ItemRegistry.LaserPistol] = "Laser",
+            [ItemRegistry.LaserRifle] = "Laser",
             [ItemRegistry.Bow] = "Bolt",
             [ItemRegistry.Crossbow] = "Bolt",
             [ItemRegistry.Slingshot] = "Impact",

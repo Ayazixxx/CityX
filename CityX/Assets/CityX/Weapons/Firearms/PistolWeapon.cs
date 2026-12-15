@@ -27,7 +27,7 @@ namespace CityX.Weapons
     // AFTER PlayerLocomotion (order 0): the kick and the moving parts are put on the gun once the arms have been solved -- see LateUpdate.
     [DefaultExecutionOrder(100)]
     [RequireComponent(typeof(SphereCollider))]
-    public sealed partial class PistolWeapon : MonoBehaviour, IEquippableItem, IEquippableGun, ICosmeticMountable, IHandGripStyle, IOffHandItem
+    public sealed partial class PistolWeapon : MonoBehaviour, IEquippableItem, IEquippableGun, IFiresAtARate, ICosmeticMountable, IHandGripStyle, IOffHandItem
     {
         [Tooltip("What this gun is: its numbers, its hold, its points and parts. The builders set the Glock's or the AK-47's.")]
         public FirearmProfile Profile = FirearmProfile.Glock();
@@ -228,6 +228,11 @@ namespace CityX.Weapons
 
         private ShellStage _shellStage;
         private float _muzzleFlashRemaining;
+
+        /// <summary>How long a shot's flash is lit, and how far its light reaches: the walls of a dark room jump out with each shot.</summary>
+        public const float MuzzleFlashSeconds = 0.05f;
+        private const float MuzzleLightMetres = 8.0f;
+
         private bool _equipped;
         private readonly GroundPickup _pickup = new GroundPickup();
         private SphereCollider _pickupTrigger;
@@ -256,9 +261,17 @@ namespace CityX.Weapons
             {
                 MuzzleFlashObject.SetActive(false);
             }
+            if (MuzzleLight != null)
+            {
+                MuzzleLight.range = MuzzleLightMetres;
+            }
             if (Profile == null)
             {
                 Profile = FirearmProfile.Glock();
+            }
+            if (Profile.IsLaser && MuzzleLight != null)
+            {
+                MuzzleLight.color = Profile.LaserColour;
             }
             MagazineAmmo = Profile.MagazineSize;
             ReserveAmmo = Profile.StartingReserveAmmo;
@@ -599,6 +612,8 @@ namespace CityX.Weapons
             HookReload(player, ref _reloader);
             FirearmEffects.Warm();
             BulletTracer.Warm();
+            BulletImpacts.Warm();
+            MuzzleFlame.Warm();
         }
 
         /// <summary>Lends the body this gun's reload motion and parts, and listens for the motion's events (on an owner's body and a copy alike).</summary>
@@ -792,7 +807,8 @@ namespace CityX.Weapons
             {
                 StreetNews.TellShot(MuzzlePoint, _cosmeticBody);
             }
-            FirearmEffects.Flash(MuzzleFlashObject, 0.05f);
+            FirearmEffects.Flash(MuzzleFlashObject, MuzzleFlashSeconds);
+            MuzzleFlame.Show(MuzzleFlashObject, Profile.FlameMetres, Profile.FlameTint);
             if (MuzzleSparks != null)
             {
                 MuzzleSparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -837,8 +853,9 @@ namespace CityX.Weapons
                     // On through the windows the shooter's bullet went through (only looked for: the glass broke on the shooter's machine).
                     bool onSomething = GlassPenetration.Follow(ref hit, forward, Profile.Range - Vector3.Distance(from, hit.point), false,
                         (Vector3 start, float distance, out RaycastHit next) => TraceIgnoringWielder(start, forward, distance, _cosmeticBody, out next),
-                        out _, out end);
+                        out int panes, out end);
                     landedOn = onSomething ? hit.collider : null;
+                    ShowImpact(hit, panes, end, forward);
                 }
                 if (path.Known && path.TryEnd(pellet, forward, Profile.Range, out Vector3 shootersEnd))
                 {
@@ -854,8 +871,12 @@ namespace CityX.Weapons
                 }
                 else if (ShowsTracer(_remoteShotIndex))
                 {
-                    BulletTracer.Spawn(MuzzlePoint, end, muzzle);
+                    BulletTracer.Spawn(MuzzlePoint, end, muzzle, Profile.LaserLight);
                 }
+            }
+            if (ArrowPrefab == null)
+            {
+                ShotSounds.PassedBy(MuzzlePoint, firstEnd);
             }
             if (path.Known && locomotion != null)
             {
@@ -1248,6 +1269,15 @@ namespace CityX.Weapons
 
         // ---- the shot ----
 
+        /// <summary>What a shot that ended on something other than a body or glass does to it (BulletImpacts); an arrow sticks in it instead.</summary>
+        private void ShowImpact(RaycastHit hit, int panes, Vector3 end, Vector3 direction)
+        {
+            if (ArrowPrefab == null && GlassPenetration.EndsOnASurface(hit, panes, end) && hit.collider.GetComponentInParent<IDamageable>() == null)
+            {
+                BulletImpacts.At(hit.point, hit.normal, direction, hit.collider, Profile.LaserLight);
+            }
+        }
+
         /// <summary>
         /// Fires along <paramref name="direction"/> from <paramref name="origin"/> (the camera's position and facing: the camera is where the
         /// player aims). Returns false without firing on cooldown, mid-reload (until the fresh magazine is in), or on an empty magazine (a dry
@@ -1304,7 +1334,8 @@ namespace CityX.Weapons
             {
                 MuzzleFlashObject.SetActive(true);
             }
-            _muzzleFlashRemaining = 0.05f;
+            MuzzleFlame.Show(MuzzleFlashObject, Profile.FlameMetres, Profile.FlameTint);
+            _muzzleFlashRemaining = MuzzleFlashSeconds;
             if (MuzzleSparks != null)
             {
                 // Restart, not just Play(): a burst still in flight from the last shot would swallow this one.
@@ -1369,6 +1400,7 @@ namespace CityX.Weapons
                             FireScene.BurnAlong(hit.point, hit.point + Vector3.up * BurningFlareMetres, 1.0f, 1.0f, BurningFlareSeconds);   // it flares where it meets
                         }
                     }
+                    ShowImpact(hit, panes, pelletEnd, pelletDirection);
                     // A shot into gasoline lights it (docs/FIRE.md), wherever it stopped: the city's own streets and walls are not "something" above
                     // (there is nothing on them to hurt), and gasoline lies on them.
                     FireScene.Ignite(pelletEnd, CityX.World.FireRules.SparkIgniteRadius, true, wielder);
@@ -1384,7 +1416,7 @@ namespace CityX.Weapons
                 // gun at the same point: PlayerLocomotion.NotifyGunFired and LocomotionInput.GunAimPoint).
                 if (ArrowPrefab == null && ShowsTracer(shotInBurst))
                 {
-                    BulletTracer.Spawn(muzzlePosition, pelletEnd, muzzleTransform);
+                    BulletTracer.Spawn(muzzlePosition, pelletEnd, muzzleTransform, Profile.LaserLight);
                 }
             }
             if (Profile.FiresRocket)
@@ -1454,6 +1486,9 @@ namespace CityX.Weapons
                 BarrelBlocked = barrelBlocked,
                 Point = shotEnd,
                 Aiming = aiming,
+                RoundsLeft = MagazineAmmo,
+                MagazineSize = Profile.MagazineSize,
+                JoltMetres = Profile.JoltMetres * steadier,
                 RecoilPitchDegrees = recoil.y,
                 RecoilYawDegrees = recoil.x,
                 RecoilHoldSeconds = Profile.RecoilHoldSeconds * steadier,

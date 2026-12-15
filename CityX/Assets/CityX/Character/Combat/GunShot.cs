@@ -51,6 +51,14 @@ namespace CityX.Character
         /// </summary>
         public float RecoilPitchDegrees;
 
+        /// <summary>How hard the shot jolts the shooter's picture, metres (a shotgun's is felt); 0 for none.</summary>
+        public float JoltMetres;
+
+        /// <summary>What is left in the magazine after this shot, and what it holds: the last few say so (GunFeel).</summary>
+        public int RoundsLeft;
+
+        public int MagazineSize;
+
         /// <summary>Camera roll shake, degrees -- a few tenths, for the "that had weight" jolt.</summary>
         public float ShakeDegrees;
 

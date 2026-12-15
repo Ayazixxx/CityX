@@ -504,7 +504,8 @@ namespace CityX.Weapons
             return (Mathf.Sin(2.0f * Mathf.PI * pitch * u) * 0.7f + noise * 0.5f) * envelope;
         }
 
-        private static AudioClip Synthesise(string name, float seconds, System.Func<float, float, float> sample)
+        /// <summary>A short sound from a function of the time and a noise (-1..1), the same every run. Shared with the shot's other sounds (ShotSounds).</summary>
+        internal static AudioClip Synthesise(string name, float seconds, System.Func<float, float, float> sample)
         {
             int count = Mathf.CeilToInt(seconds * SampleRate);
             var data = new float[count];

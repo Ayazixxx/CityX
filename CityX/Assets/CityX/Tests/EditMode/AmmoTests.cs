@@ -69,7 +69,7 @@ namespace CityX.Tests
         public void EveryGunsAmmunitionIsAnItemWithABoxOnTheGroundThatEveryBodyCanShow()
         {
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/NetworkedPlayer.prefab").GetComponent<Inventory>();
-            foreach (string gunId in new[] { ItemRegistry.Pistol, ItemRegistry.AK47, ItemRegistry.Shotgun, ItemRegistry.RPG })
+            foreach (string gunId in new[] { ItemRegistry.Pistol, ItemRegistry.AK47, ItemRegistry.Shotgun, ItemRegistry.RPG, ItemRegistry.LaserPistol, ItemRegistry.LaserRifle })
             {
                 PistolWeapon gun = player.PrefabForItem(gunId).GetComponent<PistolWeapon>();
                 string ammoId = gun.Profile.AmmoItemId;

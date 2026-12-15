@@ -66,6 +66,29 @@ namespace CityX.Tests
 #endif
         }
 
+        [UnityTest]
+        public IEnumerator RenderALaser([Values("LaserPistol", "LaserRifle")] string gun)
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            yield return Render(gun, "Assets/CityX/Weapons/" + gun + ".prefab");
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>One shot of a gun, frame by frame: the flame, the streak running to the hit, the smoke it leaves, the dust and the hole.</summary>
+        [UnityTest]
+        public IEnumerator RenderAShot([Values("Pistol", "AK47", "Shotgun", "LaserPistol", "LaserRifle")] string gun)
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            yield return Render("shot-" + gun, "Assets/CityX/Weapons/" + gun + ".prefab", shot: true);
+#else
+            yield break;
+#endif
+        }
+
         /// <summary>The RPG (docs/RPG.md): carried and shouldered, the rocket leaving and in flight, its burst at the wall, and the reload.</summary>
         [UnityTest]
         public IEnumerator RenderTheRPG()
@@ -91,7 +114,7 @@ namespace CityX.Tests
         }
 
 #if UNITY_EDITOR
-        private IEnumerator Render(string label, string gunPath, bool pair = false)
+        private IEnumerator Render(string label, string gunPath, bool pair = false, bool shot = false)
         {
             Time.captureFramerate = 60;
             _directory = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "CityShots");
@@ -148,6 +171,11 @@ namespace CityX.Tests
 
             try
             {
+                if (shot)
+                {
+                    yield return OneShot(label);
+                    yield break;
+                }
                 yield return Run(false, false, 0.8f);
                 Shoot(label + "-1-carry-pov", null);
                 Shoot(label + "-1-carry-side", SideView(new Vector3(3.2f, 0.4f, 1.0f)));
@@ -339,6 +367,29 @@ namespace CityX.Tests
                 }
                 yield return null;
                 elapsed += Dt;
+            }
+        }
+
+        private IEnumerator OneShot(string label)
+        {
+            yield return Run(true, false, 0.9f);
+            int before = _gun.MagazineAmmo;
+            yield return Run(true, true, Dt);
+            Assert.AreEqual(before - 1, _gun.MagazineAmmo, "it did not fire");
+            int frame = 0;
+            foreach (int at in new[] { 0, 2, 5, 14 })
+            {
+                yield return Run(true, false, (at - frame) * Dt);
+                frame = at;
+                Shoot($"{label}-{at:00}-pov", null);
+                _side.transform.position = new Vector3(8.0f, 3.2f, 3.0f);
+                _side.transform.LookAt(new Vector3(0.0f, 1.8f, 9.0f));
+                _side.fieldOfView = 70.0f;
+                Shoot($"{label}-{at:00}-side", _side);
+                _side.transform.position = new Vector3(1.8f, 2.6f, 13.2f);
+                _side.transform.LookAt(BulletImpacts.LastPoint);
+                _side.fieldOfView = 40.0f;
+                Shoot($"{label}-{at:00}-wall", _side);
             }
         }
 

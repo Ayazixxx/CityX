@@ -29,7 +29,7 @@ namespace CityX.WeaponsEditor
         [MenuItem("CityX/Rebuild Firearms")]
         public static void BuildAll()
         {
-            foreach (GameObject prefab in new[] { PistolBuilder.Build(), AK47Builder.Build(), ShotgunBuilder.Build(), RPGBuilder.Build() })
+            foreach (GameObject prefab in new[] { PistolBuilder.Build(), AK47Builder.Build(), ShotgunBuilder.Build(), RPGBuilder.Build(), LaserGunBuilder.BuildPistol(), LaserGunBuilder.BuildRifle() })
             {
                 if (prefab == null)
                 {
@@ -59,8 +59,12 @@ namespace CityX.WeaponsEditor
             public float Metallic;
             public float Smoothness;
 
-            public Finish(Color colour, float metallic, float smoothness)
+            /// <summary>How many times its own colour it gives off (0: it only takes light).</summary>
+            public float Glow;
+
+            public Finish(Color colour, float metallic, float smoothness, float glow = 0.0f)
             {
+                Glow = glow;
                 Colour = colour;
                 Metallic = metallic;
                 Smoothness = smoothness;
@@ -218,7 +222,7 @@ namespace CityX.WeaponsEditor
             return mesh;
         }
 
-        private static Material MaterialFor(string sourceName, IDictionary<string, Finish> finishes)
+        internal static Material MaterialFor(string sourceName, IDictionary<string, Finish> finishes)
         {
             // glTFast may suffix an imported material's name; match on the Blender name it starts with.
             foreach (KeyValuePair<string, Finish> pair in finishes)
@@ -228,6 +232,12 @@ namespace CityX.WeaponsEditor
                     Material material = CharacterSkin.Ensure(pair.Key, pair.Value.Colour);
                     material.SetFloat("_Metallic", pair.Value.Metallic);
                     material.SetFloat("_Smoothness", pair.Value.Smoothness);
+                    if (pair.Value.Glow > 0.0f)
+                    {
+                        material.EnableKeyword("_EMISSION");
+                        material.SetColor("_EmissionColor", pair.Value.Colour * pair.Value.Glow);
+                        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    }
                     EditorUtility.SetDirty(material);
                     return material;
                 }

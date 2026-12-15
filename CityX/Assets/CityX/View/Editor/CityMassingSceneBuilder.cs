@@ -302,8 +302,11 @@ namespace CityX.ViewEditor
             GameObject ak47Prefab = CityX.WeaponsEditor.AK47Builder.Build();
             GameObject shotgunPrefab = CityX.WeaponsEditor.ShotgunBuilder.Build();
             GameObject rpgPrefab = CityX.WeaponsEditor.RPGBuilder.Build();
+            GameObject laserPistolPrefab = CityX.WeaponsEditor.LaserGunBuilder.BuildPistol();
+            GameObject laserRiflePrefab = CityX.WeaponsEditor.LaserGunBuilder.BuildRifle();
             // Ammunition for each gun (2026-11-21): boxes on the ground, rounds in the bag, loaded by R (AmmoBuilder; the rockets copy the RPG's).
             GameObject pistolAmmoPrefab = CityX.WeaponsEditor.AmmoBuilder.BuildPistol();
+            GameObject energyCellsPrefab = CityX.WeaponsEditor.AmmoBuilder.BuildEnergyCells();
             GameObject rifleAmmoPrefab = CityX.WeaponsEditor.AmmoBuilder.BuildRifle();
             GameObject shotgunShellsPrefab = CityX.WeaponsEditor.AmmoBuilder.BuildShotgun();
             GameObject rpgRocketsPrefab = CityX.WeaponsEditor.AmmoBuilder.BuildRockets();
@@ -695,6 +698,12 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.ShotgunShells, Prefab = shotgunShellsPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.RpgRockets, Prefab = rpgRocketsPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.LaserPistol, Prefab = laserPistolPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.LaserRifle, Prefab = laserRiflePrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.EnergyCells, Prefab = energyCellsPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.SprayCan, Prefab = sprayCanPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

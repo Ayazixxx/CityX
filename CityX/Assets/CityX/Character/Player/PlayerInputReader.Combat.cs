@@ -215,11 +215,11 @@ namespace CityX.Character
                 Transform pairYawSource = YawSource != null ? YawSource : (Camera.main != null ? Camera.main.transform : null);
                 if (pairYawSource != null)
                 {
-                    if (EquippedGun.IsAutomatic ? controls.Attack.Held : controls.Attack.Pressed)
+                    if (_trigger.Pulls(EquippedGun, controls.Attack))
                     {
                         EquippedGun.Fire(pairYawSource.position, pairYawSource.forward, false, gameObject);
                     }
-                    if (EquippedLeftGun.IsAutomatic ? controls.Aim.Held : controls.Aim.Pressed)
+                    if (_leftTrigger.Pulls(EquippedLeftGun, controls.Aim))
                     {
                         EquippedLeftGun.Fire(pairYawSource.position, pairYawSource.forward, false, gameObject);
                     }
@@ -258,9 +258,7 @@ namespace CityX.Character
                 }
                 else
                 {
-                    // An automatic (the AK-47) fires for as long as the button is held, at its own rate (the gun gates it); anything else once per press.
-                    bool trigger = EquippedGun.IsAutomatic ? controls.Attack.Held : controls.Attack.Pressed;
-                    if (trigger && gunYawSource != null)
+                    if (_trigger.Pulls(EquippedGun, controls.Attack) && gunYawSource != null)
                     {
                         EquippedGun.Fire(gunYawSource.position, gunYawSource.forward, aiming, gameObject);
                     }

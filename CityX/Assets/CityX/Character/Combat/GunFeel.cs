@@ -31,12 +31,21 @@ namespace CityX.Character
         private IEquippableGun _leftGun;   // the second of a pair (docs/DUAL_PISTOLS.md): its shots kick and confirm the same
         private ThirdPersonCamera _camera;
         private AudioSource _audio;
+        private AudioSource _lowAudio;   // its own voice: its pitch climbs, and a voice's pitch bends everything it is playing
         private PlayerInputReader _reader;
         private PlayerLocomotion _locomotion;
 
         private static AudioClip _hitTick;
         private static AudioClip _killTick;
         private static AudioClip _dryClick;
+        private static AudioClip _lowTick;
+
+        /// <summary>The last fifth of a magazine is heard running out; a gun of fewer rounds than this is always about to.</summary>
+        public const float LowShare = 0.2f;
+        public const int SmallestMagazineHeard = 5;
+
+        /// <summary>A kill's jolt of the picture, metres and seconds.</summary>
+        private const float KillJoltMetres = 0.035f, KillJoltSeconds = 0.16f, ShotJoltSeconds = 0.11f;
 
         /// <summary>Re-raised for every trigger pull so a HUD can flash a hit marker.</summary>
         public event System.Action<GunShot> Shot;
@@ -101,6 +110,9 @@ namespace CityX.Character
             _audio = gameObject.AddComponent<AudioSource>();
             _audio.playOnAwake = false;
             _audio.spatialBlend = 0.0f;   // a UI-style confirmation, not a sound in the world
+            _lowAudio = gameObject.AddComponent<AudioSource>();
+            _lowAudio.playOnAwake = false;
+            _lowAudio.spatialBlend = 0.0f;
         }
 
         private void Update()
@@ -160,8 +172,10 @@ namespace CityX.Character
                 {
                     _camera.AddRecoil(shot.RecoilPitchDegrees * CameraRecoilScale,
                         shot.ShakeDegrees * CameraRecoilScale, shot.RecoilYawDegrees * CameraRecoilScale, shot.RecoilHoldSeconds);
+                    _camera.AddShake(shot.JoltMetres * CameraRecoilScale, ShotJoltSeconds);
                 }
 
+                SoundTheLast(shot);
                 Confirm(shot);
             }
             else if (shot.DryClick)
@@ -178,11 +192,35 @@ namespace CityX.Character
             if (shot.Killed)
             {
                 Play(KillTick());
+                if (_camera != null && CameraRecoilScale > 0.0f)
+                {
+                    _camera.AddShake(KillJoltMetres * CameraRecoilScale, KillJoltSeconds);
+                }
             }
             else if (shot.HitDamageable)
             {
                 Play(HitTick());
             }
+        }
+
+        /// <summary>
+        /// The magazine's last rounds ring, each higher than the one before: the ear knows it is nearly empty while the eye is on the target.
+        /// </summary>
+        private void SoundTheLast(GunShot shot)
+        {
+            float pitch = LastRoundsPitch(shot.RoundsLeft, shot.MagazineSize);
+            if (pitch > 0.0f && _lowAudio != null && FeedbackVolume > 0.0f)
+            {
+                _lowAudio.pitch = pitch;
+                _lowAudio.PlayOneShot(LowTick(), FeedbackVolume * 0.7f);
+            }
+        }
+
+        /// <summary>The pitch of the ring with <paramref name="left"/> rounds left of <paramref name="size"/>, or 0: not among the last.</summary>
+        public static float LastRoundsPitch(int left, int size)
+        {
+            int last = Mathf.CeilToInt(size * LowShare);
+            return size < SmallestMagazineHeard || left >= last ? 0.0f : Mathf.Lerp(1.5f, 0.9f, left / (float)last);
         }
 
         private void Play(AudioClip clip)
@@ -226,6 +264,17 @@ namespace CityX.Character
                 });
             }
             return _killTick;
+        }
+
+        /// <summary>A small bright ring, as of a spring with little left on it.</summary>
+        private static AudioClip LowTick()
+        {
+            if (_lowTick == null)
+            {
+                _lowTick = Synthesise("gun-low-tick", 0.09f, (t, i) =>
+                    (Mathf.Sin(2.0f * Mathf.PI * 1850.0f * t) + 0.5f * Mathf.Sin(2.0f * Mathf.PI * 4730.0f * t)) * 0.6f * Mathf.Exp(-t * 60.0f));
+            }
+            return _lowTick;
         }
 
         private static AudioClip DryClick()

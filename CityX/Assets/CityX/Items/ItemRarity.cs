@@ -52,6 +52,8 @@ namespace CityX.Items
             [ItemRegistry.KnightHelmet] = Rarity.Rare,
             [ItemRegistry.AK47] = Rarity.Rare,
             [ItemRegistry.Shotgun] = Rarity.Rare,
+            [ItemRegistry.LaserPistol] = Rarity.Rare,
+            [ItemRegistry.LaserRifle] = Rarity.VeryRare,
             [ItemRegistry.Crossbow] = Rarity.Rare,
             [ItemRegistry.GrapplingHook] = Rarity.Rare,
             [ItemRegistry.FlameStaff] = Rarity.Rare,
@@ -65,6 +67,7 @@ namespace CityX.Items
             [ItemRegistry.RifleAmmo] = Rarity.Common,
             [ItemRegistry.ShotgunShells] = Rarity.Common,
             [ItemRegistry.RpgRockets] = Rarity.Uncommon,
+            [ItemRegistry.EnergyCells] = Rarity.Uncommon,
             // Not on the list yet: placed beside what they are most like.
             [ItemRegistry.BloodRavenTShirt] = Rarity.Common,
             [ItemRegistry.RedCamoTShirt] = Rarity.Common,

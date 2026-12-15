@@ -291,6 +291,24 @@ namespace CityX.Weapons
 
         public bool IsRifle => Kind == FirearmKind.Rifle;
 
+        [Header("A laser gun (docs/FIREARMS.md)")]
+        [Tooltip("Its shots are light of this colour: a thicker streak with no smoke, a scorch where it lands, no spent case. Black: it fires bullets.")]
+        public Color LaserColour = Color.black;
+
+        public bool IsLaser => LaserColour.maxColorComponent > 0.0f;
+
+        /// <summary>The colour its streak and its impact are drawn in, or null for a bullet's own.</summary>
+        public Color? LaserLight => IsLaser ? LaserColour : (Color?)null;
+
+        /// <summary>How big its muzzle's flame is across, metres (MuzzleFlame): none from a bow's or a rocket's, the most from a shotgun.</summary>
+        public float FlameMetres => ArrowFallSpeed > 0.0f || FiresRocket ? 0.0f : Pellets > 1 ? 0.95f : IsLaser ? 0.4f : IsRifle ? 0.62f : 0.42f;
+
+        /// <summary>The flame's tint: a fire's own colours, or a laser's light.</summary>
+        public Color FlameTint => IsLaser ? Color.Lerp(LaserColour, Color.white, 0.25f) : Color.white;
+
+        /// <summary>How hard a shot jolts the shooter's picture, metres, on top of the kick: a shotgun's is felt, an automatic's only buzzes.</summary>
+        public float JoltMetres => Pellets > 1 ? 0.045f : FiresRocket ? 0.06f : ArrowFallSpeed > 0.0f ? 0.0f : IsLaser ? 0.006f : IsRifle ? 0.012f : 0.014f;
+
         /// <summary>THE GLOCK (2026-10-14): a 15-round 9 mm pistol, made in Blender (CityX/SourceArt/Glock) to replace the placeholder Beretta.</summary>
         public static FirearmProfile Glock()
         {
@@ -441,6 +459,65 @@ namespace CityX.Weapons
                 CasingLength = 0.0899f,
                 CasingRadius = 0.0146f,
             };
+        }
+
+        /// <summary>The laser guns' light: red.</summary>
+        public static readonly Color LaserRed = new Color(1.0f, 0.13f, 0.08f);
+
+        /// <summary>
+        /// THE LASER PISTOL (owner, 2026-12-14: "make a basic laser pistol"; docs/FIREARMS.md): a shot a press, as instant as a bullet. It holds
+        /// more than the Glock, hits a little harder, reaches further and barely kicks. Held and reloaded as the Glock is (the model keeps its
+        /// points: SourceArt/Laser/laser_model.py). The numbers are mine.
+        /// </summary>
+        public static FirearmProfile LaserPistol()
+        {
+            FirearmProfile laser = Glock();
+            laser.ItemId = ItemRegistry.LaserPistol;
+            laser.DisplayName = "Laser Pistol";
+            laser.AmmoItemId = ItemRegistry.EnergyCells;
+            laser.LaserColour = LaserRed;
+            laser.MagazineSize = 20;
+            laser.StartingReserveAmmo = 60;
+            laser.Damage = 24.0f;
+            laser.Range = 90.0f;
+            laser.RecoilPattern = new[] { new Vector2(0.0f, 0.6f) };
+            laser.ShakeDegrees = 0.12f;
+            laser.KickBackMetres = 0.02f;
+            laser.KickUpDegrees = 4.0f;
+            laser.MuzzleLocal = new Vector3(0.0f, 0.05625f, 0.515f);
+            laser.ActionTravel = 0.04f;   // the shell jumps back; it has no case to throw out
+            laser.CasingLength = 0.0f;
+            return laser;
+        }
+
+        /// <summary>
+        /// THE LASER RIFLE (owner, 2026-12-14: "laser rifle that is like an automatic rifle"): the trigger held, ten shots a second. Beside the
+        /// AK-47 each shot hits softer, but there are more of them in a cell and the gun stays nearly where it is aimed: a short climb and a slow
+        /// sway, the same every burst. Held and reloaded as the AK-47 is. The numbers are mine.
+        /// </summary>
+        public static FirearmProfile LaserRifle()
+        {
+            FirearmProfile laser = AK47();
+            laser.ItemId = ItemRegistry.LaserRifle;
+            laser.DisplayName = "Laser Rifle";
+            laser.AmmoItemId = ItemRegistry.EnergyCells;
+            laser.LaserColour = LaserRed;
+            laser.MagazineSize = 40;
+            laser.StartingReserveAmmo = 120;
+            laser.Damage = 36.0f;
+            laser.Range = 150.0f;
+            laser.RecoilPattern = new[]
+            {
+                new Vector2(0.0f, 0.4f), new Vector2(0.03f, 0.4f), new Vector2(0.08f, 0.35f), new Vector2(0.12f, 0.3f), new Vector2(0.1f, 0.22f),
+                new Vector2(0.0f, 0.16f), new Vector2(-0.1f, 0.12f), new Vector2(-0.14f, 0.08f), new Vector2(-0.1f, 0.06f), new Vector2(0.0f, 0.05f),
+            };
+            laser.ShakeDegrees = 0.15f;
+            laser.KickBackMetres = 0.02f;
+            laser.KickUpDegrees = 1.2f;
+            laser.ShotPitch = 1.22f;   // the pistol's shot, higher and shorter
+            laser.MuzzleLocal = new Vector3(0.0f, 0.0522f, 0.8874f);
+            laser.CasingLength = 0.0f;
+            return laser;
         }
 
         /// <summary>

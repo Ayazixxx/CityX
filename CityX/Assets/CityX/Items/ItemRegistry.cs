@@ -187,6 +187,10 @@ namespace CityX.Items
         public const string Semtex = "semtex";
 
         /// <summary>How many grenades make a stack: they are spent as they are thrown, the next one coming into the hand.</summary>
+
+        /// <summary>The laser guns (owner, 2026-12-14; docs/FIREARMS.md): a semi-automatic pistol and an automatic rifle, both loaded with energy cells.</summary>
+        public const string LaserPistol = "laser_pistol";
+        public const string LaserRifle = "laser_rifle";
         public const int GrenadeStack = 10;
 
         /// <summary>
@@ -200,12 +204,14 @@ namespace CityX.Items
         public const string RifleAmmo = "rifle_ammo";
         public const string ShotgunShells = "shotgun_shells";
         public const string RpgRockets = "rpg_rockets";
+        public const string EnergyCells = "energy_cells";
 
         /// <summary>The most rounds of each kind one bag slot holds.</summary>
         public const int PistolAmmoStack = 240;
         public const int RifleAmmoStack = 300;
         public const int ShotgunShellStack = 60;
         public const int RpgRocketStack = 6;
+        public const int EnergyCellStack = 300;
 
         private static readonly Dictionary<string, ItemDefinition> Items = WithFurniture(WithHoodies(WithCapes(WithCaps(WithStones(WithBottles(WithGloves(new Dictionary<string, ItemDefinition>
         {
@@ -293,6 +299,8 @@ namespace CityX.Items
             [Shotgun] = new ItemDefinition(Shotgun, "Pump Shotgun", "weapon", EquipSlots.Primary, 1),
             // The RPG (2026-11-19, docs/RPG.md): a rocket that flies and bursts, loaded one at a time at the muzzle. Weapons/FirearmProfile.RPG.
             [RPG] = new ItemDefinition(RPG, "RPG", "weapon", EquipSlots.Primary, 1),
+            [LaserPistol] = new ItemDefinition(LaserPistol, "Laser Pistol", "weapon", EquipSlots.Primary, 1),
+            [LaserRifle] = new ItemDefinition(LaserRifle, "Laser Rifle", "weapon", EquipSlots.Primary, 1),
             // Right-click a wall with it to paint graffiti (GraffitiMenuView).
             [SprayCan] = new ItemDefinition(SprayCan, "Spray Can", "tool", EquipSlots.Primary, 1),
             [PhizzCan] = new ItemDefinition(PhizzCan, "PHIZZ Banana Soda", DrinkCategory, EquipSlots.Primary, EndlessStack),
@@ -362,6 +370,7 @@ namespace CityX.Items
             [RifleAmmo] = new ItemDefinition(RifleAmmo, "Rifle Ammo", AmmoCategory, string.Empty, RifleAmmoStack),
             [ShotgunShells] = new ItemDefinition(ShotgunShells, "Shotgun Shells", AmmoCategory, string.Empty, ShotgunShellStack),
             [RpgRockets] = new ItemDefinition(RpgRockets, "RPG Rockets", AmmoCategory, string.Empty, RpgRocketStack),
+            [EnergyCells] = new ItemDefinition(EnergyCells, "Energy Cells", AmmoCategory, string.Empty, EnergyCellStack),
         })))))));
 
         /// <summary>Furniture carried in the bag (FurnitureItems): never worn or held, put down in a room of one's own.</summary>
@@ -449,7 +458,7 @@ namespace CityX.Items
         public static bool HasEdge(string itemId) => itemId == CombatSword || itemId == SpikeSword || itemId == KitchenKnife || itemId == Machete;
 
         /// <summary>A gun held in one hand, which Dual Pistols pairs with another in the other hand (docs/DUAL_PISTOLS.md).</summary>
-        public static bool IsHandgun(string itemId) => itemId == Pistol;
+        public static bool IsHandgun(string itemId) => itemId == Pistol || itemId == LaserPistol;
 
         /// <summary>A coat: worn over a shirt, which goes under it in the top slot (Character.TopLayers).</summary>
         public static bool IsCoat(string itemId) =>

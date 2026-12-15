@@ -380,3 +380,44 @@ the handguards inside the cradle's box, the muzzle, butt and charging handle in 
 shouldered aim, the reload) pass unchanged. Pictures: `FirearmCapture.RenderTheAK47`.
 
 Not done: no wood grain or wear (no textures on guns); the magazine shows a round at its lips empty or full.
+
+## Update 2026-12-14: what a shot shows, and how a gun feels
+
+Owner: "can you make the bullet trails look better and just do what you can to improve the gunplay as a whole ... do some research to what modern
+games do to make the most fun shooter gameplay". What the research keeps coming back to: every shot answered at once on every channel (the
+gun, the picture, the target, the ear), a miss that tells you where it went, recoil that is learnt and not rolled, hits and kills told apart, and
+input that is never lost. What we had was the exact shot, the learnable kick, the hit and kill ticks and markers. What was missing:
+
+| What | How |
+|---|---|
+| **The trail** (`BulletTracer`) | the whole path shows for two frames, then its tail runs to the hit, thinner at the gun: it says which way the shot went. Still no travel time: the hit end is lit first |
+| **Smoke** (`BulletWake`) | a thin thread down the path for half a second, widening and wavering as it thins; 18 at most |
+| **The flame** (`MuzzleFlame`) | a spiky star facing the eye and a tongue down the barrel, flat white, yellow and orange; turned and sized anew each shot; sized by the gun (`FirearmProfile.FlameMetres`). The flash's light reaches 8 m (was 1.5) |
+| **Where it lands** (`BulletImpacts`) | dust back out, chips, sparks, a hole that stays 25 s (80 at most), a smack from there. Nothing showed before. Not on bodies (blood) or glass (its own holes); no hole on what can move off |
+| **The last rounds** (`GunFeel.LastRoundsPitch`) | the last fifth of a magazine rings, each round higher |
+| **The jolt** (`GunShot.JoltMetres`) | a shot nudges the picture: a shotgun's is felt, an automatic's buzzes; a kill's a little more |
+| **An early press** (`GunTrigger`) | a click up to 0.12 s before the gun is ready is kept and fires as soon as it can |
+| **Shots going past** (`ShotSounds.PassedBy`) | another's shot that passes within 2.6 m of your head cracks by, from its side |
+
+All of it but the last-rounds ring, the jolt and the trigger is shown on every player's screen: the same calls are in the shooter's shot, in a
+copy's (`PistolWeapon.OnRemoteShot`) and in the Shoota's. No damage, rate, spread or recoil number changed.
+
+Not done, for the owner to say: headshots (they said the multiplier is theirs to decide), a crosshair that opens with the spread (running and
+spraying do spread since 2026-10-14, and the dot does not say so), aim help on a controller, real recordings in place of the made sounds.
+
+## Update 2026-12-14: the laser pistol and the laser rifle
+
+Owner: "make a basic laser pistol and then laser rifle that is like an automatic rifle". Items `laser_pistol` (rare) and `laser_rifle` (very rare),
+`/equip laserpistol`, `/equip laserrifle`; both load `energy_cells` (`/spawn cells`). The numbers, the look, the red and the sound are mine.
+
+| | Laser pistol | Laser rifle |
+|---|---|---|
+| Fires | once a press, 5.5 a second | while held, 10 a second |
+| Damage | 24 (Glock 20) | 36 (AK-47 50) |
+| In a cell | 20 | 40 |
+| Kick | half the Glock's | a short climb, then nearly still |
+
+They are `PistolWeapon`s like the others: `FirearmProfile.LaserColour` makes a gun a laser (the streak in that colour, thicker, no smoke; a scorch
+and coloured sparks where it lands; no brass). Shots are as instant as a bullet's. The models (`SourceArt/Laser/laser_model.py`, our own design)
+keep the Glock's and the AK-47's holds and part names, so those reloads play on them; two laser pistols pair as two Glocks do. The shot is
+`laser_sound.py`'s.

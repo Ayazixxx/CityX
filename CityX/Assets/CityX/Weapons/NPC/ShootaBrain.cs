@@ -504,11 +504,17 @@ namespace CityX.Weapons
                         }
                     }
                 }
+                if (GlassPenetration.EndsOnASurface(hit, panes, end) && hit.collider.GetComponentInParent<IDamageable>() == null)
+                {
+                    BulletImpacts.At(hit.point, hit.normal, direction, hit.collider);
+                }
             }
 
             // What the player sees and hears of it: the flash, the crack, the tracer down the true path, the brass, the bolt.
             StreetNews.TellShot(origin, gameObject);
-            FirearmEffects.Flash(_gun.MuzzleFlashObject, 0.05f);
+            FirearmEffects.Flash(_gun.MuzzleFlashObject, PistolWeapon.MuzzleFlashSeconds);
+            MuzzleFlame.Show(_gun.MuzzleFlashObject, _profile.FlameMetres, _profile.FlameTint);
+            ShotSounds.PassedBy(origin, end);
             if (_gun.MuzzleSparks != null)
             {
                 _gun.MuzzleSparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);

@@ -240,6 +240,10 @@ namespace CityX.Character
         /// </summary>
         private bool _isAimingGun;
 
+        /// <summary>The finger on the gun's trigger, and on the left hand's of a pair.</summary>
+        private GunTrigger _trigger;
+        private GunTrigger _leftTrigger;
+
         /// <summary>Right-click's aim is held with a thrown weapon that has its own aim (IAimedThrow).</summary>
         private bool _throwAiming;
         private float _nextWeaponSwitch;

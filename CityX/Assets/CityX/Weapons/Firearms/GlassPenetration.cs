@@ -24,6 +24,15 @@ namespace CityX.Weapons
         /// <summary>A bullet's damage after <paramref name="panes"/> panes, as a share of its own.</summary>
         public static float DamageShare(int panes) => Mathf.Pow(DamageKeptPerPane, Mathf.Max(0, panes));
 
+        /// <summary>
+        /// Whether a shot <see cref="Follow"/> has carried ended ON the surface in <paramref name="hit"/> (a wall, the street, a prop), not in its
+        /// last pane of glass nor out in the air: what a bullet's dust and its hole go on (BulletImpacts).
+        /// </summary>
+        public static bool EndsOnASurface(RaycastHit hit, int panes, Vector3 end)
+        {
+            return panes < MaxPanes && hit.collider != null && (hit.point - end).sqrMagnitude < 1e-4f;
+        }
+
         /// <summary>The next thing along a shot's line from a point, within a distance; the shooter's own trace (what it skips is its own).</summary>
         public delegate bool Trace(Vector3 from, float distance, out RaycastHit hit);
 

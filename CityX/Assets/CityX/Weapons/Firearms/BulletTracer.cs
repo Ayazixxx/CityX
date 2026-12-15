@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CityX.Weapons
@@ -19,10 +20,13 @@ namespace CityX.Weapons
     /// the real hit has already resolved, exactly the relationship CS:GO's
     /// own tracers have to its (also hitscan) shots.
     ///
-    /// A PLAIN LineRenderer, NOT A MOVING PROJECTILE -- drawing the full
-    /// line immediately and fading it out is what "zero travel time" looks
-    /// like; animating a dot crawling from A to B would visually reintroduce
-    /// the travel time this is explicitly trying not to have.
+    /// A LineRenderer, NOT A MOVING PROJECTILE: the whole line is there at
+    /// once, the hit end lit first, so the shot still lands with no travel
+    /// time. THEN ITS TAIL RUNS TO THE HIT (<see cref="TailAt"/>; owner,
+    /// 2026-12-14: "make the bullet trails look better"): a line that stood
+    /// still and faded said where a shot had been, never which way it went.
+    /// Behind it hangs a thread of smoke (<see cref="BulletWake"/>). A laser's
+    /// is the same in its own colour, thicker, with no smoke.
     /// </summary>
     // LAST: the start is read from the muzzle after the arms are solved and the pistol's kick is laid on (order 100).
     [DefaultExecutionOrder(200)]
@@ -66,7 +70,8 @@ namespace CityX.Weapons
 
         private static readonly Color GlowColour = new Color(1.0f, 0.68f, 0.22f);
 
-        private static Texture2D _texture;
+        /// <summary>The streak's picture and material for each glow: the bullets' gold, and each laser's own.</summary>
+        private static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
 
         /// <summary>
         /// How long the streak stays visible -- short enough to read as an
@@ -76,11 +81,20 @@ namespace CityX.Weapons
         /// </summary>
         public const float LifetimeSeconds = 0.12f;
 
+        /// <summary>How long the whole path shows before its tail lets go of the gun: two frames.</summary>
+        public const float WholeSeconds = 0.03f;
+
+        /// <summary>The streak at the gun is this share as thick as at the hit: drawn out behind the bullet.</summary>
+        public const float TailThickness = 0.55f;
+
+        /// <summary>How much thicker than a bullet's a laser's is.</summary>
+        public const float LaserThickness = 1.7f;
+
         public const float Width = 0.008f;   // world-space FLOOR only (was 0.015, which at close range was wider than PixelWidth asks for); see PixelWidth
 
-        private static Material _material;
-
         private LineRenderer _line;
+        private Vector3 _start;
+        private Vector3 _end;
         private float _elapsed;
 
         /// <summary>
@@ -104,12 +118,17 @@ namespace CityX.Weapons
         /// muzzle WAS on the click frame left the streak hanging in the air
         /// beside a gun that had already moved -- the "wrong direction" look.
         /// </summary>
-        public static BulletTracer Spawn(Vector3 start, Vector3 end, Transform follow)
+        /// <remarks><paramref name="laser"/>: a laser's shot in this colour, not a bullet.</remarks>
+        public static BulletTracer Spawn(Vector3 start, Vector3 end, Transform follow, Color? laser = null)
         {
             var go = new GameObject("BulletTracer");
             var tracer = go.AddComponent<BulletTracer>();
             tracer._follow = follow;
-            tracer.Init(start, end);
+            tracer.Init(start, end, laser);
+            if (!laser.HasValue)
+            {
+                BulletWake.Leave(start, end);
+            }
             return tracer;
         }
 
@@ -117,29 +136,40 @@ namespace CityX.Weapons
 
         private void LateUpdate()
         {
-            if (_follow != null && _line != null)
+            if (_follow != null)
             {
                 if (_elapsed < FollowSeconds)
                 {
-                    _line.SetPosition(0, _follow.position);
+                    _start = _follow.position;
                 }
                 else
                 {
                     _follow = null;   // let go: from here on the beam stays where it is
                 }
             }
+            _line.SetPosition(0, Vector3.Lerp(_start, _end, TailAt(_elapsed)));
         }
 
-        private void Init(Vector3 start, Vector3 end)
+        /// <summary>How far along the path the streak's tail is, 0 at the gun to 1 at the hit: it waits, then runs, ever faster.</summary>
+        public static float TailAt(float seconds)
         {
+            float t = Mathf.Clamp01((seconds - WholeSeconds) / (LifetimeSeconds - WholeSeconds));
+            return t * t;
+        }
+
+        private void Init(Vector3 start, Vector3 end, Color? laser)
+        {
+            _start = start;
+            _end = end;
+            float thickness = GlowWidthRatio * (laser.HasValue ? LaserThickness : 1.0f);
             _line = gameObject.AddComponent<LineRenderer>();
-            _line.material = EnsureMaterial();
+            _line.sharedMaterial = laser.HasValue ? MaterialFor(laser.Value) : EnsureMaterial();
             _line.textureMode = LineTextureMode.Stretch;
             _line.numCapVertices = 0;
             _line.numCornerVertices = 0;
             _line.useWorldSpace = true;
-            _line.startWidth = WorldWidthAt(start) * GlowWidthRatio;
-            _line.endWidth = WorldWidthAt(end) * GlowWidthRatio;
+            _line.startWidth = WorldWidthAt(start) * thickness * TailThickness;
+            _line.endWidth = WorldWidthAt(end) * thickness;
             _line.startColor = Color.white;   // the texture carries the colours
             _line.endColor = Color.white;
             _line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -179,40 +209,42 @@ namespace CityX.Weapons
         public static void Warm()
         {
             EnsureMaterial();
+            BulletWake.EnsureMaterial();
         }
 
         /// <summary>
         /// One shared material for every tracer, URP's Particles/Unlit, ALPHA-BLENDED: the streak covers what is behind it. It was additive until
         /// 2026-10-26 (owner: "make the bullet trails less transparent"): added light all but vanishes against a bright sky or a pale wall.
         /// </summary>
-        public static Material EnsureMaterial()
+        public static Material EnsureMaterial() => MaterialFor(GlowColour);
+
+        /// <summary>The same for a streak whose glow is <paramref name="glow"/> (a laser's colour), made once for each.</summary>
+        public static Material MaterialFor(Color glow)
         {
-            if (_material != null)
+            if (Materials.TryGetValue(glow, out Material known) && known != null)
             {
-                return _material;
+                return known;
             }
-            _material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-            _material.color = Color.white;
+            var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { hideFlags = HideFlags.DontSave };
+            material.color = Color.white;
             // Set up fully: given only _Surface and _Blend it drew as a solid, and the cel look's black lines traced it into a black streak.
-            CityX.Character.SeeThroughMaterial.Apply(_material, additive: false);
-            _material.SetTexture("_BaseMap", StreakTexture());
-            _material.mainTexture = StreakTexture();
-            return _material;
+            CityX.Character.SeeThroughMaterial.Apply(material, additive: false);
+            Texture2D streak = StreakTexture(glow);
+            material.SetTexture("_BaseMap", streak);
+            material.mainTexture = streak;
+            Materials[glow] = material;
+            return material;
         }
 
         /// <summary>
-        /// The streak's look, made once in code (no image file): across it a near-white core in a gold glow fading to nothing at the edges, with
+        /// The streak's look, made in code (no image file): across it a near-white core in a glow fading to nothing at the edges, with
         /// three faint wisps winding through the glow; along it (muzzle to hit) brightening toward the front, the bullet's end. Its alpha is how
         /// solid each part is.
         /// </summary>
-        public static Texture2D StreakTexture()
+        private static Texture2D StreakTexture(Color glowColour)
         {
-            if (_texture != null)
-            {
-                return _texture;
-            }
             const int along = 128, across = 32;
-            _texture = new Texture2D(along, across, TextureFormat.RGBA32, false)
+            var texture = new Texture2D(along, across, TextureFormat.RGBA32, false)
             {
                 name = "BulletTracerStreak", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave,
             };
@@ -236,13 +268,13 @@ namespace CityX.Weapons
                     }
                     float glowShare = glow + wisps;
                     float strength = Mathf.Clamp01((core + glowShare) * front * ends);
-                    Color colour = Color.Lerp(GlowColour, CoreColour, core / Mathf.Max(core + glowShare, 1e-4f));
+                    Color colour = Color.Lerp(glowColour, CoreColour, core / Mathf.Max(core + glowShare, 1e-4f));
                     pixels[y * along + x] = new Color(colour.r, colour.g, colour.b, strength);
                 }
             }
-            _texture.SetPixels32(pixels);
-            _texture.Apply(false, true);
-            return _texture;
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
         /// <summary>

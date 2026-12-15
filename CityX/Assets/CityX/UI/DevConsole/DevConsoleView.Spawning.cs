@@ -692,6 +692,15 @@ namespace CityX.UI
                 case "rocket":
                 case "rocketlauncher": return ItemRegistry.RPG;
                 case "glock": return ItemRegistry.Pistol;
+                case "laser":
+                case "laserpistol":
+                case "laser_pistol": return ItemRegistry.LaserPistol;
+                case "laserrifle":
+                case "laser_rifle": return ItemRegistry.LaserRifle;
+                case "cells":
+                case "energycells":
+                case "energy_cells":
+                case "laserammo": return ItemRegistry.EnergyCells;
                 case "brick": return ThrowingStoneKinds.Brick;
                 case "rock":
                 case "stone": return ThrowingStoneKinds.Rock;

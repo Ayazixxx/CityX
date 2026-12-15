@@ -19,12 +19,14 @@ namespace CityX.WeaponsEditor
         public const string RifleAmmoPath = Folder + "/RifleAmmo.prefab";
         public const string ShotgunShellsPath = Folder + "/ShotgunShells.prefab";
         public const string RpgRocketsPath = Folder + "/RpgRockets.prefab";
+        public const string EnergyCellsPath = Folder + "/EnergyCells.prefab";
 
         /// <summary>Rounds in one box: a pistol's two magazines, an AK's two, a dozen shells, a pair of rockets.</summary>
         public const int PistolRounds = 30;
         public const int RifleRounds = 60;
         public const int ShotgunShellCount = 12;
         public const int RocketCount = 2;
+        public const int CellShots = 60;
 
         private const float Scale = 1.3f;
 
@@ -47,6 +49,7 @@ namespace CityX.WeaponsEditor
             BuildRifle();
             BuildShotgun();
             BuildRockets();
+            BuildEnergyCells();
         }
 
         /// <summary>A small cardboard box, a yellow band round it, its rounds standing in rows with their copper tips out of the open top.</summary>
@@ -141,6 +144,22 @@ namespace CityX.WeaponsEditor
                 part.gameObject.AddComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
             }
             return Save(root, RpgRocketsPath, ItemRegistry.RpgRockets, RocketCount, "RPG");
+        }
+
+        /// <summary>The laser guns' cells: three upright in a dark cradle, each a steel cylinder with the lasers' red light in a window round it.</summary>
+        public static GameObject BuildEnergyCells()
+        {
+            var root = Root("EnergyCells");
+            Material dark = Mat("AmmoDark", Dark, 0.5f, 0.35f), steel = LaserGunBuilder.Material("LaserMetal"), light = LaserGunBuilder.Material("LaserGlow");
+            Cube(root, "Cradle", Vector3.up * 0.02f * Scale, new Vector3(0.20f, 0.04f, 0.08f) * Scale, dark);
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 at = new Vector3((i - 1) * 0.06f, 0.0f, 0.0f) * Scale;
+                Cylinder(root, "Cell", at + Vector3.up * 0.07f * Scale, 0.024f * Scale, 0.10f * Scale, steel);
+                Cylinder(root, "Window", at + Vector3.up * 0.08f * Scale, 0.0248f * Scale, 0.045f * Scale, light);
+                Cylinder(root, "Cap", at + Vector3.up * 0.126f * Scale, 0.017f * Scale, 0.014f * Scale, dark);
+            }
+            return Save(root, EnergyCellsPath, ItemRegistry.EnergyCells, CellShots, "Laser Guns");
         }
 
         private static GameObject Root(string name)
