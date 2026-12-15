@@ -383,6 +383,7 @@ namespace CityX.Weapons
                 HitSomething = true,
                 HitDamageable = landing.InSomeone,
                 Killed = landing.Killed,
+                Headshot = landing.Head,
                 Point = landing.Point,
                 Aiming = aiming,
             });

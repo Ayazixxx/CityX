@@ -405,8 +405,8 @@ input that is never lost. What we had was the exact shot, the learnable kick, th
 All of it but the last-rounds ring, the jolt and the trigger is shown on every player's screen: the same calls are in the shooter's shot, in a
 copy's (`PistolWeapon.OnRemoteShot`) and in the Shoota's. No damage, rate, spread or recoil number changed.
 
-Not done, for the owner to say: headshots (they said the multiplier is theirs to decide), a crosshair that opens with the spread (running and
-spraying do spread since 2026-10-14, and the dot does not say so), aim help on a controller, real recordings in place of the made sounds.
+The crosshair stays still (owner, 2026-12-15: "no crosshair shouldnt move"), though running and spraying do spread the shots. Not done: aim help
+on a controller, real recordings in place of the made sounds.
 
 ## Update 2026-12-14: the laser pistol and the laser rifle
 
@@ -424,3 +424,16 @@ They are `PistolWeapon`s like the others: `FirearmProfile.LaserColour` makes a g
 and coloured sparks where it lands; no brass). Shots are as instant as a bullet's. The models (`SourceArt/Laser/laser_model.py`, our own design)
 keep the Glock's and the AK-47's holds and part names, so those reloads play on them; two laser pistols pair as two Glocks do. The shot is
 `laser_sound.py`'s.
+
+## Update 2026-12-15: headshots
+
+Owner, 2026-10-14: headshots are critical hits; of how much more they do, 2026-12-15: "you figure it out". **One and a half times** (`Headshot`), for a
+player's bullets, lasers, bolts and arrows. A Glock's five shots on a plain body become four, the laser pistol's five become three, the laser rifle's
+three become two, the AK-47's two stay two: aim is paid, and no fight becomes one shot (the owner's rule: fights last). The shotgun has none (its
+pattern is already at its best up close), nor have enemies' guns (their shots scatter by a roll). Armour and a guard stop it as any shot.
+
+- Shown in gold: the number (a critical hit's, as a backstab's is), the marker on the crosshair, and a ping of its own; a killing one has the kill's red
+  and both sounds.
+- **The whole head counts.** A body's capsule is 0.26 m round and its head 0.35, so nearly half of a head could be shot through. Players' shots now stop
+  on the head as drawn (`Headshot.TryTrace`, in `PistolWeapon`'s own trace, so other players' copies of the shot end there too).
+- A body with no `head` bone (the Crimson Claw) has none.

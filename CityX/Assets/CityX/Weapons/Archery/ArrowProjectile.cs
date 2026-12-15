@@ -84,6 +84,9 @@ namespace CityX.Weapons
 
             /// <summary>...and that killed it.</summary>
             public bool Killed;
+
+            /// <summary>It went in at the head (Headshot).</summary>
+            public bool Head;
         }
 
         /// <summary>A flying arrow has landed (not a cosmetic one, and not a shot whose hit was decided at the loose).</summary>
@@ -114,7 +117,7 @@ namespace CityX.Weapons
             if (hitSomething && !cosmetic)
             {
                 var shot = prefab != null ? prefab.GetComponent<ArrowProjectile>() : null;
-                Strike(hit.collider, damage, traceFrom, penetration, striker, hit.point, burning, shot != null && shot.Blunt, out _, out _);
+                Strike(hit.collider, damage, traceFrom, penetration, striker, hit.point, burning, shot != null && shot.Blunt, out _, out _, out _);
             }
             Vector3 seen = hitPoint - shownFrom;
             ArrowProjectile shown = Show(prefab, shownFrom, hitPoint, hitSomething ? hit.collider : null,
@@ -285,7 +288,7 @@ namespace CityX.Weapons
                 var landing = new Landing { Point = hit.point };
                 if (!Cosmetic)
                 {
-                    Strike(hit.collider, _damage, from, _penetration, _striker, hit.point, Burning, Blunt, out landing.InSomeone, out landing.Killed);
+                    Strike(hit.collider, _damage, from, _penetration, _striker, hit.point, Burning, Blunt, out landing.InSomeone, out landing.Killed, out landing.Head);
                 }
                 Stick(hit.point, direction, hit.collider);
                 if (!Cosmetic && _fromTheString)
@@ -331,19 +334,22 @@ namespace CityX.Weapons
         /// that killed them.
         /// </summary>
         private static void Strike(Collider what, float damage, Vector3 from, float penetration, GameObject striker, Vector3 point, bool burning,
-            bool blunt, out bool someone, out bool killed)
+            bool blunt, out bool someone, out bool killed, out bool head)
         {
             someone = false;
             killed = false;
+            head = false;
             IDamageable target = what.GetComponentInParent<IDamageable>();
             if (target == null || (!target.IsAlive && !Dismemberer.TakesCorpseHits(target)))   // a corpse can still be taken apart (docs/DISMEMBERMENT.md)
             {
                 return;
             }
             someone = target.IsAlive;
+            head = !blunt && Headshot.Is(target, from, point - from);
             using (new DamageContext.BloodlessScope(blunt || DamageContext.Bloodless))
+            using (DamageContext.Critically(head))
             {
-                DamageContext.Strike(target, damage, from, CombatTuning.HitstunSeconds * 0.5f, DamageKind.Physical, penetration, point, striker);
+                DamageContext.Strike(target, damage * (head ? Headshot.Multiplier : 1.0f), from, CombatTuning.HitstunSeconds * 0.5f, DamageKind.Physical, penetration, point, striker);
             }
             killed = someone && !target.IsAlive;
             if (burning)

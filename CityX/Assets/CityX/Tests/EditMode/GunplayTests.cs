@@ -106,6 +106,18 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void AHeadIsHitWhereTheLineGoesThroughItAndNotBesideItOrBehind()
+        {
+            var head = new Vector3(0.0f, 2.2f, 10.0f);
+            Assert.IsTrue(Headshot.Meets(new Vector3(0.0f, 2.2f, 0.0f), Vector3.forward, head, 0.35f, out float distance));
+            Assert.AreEqual(9.65f, distance, 1e-3f);
+            Assert.IsTrue(Headshot.Meets(new Vector3(0.33f, 2.2f, 0.0f), Vector3.forward, head, 0.35f, out _), "the edge of it");
+            Assert.IsFalse(Headshot.Meets(new Vector3(0.37f, 2.2f, 0.0f), Vector3.forward, head, 0.35f, out _), "past its edge");
+            Assert.IsFalse(Headshot.Meets(new Vector3(0.0f, 1.5f, 0.0f), Vector3.forward, head, 0.35f, out _), "the chest");
+            Assert.IsFalse(Headshot.Meets(new Vector3(0.0f, 2.2f, 20.0f), Vector3.forward, head, 0.35f, out _), "behind the shooter");
+        }
+
+        [Test]
         public void EveryGunHasAFlameAndOnlyTheOnesWithPowderDo()
         {
             Assert.Greater(FirearmProfile.Glock().FlameMetres, 0.0f);

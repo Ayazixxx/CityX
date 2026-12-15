@@ -1393,7 +1393,8 @@ namespace CityX.Weapons
                         var damageable = hit.collider.GetComponentInParent<IDamageable>();
                         if (damageable != null)
                         {
-                            AddToBlast(damageable, hit.point, GlassPenetration.DamageShare(panes) * Profile.DamageShareAt(Vector3.Distance(muzzlePosition, hit.point)));
+                            AddToBlast(damageable, hit.point, GlassPenetration.DamageShare(panes) * Profile.DamageShareAt(Vector3.Distance(muzzlePosition, hit.point)),
+                                pellets == 1 && Headshot.Is(damageable, hit.point - pelletDirection * HeadLookBack, pelletDirection));
                         }
                         if (burning)
                         {
@@ -1428,14 +1429,19 @@ namespace CityX.Weapons
             // Armor Penetration goes with it: a bullet is a blow armour stops and a block can deflect.
             bool hitDamageable = Blast.Count > 0;
             bool killed = false;
+            bool headshot = false;
             PlayerVitals shooter = wielder != null ? wielder.GetComponent<PlayerVitals>() : null;
             int firearmDamage = shooter != null ? shooter.Stats[StatId.FirearmDamage] : 0;
             float penetration = shooter != null ? shooter.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             foreach (BlastHit struck in Blast)
             {
-                float actualDamage = CombatTuning.DamageFor(Profile.Damage, firearmDamage) * struck.Share;
+                float actualDamage = CombatTuning.DamageFor(Profile.Damage, firearmDamage) * struck.Share * (struck.Head ? Headshot.Multiplier : 1.0f);
+                headshot |= struck.Head;
                 // No hitstun: a bullet interrupts nothing (pistol.gd's own take_damage passes none either).
-                DamageContext.Strike(struck.Body, actualDamage, origin, 0.0f, DamageKind.Bullet, penetration, struck.Point, wielder);
+                using (DamageContext.Critically(struck.Head))
+                {
+                    DamageContext.Strike(struck.Body, actualDamage, origin, 0.0f, DamageKind.Bullet, penetration, struck.Point, wielder);
+                }
                 if (burning)
                 {
                     FireEnhancementAbility.Burn(struck.Body, struck.Point, wielder);
@@ -1482,6 +1488,7 @@ namespace CityX.Weapons
                 Fired = true,
                 HitSomething = realHit,
                 HitDamageable = hitDamageable,
+                Headshot = headshot,
                 Killed = killed,
                 BarrelBlocked = barrelBlocked,
                 Point = shotEnd,
@@ -1506,11 +1513,17 @@ namespace CityX.Weapons
             public IDamageable Body;
             public Vector3 Point;
             public float Share;
+
+            /// <summary>Through its head (Headshot).</summary>
+            public bool Head;
         }
 
         private static readonly System.Collections.Generic.List<BlastHit> Blast = new System.Collections.Generic.List<BlastHit>();
 
-        private static void AddToBlast(IDamageable body, Vector3 point, float share)
+        /// <summary>A shot's line is asked about a head from this far before where it landed, metres: in front of the body, past anything that blocked it.</summary>
+        private const float HeadLookBack = 1.0f;
+
+        private static void AddToBlast(IDamageable body, Vector3 point, float share, bool head)
         {
             for (int i = 0; i < Blast.Count; i++)
             {
@@ -1522,7 +1535,7 @@ namespace CityX.Weapons
                     return;
                 }
             }
-            Blast.Add(new BlastHit { Body = body, Point = point, Share = share });
+            Blast.Add(new BlastHit { Body = body, Point = point, Share = share, Head = head });
         }
 
         private struct ShotTrace
@@ -1576,6 +1589,12 @@ namespace CityX.Weapons
                     best = candidate;
                     found = true;
                 }
+            }
+            // A head is wider than its body's capsule: a shot through the part of it that sticks out lands too.
+            if (Headshot.TryTrace(origin, direction, found ? bestDistance : distance, TargetLayers, wielder, out RaycastHit head))
+            {
+                best = head;
+                found = true;
             }
             return found;
         }

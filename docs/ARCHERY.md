@@ -71,14 +71,14 @@ What it is now:
 
 My choices, not the owner's words: every number above; keeping the damage and the flat ranges; the crosshair landing exactly within the flat
 range (the owner's 2026-10-28 shape, and the slingshot's 2026-11-16 ask) rather than Hanzo's drop from the first metre; no slowdown while drawn
-(Hanzo walks at 70%; the owner wants none, 2026-11-13) and no stamina or sway for holding a draw (Red Dead's); no headshots (the game has none
+(Hanzo walks at 70%; the owner wants none, 2026-11-13) and no stamina or sway for holding a draw (Red Dead's); headshots since 2026-12-15, docs/FIREARMS.md (it had none then
 for any weapon). The slingshot keeps its instant hit and its own hold; it shares the let-down.
 
 It is still posed by code (two arms by IK round a fixed line), not a Blender clip: the hands have to stay on the grip and the string at any
 aim, which IK does exactly. The legs are the gun's aim stance and walk. If it still reads as stiff in play, the next step is a clip for the
 trunk and legs under these arms (docs/SWORD_FULL_BODY.md's way).
 
-Not yet: a quiver on the back (and ammo for the bow), a foot on the crossbow's stirrup, headshots, the owner's models.
+Not yet: a quiver on the back (and ammo for the bow), a foot on the crossbow's stirrup, the owner's models.
 
 ## On the back, and a plain longbow (2026-12-06)
 

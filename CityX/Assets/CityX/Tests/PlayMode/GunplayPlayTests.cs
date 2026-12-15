@@ -21,6 +21,7 @@ namespace CityX.Tests
             _player = new GameObject("Shooter");
             _player.transform.position = new Vector3(500.0f, 0.0f, 500.0f);
             _gunObject = new GameObject("Gun");
+            _gunObject.AddComponent<SphereCollider>().isTrigger = true;   // its pickup's reach, as on the prefabs: solid, it stops the gun's own shot
             _gun = _gunObject.AddComponent<PistolWeapon>();
             _gunObject.transform.position = new Vector3(500.0f, 1.0f, 500.0f);
             var flash = new GameObject("MuzzleFlash");
@@ -76,6 +77,52 @@ namespace CityX.Tests
             Assert.IsTrue(Fire());
             Assert.AreEqual(shown + 1, BulletImpacts.Shown);
             Assert.AreEqual(holes, BulletImpacts.HolesLeft, "a hole was left on something that moves off");
+        }
+
+        /// <summary>A body with a head on it, as the game's are: a narrower capsule under a wide head.</summary>
+        private SparringDummy ABodyWithAHead()
+        {
+            Object.DestroyImmediate(_target);
+            _target = new GameObject("Body");
+            _target.transform.position = new Vector3(500.0f, 0.0f, 510.0f);
+            var capsule = _target.AddComponent<CapsuleCollider>();
+            capsule.height = 2.6f;
+            capsule.radius = 0.26f;
+            capsule.center = Vector3.up * 1.3f;
+            var head = new GameObject("head");
+            head.transform.SetParent(_target.transform, false);
+            head.transform.localPosition = Vector3.up * 2.25f;
+            var body = _target.AddComponent<SparringDummy>();
+            Physics.SyncTransforms();
+            return body;
+        }
+
+        [UnityTest]
+        public IEnumerator AShotInTheHeadHurtsHalfAsMuchAgainAndSaysSoAndTheWholeHeadCounts()
+        {
+            SparringDummy body = ABodyWithAHead();
+            yield return null;
+            GunShot last = default;
+            _gun.ShotResolved += shot => last = shot;
+            float Shot(float height, float aside)
+            {
+                float before = body.Health;
+                _gunObject.transform.position = new Vector3(500.0f + aside, height, 500.0f);
+                _player.transform.position = new Vector3(500.0f + aside, 0.0f, 500.0f);
+                Physics.SyncTransforms();
+                Assert.IsTrue(Fire());
+                return before - body.Health;
+            }
+            float chest = Shot(1.4f, 0.0f);
+            Assert.Greater(chest, 0.0f, "setup: the body was missed");
+            Assert.IsFalse(last.Headshot, "a shot in the chest is called a headshot");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(chest * Headshot.Multiplier, Shot(2.25f, 0.0f), 0.01f, "a shot in the head");
+            Assert.IsTrue(last.Headshot);
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(chest * Headshot.Multiplier, Shot(2.25f, 0.31f), 0.01f, "a shot through the side of the head, past the body's capsule");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(0.0f, Shot(2.25f, 0.4f), "a shot past the head hurt");
         }
 
         [UnityTest]

@@ -32,6 +32,9 @@ namespace CityX.Character
         /// <summary>...and it was something that takes damage (a body, not a wall).</summary>
         public bool HitDamageable;
 
+        /// <summary>...in the head (Headshot): confirmed in gold, with a sound of its own.</summary>
+        public bool Headshot;
+
         /// <summary>...and that hit killed it.</summary>
         public bool Killed;
 

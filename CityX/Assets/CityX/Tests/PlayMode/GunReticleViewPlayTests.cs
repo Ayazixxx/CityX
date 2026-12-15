@@ -154,6 +154,25 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator AHeadshotIsConfirmedInGold()
+        {
+            yield return Frames(2);
+
+            _gun.Raise(new GunShot { Fired = true, HitSomething = true, HitDamageable = true, Headshot = true });
+            yield return null;
+
+            Assert.IsTrue(_view.MarkerVisible);
+            Assert.IsTrue(Near(_view.MarkerColour, GunReticleView.HeadColour), $"headshot marker was {_view.MarkerColour}");
+
+            // Still up after a plain hit's whole duration.
+            yield return new WaitForSeconds(GunReticleView.HitMarkerSeconds + 0.05f);
+            Assert.IsTrue(_view.MarkerVisible, "a headshot marker faded no slower than a hit marker");
+
+            yield return new WaitForSeconds(GunReticleView.KillMarkerSeconds);
+            Assert.IsFalse(_view.MarkerVisible);
+        }
+
+        [UnityTest]
         public IEnumerator AMissDoesNotShowAMarkerAndNeitherDoesADryClick()
         {
             yield return Frames(2);

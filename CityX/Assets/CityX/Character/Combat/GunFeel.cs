@@ -39,6 +39,7 @@ namespace CityX.Character
         private static AudioClip _killTick;
         private static AudioClip _dryClick;
         private static AudioClip _lowTick;
+        private static AudioClip _headTick;
 
         /// <summary>The last fifth of a magazine is heard running out; a gun of fewer rounds than this is always about to.</summary>
         public const float LowShare = 0.2f;
@@ -189,6 +190,10 @@ namespace CityX.Character
         /// <summary>The tick that says a shot landed in someone, a kill's its own.</summary>
         private void Confirm(GunShot shot)
         {
+            if (shot.Headshot)
+            {
+                Play(HeadTick());   // with the kill's after it, when it killed
+            }
             if (shot.Killed)
             {
                 Play(KillTick());
@@ -197,7 +202,7 @@ namespace CityX.Character
                     _camera.AddShake(KillJoltMetres * CameraRecoilScale, KillJoltSeconds);
                 }
             }
-            else if (shot.HitDamageable)
+            else if (shot.HitDamageable && !shot.Headshot)
             {
                 Play(HitTick());
             }
@@ -247,6 +252,18 @@ namespace CityX.Character
                     Mathf.Sin(2.0f * Mathf.PI * 2400.0f * t) * Mathf.Exp(-t * 70.0f));
             }
             return _hitTick;
+        }
+
+        /// <summary>A headshot's: a bright struck-metal ping over a snap, unlike the hit's tick or the kill's two notes.</summary>
+        private static AudioClip HeadTick()
+        {
+            if (_headTick == null)
+            {
+                _headTick = Synthesise("gun-head-tick", 0.22f, (t, i) =>
+                    (Mathf.Sin(2.0f * Mathf.PI * 3150.0f * t) + 0.6f * Mathf.Sin(2.0f * Mathf.PI * 4720.0f * t)) * 0.6f * Mathf.Exp(-t * 24.0f)
+                    + Mathf.Sin(2.0f * Mathf.PI * 900.0f * t) * 0.7f * Mathf.Exp(-t * 110.0f));
+            }
+            return _headTick;
         }
 
         private static AudioClip KillTick()

@@ -12,7 +12,8 @@ namespace CityX.UI
     /// FROM THE THIRD-PERSON-SHOOTER RESEARCH (docs/THIRD_PERSON_PISTOL.md):
     ///  * HIT MARKER. A hit must be CONFIRMED on the reticle itself, and a
     ///    kill must read differently from a hit (four diagonal ticks: white and
-    ///    quick for a hit, red and longer for a kill).
+    ///    quick for a hit, gold for one in the head, red and longer for a
+    ///    kill).
     ///  * OBSTACLE PROMPT. When scenery is between the barrel and the target,
     ///    the crosshair turns red, so a shot never quietly goes into the wall
     ///    while the reticle looks clear.
@@ -31,6 +32,7 @@ namespace CityX.UI
     {
         public const float HitMarkerSeconds = 0.16f;
         public const float KillMarkerSeconds = 0.32f;
+        public const float HeadMarkerSeconds = 0.24f;
         public const float FirePulseSeconds = 0.10f;
 
         /// <summary>The crosshair's dot, white and see-through (owner, 2026-10-22: "change the crosshair to a white transparent dot"); fainter reloading.</summary>
@@ -38,6 +40,7 @@ namespace CityX.UI
         public static readonly Color ReloadingColour = new Color(1.0f, 1.0f, 1.0f, 0.2f);
         public static readonly Color BlockedColour = new Color(1.0f, 0.25f, 0.2f, 0.95f);
         public static readonly Color HitColour = new Color(1.0f, 1.0f, 1.0f, 1.0f);
+        public static readonly Color HeadColour = new Color(1.0f, 0.8f, 0.2f, 1.0f);   // the gold of a critical hit's number (DamageNumberLook)
         public static readonly Color KillColour = new Color(1.0f, 0.15f, 0.12f, 1.0f);
 
         /// <summary>A bow's draw brackets: how far from the dot they start and end, pixels, and their colour drawing and at full draw.</summary>
@@ -227,6 +230,10 @@ namespace CityX.UI
             if (shot.Killed)
             {
                 ShowMarker(KillColour, KillMarkerSeconds);
+            }
+            else if (shot.Headshot)
+            {
+                ShowMarker(HeadColour, HeadMarkerSeconds);
             }
             else if (shot.HitDamageable)
             {
