@@ -300,7 +300,13 @@ namespace CityX.Character
         private float MaxHealthNow => MaxHealth * EnemyLevels.BodyHealthTimes(_level);
 
         /// <summary>A blow of its own, at its level (its swipes and throws hit their target directly, not through DamageContext.Strike).</summary>
-        private float AtLevel(float damage) => damage * EnemyLevels.DamageTimes(_level);
+        private void Hurt(IDamageable body, float damage, float hitstunSeconds)
+        {
+            using (DamageContext.As(DamageKind.Physical, EnemyLevels.Penetration(_level)))
+            {
+                body.ApplyHit(damage * EnemyLevels.DamageTimes(_level), transform.position, hitstunSeconds);
+            }
+        }
 
         void ILevelledBody.TakeLevel(int level)
         {
@@ -832,7 +838,7 @@ namespace CityX.Character
             if (InFront(toTarget, ClawHitRadius, ClawHitHalfAngleDegrees) && WithinHeight(transform.position.y, _target.transform.position.y))
             {
                 _attackHitLanded = true;
-                _target.ApplyHit(AtLevel(AttackDamage), transform.position, CombatTuning.HitstunSeconds);
+                Hurt(_target, AttackDamage, CombatTuning.HitstunSeconds);
             }
         }
 

@@ -18,6 +18,12 @@ namespace CityX.Character
         public const float DamagePerPoint = 0.02f;
 
         /// <summary>
+        /// The penetration its blows gain a level, beside its points: since armour has no cap (2026-12-16) a player who went on putting points in
+        /// it could not be hurt by enemies of their own level. This much keeps one about as dangerous as it was.
+        /// </summary>
+        public const float PenetrationPerLevel = 1.5f;
+
+        /// <summary>
         /// For an enemy with no stats to spend (the Wraith, the Crimson Claw): its health grows this share a level, what the health points
         /// give a 100-health body and a little for the armour it cannot have.
         /// </summary>
@@ -37,6 +43,9 @@ namespace CityX.Character
 
         /// <summary>What an enemy of <paramref name="level"/>'s blows are multiplied by.</summary>
         public static float DamageTimes(int level) => 1.0f + LevelsAbove(level) * DamagePointsPerLevel * DamagePerPoint;
+
+        /// <summary>The penetration of an enemy of <paramref name="level"/>'s blows (ArmourRules).</summary>
+        public static float Penetration(int level) => LevelsAbove(level) * PenetrationPerLevel;
 
         /// <summary>What the health of an enemy with no stats is multiplied by at <paramref name="level"/>.</summary>
         public static float BodyHealthTimes(int level) => 1.0f + LevelsAbove(level) * BodyHealthPerLevel;

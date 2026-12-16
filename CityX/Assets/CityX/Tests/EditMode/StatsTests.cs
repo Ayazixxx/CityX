@@ -54,17 +54,17 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void APointsWorthIsCappedWhereItMustBe()
+        public void APointsWorthIsAsTheStatSays()
         {
             StatDefinition speed = StatCatalog.Get(StatId.MovementSpeed);
             Assert.AreEqual(0.05f, speed.Effect(5), 1e-5f);
-            Assert.AreEqual(speed.Cap, speed.Effect(1000), 1e-5f, "movement speed stops at its cap (the city has to stream in ahead of you)");
-            Assert.AreEqual(0.5f, StatCatalog.Get(StatId.CooldownReduction).Effect(1000), 1e-5f, "cooldowns never shrink past half");
+            Assert.Less(speed.Effect(100000), speed.Most, "movement speed only creeps towards its most (the city has to stream in ahead of you)");
             Assert.AreEqual(50.0f, StatCatalog.Get(StatId.MaxHealth).Effect(5), 1e-4f);
             Assert.AreEqual("+50 health", StatCatalog.Get(StatId.MaxHealth).Describe(5));
             Assert.AreEqual("+6% melee speed", StatCatalog.Get(StatId.MeleeSpeed).Describe(4));
-            Assert.AreEqual(0.5f, StatCatalog.RatingReduction(StatCatalog.RatingHalfPoint), 1e-5f, "100 armour stops half");
-            Assert.Less(StatCatalog.RatingReduction(1e6f), 1.0f, "armour never stops everything");
+            Assert.AreEqual("50 armour (33.3% less damage)", StatCatalog.Get(StatId.Armor).Describe(10));
+            Assert.AreEqual("50 penetration", StatCatalog.Get(StatId.ArmorPenetration).Describe(10));
+            Assert.AreEqual("50% shorter cooldowns", StatCatalog.Get(StatId.CooldownReduction).Describe(50));
         }
 
         [Test]
@@ -173,8 +173,8 @@ namespace CityX.Tests
             vitals.TakePoison(8.0f);
             Assert.AreEqual(3.2f, before - vitals.Health, 1e-3f, "poison is a spell's");
 
-            // Armour penetration ignores a share of the armour: half of 100 leaves 50, which stops a third.
-            Assert.AreEqual(20.0f * (1.0f - 50.0f / 150.0f), Hit(vitals, 20.0f, DamageKind.Physical, 0.5f), 1e-3f);
+            // Armour penetration is a rating set against it: 100 armour against 50 penetration stops 100 of 250.
+            Assert.AreEqual(20.0f * (1.0f - 100.0f / 250.0f), Hit(vitals, 20.0f, DamageKind.Physical, 50.0f), 1e-3f);
 
             before = vitals.Health;
             vitals.TakeDamage(10.0f);
@@ -196,11 +196,11 @@ namespace CityX.Tests
             vitals.Roll = () => 0.2f;   // over 10%: an ordinary block, a quarter of the damage
             Assert.AreEqual(20.0f * CombatTuning.BlockDamageMultiplier, Hit(vitals, 20.0f, DamageKind.Physical, 0.0f), 1e-3f);
 
-            vitals.Stats[StatId.BlockChance] = 10;   // 10% + 20%
+            vitals.Stats[StatId.BlockChance] = 10;   // about 38%
             vitals.StartBlock();
-            Assert.AreEqual(0.0f, Hit(vitals, 20.0f, DamageKind.Physical, 0.0f), 1e-3f, "30% now beats the roll of 20%");
+            Assert.AreEqual(0.0f, Hit(vitals, 20.0f, DamageKind.Physical, 0.0f), 1e-3f, "38% now beats the roll of 20%");
             vitals.StartBlock();
-            Assert.Greater(Hit(vitals, 20.0f, DamageKind.Physical, 0.5f), 0.0f, "half penetration halves the chance to 15%: the roll of 20% gets through");
+            Assert.Greater(Hit(vitals, 20.0f, DamageKind.Physical, 200.0f), 0.0f, "200 penetration cuts the chance to about 17%: the roll of 20% gets through");
 
             vitals.EndBlock();
             vitals.Roll = () => 0.0f;
@@ -250,7 +250,7 @@ namespace CityX.Tests
             vitals.Stats[StatId.CastSpeed] = 10;
             vitals.Stats[StatId.CooldownReduction] = 30;
             Assert.AreEqual(1.15f, PlayerVitals.SpeedOf(vitals, StatId.CastSpeed), 1e-5f);
-            Assert.AreEqual(0.7f, PlayerVitals.CooldownFactorOf(vitals), 1e-5f);
+            Assert.AreEqual(1.0f / 1.6f, PlayerVitals.CooldownFactorOf(vitals), 1e-5f, "30 points have a cooldown over 1.6 times as soon");
         }
 
         [Test]

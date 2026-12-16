@@ -183,10 +183,13 @@ namespace CityX.Tests
             Physics.SyncTransforms();
             var report = new System.Text.StringBuilder();
             var failures = new System.Collections.Generic.List<string>();
-            foreach ((string name, Vector2 stick, bool sprint) in new[]
-                { ("walking", Vector2.up, false), ("strafing", Vector2.right, false), ("backing up", Vector2.down, false), ("sprinting", Vector2.up, true) })
+            foreach ((string name, Vector2 stick, bool sprint, int quick) in new[]
+                { ("walking", Vector2.up, false, 0), ("strafing", Vector2.right, false, 0), ("backing up", Vector2.down, false, 0), ("sprinting", Vector2.up, true, 0),
+                  ("sprinting with 40 points in Movement Speed", Vector2.up, true, 40), ("sprinting with 200", Vector2.up, true, 200), ("strafing with 200", Vector2.right, false, 200) })
             {
                 PlayerLocomotion locomotion = Spawn(new Vector3(0.0f, 0.05f, 0.0f));
+                _player.GetComponent<PlayerVitals>().Stats[StatId.MovementSpeed] = quick;
+                _player.AddComponent<BodySizeAbility>();   // on the game's players, which the bare prefab has not got: it paces the steps
                 yield return null;
                 Transform[] feet = { Bone(_player, HumanBodyBones.LeftFoot), Bone(_player, HumanBodyBones.RightFoot) };
                 var last = new Vector3?[2];
@@ -221,7 +224,7 @@ namespace CityX.Tests
                 {
                     failures.Add($"{name}: the feet were hardly ever on the ground");
                 }
-                else if (median > PlantedSlide)
+                else if (median > (sprint && quick > 40 ? SetDownSlide : PlantedSlide))
                 {
                     failures.Add($"{name}: a planted foot slides at {median:0.00} m/s");
                 }
@@ -237,6 +240,9 @@ namespace CityX.Tests
 
         /// <summary>How fast a planted foot may still move over the ground (the heel-to-toe roll and a lock's easing in), metres a second.</summary>
         private const float PlantedSlide = 0.5f;
+
+        /// <summary>The same at nearly twice the sprint, where a foot is down for two or three frames and one of them is its being set down (it was 8.4 with the steps not quickened).</summary>
+        private const float SetDownSlide = 3.5f;
 
         [UnityTest]
         public IEnumerator OnFlatGroundTheHipsStayUpAndThePlantedFeetStayOnTheFloor()

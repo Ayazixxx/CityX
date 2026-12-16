@@ -92,7 +92,9 @@ namespace CityX.Tests
 
             CharacterSave played = _service.Play(Ayaz, made.Id);
             played.Face = new FaceLook { Mouth = Mouths.Slit, Teeth = Color.white, EyesApart = 3 }.On(Species.Lizard);
+            Assert.IsNull(_service.Played("nobody"));
             Assert.IsTrue(_service.Save(Ayaz, played));
+            Assert.AreEqual(played.Face, _service.Played(made.Id).Face, "the server does not remember who is being played (HitLimits goes by it)");
             Assert.AreEqual(played.Face, _service.Play(Ayaz, made.Id).Face, "the redrawn face was not kept");
         }
 

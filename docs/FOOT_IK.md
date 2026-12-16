@@ -227,3 +227,14 @@ a drawn foot has one footstep within 50 ms, walking and sprinting; none standing
 
 Not done: a jump's landing too soft to hurt is silent, as before. With a stick half pushed the legs hardly step (the idle's long clip is in that blend),
 so few steps are heard.
+
+## Faster than the clips (2026-12-16)
+
+The blend trees end at the walk (4 m/s) and the sprint (7.5 m/s). Movement Speed and Bloodrage go past them, and the legs kept the old pace: at 40 points
+(10.5 m/s) a planted foot skated at 4.5 m/s, and with the stat no longer ending at +40% (docs/STATS.md) it would have been 8.4 at 200. `QuickSteps` plays the
+cycles as many times quicker as the body is past them, through the animator's own `StrideRate` (Grow and Shrink's), from the `MoveX`/`MoveZ` every copy of a
+player is already sent, so nothing new goes over the network; a dash (24 m/s) is not stepped. `GaitStrides` is asked for the pace the clip plays, not the body's: past
+3 m/s from its last sample it answered "no longer stride at all".
+
+Now (`FootIkPlayTests.WalkingStrafing...`): 0.08 m/s at 40 points, none strafing at 200, and 2.7 m/s sprinting at 200 (13.8 m/s), where a foot is down for two or
+three frames and one of them is its being set down.

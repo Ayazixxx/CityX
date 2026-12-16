@@ -70,6 +70,25 @@ namespace CityX.Tests
             CityX.View.CityHaze.Clear();
             Shoot(shotCamera, target, directory, "stats-page-bottom");
 
+            // A character who has played for months: past where the speeds end (docs/STATS.md, 2026-12-16).
+            vitals.StatPoints = 6000;
+            foreach (StatDefinition stat in StatCatalog.All)
+            {
+                vitals.SpendStatPoints(stat.Id, 200);
+            }
+            page.Refresh();
+            yield return null;
+            CityX.View.CityHaze.Clear();
+            Shoot(shotCamera, target, directory, "stats-page-far-bottom");
+            scroll.verticalNormalizedPosition = 1.0f;
+            yield return null;
+            CityX.View.CityHaze.Clear();
+            Shoot(shotCamera, target, directory, "stats-page-far-top");
+            scroll.verticalNormalizedPosition = 0.6f;
+            yield return null;
+            CityX.View.CityHaze.Clear();
+            Shoot(shotCamera, target, directory, "stats-page-far-middle");
+
             page.Close();
             Object.Destroy(shotCamera.gameObject);
             target.Release();

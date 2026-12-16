@@ -41,7 +41,7 @@ namespace CityX.Weapons
         /// <summary>Its clip in the drinks' motion (Drinker.MotionPath).</summary>
         public abstract string Clip { get; }
 
-        /// <summary>What it heals, over how long.</summary>
+        /// <summary>What it heals, over how long: on a body with the health everyone starts with, the same share of a stronger one's (PlayerVitals.AddHealShareOverTime).</summary>
         public abstract float HealAmount { get; }
 
         public abstract float HealSeconds { get; }
@@ -213,7 +213,7 @@ namespace CityX.Weapons
             else
             {
                 var vitals = player.GetComponent<PlayerVitals>();
-                ThrownBottle.Spawn(ThrownPrefab, from, transform.rotation, way * BottleWeapon.ThrowSpeedConst, vitals != null ? vitals.Strength : 0,
+                ThrownBottle.Spawn(ThrownPrefab, from, transform.rotation, way * BottleWeapon.ThrowSpeedConst, vitals != null ? vitals.MeleePower : 0,
                     player.GetComponentsInChildren<Collider>(), 0.0f, player, false, 0, BottleWeapon.IntactThrowDamage);
             }
             DrinkStack.Drunk(this, player, null);

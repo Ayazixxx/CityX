@@ -777,7 +777,7 @@ namespace CityX.Weapons
         private void ShowArrow(Vector3 from, Vector3 end, Collider landedOn, Vector3 direction, GameObject wielder, bool cosmetic, bool burning = false)
         {
             PlayerVitals shooter = wielder != null ? wielder.GetComponent<PlayerVitals>() : null;
-            float damage = CombatTuning.DamageFor(Profile.Damage, shooter != null ? shooter.Stats[StatId.FirearmDamage] : 0);
+            float damage = CombatTuning.DamageFor(Profile.Damage, shooter != null ? shooter.FirearmPower : 0);
             float penetration = shooter != null ? shooter.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             Collider[] own = wielder != null ? wielder.GetComponentsInChildren<Collider>() : null;
             ArrowProjectile.Show(ArrowPrefab, from, end, landedOn, direction, Profile.ArrowFallSpeed, damage, penetration, wielder, own, cosmetic, burning);
@@ -1431,7 +1431,7 @@ namespace CityX.Weapons
             bool killed = false;
             bool headshot = false;
             PlayerVitals shooter = wielder != null ? wielder.GetComponent<PlayerVitals>() : null;
-            int firearmDamage = shooter != null ? shooter.Stats[StatId.FirearmDamage] : 0;
+            int firearmDamage = shooter != null ? shooter.FirearmPower : 0;
             float penetration = shooter != null ? shooter.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             foreach (BlastHit struck in Blast)
             {

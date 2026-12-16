@@ -74,6 +74,15 @@ namespace CityX.Tests
             before = dummy.Health;
             DamageContext.Strike(dummy, 10.0f, Vector3.zero, 0.0f, DamageKind.Physical, 0.0f, null, player);
             Assert.AreEqual(10.0f, before - dummy.Health, 0.01f, "a blow from someone with no level was changed");
+
+            // Its level is penetration too, so that a player's endless armour does not put it out of the fight.
+            var vitals = Make("ArmouredPlayer").AddComponent<PlayerVitals>();
+            vitals.Stats[StatId.MaxHealth] = 100;
+            vitals.Stats[StatId.Armor] = 40;
+            vitals.Revive();
+            before = vitals.Health;
+            DamageContext.Strike(vitals, 10.0f, Vector3.forward, 0.0f, DamageKind.Physical, 0.0f, null, enemy);
+            Assert.AreEqual(10.0f * EnemyLevels.DamageTimes(11) * (1.0f - ArmourRules.Stopped(200.0f, EnemyLevels.Penetration(11))), before - vitals.Health, 0.01f);
         }
 
 #if UNITY_EDITOR

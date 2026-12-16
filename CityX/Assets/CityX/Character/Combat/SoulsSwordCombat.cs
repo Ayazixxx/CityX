@@ -111,6 +111,13 @@ namespace CityX.Character
             return attack;
         }
 
+        /// <summary>This attack, breaking a held guard open as the heavies do.</summary>
+        public SoulsAttack BreakingGuards()
+        {
+            BreaksGuard = true;
+            return this;
+        }
+
         /// <summary>
         /// The attack thrown on the move as <paramref name="kind"/> (SwordStrikes.IsBatOnTheMove): what it costs and does is the same; its name and its clip
         /// are that one's, and it is not stepped as a standing one is: it steps in (SoulsSwordCombat.CarryOn).
@@ -389,7 +396,8 @@ namespace CityX.Character
         public SoulsAttack ChainLight1 = SoulsAttack.FromStrike(SwordStrikeKind.ChainLash, 0.35f, 14.0f, 0.95f, 0.50f, SwordStrikes.StepMetres(SwordStrikeKind.ChainLash), 18.0f, false);
         public SoulsAttack ChainLight2 = SoulsAttack.FromStrike(SwordStrikeKind.ChainBackhand, 0.35f, 14.0f, 0.95f, 0.50f, SwordStrikes.StepMetres(SwordStrikeKind.ChainBackhand), 18.0f, false);
 
-        public SoulsAttack ChainAirAttack = SoulsAttack.FromStrike(SwordStrikeKind.ChainAir, 0.35f, 16.0f, 1.20f, 0.55f, 0.0f, 22.0f, false);
+        /// <summary>Its one way through a guard: the chain has no heavy (2026-12-16).</summary>
+        public SoulsAttack ChainAirAttack = SoulsAttack.FromStrike(SwordStrikeKind.ChainAir, 0.35f, 16.0f, 1.20f, 0.55f, 0.0f, 22.0f, false).BreakingGuards();
 
         public SoulsAttack ChainGroundAttack = SoulsAttack.FromStrike(SwordStrikeKind.ChainGround, 0.45f, 18.0f, 1.50f, 0.50f, SwordStrikes.StepMetres(SwordStrikeKind.ChainGround), 25.0f, false);
 
@@ -1523,7 +1531,7 @@ namespace CityX.Character
 
         private void LandOn(IDamageable target, Vector3 point)
         {
-            int strength = _vitals != null ? _vitals.Strength : 0;
+            int strength = _vitals != null ? _vitals.MeleePower : 0;
             float baseDamage = _sword != null ? _sword.GetMeleeDamage() : CombatTuning.PunchDamage;
             float damage = CombatTuning.DamageFor(baseDamage * _current.DamageScale, strength) * (_melee != null ? _melee.BloodrageFactor : 1.0f);
 
@@ -1546,13 +1554,14 @@ namespace CityX.Character
             bool edged = _sword is IEquippableWeapon blade && blade.IsEdged;
             using (DamageContext.GuardBreaking(_current.BreaksGuard))
             using (DamageContext.Cutting(edged))
+            using (DamageContext.WithWeight(ArmourRules.Crushes(_sword)))
             using (DamageContext.Critically(backstab))
             using (DamageContext.LandingHeavily(_current.LandsHeavily))
             {
                 response = _melee != null
                     ? _melee.RegisterExternalHit(target, point, damage, hitstun)
                     : DamageContext.Strike(target, damage, transform.position, hitstun, DamageKind.Physical,
-                        ArmourRules.Combine(_vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f, ArmourRules.PierceOf(_sword)), point, gameObject);
+                        _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f, point, gameObject);
             }
 
             if (response == HitResponse.Ignored)

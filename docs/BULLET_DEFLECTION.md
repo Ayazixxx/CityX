@@ -7,8 +7,8 @@ and it you ... maybe make it so it can fly in a random direction but not if its 
 
 ## The owner's decisions
 
-- A bullet against a block rolls **Block Chance** (everyone 10%, upgraded with the stat; docs/STATS.md), less the shooter's **Armor
-  Penetration** share. Both already existed: a won roll used to stop the bullet with sparks and a ting.
+- A bullet against a block rolls **Block Chance** (everyone 10%, upgraded with the stat; docs/STATS.md), against the shooter's **Armor
+  Penetration**. Both already existed: a won roll used to stop the bullet with sparks and a ting.
 - A **failed roll on a held guard** lets a quarter of the bullet through and costs **no stamina** (a burst of fire must not leave a sword user
   unable to swing back). A melee blow on a held guard still costs stamina, as before.
 - A turned-aside bullet **flies off in a random direction, never at an ally**: until parties and factions exist, it may hit enemies and

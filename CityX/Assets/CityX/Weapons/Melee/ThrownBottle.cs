@@ -135,7 +135,7 @@ namespace CityX.Weapons
 
             thrown._throwerStrength = throwerStrength;
             thrown._striker = striker;
-            thrown._penetration = Mathf.Clamp01(penetration);
+            thrown._penetration = ArmourRules.Sane(penetration);
             thrown.Harmless = harmless;
             thrown._damage = damage;
             thrown._reachesTo = reachesTo;

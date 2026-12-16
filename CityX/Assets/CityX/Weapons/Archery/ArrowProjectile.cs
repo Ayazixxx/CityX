@@ -66,6 +66,9 @@ namespace CityX.Weapons
         private float _fallSpeed;
         private float _damage;
         private float _penetration;
+
+        /// <summary>Loosed at full draw: to the head it breaks a guard, the archer's way through one (2026-12-16).</summary>
+        private bool _fullDraw;
         private GameObject _striker;
         private Collider[] _ignore;
         private Vector3 _velocity;
@@ -117,7 +120,7 @@ namespace CityX.Weapons
             if (hitSomething && !cosmetic)
             {
                 var shot = prefab != null ? prefab.GetComponent<ArrowProjectile>() : null;
-                Strike(hit.collider, damage, traceFrom, penetration, striker, hit.point, burning, shot != null && shot.Blunt, out _, out _, out _);
+                Strike(hit.collider, damage, traceFrom, penetration, striker, hit.point, burning, shot != null && shot.Blunt, false, out _, out _, out _);
             }
             Vector3 seen = hitPoint - shownFrom;
             ArrowProjectile shown = Show(prefab, shownFrom, hitPoint, hitSomething ? hit.collider : null,
@@ -136,7 +139,7 @@ namespace CityX.Weapons
         /// way, falling, hurting what it lands in (unless <paramref name="cosmetic"/>: another player's, whose own machine decides its hit).
         /// </summary>
         public static ArrowProjectile Fly(GameObject prefab, Vector3 from, Vector3 velocity, float damage, float penetration, GameObject striker,
-            Collider[] ignore, bool cosmetic, bool burning = false)
+            Collider[] ignore, bool cosmetic, bool burning = false, bool fullDraw = false)
         {
             Vector3 direction = velocity.sqrMagnitude > 1e-6f ? velocity.normalized : Vector3.forward;
             ArrowProjectile arrow = Show(prefab, from, from, null, direction, velocity.magnitude, damage, penetration, striker, ignore, cosmetic, burning);
@@ -145,6 +148,7 @@ namespace CityX.Weapons
                 arrow.CurrentPhase = Phase.Falling;
                 arrow._velocity = velocity;
                 arrow._fromTheString = true;
+                arrow._fullDraw = fullDraw;
             }
             return arrow;
         }
@@ -204,7 +208,7 @@ namespace CityX.Weapons
             arrow._fallDirection = direction;
             arrow._fallSpeed = fallSpeed;
             arrow._damage = damage;
-            arrow._penetration = Mathf.Clamp01(penetration);
+            arrow._penetration = ArmourRules.Sane(penetration);
             arrow._striker = striker;
             arrow._ignore = ignore;
             arrow.Cosmetic = cosmetic;
@@ -288,7 +292,7 @@ namespace CityX.Weapons
                 var landing = new Landing { Point = hit.point };
                 if (!Cosmetic)
                 {
-                    Strike(hit.collider, _damage, from, _penetration, _striker, hit.point, Burning, Blunt, out landing.InSomeone, out landing.Killed, out landing.Head);
+                    Strike(hit.collider, _damage, from, _penetration, _striker, hit.point, Burning, Blunt, _fullDraw, out landing.InSomeone, out landing.Killed, out landing.Head);
                 }
                 Stick(hit.point, direction, hit.collider);
                 if (!Cosmetic && _fromTheString)
@@ -334,7 +338,7 @@ namespace CityX.Weapons
         /// that killed them.
         /// </summary>
         private static void Strike(Collider what, float damage, Vector3 from, float penetration, GameObject striker, Vector3 point, bool burning,
-            bool blunt, out bool someone, out bool killed, out bool head)
+            bool blunt, bool fullDraw, out bool someone, out bool killed, out bool head)
         {
             someone = false;
             killed = false;
@@ -348,6 +352,7 @@ namespace CityX.Weapons
             head = !blunt && Headshot.Is(target, from, point - from);
             using (new DamageContext.BloodlessScope(blunt || DamageContext.Bloodless))
             using (DamageContext.Critically(head))
+            using (DamageContext.GuardBreaking(head && fullDraw))
             {
                 DamageContext.Strike(target, damage * (head ? Headshot.Multiplier : 1.0f), from, CombatTuning.HitstunSeconds * 0.5f, DamageKind.Physical, penetration, point, striker);
             }

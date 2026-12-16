@@ -70,6 +70,13 @@ namespace CityX.Character
             return mark != null ? EnemyLevels.DamageTimes(mark.Level) : 1.0f;
         }
 
+        /// <summary>The penetration a blow struck by <paramref name="striker"/> has for its level: none for anyone but an enemy.</summary>
+        public static float PenetrationOf(GameObject striker)
+        {
+            EnemyLevel mark = striker != null ? striker.GetComponentInParent<EnemyLevel>() : null;
+            return mark != null ? EnemyLevels.Penetration(mark.Level) : 0.0f;
+        }
+
         /// <summary>A body with stats (the hobos, the Shoota): a player's points for its level, and the kill's XP for it. Once.</summary>
         private void Strengthen()
         {

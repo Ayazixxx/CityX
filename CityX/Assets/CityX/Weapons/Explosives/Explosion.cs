@@ -140,7 +140,11 @@ namespace CityX.Weapons
                 {
                     continue;
                 }
-                HitResponse response = DamageContext.Strike(target, GrenadeRules.Damage * share, at, 0.6f, DamageKind.Physical, 0.0f, chest, source);
+                HitResponse response;
+                using (DamageContext.GuardBreaking(share >= GuardBreakShare))
+                {
+                    response = DamageContext.Strike(target, GrenadeRules.Damage * share, at, 0.6f, DamageKind.Physical, 0.0f, chest, source);
+                }
                 hurt++;
                 Vector3 flat = new Vector3(away.x, 0.0f, away.z);
                 Vector3 outward = flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.forward;
@@ -168,6 +172,9 @@ namespace CityX.Weapons
             float lowest = ChestHeight * Mathf.Min(1.0f, scale), highest = ChestHeight * scale;
             return body.position + Vector3.up * Mathf.Clamp(at.y - body.position.y, lowest, highest);
         }
+
+        /// <summary>As near as this share of the whole blast no guard holds: grenades and rockets are a gunner's way through one (2026-12-16).</summary>
+        private const float GuardBreakShare = 0.5f;
 
         /// <summary>A person's chest above their feet, metres (the 2.6 m body).</summary>
         private const float ChestHeight = 1.2f;

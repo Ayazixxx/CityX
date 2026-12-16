@@ -356,7 +356,13 @@ namespace CityX.Weapons
                 return false;
             }
             _struckAt[body] = _flight.Age;
-            HitResponse response = DamageContext.Strike(body, _damage, _thrower.transform.position, CombatTuning.HitstunSeconds, DamageKind.Physical, _penetration, point, _thrower);
+            // Coming back it comes from behind whoever turned to face its thrower: round their guard, which covers only their front (2026-12-16).
+            // It knocks them away from its thrower either way, as Terraria's does.
+            HitResponse response;
+            using (DamageContext.ComingFromBeyond(_flight.Returning))
+            {
+                response = DamageContext.Strike(body, _damage, _thrower.transform.position, CombatTuning.HitstunSeconds, DamageKind.Physical, _penetration, point, _thrower);
+            }
             stopped = response == HitResponse.Blocked || response == HitResponse.Guarded;
             if (_profile.Heavy && response == HitResponse.Landed && body.IsAlive)
             {

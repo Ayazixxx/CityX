@@ -25,7 +25,7 @@ namespace CityX.Tests
             realVitals.Roll = () => 0.0f;
             realVitals.StartBlock();
             float before = realVitals.Health;
-            DamageContext.Strike(copyVitals, 20.0f, _aOnA.transform.position, 0.2f, DamageKind.Physical, 0.0f);
+            DamageContext.Strike(copyVitals, 20.0f, InFrontOf(_bOnB), 0.2f, DamageKind.Physical, 0.0f);
             Assert.IsTrue(copyRelay.TryRelayKnockdown(new Vector3(0.0f, 3.0f, 5.0f)), "the copy did not send the knockdown on");
             yield return WaitUntil(() => realVitals.Health < before || _bOnB.GetComponent<BlockDeflectEffect>().Shown > 0, "the blow to reach B");
             for (int i = 0; i < 30; i++) yield return null;

@@ -572,7 +572,7 @@ namespace CityX.Character
             {
                 return;
             }
-            int strength = _vitals != null ? _vitals.Strength : 0;
+            int strength = _vitals != null ? _vitals.MeleePower : 0;
             float damage = CombatTuning.DamageFor(EquippedWeapon.GetMeleeDamage() * SpinAttackDamageScale * scale, strength) * BloodrageFactor;
 
             bool connected = false;

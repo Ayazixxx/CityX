@@ -326,7 +326,7 @@ namespace CityX.Weapons
             DrawnProfile profile = Profile;
             float draw = profile.Clamp(_draw);
             PlayerVitals shooter = wielder != null ? wielder.GetComponent<PlayerVitals>() : null;
-            int firearmDamage = shooter != null ? shooter.Stats[StatId.FirearmDamage] : 0;
+            int firearmDamage = shooter != null ? shooter.FirearmPower : 0;
             float penetration = shooter != null ? shooter.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             float damage = CombatTuning.DamageFor(profile.DamageFor(draw), firearmDamage);
             Vector3 nock = _locomotion != null ? _locomotion.BowNock : transform.position;
@@ -341,7 +341,8 @@ namespace CityX.Weapons
                 float? seen = ArrowProjectile.SeenAlong(origin, direction, nock, Vector3.Dot(nock - origin, direction) + flat, own);
                 point = ArrowFlight.Mark(origin, direction, nock, flat, seen);
                 Vector3 velocity = ArrowFlight.Through(nock, point, profile.SpeedFor(draw));
-                ArrowProjectile arrow = ArrowProjectile.Fly(ArrowPrefab, nock, velocity, damage, penetration, wielder, own, cosmetic: false, burning);
+                ArrowProjectile arrow = ArrowProjectile.Fly(ArrowPrefab, nock, velocity, damage, penetration, wielder, own, cosmetic: false, burning,
+                    fullDraw: draw >= 1.0f);
                 if (arrow != null)
                 {
                     arrow.Landed += landing => Landed(landing, aiming);

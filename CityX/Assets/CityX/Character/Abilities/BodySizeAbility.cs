@@ -47,7 +47,7 @@ namespace CityX.Character
 
         private static readonly int StrideRateParameter = Animator.StringToHash(StrideRateName);
 
-        /// <summary>The animator's float that sets how fast the walk and run cycles play (1 at the body's own size).</summary>
+        /// <summary>The animator's float that sets how fast the walk and run cycles play: 1 at the body's own size, and at no more than the pace they are made for (QuickSteps).</summary>
         public const string StrideRateName = "StrideRate";
 
         /// <summary>The size logic (the owner's body): what was cast, the change, the time left.</summary>
@@ -66,6 +66,7 @@ namespace CityX.Character
 
         private CharacterController _controller;
         private PlayerVitals _vitals;
+        private PlayerLocomotion _locomotion;
         private Animator _animator;
         private bool _animatorHasStride;
         private bool _bound;
@@ -93,6 +94,7 @@ namespace CityX.Character
             _controller = GetComponent<CharacterController>();
             _baseSkin = _controller != null ? _controller.skinWidth / Mathf.Max(0.01f, transform.localScale.y) : 0.03f;
             _vitals = GetComponent<PlayerVitals>();
+            _locomotion = GetComponent<PlayerLocomotion>();
             _animator = GetComponentInChildren<Animator>();
             if (_animator != null)
             {
@@ -174,7 +176,7 @@ namespace CityX.Character
 
             if (_animatorHasStride && _animator != null)
             {
-                _animator.SetFloat(StrideRateParameter, 1.0f / Mathf.Sqrt(Mathf.Max(0.01f, Scale)));
+                _animator.SetFloat(StrideRateParameter, (_locomotion != null ? _locomotion.StepRate : 1.0f) / Mathf.Sqrt(Mathf.Max(0.01f, Scale)));
             }
             if (_vitals != null)
             {

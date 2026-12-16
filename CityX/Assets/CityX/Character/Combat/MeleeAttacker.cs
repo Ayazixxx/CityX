@@ -624,8 +624,8 @@ namespace CityX.Character
         /// <summary>How fast this body's swings run: Melee Speed (1 plus its share; 1 with no vitals). The poses and other players' copies follow it.</summary>
         public float SwingSpeed => PlayerVitals.SpeedOf(_vitals, StatId.MeleeSpeed);
 
-        /// <summary>How much of a target's armour and block chance this body's blows ignore: its Armor Penetration stat (2026-10-14), and a hammer's weight (ArmourRules.HammerPierce).</summary>
-        private float Penetration => ArmourRules.Combine(_vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f, ArmourRules.PierceOf(EquippedWeapon));
+        /// <summary>This body's blows' penetration: its Armor Penetration stat (2026-10-14).</summary>
+        private float Penetration => _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
 
         /// <summary>The melee damage multiplier from Bloodrage (1 when it is not running or this body has none).</summary>
         public float BloodrageFactor
@@ -643,7 +643,7 @@ namespace CityX.Character
 
         private void LandBlow()
         {
-            int strength = _vitals != null ? _vitals.Strength : 0;
+            int strength = _vitals != null ? _vitals.MeleePower : 0;
             float damage;
             float hitstun;
             if (EquippedWeapon != null)
@@ -681,7 +681,11 @@ namespace CityX.Character
             Vector3 origin = SwingOrigin();
             foreach (Contact contact in ContactsInReach())
             {
-                HitResponse response = Strike(contact.Target, damage, hitstun, contact.Point);
+                HitResponse response;
+                using (DamageContext.GuardBreaking(_currentStage.BreaksGuard))
+                {
+                    response = Strike(contact.Target, damage, hitstun, contact.Point);
+                }
                 if (response == HitResponse.Ignored)
                 {
                     continue;
@@ -785,10 +789,11 @@ namespace CityX.Character
         /// <summary>The weapon in hand has an edge: its blows cut (docs/DISMEMBERMENT.md). The bat and the crowbar hold like a sword but do not.</summary>
         public bool WieldsEdge => EquippedWeapon != null && EquippedWeapon.IsEdged;
 
-        /// <summary>One blow of this body's on <paramref name="target"/>: physical, with its penetration, where it landed, and its weapon's edge.</summary>
+        /// <summary>One blow of this body's on <paramref name="target"/>: physical, with its penetration, where it landed, and its weapon's edge or weight.</summary>
         private HitResponse Strike(IDamageable target, float damage, float hitstunSeconds, Vector3 contactPoint)
         {
             using (DamageContext.Cutting(WieldsEdge))
+            using (DamageContext.WithWeight(ArmourRules.Crushes(EquippedWeapon)))
             {
                 return DamageContext.Strike(target, damage, transform.position, hitstunSeconds, DamageKind.Physical, Penetration, contactPoint, gameObject);
             }
@@ -825,7 +830,7 @@ namespace CityX.Character
             {
                 return 0;
             }
-            int strength = _vitals != null ? _vitals.Strength : 0;
+            int strength = _vitals != null ? _vitals.MeleePower : 0;
             float damage = CombatTuning.DamageFor(EquippedWeapon.GetMeleeDamage() * scale, strength) * BloodrageFactor;
             Vector3 origin = SwingOrigin();
             int hits = 0;

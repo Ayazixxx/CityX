@@ -23,7 +23,7 @@ namespace CityX.Character
     {
         public static DamageKind Kind { get; private set; } = DamageKind.Physical;
 
-        /// <summary>0 to 1: the share of the target's armour and block chance the blow ignores.</summary>
+        /// <summary>The blow's penetration: a rating set against the target's armour, magic resistance and block chance (ArmourRules).</summary>
         public static float Penetration { get; private set; }
 
         /// <summary>
@@ -90,27 +90,55 @@ namespace CityX.Character
         public static HeavyBlowScope LandingHeavily(bool heavy) => new HeavyBlowScope(heavy);
 
         /// <summary>
-        /// A player struck the blow: armour stops less of it (ArmourRules.PlayerBlowCap). <see cref="Strike"/> says so from its striker; a
-        /// blow forwarded from another player's machine names no striker and brings this with it (NetworkedDamage).
+        /// The blow has a hammer's weight: a share of the target's armour and block counts for nothing against it (ArmourRules.HammerPierce).
+        /// Separate from <see cref="Scope"/> as <see cref="BreaksGuard"/> is.
         /// </summary>
-        public static bool ByPlayer { get; private set; }
+        public static bool Crushing { get; private set; }
 
-        /// <summary>Opens a scope in which blows are a player's (or not).</summary>
-        public static ByPlayerScope StruckByPlayer(bool byPlayer) => new ByPlayerScope(byPlayer);
+        /// <summary>Opens a scope in which blows have a hammer's weight (or not).</summary>
+        public static CrushingScope WithWeight(bool crushing) => new CrushingScope(crushing);
 
-        public readonly struct ByPlayerScope : IDisposable
+        public readonly struct CrushingScope : IDisposable
         {
             private readonly bool _before;
 
-            public ByPlayerScope(bool byPlayer)
+            public CrushingScope(bool crushing)
             {
-                _before = ByPlayer;
-                ByPlayer = byPlayer;
+                _before = Crushing;
+                Crushing = crushing;
             }
 
             public void Dispose()
             {
-                ByPlayer = _before;
+                Crushing = _before;
+            }
+        }
+
+        /// <summary>
+        /// The blow comes at the body from its far side, though it pushes it away from where it was sent: a boomerang on its way home. A guard
+        /// that faces whoever threw it has its back to it. Separate from <see cref="Scope"/> as <see cref="BreaksGuard"/> is.
+        /// </summary>
+        public static bool FromBeyond { get; private set; }
+
+        /// <summary>Opens a scope in which blows come from beyond the body (or not).</summary>
+        public static FromBeyondScope ComingFromBeyond(bool fromBeyond) => new FromBeyondScope(fromBeyond);
+
+        /// <summary>Where a blow that pushes the body at <paramref name="body"/> away from <paramref name="from"/> comes at it from: there, or the far side (<see cref="FromBeyond"/>).</summary>
+        public static UnityEngine.Vector3 CameFrom(UnityEngine.Vector3 from, UnityEngine.Vector3 body) => FromBeyond ? body + (body - from) : from;
+
+        public readonly struct FromBeyondScope : IDisposable
+        {
+            private readonly bool _before;
+
+            public FromBeyondScope(bool fromBeyond)
+            {
+                _before = FromBeyond;
+                FromBeyond = fromBeyond;
+            }
+
+            public void Dispose()
+            {
+                FromBeyond = _before;
             }
         }
 
@@ -274,10 +302,10 @@ namespace CityX.Character
                 return HitResponse.Ignored;   // a player's blow on a summon on their side (Opponents)
             }
             amount *= EnemyLevel.DamageTimesOf(striker);   // an enemy's blow, at its level (docs/ENEMY_LEVELS.md)
+            penetration += EnemyLevel.PenetrationOf(striker);
             bool wasAlive = target.IsAlive;
             HitResponse response;
             using (new Scope(kind, penetration, contactPoint))
-            using (StruckByPlayer(striker != null ? PlayerBodies.IsPlayer(BodyOf(striker)) : ByPlayer))
             {
                 UnityEngine.GameObject before = StrikerBody;
                 StrikerBody = striker != null ? BodyOf(striker) : ForwardedFrom;
@@ -355,7 +383,7 @@ namespace CityX.Character
                 _penetrationBefore = Penetration;
                 _contactBefore = ContactPoint;
                 Kind = kind;
-                Penetration = UnityEngine.Mathf.Clamp01(penetration);
+                Penetration = ArmourRules.Sane(penetration);
                 ContactPoint = contactPoint;
             }
 

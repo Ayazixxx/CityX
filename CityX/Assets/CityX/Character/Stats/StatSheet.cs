@@ -37,8 +37,19 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>What the points in a stat add (StatDefinition.Effect).</summary>
-        public float Effect(StatId id) => StatCatalog.Get(id).Effect(this[id]);
+        /// <summary>The points a stat works with: its own, and those another has no more use for (StatDefinition.Then).</summary>
+        public int Worth(StatId id)
+        {
+            int points = this[id];
+            foreach (StatDefinition other in StatCatalog.HandingOnTo(id))
+            {
+                points += other.Past(this[other.Id]);
+            }
+            return points;
+        }
+
+        /// <summary>What the points a stat works with add (StatDefinition.Effect).</summary>
+        public float Effect(StatId id) => StatCatalog.Get(id).Effect(Worth(id));
 
         /// <summary>1 plus the stat's share: the factor something grows by (1.06 for +6%).</summary>
         public float Increase(StatId id) => 1.0f + Effect(id);

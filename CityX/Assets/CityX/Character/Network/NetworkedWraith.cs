@@ -150,7 +150,7 @@ namespace CityX.Character
             }
             if (Owner.IsValid)
             {
-                ApplyHitOnOwner(Owner, Mathf.Min(amount, NetworkedDamage.MaxHitDamage), fromPosition, sender.ClientId);
+                ApplyHitOnOwner(Owner, HitLimits.Held(amount, NetworkedDamage.MaxHitDamage, sender), fromPosition, sender.ClientId);
             }
         }
 

@@ -22,12 +22,15 @@ namespace CityX.Tests
             public float FirstHitAt = -1.0f;
             public Vector3 Thrown;
 
+            public bool BrokeGuards;
+
             public bool IsAlive => true;
 
             public HitResponse ApplyHit(float amount, Vector3 fromPosition, float hitstunSeconds)
             {
                 Damage += amount;
                 Hits++;
+                BrokeGuards = DamageContext.BreaksGuard;
                 if (FirstHitAt < 0.0f)
                 {
                     FirstHitAt = Time.time;
@@ -145,6 +148,7 @@ namespace CityX.Tests
             Assert.AreEqual(0, near.Hits, "the burst came before the bolt landed");
             Assert.IsFalse(vitals.IsInvulnerable, "the wind-up can be hit, as Thunder's can");
             Assert.AreEqual(1, above.Hits, "the bolt's fall should have hurt what hung in its way");
+            Assert.IsTrue(above.BrokeGuards, "a guard holds lightning");
             Assert.AreEqual(SelfSmiteMove.BoltDamage, above.Damage, 0.01f);
 
             yield return Until(smite, SelfSmiteMove.StrikeSeconds + 0.02f);

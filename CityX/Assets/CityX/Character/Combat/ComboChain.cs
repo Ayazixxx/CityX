@@ -29,8 +29,11 @@ namespace CityX.Character
         /// <summary>A landed hit knocks a player down (the finisher ragdoll) instead of stunning: its hitstun scale is zero.</summary>
         public readonly bool KnocksDown;
 
+        /// <summary>It breaks a guard open (DamageContext.BreaksGuard).</summary>
+        public readonly bool BreaksGuard;
+
         public ComboStage(string animation, float damageScale, float hitstunScale,
-            float windowSeconds, bool isFinisher, bool knocksDown = false)
+            float windowSeconds, bool isFinisher, bool knocksDown = false, bool breaksGuard = false)
         {
             Animation = animation;
             DamageScale = damageScale;
@@ -38,6 +41,7 @@ namespace CityX.Character
             WindowSeconds = windowSeconds;
             IsFinisher = isFinisher;
             KnocksDown = knocksDown;
+            BreaksGuard = breaksGuard;
         }
     }
 
@@ -165,14 +169,14 @@ namespace CityX.Character
 
         /// <summary>
         /// The overhand thrown by holding the punch button rather than tapping it: the fists' big blow, a whole sword blow's damage, and it
-        /// KNOCKS THE TARGET DOWN (no hitstun on top: the ragdoll is the reaction).
+        /// KNOCKS THE TARGET DOWN (no hitstun on top: the ragdoll is the reaction), through a guard too: the fists' way to break one (2026-12-16).
         ///
         /// NOT A MEMBER OF THE CHAIN, which is the point. It takes longest to throw (the long wind-up is the tell), and it starts the chain over
         /// rather than advancing it, so throwing one is a decision to commit rather than a free upgrade to whichever straight was coming next.
         /// Its window is for one thing only: the button HELD again inside it follows with <see cref="UppercutPunch"/>.
         /// </summary>
         public static readonly ComboStage HeavyPunch =
-            new ComboStage(FistStrikes.OverhandName, 1.0f, 0.0f, 0.9f, false, knocksDown: true);
+            new ComboStage(FistStrikes.OverhandName, 1.0f, 0.0f, 0.9f, false, knocksDown: true, breaksGuard: true);
 
         /// <summary>The uppercut: the held follow-up to the overhand, driven up from a dip. Hits a little less, stuns longest, opens nothing.</summary>
         public static readonly ComboStage UppercutPunch =
@@ -202,7 +206,7 @@ namespace CityX.Character
         /// directly, same as HeavyPunch's own correction.
         /// </summary>
         public static readonly ComboStage SwordHeavyAttack =
-            new ComboStage("sword_charged_attack", 1.5f, 0.0f, 0.0f, false);
+            new ComboStage("sword_charged_attack", 1.5f, 0.0f, 0.0f, false, breaksGuard: true);
 
         /// <summary>player.gd STRENGTH_DAMAGE_PERCENT_PER_POINT</summary>
         public const float StrengthDamagePerPoint = 0.02f;

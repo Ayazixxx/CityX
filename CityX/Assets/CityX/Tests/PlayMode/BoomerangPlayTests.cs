@@ -20,6 +20,7 @@ namespace CityX.Tests
             public float Taken;
             public int Hits;
             public Vector3 From;
+            public bool FromBeyond;
 
             public bool IsAlive => true;
 
@@ -28,6 +29,7 @@ namespace CityX.Tests
                 Taken += amount;
                 Hits++;
                 From = fromPosition;
+                FromBeyond = DamageContext.FromBeyond;
                 return HitResponse.Landed;
             }
         }
@@ -185,6 +187,8 @@ namespace CityX.Tests
             Dummy onTheWay = Target(new Vector3(0.0f, 1.6f, 2.6f));
 
             yield return UntilHome(thrower);
+            Assert.IsFalse(near.FromBeyond, "going out it does not come from the thrower");
+            Assert.IsTrue(onTheWay.FromBeyond, "coming home it does not come from behind: round a guard that faces the thrower");
             Assert.AreEqual(0, beyond.Hits, "it reached the body behind the first");
             Assert.AreEqual(1, onTheWay.Hits, "it did not hit who it passed coming home");
             Assert.Less(Vector3.Distance(player.transform.position, near.From), 0.5f, "the hit is not from the thrower");

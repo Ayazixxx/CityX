@@ -185,7 +185,7 @@ namespace CityX.UI
                 int points = Vitals.Stats[row.Id];
                 row.Points.text = points.ToString();
                 row.Effect.text = EffectText(stat, points);
-                row.Plus.interactable = canSpend;
+                row.Plus.interactable = canSpend && points < stat.EndsAt;
             }
         }
 
@@ -196,11 +196,7 @@ namespace CityX.UI
             {
                 return "not in the game yet";   // wings and the new cars come later (owner, 2026-10-14)
             }
-            if (stat.Id == StatId.BlockChance)
-            {
-                return $"{(StatCatalog.BaseBlockChance + stat.Effect(points)) * 100.0f:0.#}% block chance";
-            }
-            return points == 0 ? "-" : stat.Describe(points);
+            return points == 0 && stat.Id != StatId.BlockChance ? "-" : stat.Describe(points);
         }
 
         // --- the list ---

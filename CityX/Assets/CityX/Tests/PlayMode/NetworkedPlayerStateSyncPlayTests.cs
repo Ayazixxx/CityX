@@ -572,11 +572,11 @@ namespace CityX.Tests
             yield return WaitUntil(() => realVitals.Health < before - 1.0f, "the spell to reach B's real body");
             Assert.AreEqual(before - 10.0f, realVitals.Health, 0.5f, "B's magic resistance should have stopped half of it");
 
-            // Penetration travels with the hit: a whole penetration ignores the resistance.
+            // Penetration travels with the hit, whole: 300 of it against 100 resistance.
             before = realVitals.Health;
-            DamageContext.Strike(copyVitals, 20.0f, _aOnA.transform.position, 0.0f, DamageKind.Magic, 1.0f);
+            DamageContext.Strike(copyVitals, 20.0f, _aOnA.transform.position, 0.0f, DamageKind.Magic, 300.0f);
             yield return WaitUntil(() => realVitals.Health < before - 1.0f, "the second spell to reach B");
-            Assert.AreEqual(before - 20.0f, realVitals.Health, 0.5f, "full penetration should ignore the resistance");
+            Assert.AreEqual(before - 20.0f * (1.0f - ArmourRules.Stopped(100.0f, 300.0f)), realVitals.Health, 0.5f, "the penetration did not all arrive");
 
             // A block that stops the blow outright: the sparks show on A's copy of B as well as on B.
             var copyEffect = _bOnA.GetComponent<BlockDeflectEffect>();
@@ -585,7 +585,7 @@ namespace CityX.Tests
             realVitals.Roll = () => 0.0f;
             realVitals.StartBlock();
             before = realVitals.Health;
-            DamageContext.Strike(copyVitals, 20.0f, _aOnA.transform.position, 0.2f, DamageKind.Bullet, 0.0f);
+            DamageContext.Strike(copyVitals, 20.0f, InFrontOf(_bOnB), 0.2f, DamageKind.Bullet, 0.0f);
             yield return WaitUntil(() => realEffect.Shown > 0, "B's block to stop the bullet");
             Assert.AreEqual(before, realVitals.Health, 0.01f, "a deflected bullet does no damage");
             yield return WaitUntil(() => copyEffect.Shown > 0, "the deflection's sparks to show on A's copy of B");
@@ -595,29 +595,32 @@ namespace CityX.Tests
 #endif
         }
 
-        /// <summary>
-        /// Armour stops at most half of a player's blow and two thirds of anything else's (docs/ARMOUR.md): the hit forwarded from A's machine
-        /// says a player struck it, so B's real body takes it under the player cap.
-        /// </summary>
+        /// <summary>Ahead of a body, where its guard covers it.</summary>
+        private static Vector3 InFrontOf(Component body) => body.transform.position + body.transform.forward * 2.0f;
+
+        /// <summary>A hammer goes through more armour (docs/ARMOUR.md) on the other player's own machine too: the hit forwarded from A's says it has the weight.</summary>
         [UnityTest]
-        public IEnumerator APlayersBlowThroughTheRelayIsCappedAsAPlayersBlow()
+        public IEnumerator AHammersBlowThroughTheRelayGoesThroughMoreArmour()
         {
 #if UNITY_EDITOR
             yield return StartTwoPlayers();
             var realVitals = _bOnB.GetComponent<PlayerVitals>();
             var copyVitals = _bOnA.GetComponent<PlayerVitals>();
-            realVitals.Stats[StatId.Armor] = 200;   // 1000 armour: 91% uncapped
+            realVitals.Stats[StatId.Armor] = 60;   // 300 armour
             realVitals.Revive();
 
             float before = realVitals.Health;
-            DamageContext.Strike(copyVitals, 20.0f, _aOnA.transform.position, 0.0f, DamageKind.Physical, 0.0f, null, _aOnA.gameObject);
+            DamageContext.Strike(copyVitals, 60.0f, _aOnA.transform.position, 0.0f, DamageKind.Physical, 0.0f, null, _aOnA.gameObject);
             yield return WaitUntil(() => realVitals.Health < before - 1.0f, "player A's blow to reach B's real body");
-            Assert.AreEqual(before - 20.0f * (1.0f - ArmourRules.PlayerBlowCap), realVitals.Health, 0.5f, "B's armour stopped more than a player's cap");
+            Assert.AreEqual(before - 60.0f * (1.0f - ArmourRules.Stopped(300.0f)), realVitals.Health, 0.5f);
 
             before = realVitals.Health;
-            DamageContext.Strike(copyVitals, 20.0f, _aOnA.transform.position, 0.0f, DamageKind.Physical, 0.0f, null, null);
-            yield return WaitUntil(() => realVitals.Health < before - 1.0f, "a blow nobody struck to reach B's real body");
-            Assert.AreEqual(before - 20.0f * (1.0f - ArmourRules.OtherBlowCap), realVitals.Health, 0.5f, "a blow no player struck was capped as a player's");
+            using (DamageContext.WithWeight(true))
+            {
+                DamageContext.Strike(copyVitals, 60.0f, _aOnA.transform.position, 0.0f, DamageKind.Physical, 0.0f, null, _aOnA.gameObject);
+            }
+            yield return WaitUntil(() => realVitals.Health < before - 1.0f, "the hammer's blow to reach B's real body");
+            Assert.AreEqual(before - 60.0f * (1.0f - ArmourRules.Stopped(300.0f, 0.0f, crushing: true)), realVitals.Health, 0.5f, "the hammer's weight did not arrive");
 #else
             Assert.Ignore("needs the editor to load the networked player prefab.");
             yield break;
@@ -670,7 +673,7 @@ namespace CityX.Tests
 
             using (DamageContext.GuardBreaking(true))
             {
-                ((IDamageable)copyVitals).ApplyHit(20.0f, _aOnA.transform.position, 0.4f);
+                ((IDamageable)copyVitals).ApplyHit(20.0f, InFrontOf(_bOnB), 0.4f);
             }
             yield return WaitUntil(() => broken, "the guard-breaking hit to break player B's real guard");
             Assert.IsTrue(realVitals.IsStunned, "player B's broken guard does not leave them staggered");
@@ -702,6 +705,80 @@ namespace CityX.Tests
             }
             yield return WaitUntil(() => wounded, "the heavy blow to reach player B's real body");
             Assert.IsTrue(heavily, "the blow arrived on player B's machine as a light one");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
+        /// <summary>A boomerang coming home goes round a guard facing its thrower on the other player's own machine too, and still knocks them away from the thrower.</summary>
+        [UnityTest]
+        public IEnumerator ABlowFromBeyondGoesRoundTheOtherPlayersGuardThroughTheRelay()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            var realVitals = _bOnB.GetComponent<PlayerVitals>();
+            var copyVitals = _bOnA.GetComponent<PlayerVitals>();
+            Vector3 ahead = _bOnB.transform.position + _bOnB.transform.forward * 3.0f;
+            Vector3 pushedFrom = Vector3.zero;
+            float taken = 0.0f;
+            realVitals.Damaged += amount => taken += amount;
+            realVitals.Wounded += (from, damage, stun) => pushedFrom = from;
+            realVitals.Roll = () => 0.0f;   // whatever meets the guard is stopped outright
+            realVitals.BlockDrainsStamina = true;
+            realVitals.StartBlock();
+            Assert.IsTrue(realVitals.IsBlocking, "setup: no guard");
+
+            using (DamageContext.ComingFromBeyond(true))
+            {
+                DamageContext.Strike(copyVitals, 20.0f, ahead, 0.0f, DamageKind.Physical, 0.0f, null, _aOnA.gameObject);
+            }
+            yield return WaitUntil(() => taken > 0.0f, "the blow from beyond to get round B's guard");
+            Assert.AreEqual(20.0f, taken, 0.5f);
+            Assert.Less(Vector3.Distance(ahead, pushedFrom), 0.1f, "it pushes from somewhere else than where it was sent");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
+        /// <summary>
+        /// What one player may do to another grows with the character the server saved for them (HitLimits): damage has no cap, and a strong
+        /// player's real blow must not be cut down to a beginner's; a beginner's forged one still is.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator HowBigAHitTheServerLetsThroughGrowsWithTheCharacterWhoSendsIt()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            var realVitals = _bOnB.GetComponent<PlayerVitals>();
+            var copyVitals = _bOnA.GetComponent<PlayerVitals>();
+            realVitals.Stats[StatId.MaxHealth] = 300;
+            realVitals.Revive();
+
+            float before = realVitals.Health;
+            DamageContext.Strike(copyVitals, 1000.0f, _aOnA.transform.position, 0.0f, DamageKind.Physical, 0.0f);
+            yield return WaitUntil(() => realVitals.Health < before - 1.0f, "the forged hit to reach B");
+            Assert.AreEqual(before - NetworkedDamage.MaxHitDamage, realVitals.Health, 0.5f, "a beginner's forged hit was not cut down");
+
+            int sender = _aOnA.OwnerId;
+            CharacterSave strong = LocalServer.Characters.Create(PlayerKey.Local, CharacterSave.Create("Strong", Color.white));
+            strong = LocalServer.Characters.Play(PlayerKey.Local, strong.Id);
+            strong.Level = 101;
+            strong.StatPoints = 500;
+            LocalServer.Plays(sender, strong.Id);
+            try
+            {
+                realVitals.Revive();
+                before = realVitals.Health;
+                DamageContext.Strike(copyVitals, 1000.0f, _aOnA.transform.position, 0.0f, DamageKind.Physical, 0.0f);
+                yield return WaitUntil(() => realVitals.Health < before - 1.0f, "the strong player's hit to reach B");
+                Assert.AreEqual(before - 1000.0f, realVitals.Health, 0.5f, "a strong player's blow was cut down to a beginner's");
+            }
+            finally
+            {
+                LocalServer.Left(sender);
+            }
 #else
             Assert.Ignore("needs the editor to load the networked player prefab.");
             yield break;

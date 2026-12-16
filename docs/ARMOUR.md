@@ -11,13 +11,13 @@ Owner, 2026-11-06:
 
 - **Worn pieces have an armour rating** (`Items/ArmourRatings.cs`). The rating depends on the slot the piece covers and its tier (Light, Medium, Heavy). Clothes are tier None and protect nothing.
 - **The best piece in each slot:** helmet 14, top 27, legs 16, gloves 5, shoes 5. A full heavy set totals 67. A Light piece gives 35% of its slot's best, a Medium piece 65%, a Heavy piece all of it.
-- **The rating adds to the Armor stat** (docs/STATS.md). Together they stop rating / (rating + 100) of a blow or a bullet, the stat's old rule. A full heavy set alone stops about 40%. Gear does nothing against spells, which magic resistance handles.
-- **The caps** (`Character/Stats/ArmourRules.cs`):
-  - Armour and magic resistance never stop more than **half of a player's blow**, or **two thirds of anything else's** (enemies, the world).
-  - So a fight between two fully armoured players still takes a few exchanges, time to use the hotbar, and never stalls.
-  - The attacker's penetration lowers the rating before the cap, as it always did.
+- **The rating adds to the Armor stat** (docs/STATS.md). Together they stop rating / (rating + 100) of a blow or a bullet, the stat's old rule, less against penetration (below). A full heavy set alone stops about 40%. Gear does nothing against spells, which magic resistance handles.
+- **No caps, since 2026-12-16** (`Character/Stats/ArmourRules.cs`; owner, 2026-12-15: "well shouldnt armor penetration be able to go higher than 50%? why are so many of these stats capped?"; docs/STATS.md):
+  - Penetration is a rating too, and the blow's is set against the armour's: A / (A + P + 100) is stopped. 100 armour stops half of a blow with none, a third of one with 100.
+  - Two players with as much armour as penetration settle just under half however high they climb, so a fight between equals still ends; one who leaves either out feels it.
+  - Until then no more than half of a player's blow and two thirds of anything else's was ever stopped, and penetration was a share, 0 to 100%.
 - **Nothing slows you down.** There is no armour weight and no carry weight (owner).
-- **The sledgehammer ignores 35% of armour** (`ArmourRules.HammerPierce`), on top of the wielder's Armor Penetration. It goes through block chance by the same share, as all penetration does. This is what sets it apart from the greatsword it shares its moves with. The card says "Ignores 35% of armour".
+- **The sledgehammer ignores 35% of armour** (`ArmourRules.HammerPierce`), on top of the wielder's Armor Penetration, and 35% of block chance's rating with it. This is what sets it apart from the greatsword it shares its moves with. The card says "Ignores 35% of armour and block chance".
 - **The inspect card** shows a piece's tier as its style ("Heavy Armour") and its line "Armour: 14 (stops 12%)". Clothes show no line.
 
 ## Which pieces are armour
@@ -28,22 +28,20 @@ Owner, 2026-11-06:
 ## Multiplayer
 
 - A blow is decided on the machine of the body it hits (owner-authoritative), where that body's inventory is, so the gear is read there.
-- A hit forwarded from another player's machine carries a "struck by a player" flag (`NetworkedDamage.Flags`, `DamageContext.ByPlayer`), so the right cap applies.
-- `DamageContext.Strike` sets the flag from its striker: a player's body (`PlayerBodies.IsPlayer`) or not.
-- Tested over real sockets: `NetworkedPlayerStateSyncPlayTests.APlayersBlowThroughTheRelayIsCappedAsAPlayersBlow`.
+- A hit forwarded from another player's machine carries the attacker's penetration and whether it has a hammer's weight (`NetworkedDamage.Flags`, `DamageContext.Crushing`).
+- Tested over real sockets: `NetworkedPlayerStateSyncPlayTests.AHammersBlowThroughTheRelayGoesThroughMoreArmour`.
 
 ## Tests
 
 - `ArmourTests`:
   - the best set stops about 40%
   - the tiers rise, and clothes give nothing
-  - the caps, and penetration before the cap
+  - no cap, never everything, and penetration answering it
   - the hammer's pierce and its card
   - a worn helmet stops blows and bullets, not spells
-  - the cap covers the stat and the gear together
-  - an enemy striker gets the enemy cap
+  - the stat and the gear are one rating
   - the helmet's card
-- `StatsTests` keeps the stat's own rule under the caps.
+- `StatsTests` keeps the stat's own rule.
 - Picture: `ItemInspectCapture` (`inspect-card-armour.png`).
 
 ## Armour and dismemberment (built 2026-11-06)

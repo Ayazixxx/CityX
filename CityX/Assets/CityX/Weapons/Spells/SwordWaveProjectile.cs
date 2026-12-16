@@ -62,7 +62,7 @@ namespace CityX.Weapons
             }
             wave._casterStrength = casterStrength;
             wave._striker = striker;
-            wave._penetration = Mathf.Clamp01(penetration);
+            wave._penetration = ArmourRules.Sane(penetration);
             wave.Cosmetic = cosmetic;
             wave._ignore = ignoreColliders;
             wave._rigidbody = instance.GetComponent<Rigidbody>();

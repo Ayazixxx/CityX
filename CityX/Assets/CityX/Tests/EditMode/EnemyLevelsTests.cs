@@ -65,6 +65,8 @@ namespace CityX.Tests
             Assert.AreEqual(18, EnemyLevels.HealthPoints(10));
             Assert.AreEqual(9, EnemyLevels.ArmourPoints(10));
             Assert.AreEqual(1.0f + 9 * 2 * 0.02f, EnemyLevels.DamageTimes(10), 1e-5f);
+            Assert.AreEqual(0.0f, EnemyLevels.Penetration(1));
+            Assert.AreEqual(9.0f * EnemyLevels.PenetrationPerLevel, EnemyLevels.Penetration(10), 1e-5f);
             Assert.AreEqual(600, EnemyLevels.XpFor(60, 10), "a kill pays its XP times the level");
         }
 

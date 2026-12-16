@@ -267,7 +267,7 @@ namespace CityX.Weapons
             IDamageable self = wielder != null ? wielder.GetComponent<IDamageable>() : null;
             // A gun of a kind: Firearm Damage makes it hurt more (2% a point), and Armor Penetration goes with it (2026-10-14).
             PlayerVitals wielderVitals = wielder != null ? wielder.GetComponent<PlayerVitals>() : null;
-            int firearmDamage = wielderVitals != null ? wielderVitals.Stats[StatId.FirearmDamage] : 0;
+            int firearmDamage = wielderVitals != null ? wielderVitals.FirearmPower : 0;
             float penetration = wielderVitals != null ? wielderVitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             float damageThisTick = CombatTuning.DamageFor(DamagePerSecond * deltaTime, firearmDamage) * flame;
 

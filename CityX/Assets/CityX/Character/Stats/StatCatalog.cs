@@ -53,6 +53,12 @@ namespace CityX.Character
         Percent,
         /// <summary>Armour and magic resistance: a rating whose share of damage stopped is shown beside it.</summary>
         Rating,
+        /// <summary>Armour penetration: a rating set against theirs (ArmourRules).</summary>
+        Against,
+        /// <summary>Block chance: a rating shown as the whole chance it comes to, everyone's own included.</summary>
+        Chance,
+        /// <summary>Cooldowns: how many times sooner they are over, shown as the share of the wait taken off.</summary>
+        Sooner,
     }
 
     /// <summary>One stat: what it is called, what it does (the owner's own words), and what a point is worth.</summary>
@@ -70,8 +76,14 @@ namespace CityX.Character
         /// <summary>What one point adds: an amount, a fraction (0.02 = 2%), or rating points.</summary>
         public readonly float PerPoint;
 
-        /// <summary>The most the stat can add however many points go in (a fraction for a share).</summary>
+        /// <summary>As far as every point adds <see cref="PerPoint"/> whole; endless for most stats.</summary>
         public readonly float Cap;
+
+        /// <summary>Past <see cref="Cap"/>: what the stat creeps towards and never reaches, each point worth a little less than the last. The cap itself: nothing.</summary>
+        public readonly float Most;
+
+        /// <summary>Past <see cref="Cap"/>: the stat the points count towards instead (a swing as fast as it goes hits harder). Null: none.</summary>
+        public readonly StatId? Then;
 
         public readonly StatUnit Unit;
 
@@ -82,7 +94,7 @@ namespace CityX.Character
         public readonly bool InGame;
 
         public StatDefinition(StatId id, string key, string name, StatGroup group, string description, float perPoint, float cap,
-            StatUnit unit, string noun, bool inGame = true)
+            StatUnit unit, string noun, bool inGame = true, float most = 0.0f, StatId? then = null)
         {
             Id = id;
             Key = key;
@@ -91,13 +103,34 @@ namespace CityX.Character
             Description = description;
             PerPoint = perPoint;
             Cap = cap;
+            Most = Mathf.Max(cap, most);
+            Then = then;
             Unit = unit;
             Noun = noun;
             InGame = inGame;
         }
 
-        /// <summary>What <paramref name="points"/> add, capped.</summary>
-        public float Effect(int points) => Mathf.Min(Mathf.Max(0, points) * PerPoint, Cap);
+        /// <summary>The points that reach <see cref="Cap"/>.</summary>
+        private int Filled => Cap >= float.MaxValue ? int.MaxValue : Mathf.CeilToInt(Cap / PerPoint - 1e-3f);
+
+        /// <summary>The points past which another does nothing at all: only a stat that comes to a whole 100% has any such end.</summary>
+        public int EndsAt => Then.HasValue || Most > Cap ? int.MaxValue : Filled;
+
+        /// <summary>How many of <paramref name="points"/> this stat has no use for and hands on to <see cref="Then"/>.</summary>
+        public int Past(int points) => Then.HasValue ? Mathf.Max(0, points - Filled) : 0;
+
+        /// <summary>What <paramref name="points"/> add: a straight line to <see cref="Cap"/>, then ever more slowly towards <see cref="Most"/>.</summary>
+        public float Effect(int points)
+        {
+            float line = Mathf.Max(0, points) * PerPoint;
+            if (line <= Cap)
+            {
+                return line;
+            }
+            float past = line - Cap;
+            float room = Most - Cap;
+            return room > 0.0f ? Cap + room * past / (past + room) : Cap;
+        }
 
         /// <summary>The effect as the page shows it: "+20 health", "+0.5 health a second", "+6% melee speed", "25 armour (20% less damage)".</summary>
         public string Describe(int points)
@@ -108,29 +141,41 @@ namespace CityX.Character
                 case StatUnit.PerSecond:
                     return $"+{effect:0.##} {Noun} a second";
                 case StatUnit.Percent:
-                    return $"+{effect * 100.0f:0.#}% {Noun}";
+                    return $"+{effect * 100.0f:0.#}% {Noun}{HandedOn(points)}";
                 case StatUnit.Rating:
-                    return $"{effect:0.#} {Noun} ({Mathf.Min(StatCatalog.RatingReduction(effect), ArmourRules.OtherBlowCap) * 100.0f:0.#}% less damage)";   // never past the cap (ArmourRules)
+                    return $"{effect:0.#} {Noun} ({ArmourRules.Stopped(effect) * 100.0f:0.#}% less damage)";
+                case StatUnit.Against:
+                    return $"{effect:0.#} {Noun}";
+                case StatUnit.Chance:
+                    return $"{ArmourRules.BlockChance(effect) * 100.0f:0.#}% {Noun}";
+                case StatUnit.Sooner:
+                    return $"{effect / (1.0f + effect) * 100.0f:0.#}% {Noun}{HandedOn(points)}";
                 default:
                     return $"+{effect:0.##} {Noun}";
             }
+        }
+
+        private string HandedOn(int points)
+        {
+            int past = Past(points);
+            return past > 0 ? ", " + StatCatalog.Get(Then.Value).Describe(past) : string.Empty;
         }
     }
 
     /// <summary>
     /// THE STATS (owner, 2026-10-14: "I want to add all of these stats to the stats page ... and make them actually effect the character as the
     /// stat describes ... if the stat describes something that isnt in the game just add it"; Dodge Efficiency taken back out; Flight Speed and
-    /// Vehicle Handling added to the list, their mechanics later). What a point is worth and every cap are mine, first values to tune. See
-    /// docs/STATS.md.
+    /// Vehicle Handling added to the list, their mechanics later). What a point is worth is mine, first values to tune.
+    ///
+    /// ENDLESS (owner, 2026-12-15: "uncap anything that isnt unbeatable this game is an infinite grind and i want the grind to be worth it, it
+    /// should feel op but someone who also put the same amount of hours in should be a reasonable opponent"). A point always does something:
+    /// what cannot go up for ever (how fast an arm swings) hands its further points on to the damage it goes with, or creeps on towards a most.
+    /// THE RULE THAT KEEPS IT FAIR: an endless stat that attacks has an endless one that answers it (ArmourRules), and no two endless attack
+    /// stats are ever multiplied: they are added (speed's points become damage points). Multiplied, two equals at level 1,000 would kill each
+    /// other in a blow. docs/STATS.md.
     /// </summary>
     public static class StatCatalog
     {
-        /// <summary>Armour (and magic resistance) stops rating / (rating + this) of the damage: 100 rating stops half, never all.</summary>
-        public const float RatingHalfPoint = 100.0f;
-
-        /// <summary>Everyone's chance to stop a blow outright while blocking, before any points (the owner: "it starts at a lower chance").</summary>
-        public const float BaseBlockChance = 0.1f;
-
         private static readonly StatDefinition[] List =
         {
             // --- Vitals ---
@@ -151,33 +196,37 @@ namespace CityX.Character
             new StatDefinition(StatId.MeleeDamage, "melee-damage", "Melee Damage", StatGroup.Offense,
                 "Increases damage dealt with swords and melee weapons.", 0.02f, float.MaxValue, StatUnit.Percent, "melee damage"),
             new StatDefinition(StatId.MeleeSpeed, "melee-speed", "Melee Speed", StatGroup.Offense,
-                "Makes your melee attacks faster.", 0.015f, 0.6f, StatUnit.Percent, "melee speed"),
+                "Makes your melee attacks faster; past +60% each point adds melee damage.", 0.015f, 0.6f, StatUnit.Percent, "melee speed",
+                then: StatId.MeleeDamage),
             new StatDefinition(StatId.FirearmDamage, "firearm-damage", "Firearm Damage", StatGroup.Offense,
                 "Increases damage dealt with guns.", 0.02f, float.MaxValue, StatUnit.Percent, "firearm damage"),
             new StatDefinition(StatId.ReloadSpeed, "reload-speed", "Reload Speed", StatGroup.Offense,
-                "How quickly you reload guns.", 0.02f, 0.75f, StatUnit.Percent, "reload speed"),
+                "How quickly you reload guns.", 0.02f, 0.75f, StatUnit.Percent, "reload speed", most: 2.0f),
             new StatDefinition(StatId.FireRate, "fire-rate", "Fire Rate", StatGroup.Offense,
-                "Increases how fast guns fire.", 0.015f, 0.6f, StatUnit.Percent, "fire rate"),
+                "Increases how fast guns fire; past +60% each point adds firearm damage.", 0.015f, 0.6f, StatUnit.Percent, "fire rate",
+                then: StatId.FirearmDamage),
             new StatDefinition(StatId.SpellPower, "spell-power", "Spell Power", StatGroup.Offense,
                 "Increases damage (and healing) of spells.", 0.02f, float.MaxValue, StatUnit.Percent, "spell power"),
             new StatDefinition(StatId.CastSpeed, "cast-speed", "Cast Speed", StatGroup.Offense,
-                "Makes spells cast faster.", 0.015f, 0.6f, StatUnit.Percent, "cast speed"),
+                "Makes spells cast faster; past +60% each point adds spell power.", 0.015f, 0.6f, StatUnit.Percent, "cast speed",
+                then: StatId.SpellPower),
             new StatDefinition(StatId.CooldownReduction, "cooldown-reduction", "Cooldown Reduction", StatGroup.Offense,
-                "Reduces the cooldown of your abilities and spells.", 0.01f, 0.5f, StatUnit.Percent, "shorter cooldowns"),
+                "Reduces the cooldown of your abilities and spells; past 75% each point adds spell power.", 0.02f, 3.0f, StatUnit.Sooner,
+                "shorter cooldowns", then: StatId.SpellPower),
             new StatDefinition(StatId.ArmorPenetration, "armor-penetration", "Armor Penetration", StatGroup.Offense,
-                "Reduces the effectiveness of enemy armor and block chance.", 0.02f, 1.0f, StatUnit.Percent, "of their armour and block ignored"),
+                "Reduces the effectiveness of enemy armor, magic resistance and block chance.", 5.0f, float.MaxValue, StatUnit.Against, "penetration"),
 
             // --- Precision ---
             new StatDefinition(StatId.Accuracy, "accuracy", "Accuracy", StatGroup.Precision,
-                "Improves gun precision and reduces bullet spread.", 0.03f, 0.9f, StatUnit.Percent, "less spread"),
+                "Improves gun precision and reduces bullet spread.", 0.03f, 1.0f, StatUnit.Percent, "less spread"),
             new StatDefinition(StatId.RecoilControl, "recoil-control", "Recoil Control", StatGroup.Precision,
-                "Reduces gun recoil and helps the weapon settle faster after shooting.", 0.02f, 0.8f, StatUnit.Percent, "less recoil"),
+                "Reduces gun recoil and helps the weapon settle faster after shooting.", 0.02f, 1.0f, StatUnit.Percent, "less recoil"),
 
             // --- Mobility ---
             new StatDefinition(StatId.MovementSpeed, "movement-speed", "Movement Speed", StatGroup.Mobility,
-                "Increases your base running and walking speed.", 0.01f, 0.4f, StatUnit.Percent, "movement speed"),
+                "Increases your base running and walking speed.", 0.01f, 0.4f, StatUnit.Percent, "movement speed", most: 1.0f),
             new StatDefinition(StatId.FlightSpeed, "flight-speed", "Flight Speed", StatGroup.Mobility,
-                "How fast you fly with wings, a jetpack and the like.", 0.01f, 0.5f, StatUnit.Percent, "flight speed"),
+                "How fast you fly with wings, a jetpack and the like.", 0.01f, 0.5f, StatUnit.Percent, "flight speed", most: 1.0f),
             new StatDefinition(StatId.VehicleHandling, "vehicle-handling", "Vehicle Handling", StatGroup.Mobility,
                 "Improves steering, acceleration, and overall control of ground and flying vehicles.",
                 0.02f, 1.0f, StatUnit.Percent, "handling", inGame: false),
@@ -188,9 +237,10 @@ namespace CityX.Character
             new StatDefinition(StatId.MagicResistance, "magic-resistance", "Magic Resistance", StatGroup.Defense,
                 "Reduces damage taken from spells.", 5.0f, float.MaxValue, StatUnit.Rating, "resistance"),
             new StatDefinition(StatId.Stability, "stability", "Stability", StatGroup.Defense,
-                "Makes you harder to stagger or interrupt while attacking, blocking, or casting.", 0.03f, 0.75f, StatUnit.Percent, "stability"),
+                "Makes you harder to stagger or interrupt while attacking, blocking, or casting.", 0.03f, 0.75f, StatUnit.Percent, "stability", most: 0.99f),
             new StatDefinition(StatId.BlockChance, "block-chance", "Block Chance", StatGroup.Defense,
-                "Chance to fully block or deflect attacks (including bullets) while holding block.", 0.02f, 0.7f, StatUnit.Percent, "block chance"),
+                "Chance to fully block or deflect attacks (including bullets) from in front while holding block.", 5.0f, float.MaxValue,
+                StatUnit.Chance, "block chance"),
         };
 
         public static IReadOnlyList<StatDefinition> All => List;
@@ -198,6 +248,21 @@ namespace CityX.Character
         public static int Count => List.Length;
 
         public static StatDefinition Get(StatId id) => List[(int)id];
+
+        private static readonly StatDefinition[][] HandedOnTo = WhoHandsOnTo();
+
+        private static StatDefinition[][] WhoHandsOnTo()
+        {
+            var to = new StatDefinition[List.Length][];
+            for (int i = 0; i < to.Length; i++)
+            {
+                to[i] = System.Array.FindAll(List, stat => stat.Then.HasValue && (int)stat.Then.Value == i);
+            }
+            return to;
+        }
+
+        /// <summary>The stats whose points past their own cap count towards <paramref name="id"/> (<see cref="StatDefinition.Then"/>).</summary>
+        public static StatDefinition[] HandingOnTo(StatId id) => HandedOnTo[(int)id];
 
         public static StatDefinition FindByKey(string key)
         {
@@ -210,8 +275,5 @@ namespace CityX.Character
             }
             return null;
         }
-
-        /// <summary>The share of damage a rating stops: rating / (rating + <see cref="RatingHalfPoint"/>).</summary>
-        public static float RatingReduction(float rating) => rating <= 0.0f ? 0.0f : rating / (rating + RatingHalfPoint);
     }
 }

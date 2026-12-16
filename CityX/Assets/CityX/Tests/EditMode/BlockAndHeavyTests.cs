@@ -40,7 +40,7 @@ namespace CityX.Tests
             float full = _vitals.MaxHealth;
 
             _vitals.StartBlock();
-            HitResponse response = _target.ApplyHit(40.0f, Vector3.zero, 0.5f);
+            HitResponse response = _target.ApplyHit(40.0f, Vector3.forward, 0.5f);
 
             Assert.AreEqual(HitResponse.Blocked, response);
             Assert.AreEqual(full - 10.0f, _vitals.Health, 0.01f);
@@ -56,7 +56,7 @@ namespace CityX.Tests
         public void ABlockedHitDoesNotStunTheDefender()
         {
             _vitals.StartBlock();
-            _target.ApplyHit(10.0f, Vector3.zero, 0.5f);
+            _target.ApplyHit(10.0f, Vector3.forward, 0.5f);
 
             Assert.IsFalse(_vitals.IsStunned, "blocking still ate the hitstun");
         }
@@ -64,7 +64,7 @@ namespace CityX.Tests
         [Test]
         public void AnUnblockedHitStunsAsBefore()
         {
-            _target.ApplyHit(10.0f, Vector3.zero, 0.5f);
+            _target.ApplyHit(10.0f, Vector3.forward, 0.5f);
 
             Assert.IsTrue(_vitals.IsStunned);
         }
@@ -82,7 +82,7 @@ namespace CityX.Tests
             _vitals.TickHitstun(PlayerVitals.BlockWindowSeconds + 0.01f);
 
             Assert.IsFalse(_vitals.IsBlocking);
-            Assert.AreEqual(HitResponse.Landed, _target.ApplyHit(10.0f, Vector3.zero, 0.5f));
+            Assert.AreEqual(HitResponse.Landed, _target.ApplyHit(10.0f, Vector3.forward, 0.5f));
         }
 
         /// <summary>
@@ -96,7 +96,7 @@ namespace CityX.Tests
             float full = _vitals.Health;
             _vitals.GrantInvulnerability(PlayerLocomotion.DashSeconds);
 
-            HitResponse response = _target.ApplyHit(40.0f, Vector3.zero, 0.5f);
+            HitResponse response = _target.ApplyHit(40.0f, Vector3.forward, 0.5f);
 
             Assert.AreEqual(HitResponse.Ignored, response);
             Assert.AreEqual(full, _vitals.Health, 0.01f);
@@ -109,7 +109,7 @@ namespace CityX.Tests
             _vitals.TickHitstun(PlayerLocomotion.DashSeconds + 0.01f);
 
             Assert.IsFalse(_vitals.IsInvulnerable);
-            Assert.AreEqual(HitResponse.Landed, _target.ApplyHit(10.0f, Vector3.zero, 0.5f));
+            Assert.AreEqual(HitResponse.Landed, _target.ApplyHit(10.0f, Vector3.forward, 0.5f));
         }
 
         /// <summary>
@@ -129,6 +129,8 @@ namespace CityX.Tests
             }
             Assert.Greater(CombatTuning.DamageFor(CombatTuning.UppercutPunch, 0), CombatTuning.DamageFor(chain[0], 0), "the uppercut is weaker than a straight");
             Assert.Greater(heavy, CombatTuning.DamageFor(CombatTuning.UppercutPunch, 0), "the uppercut out-hits the overhand");
+            Assert.IsTrue(CombatTuning.HeavyPunch.BreaksGuard, "the fists have no way through a guard");
+            Assert.IsFalse(System.Array.Exists(chain, stage => stage.BreaksGuard), "a straight breaks guards");
         }
 
         /// <summary>

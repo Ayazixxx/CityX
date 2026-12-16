@@ -114,7 +114,7 @@ namespace CityX.Weapons
             float spellPower = PlayerVitals.SpellPowerOf(_vitals);
             float penetration = _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             FireballProjectile.Spawn(FireballPrefab, from, forward * FireballSpeed, spellPower, GetComponentsInChildren<Collider>(),
-                penetration: penetration, striker: gameObject, size: size, blastRadius: fraction * StaffMostBlastRadius);
+                penetration: penetration, striker: gameObject, size: size, blastRadius: fraction * StaffMostBlastRadius, breaksGuard: fraction >= 1.0f);
             if (CastAudio != null && CastAudio.clip != null)
             {
                 CastAudio.PlayOneShot(CastAudio.clip);

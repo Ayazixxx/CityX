@@ -725,6 +725,7 @@ namespace CityX.Tests
             victim.Roll = () => 1.0f;   // no outright blocks (Block Chance)
             victim.Revive();
             victim.BlockDrainsStamina = true;
+            victim.transform.rotation = Quaternion.Euler(0.0f, 180.0f, 0.0f);   // facing the sword: a guard covers the front
             victim.StartBlock();
             Physics.SyncTransforms();
             bool rebounded = false;

@@ -192,7 +192,7 @@ namespace CityX.Weapons
                 return;
             }
             var vitals = player.GetComponent<PlayerVitals>();
-            float damage = CombatTuning.DamageFor(GiantBoomerangRules.DamageOf(Model), vitals != null ? vitals.Strength : 0);
+            float damage = CombatTuning.DamageFor(GiantBoomerangRules.DamageOf(Model), vitals != null ? vitals.MeleePower : 0);
             float penetration = vitals != null ? vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             thrower.StartGiantThrow(BoomerangItem.AimedWay(origin, direction, player, thrower.ProfileOf(giant: true).Range), damage, penetration, Model);
         }

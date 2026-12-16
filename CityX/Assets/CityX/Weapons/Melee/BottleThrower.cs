@@ -216,7 +216,7 @@ namespace CityX.Weapons
             float damage)
         {
             var vitals = GetComponent<PlayerVitals>();
-            ThrownBottle thrown = ThrownBottle.Spawn(prefab, from, rotation, velocity, vitals != null ? vitals.Strength : 0,
+            ThrownBottle thrown = ThrownBottle.Spawn(prefab, from, rotation, velocity, vitals != null ? vitals.MeleePower : 0,
                 GetComponentsInChildren<Collider>(), vitals != null ? vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f, gameObject, false,
                 (int)stage, damage, BottleWeapon.LeftUntil(itemId, stage));
             if (thrown != null)

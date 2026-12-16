@@ -83,7 +83,7 @@ namespace CityX.Character
             if (player.GuardsAgainst(transform.position))
             {
                 _attackHitLanded = true;
-                _target.ApplyHit(AtLevel(AttackDamage), transform.position, CombatTuning.HitstunSeconds);
+                Hurt(_target, AttackDamage, CombatTuning.HitstunSeconds);
                 return;
             }
             if (!player.Seize())
@@ -137,7 +137,7 @@ namespace CityX.Character
         {
             PlayerVitals thrown = _held;
             LetGoOfHeld(transform.forward * ThrowSpeed + Vector3.up * ThrowUpSpeed);
-            ((IDamageable)thrown).ApplyHit(AtLevel(ThrowDamage), transform.position, 0.0f);
+            Hurt(thrown, ThrowDamage, 0.0f);
         }
 
         /// <summary>Lets go of what it holds, if anything, at <paramref name="velocity"/> (zero: dropped).</summary>

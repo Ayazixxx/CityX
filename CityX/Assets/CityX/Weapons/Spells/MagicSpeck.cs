@@ -45,7 +45,7 @@ namespace CityX.Weapons
             go.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(heading));
             var speck = go.AddComponent<MagicSpeck>();
             speck._damage = damage;
-            speck._penetration = Mathf.Clamp01(penetration);
+            speck._penetration = ArmourRules.Sane(penetration);
             speck._caster = caster;
             speck._size = size;
             speck.Cosmetic = cosmetic;

@@ -86,7 +86,7 @@ namespace CityX.Weapons
             shard._velocity = velocity;
             shard._casterStrength = casterStrength;
             shard._striker = striker;
-            shard._penetration = Mathf.Clamp01(penetration);
+            shard._penetration = ArmourRules.Sane(penetration);
             shard.Cosmetic = cosmetic;
             shard._ignore = ignoreColliders;
             shard._trail = instance.GetComponentInChildren<TrailRenderer>();

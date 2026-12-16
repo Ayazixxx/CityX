@@ -281,8 +281,8 @@ namespace CityX.Character
         /// </summary>
         public event Action Staggered;
 
-        /// <summary>What a cooldown is multiplied by: Cooldown Reduction's share off (a body with no vitals: 1).</summary>
-        public static float CooldownFactorOf(PlayerVitals vitals) => vitals != null ? vitals.Stats.Decrease(StatId.CooldownReduction) : 1.0f;
+        /// <summary>What a cooldown is multiplied by: Cooldown Reduction has it over so many times sooner (a body with no vitals: 1).</summary>
+        public static float CooldownFactorOf(PlayerVitals vitals) => 1.0f / SpeedOf(vitals, StatId.CooldownReduction);
 
         /// <summary>How much faster a stat makes something go: 1 plus its share (a body with no vitals: 1). Melee Speed, Cast Speed, Fire Rate...</summary>
         public static float SpeedOf(PlayerVitals vitals, StatId stat) => vitals != null ? vitals.Stats.Increase(stat) : 1.0f;
@@ -290,23 +290,26 @@ namespace CityX.Character
         /// <summary>What the hand holds that sways every spell cast through it (the Magic Wand, docs/MAGIC_WAND.md), or null. Set by it.</summary>
         public ISpellFocus SpellFocus { get; set; }
 
-        /// <summary>Spell Power for a spell cast now, in points (2% of its damage, or healing, a point): the stat's, and a held focus's on top.</summary>
-        public float SpellPower => Stats[StatId.SpellPower] + (SpellFocus != null ? SpellFocus.SpellPowerBonus : 0.0f);
+        /// <summary>The points a melee blow's damage grows by (2% each): Melee Damage's, and those Melee Speed has no more use for.</summary>
+        public int MeleePower => Stats.Worth(StatId.MeleeDamage);
+
+        /// <summary>The same for a shot: Firearm Damage's, and those Fire Rate has no more use for.</summary>
+        public int FirearmPower => Stats.Worth(StatId.FirearmDamage);
+
+        /// <summary>The same for a spell cast now (or its healing): Spell Power's, those Cast Speed and Cooldown Reduction have no more use for, and a held focus's.</summary>
+        public float SpellPower => Stats.Worth(StatId.SpellPower) + (SpellFocus != null ? SpellFocus.SpellPowerBonus : 0.0f);
 
         /// <summary><see cref="SpellPower"/> of <paramref name="vitals"/> (a body with no vitals: none).</summary>
         public static float SpellPowerOf(PlayerVitals vitals) => vitals != null ? vitals.SpellPower : 0.0f;
 
-        /// <summary>The whole chance to stop a blow outright while blocking: everyone's <see cref="StatCatalog.BaseBlockChance"/> plus Block Chance.</summary>
-        public float BlockChance => StatCatalog.BaseBlockChance + Stats.Effect(StatId.BlockChance);
-
         /// <summary>
-        /// The share of a blow of this kind that armour (physical, bullets: the Armor stat and the worn gear) or magic resistance (spells) stops,
-        /// after the attacker's penetration, capped by who struck it (ArmourRules: a player's blow, DamageContext.ByPlayer, is capped lower).
+        /// The share of a blow of this kind that armour (physical, bullets: the Armor stat and the worn gear) or magic resistance (spells) stops
+        /// against the attacker's penetration (ArmourRules; a hammer's weight, DamageContext.Crushing, goes through more).
         /// </summary>
         public float ResistanceTo(DamageKind kind, float penetration)
         {
             float rating = kind == DamageKind.Magic ? Stats.Effect(StatId.MagicResistance) : Stats.Effect(StatId.Armor) + GearArmour;
-            return ArmourRules.Reduction(rating, penetration, DamageContext.ByPlayer);
+            return ArmourRules.Stopped(rating, penetration, DamageContext.Crushing);
         }
 
         /// <summary>The armour rating of what this body wears (Items.ArmourRatings), added to the Armor stat against blows and bullets.</summary>
@@ -453,8 +456,11 @@ namespace CityX.Character
         /// </summary>
         public IBarrier Barrier { get; set; }
 
-        /// <summary>How far either side of straight ahead a raised shield covers, degrees.</summary>
-        public const float ShieldCoverDegrees = 75.0f;
+        /// <summary>
+        /// How far either side of straight ahead a guard covers, degrees: a raised shield's, and since 2026-12-16 every other block's too (a
+        /// suggestion of mine the owner said go to: with block chance able to reach 99%, going round it has to be a way through).
+        /// </summary>
+        public const float GuardCoverDegrees = 75.0f;
 
         /// <summary>What kind of shield it is (set by the shield with <see cref="Shield"/>): the round shield's rules unless told.</summary>
         public ShieldTraits ShieldTraits { get; set; } = ShieldTraits.Round;
@@ -463,18 +469,12 @@ namespace CityX.Character
 
         /// <summary>
         /// Whether a raised shield is between this body and something coming from <paramref name="fromPosition"/>: from the front, within
-        /// <see cref="ShieldCoverDegrees"/>, and, where the blow says where it lands (DamageContext.ContactPoint), not under a shield that
+        /// <see cref="GuardCoverDegrees"/>, and, where the blow says where it lands (DamageContext.ContactPoint), not under a shield that
         /// leaves the feet of a standing body showing (ShieldTraits.UncoveredBelow).
         /// </summary>
         public bool ShieldCovers(Vector3 fromPosition)
         {
-            if (Shield == null || !ShieldRaised)
-            {
-                return false;
-            }
-            Vector3 toward = fromPosition - transform.position;
-            toward.y = 0.0f;
-            if (toward.sqrMagnitude <= 1e-4f || Vector3.Angle(transform.forward, toward) > ShieldCoverDegrees)
+            if (Shield == null || !ShieldRaised || !IsInFront(fromPosition))
             {
                 return false;
             }
@@ -491,8 +491,22 @@ namespace CityX.Character
             return ShieldTraits.CoversHeight(lands.y - transform.position.y, scale, crouching);
         }
 
-        /// <summary>Whether a blow from <paramref name="fromPosition"/> would meet a guard: a held or timed block, a raised shield in front, or an Arcane Barrier.</summary>
-        public bool GuardsAgainst(Vector3 fromPosition) => (Barrier != null && Barrier.Covers(fromPosition)) || IsBlocking || ShieldCovers(fromPosition);
+        /// <summary>
+        /// Whether a guard facing ahead is between this body and <paramref name="from"/> (<see cref="GuardCoverDegrees"/>). Something right on top
+        /// of the body is in front of nothing.
+        /// </summary>
+        private bool IsInFront(Vector3 from)
+        {
+            Vector3 toward = DamageContext.CameFrom(from, transform.position) - transform.position;
+            toward.y = 0.0f;
+            return toward.sqrMagnitude > 1e-4f && Vector3.Angle(transform.forward, toward) <= GuardCoverDegrees;
+        }
+
+        /// <summary>Whether a block, held or timed, is up and between this body and something coming from <paramref name="fromPosition"/>.</summary>
+        private bool BlockCovers(Vector3 fromPosition) => IsBlocking && IsInFront(fromPosition);
+
+        /// <summary>Whether a blow from <paramref name="fromPosition"/> would meet a guard: a block or a raised shield in front, or an Arcane Barrier.</summary>
+        public bool GuardsAgainst(Vector3 fromPosition) => (Barrier != null && Barrier.Covers(fromPosition)) || BlockCovers(fromPosition) || ShieldCovers(fromPosition);
 
         /// <summary>Throws a block. Re-throwing mid-block restarts the window.</summary>
         public void StartBlock()
@@ -696,7 +710,7 @@ namespace CityX.Character
             // ARCANE BARRIER (docs/ARCANE_BARRIER.md): a wall of aura before the body takes what comes at its face, whole, and the blow bounces
             // off it as off a held guard. On another player's copy the blow still goes to its owner, whose wall takes it off its health; here the
             // attacker's blade bounces off the copy's wall.
-            if (Barrier != null && Barrier.Covers(fromPosition))
+            if (Barrier != null && Barrier.Covers(DamageContext.CameFrom(fromPosition, transform.position)))
             {
                 if (Relay != null && Relay.TryRelayHit(amount, fromPosition, hitstunSeconds, poiseDamage))
                 {
@@ -735,7 +749,7 @@ namespace CityX.Character
             // A RAISED SHIELD (docs/SHIELD.md) blocks what comes at the front: a bullet stops dead on it -- no roll, nothing sent back (the
             // sword's guard is the gamble, the shield the certainty) -- and a blow is a held guard's: a quarter through, stamina, the roll.
             bool shielded = ShieldCovers(fromPosition);
-            bool blocked = IsBlocking || shielded;
+            bool blocked = shielded || BlockCovers(fromPosition);
             bool heldGuard = BlockDrainsStamina || shielded;
             if (shielded && kind == DamageKind.Bullet)
             {
@@ -761,10 +775,15 @@ namespace CityX.Character
                 return HitResponse.Blocked;
             }
 
-            // A GUARD-BREAKING BLOW (the sword's held-click heavy) past the parry: the guard is broken open -- the reduced damage taken, the
-            // defender staggered for GuardBreakStunSeconds -- whatever stamina is left, and no block chance turns it aside.
+            // ARMOUR AND MAGIC RESISTANCE (2026-10-14): a share of the blow is stopped -- armour stops blows and bullets, magic resistance
+            // spells -- never all of it, and less the more penetration the blow has (ArmourRules).
+            float through = amount * (1.0f - ResistanceTo(kind, penetration));
+
+            // A GUARD-BREAKING BLOW (every way of fighting has one: docs/SOULSLIKE_COMBAT.md) past the parry: the guard is broken open -- the
+            // reduced damage taken, the defender staggered for GuardBreakStunSeconds -- whatever stamina is left, and no block chance turns it aside.
             bool breaksGuard = blocked && DamageContext.BreaksGuard;
-            if (blocked && !breaksGuard && Roll() < BlockChance * (1.0f - penetration))
+            float chance = ArmourRules.BlockChance(Stats.Effect(StatId.BlockChance), penetration, DamageContext.Crushing);
+            if (blocked && !breaksGuard && Roll() < chance && PaysToStop(through, kind))
             {
                 _healthRegenDelay = HealthRegenDelaySeconds;   // still a fight
                 Deflected?.Invoke(fromPosition, kind);
@@ -776,9 +795,7 @@ namespace CityX.Character
                 return heldGuard ? HitResponse.Guarded : HitResponse.Blocked;
             }
 
-            // ARMOUR AND MAGIC RESISTANCE (2026-10-14): a share of the blow is stopped -- armour stops blows and bullets, magic resistance
-            // spells -- rating / (rating + 100), never all of it, less the share the attacker's penetration ignores.
-            amount *= 1.0f - ResistanceTo(kind, penetration);
+            amount = through;
 
             // A melee blow that kills flings the corpse away from the striker (the ragdoll reads this as it goes limp, inside TakeDamage).
             if (kind == DamageKind.Physical && hitstunSeconds > 0.0f && !blocked)
@@ -807,12 +824,11 @@ namespace CityX.Character
             // a hit it cannot afford breaks the guard -- you eat the reduced
             // damage anyway and are staggered wide open. Only when the sword
             // combat has switched this on; the classic timed block is untouched.
-            // Stability makes the guard cheaper to hold (harder to break).
             // NOT FOR A BULLET (owner, 2026-10-27): a bullet the roll did not turn aside comes through the guard at a quarter of its damage and
             // costs no stamina -- a burst of fire must not leave a sword user unable to swing back.
             if (blocked && heldGuard && !InfiniteStamina && kind != DamageKind.Bullet)
             {
-                float drain = amount * BlockStaminaPerDamage * (1.0f - 0.5f * Stats.Effect(StatId.Stability));
+                float drain = GuardCost(amount);
                 if (drain >= _stamina)
                 {
                     _stamina = 0.0f;
@@ -883,6 +899,35 @@ namespace CityX.Character
                 return HitResponse.Landed;
             }
             return heldGuard ? HitResponse.Guarded : HitResponse.Blocked;
+        }
+
+        /// <summary>
+        /// A blow the Block Chance stopped outright costs this share of the stamina soaking it would have (2026-12-16, a suggestion of mine the
+        /// owner said go to): at 99% a guard would otherwise never come down.
+        /// </summary>
+        public const float StopStaminaShare = 0.25f;
+
+        /// <summary>The stamina a guard pays to soak <paramref name="blow"/>. Stability makes it cheaper to hold (harder to break).</summary>
+        private float GuardCost(float blow) => blow * BlockStaminaPerDamage * (1.0f - 0.5f * Stats.Effect(StatId.Stability));
+
+        /// <summary>
+        /// Pays for stopping <paramref name="blow"/> outright: false, and nothing paid, when there is not the stamina for it, and then the guard has
+        /// to soak it (which breaks one that is held). A bullet is stopped for free, as it is soaked (owner, 2026-10-27).
+        /// </summary>
+        private bool PaysToStop(float blow, DamageKind kind)
+        {
+            if (InfiniteStamina || kind == DamageKind.Bullet)
+            {
+                return true;
+            }
+            float cost = GuardCost(blow) * StopStaminaShare;
+            if (cost >= _stamina)
+            {
+                return false;
+            }
+            _stamina -= cost;
+            DelayStaminaRegen(0.5f);
+            return true;
         }
 
         /// <summary>The guard is broken open: dropped, the body staggered for GuardBreakStunSeconds, the blow answered as one that landed.</summary>
@@ -1165,7 +1210,7 @@ namespace CityX.Character
         /// </summary>
         public int SpendStatPoints(StatId id, int count)
         {
-            int spend = Mathf.Min(count, StatPoints);
+            int spend = Mathf.Min(Mathf.Min(count, StatPoints), StatCatalog.Get(id).EndsAt - Stats[id]);   // never into a stat with no more use for them
             if (spend <= 0)
             {
                 return 0;
@@ -1202,6 +1247,12 @@ namespace CityX.Character
                 _healOverTime.Add(amount, seconds);
             }
         }
+
+        /// <summary>
+        /// A drink's heal: <paramref name="amount"/> on a body with the <see cref="BaseMaxHealth"/> everyone starts with, and the same share of a
+        /// stronger one's health, so that a drink does as much good at level 50 as at level 1.
+        /// </summary>
+        public void AddHealShareOverTime(float amount, float seconds) => AddHealOverTime(amount * MaxHealth / BaseMaxHealth, seconds);
 
         /// <summary>
         /// Health comes back on its own (2026-10-14): <see cref="BaseHealthRegenPerSecond"/> plus Health Regen, once

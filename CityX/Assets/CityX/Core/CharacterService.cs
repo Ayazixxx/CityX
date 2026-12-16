@@ -96,9 +96,15 @@ namespace CityX.Core
             if (character != null)
             {
                 _lastAccepted[character.Id] = _clock();
+                _played[character.Id] = character;
             }
             return character;
         }
+
+        private readonly Dictionary<string, CharacterSave> _played = new Dictionary<string, CharacterSave>();
+
+        /// <summary>A character being played here, as this server last accepted it; null for one nobody has asked to play.</summary>
+        public CharacterSave Played(string characterId) => characterId != null && _played.TryGetValue(characterId, out CharacterSave save) ? save : null;
 
         /// <summary>
         /// Saves a character being played over its stored copy. Its look (the in-game redraw changes it), clothes, weapon in hand and hotbar are always
@@ -155,6 +161,7 @@ namespace CityX.Core
                 _lastAccepted[stored.Id] = now;
             }
             stored.Repair();
+            _played[stored.Id] = stored;
             return file.Update(stored) && refusal == null;
         }
 

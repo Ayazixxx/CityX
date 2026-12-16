@@ -96,7 +96,7 @@ namespace CityX.Weapons
             _aimPoint = aimPoint;
 
             // Spell Power and Armor Penetration, as every magic attack's: the stat's alone, the wand's own boost being for the spells cast through it.
-            int spellPower = _vitals != null ? _vitals.Stats[StatId.SpellPower] : 0;
+            int spellPower = _vitals != null ? _vitals.Stats.Worth(StatId.SpellPower) : 0;
             float penetration = _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             MagicSpeck.Spawn(from, direction * MagicSpeckRules.Speed, shot.Size, CombatTuning.DamageFor(shot.Damage, spellPower), penetration,
                 gameObject, GetComponentsInChildren<Collider>());

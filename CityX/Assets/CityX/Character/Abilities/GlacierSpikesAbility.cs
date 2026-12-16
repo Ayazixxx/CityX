@@ -282,11 +282,11 @@ namespace CityX.Character
                     continue;
                 }
                 _struck.Add(target);
-                Vector3 under = cast.Start + cast.Direction * Mathf.Clamp(Vector3.Dot(feet - cast.Start, cast.Direction), 0.0f, cast.Length);
-                under.y = _struckAlong.HeightBeside(feet);
+                // They come up under a guard: none holds them (from where they were cast, for which way the body is struck and what it guards).
                 using (DamageContext.Chilling(GlacierSpikesRules.ChillAmount))
+                using (DamageContext.GuardBreaking(true))
                 {
-                    DamageContext.Strike(target, damage, under, GlacierSpikesRules.HitstunSeconds, DamageKind.Magic, _penetration,
+                    DamageContext.Strike(target, damage, cast.Start, GlacierSpikesRules.HitstunSeconds, DamageKind.Magic, _penetration,
                         feet + Vector3.up * 0.8f, gameObject);
                 }
             }

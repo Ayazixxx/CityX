@@ -323,7 +323,8 @@ have one, scaled to this game's 130-point stamina bar.
   catches, and a tap of the button is all it takes.
 * **Held guard.** Past its first instant the guard soaks: it costs stamina equal
   to the damage absorbed. A hit you cannot afford **breaks the guard**: 1s stagger,
-  stamina to zero.
+  stamina to zero. It covers the front only, and Block Chance may stop a blow whole
+  (the 2026-12-16 update, at the end).
 * **The guard rebound** (owner, 2026-10-17: "implement a stagger system for if you
   swing at a block"). A blow a held guard soaks (`HitResponse.Guarded`) now throws the
   attacker's blade back off it: stunned for `GuardReboundSeconds` (0.6s, shorter than
@@ -479,8 +480,8 @@ side by side.
 ## 2026-10-14: the combat stats (docs/STATS.md)
 
 - Melee Speed runs the swing clock (startup, active, recovery and the lunge) and the pose faster; other players see the faster swing.
-- Block Chance: while the guard is up, everyone's 10% plus the stat to stop a blow outright -- no damage, no stamina, sparks and a ting (a bullet
-  glances off). Armor Penetration cuts it.
+- Block Chance: while the guard is up, everyone's 10% plus the stat to stop a blow outright -- no damage, sparks and a ting (a bullet glances
+  off). Armor Penetration cuts it. Since 2026-12-16 it costs a little stamina (the update at the end).
 - Stability: that chance to shrug off a staggering blow; a deeper poise pool for hyper-armoured swings; a cheaper guard (harder to break).
 - Armor stops a share of blows and bullets, Magic Resistance of spells: rating/(rating + 100).
 
@@ -753,3 +754,35 @@ run, from the Godot clip), where it was Mixamo's `2hsw_sprint`, whose hips ran 1
 are the two-handed carry's over it, as before; the walk, the strafes and the idle keep the Mixamo clips. `PlayerRigTests.TheTwoHandedRunIsTheOneHandedSwordsRun`.
 Standing too (owner, of `2hsw_idle`'s legs slanting forward from the upright hips: "i dont like how his legs are so far forward ... make him stand straight"):
 the tree's idle is `sword1h_idle`, the game's own idle. `PlayerRigTests.TheTwoHandedStanceIsTheOneHandedSwordsIdle`.
+
+## Update 2026-12-16: a guard that can be beaten at 99%
+
+Owner, 2026-12-15: "why couldnt we make block chance go to 99? there would still be ways to counter", "it would just be a really long badass fight
+which is what we want no?"; and, to my three suggestions for what the ways should be, "go ahead and start on #1". Block chance now climbs towards 99%
+(docs/STATS.md), and a guard, whoever's and whatever is in their hands, can be beaten in four ways:
+
+- **Wear it down.** A blow Block Chance stops outright costs a quarter of the stamina soaking it would (`PlayerVitals.StopStaminaShare`). With no
+  stamina for it the stop fails, and the blow breaks the guard as any it cannot afford. A bullet is still stopped for free, however little stamina
+  is left (owner, 2026-10-27).
+- **Go round it.** A block covers 75 degrees either side of straight ahead, as a raised shield always did (`PlayerVitals.GuardCoverDegrees`). A blow
+  from behind lands whole. A boomerang on its way home comes from behind whoever faces its thrower
+  (`DamageContext.FromBeyond`), and still knocks them away from the thrower.
+- **Put penetration against it.** Armor Penetration answers Block Chance as it does armour.
+- **Break it open.** Every way of fighting has a blow that does, whatever the chance and the stamina (`DamageContext.GuardBreaking`); a parry or a
+  dash is still the answer to each:
+
+| Way of fighting | What breaks a guard |
+|---|---|
+| Fists | the overhand (held click); `ComboStage.BreaksGuard` |
+| Swords, knives, bats, staffs to hit with | the held heavy, as before |
+| The chain | the slam out of the air (it has no heavy); `SoulsSwordCombat.ChainAirAttack` |
+| Bow | an arrow at full draw to the head |
+| Guns | their bullets never (owner's rule on bullets and guards); a grenade or a rocket going off close by: half of the blast's damage or more |
+| Magic | a staff's fireball or the arcane orbs charged to the full, Glacier Spikes (they come up under it), Self Smite |
+| Giants | the slam, close by |
+
+A stream (flames, water, frost, lava, venom, a beam) wears a guard down by its ticks. Boomerangs stay blockable (owner). The Crimson Claw's grab is as it
+was. All of it crosses the network with the hit, as the breaking blow already did.
+
+Tests: `SoulsGuardVitalsTests` (front and back, the cost of a stop, no stamina, the free bullet), `GuardBreakersPlayTests` (each breaker and its
+lighter sister that does not), `ChainTests`, `SelfSmitePlayTests`, `GlacierSpikesPlayTests`, `BoomerangPlayTests`.

@@ -9,8 +9,8 @@ namespace CityX.Tests
 {
     /// <summary>
     /// Gear armour (docs/ARMOUR.md; owner, 2026-11-06: "there should certainly be stronger armor than others", "make sure it isnt too op for
-    /// pvp"): worn pieces add a rating by slot and tier, a full heavy set stops about 40%, and no armour stops more than half of a player's
-    /// blow or two thirds of anything else's; the sledgehammer goes through a share of it.
+    /// pvp"): worn pieces add a rating by slot and tier, a full heavy set stops about 40%, penetration answers armour point for point with no
+    /// cap on either (owner, 2026-12-15); the sledgehammer goes through a share of it.
     /// </summary>
     public sealed class ArmourTests
     {
@@ -25,7 +25,7 @@ namespace CityX.Tests
         [Test]
         public void AFullHeavySetStopsAboutFortyPercent()
         {
-            float stopped = StatCatalog.RatingReduction(ArmourRatings.BestSetRating);
+            float stopped = ArmourRules.Stopped(ArmourRatings.BestSetRating);
             Assert.That(stopped, Is.InRange(0.38f, 0.42f), $"the best set stops {stopped:P0}");
         }
 
@@ -45,25 +45,28 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void ArmourIsCappedLowerAgainstAPlayersBlow()
+        public void ArmourHasNoCapYetNeverStopsEverything()
         {
-            Assert.AreEqual(ArmourRules.PlayerBlowCap, ArmourRules.Reduction(10000.0f, 0.0f, true), 1e-5f);
-            Assert.AreEqual(ArmourRules.OtherBlowCap, ArmourRules.Reduction(10000.0f, 0.0f, false), 1e-5f);
-            Assert.Less(ArmourRules.PlayerBlowCap, ArmourRules.OtherBlowCap);
-            // Under the caps it is the stat's own rule, as before.
-            Assert.AreEqual(StatCatalog.RatingReduction(50.0f), ArmourRules.Reduction(50.0f, 0.0f, true), 1e-5f);
+            Assert.AreEqual(0.5f, ArmourRules.Stopped(ArmourRules.HalfPoint), 1e-5f, "100 armour stops half");
+            Assert.Greater(ArmourRules.Stopped(10000.0f), 0.98f, "armour is still capped");
+            Assert.Less(ArmourRules.Stopped(1e6f), 1.0f, "armour stops everything");
         }
 
         [Test]
-        public void PenetrationLowersTheRatingBeforeTheCap()
+        public void PenetrationAnswersArmourSoThatEqualsStayEven()
         {
-            // The best gear and 20 points of the stat: 167 armour, 63% uncapped, so a player's blow meets the cap...
-            float rating = ArmourRatings.BestSetRating + 100.0f;
-            Assert.AreEqual(ArmourRules.PlayerBlowCap, ArmourRules.Reduction(rating, 0.0f, true), 1e-5f);
-            // ...and a blow with 50% penetration meets half of it, under the cap.
-            Assert.AreEqual(StatCatalog.RatingReduction(rating * 0.5f), ArmourRules.Reduction(rating, 0.5f, true), 1e-5f);
-            Assert.Less(ArmourRules.Reduction(rating, 0.5f, true), ArmourRules.PlayerBlowCap);
-            Assert.AreEqual(0.0f, ArmourRules.Reduction(10000.0f, 1.0f, false), 1e-5f, "whole penetration ignores all armour");
+            Assert.AreEqual(100.0f / 300.0f, ArmourRules.Stopped(100.0f, 100.0f), 1e-5f);
+            float before = 0.0f;
+            foreach (float both in new[] { 50.0f, 500.0f, 5000.0f, 50000.0f })
+            {
+                float stopped = ArmourRules.Stopped(both, both);
+                Assert.Greater(stopped, before);
+                Assert.Less(stopped, 0.5f, "as much armour as penetration stops half or more");
+                before = stopped;
+            }
+            Assert.Greater(ArmourRules.Stopped(100.0f, 10000.0f), 0.0f, "penetration goes through everything");
+            Assert.AreEqual(ArmourRules.Stopped(100.0f), ArmourRules.Stopped(100.0f, float.NaN), 1e-5f, "a broken number is no penetration");
+            Assert.AreEqual(ArmourRules.Stopped(100.0f), ArmourRules.Stopped(100.0f, -50.0f), 1e-5f);
         }
 
         [Test]
@@ -71,18 +74,19 @@ namespace CityX.Tests
         {
             var hammer = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/Sledgehammer.prefab").GetComponent<SwordWeapon>();
             var sword = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/CombatSword.prefab").GetComponent<SwordWeapon>();
-            Assert.AreEqual(ArmourRules.HammerPierce, ArmourRules.PierceOf(hammer), 1e-5f);
-            Assert.AreEqual(0.0f, ArmourRules.PierceOf(sword), "a sword goes through no armour by itself");
-            Assert.AreEqual(1.0f - 0.8f * (1.0f - ArmourRules.HammerPierce), ArmourRules.Combine(0.2f, ArmourRules.HammerPierce), 1e-5f);
+            Assert.IsTrue(ArmourRules.Crushes(hammer));
+            Assert.IsFalse(ArmourRules.Crushes(sword), "a sword goes through no armour by itself");
+            Assert.AreEqual(ArmourRules.Stopped(100.0f * (1.0f - ArmourRules.HammerPierce), 40.0f), ArmourRules.Stopped(100.0f, 40.0f, crushing: true), 1e-5f);
+            Assert.Less(ArmourRules.BlockChance(100.0f, 0.0f, crushing: true), ArmourRules.BlockChance(100.0f), "a hammer is blocked as easily as a sword");
             ItemCard card = ItemCards.Describe(ItemRegistry.Sledgehammer, hammer.gameObject);
-            Assert.Contains($"Ignores {Mathf.RoundToInt(ArmourRules.HammerPierce * 100.0f)}% of armour", card.Notes, "the hammer's card does not say it");
+            Assert.Contains($"Ignores {Mathf.RoundToInt(ArmourRules.HammerPierce * 100.0f)}% of armour and block chance", card.Notes, "the hammer's card does not say it");
         }
 
         [Test]
         public void AWornHelmetStopsBlowsAndBulletsButNotSpells()
         {
             PlayerVitals vitals = Body(wearHelmet: true);
-            float stops = StatCatalog.RatingReduction(ArmourRatings.HelmetBest);
+            float stops = ArmourRules.Stopped(ArmourRatings.HelmetBest);
             Assert.AreEqual(ArmourRatings.HelmetBest, vitals.GearArmour, 1e-4f);
             Assert.AreEqual(20.0f * (1.0f - stops), Hit(vitals, DamageKind.Physical), 1e-3f);
             Assert.AreEqual(20.0f * (1.0f - stops), Hit(vitals, DamageKind.Bullet), 1e-3f);
@@ -90,38 +94,17 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void TheCapCoversTheStatAndTheGearTogether()
+        public void TheStatAndTheGearAreOneRatingAndAHammerGoesThroughMoreOfIt()
         {
             PlayerVitals vitals = Body(wearHelmet: true);
-            vitals.Stats[StatId.Armor] = 200;   // 1000 armour from the stat alone
-            float before = vitals.Health;
-            using (DamageContext.StruckByPlayer(true))
+            vitals.Stats[StatId.Armor] = 20;   // 100 armour from the stat
+            float rating = 100.0f + ArmourRatings.HelmetBest;
+            Assert.AreEqual(20.0f * (1.0f - ArmourRules.Stopped(rating)), Hit(vitals, DamageKind.Physical), 1e-3f);
+            using (DamageContext.WithWeight(true))
             {
-                DamageContext.Strike(vitals, 20.0f, vitals.transform.position + Vector3.forward, 0.0f, DamageKind.Physical, 0.0f);
+                Assert.AreEqual(20.0f * (1.0f - ArmourRules.Stopped(rating, 0.0f, crushing: true)), Hit(vitals, DamageKind.Physical), 1e-3f, "a hammer's blow");
             }
-            Assert.AreEqual(20.0f * (1.0f - ArmourRules.PlayerBlowCap), before - vitals.Health, 1e-3f, "a player's blow took less than its cap");
-            Assert.AreEqual(20.0f * (1.0f - ArmourRules.OtherBlowCap), Hit(vitals, DamageKind.Physical), 1e-3f, "an enemy's blow took less than its cap");
-        }
-
-        [Test]
-        public void AStrikerWhoIsNoPlayerIsCappedAsAnEnemy()
-        {
-            PlayerVitals vitals = Body(wearHelmet: false);
-            vitals.Stats[StatId.Armor] = 200;
-            var enemy = new GameObject("Enemy");
-            try
-            {
-                float before = vitals.Health;
-                using (DamageContext.StruckByPlayer(true))   // an outer player's scope must not leak onto an enemy's blow
-                {
-                    DamageContext.Strike(vitals, 20.0f, enemy.transform.position, 0.0f, DamageKind.Physical, 0.0f, null, enemy);
-                }
-                Assert.AreEqual(20.0f * (1.0f - ArmourRules.OtherBlowCap), before - vitals.Health, 1e-3f);
-            }
-            finally
-            {
-                Object.DestroyImmediate(enemy);
-            }
+            Assert.IsFalse(DamageContext.Crushing, "the scope leaked");
         }
 
         [Test]

@@ -146,6 +146,19 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void AStatThatIsWholeTakesNoMorePoints()
+        {
+            _vitals.StatPoints = 60;
+            _stats.Open();
+            StatsPanelView.StatRow recoil = System.Linq.Enumerable.First(_stats.Rows, r => r.Id == StatId.RecoilControl);
+            _stats.Spend(StatId.RecoilControl, 60);
+            Assert.AreEqual("50", recoil.Points.text);
+            Assert.AreEqual(10, _vitals.StatPoints);
+            Assert.IsFalse(recoil.Plus.interactable, "a point could be lost in a stat that is whole");
+            Assert.IsTrue(System.Linq.Enumerable.First(_stats.Rows, r => r.Id == StatId.BlockChance).Plus.interactable);
+        }
+
+        [Test]
         public void OpenRefreshesThePointsLabelFromStatPoints()
         {
             _vitals.AddXp(PlayerVitals.XpPerLevelBase);

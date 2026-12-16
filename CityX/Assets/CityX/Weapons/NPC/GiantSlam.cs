@@ -16,6 +16,9 @@ namespace CityX.Weapons
 
         public const float ShakeSeconds = 0.8f;
 
+        /// <summary>As near as this share of the whole slam no guard holds it: the inner half of its reach (2026-12-16).</summary>
+        private const float GuardBreakShare = 0.75f;
+
         private static readonly List<IDamageable> Struck = new List<IDamageable>();
 
         /// <summary>
@@ -44,8 +47,12 @@ namespace CityX.Weapons
                     continue;
                 }
                 Vector3 direction = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.forward;
-                HitResponse response = DamageContext.Strike(target, GiantRules.SlamDamage * share, feet, 0.4f, DamageKind.Physical, 0.0f,
-                    body.transform.position + Vector3.up, giant);
+                HitResponse response;
+                using (DamageContext.GuardBreaking(share >= GuardBreakShare))
+                {
+                    response = DamageContext.Strike(target, GiantRules.SlamDamage * share, feet, 0.4f, DamageKind.Physical, 0.0f,
+                        body.transform.position + Vector3.up, giant);
+                }
                 if (response != HitResponse.Landed)
                 {
                     continue;   // dashed through it, or behind a barrier, a guard or a shield: a slam that never reached the body does not throw it

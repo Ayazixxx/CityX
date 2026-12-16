@@ -37,11 +37,13 @@ namespace CityX.Tests
             public bool IsAlive => true;
             public int Hits;
             public float LastChill;
+            public bool BrokeGuards;
 
             public HitResponse ApplyHit(float amount, Vector3 fromPosition, float hitstunSeconds)
             {
                 Hits++;
                 LastChill = DamageContext.Chill;
+                BrokeGuards = DamageContext.BreaksGuard;
                 return HitResponse.Landed;
             }
         }
@@ -235,6 +237,7 @@ namespace CityX.Tests
             Assert.AreEqual(GlacierSpikesRules.ChillAmount, coldest, 0.05f, "the body on the line was not chilled by it");
             Assert.AreEqual(1, dummy.Hits, "the dummy on the line was not struck exactly once");
             Assert.AreEqual(GlacierSpikesRules.ChillAmount, dummy.LastChill, 1e-4f, "its blow carried no chill");
+            Assert.IsTrue(dummy.BrokeGuards, "a guard holds spikes that come up under it");
             Assert.AreEqual(besideBefore, besideVitals.Health, 0.01f, "the body beside the band was hurt");
             Assert.AreEqual(0.0f, beside.GetComponent<Chill>().Level, 1e-4f, "the body beside the band was chilled");
         }

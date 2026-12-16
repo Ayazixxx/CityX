@@ -63,7 +63,7 @@ namespace CityX.Tests
 
         private static void Hit(IDamageable target, float amount, GameObject striker)
         {
-            DamageContext.Strike(target, amount, Vector3.zero, 0.2f, DamageKind.Physical, 0.0f, null, striker);
+            DamageContext.Strike(target, amount, Vector3.forward * 2.0f, 0.2f, DamageKind.Physical, 0.0f, null, striker);
         }
 
         [UnityTest]

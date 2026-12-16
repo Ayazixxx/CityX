@@ -103,7 +103,7 @@ namespace CityX.Weapons
             }
             if (sword.IsHammer)
             {
-                card.Note("Ignores " + Mathf.RoundToInt(ArmourRules.HammerPierce * 100.0f) + "% of armour");
+                card.Note("Ignores " + Mathf.RoundToInt(ArmourRules.HammerPierce * 100.0f) + "% of armour and block chance");
             }
             if (oneHanded)
             {
@@ -333,7 +333,7 @@ namespace CityX.Weapons
                 return;
             }
             card.Style = ArmourRatings.NameOf(tier);
-            card.Add("Armour", rating, rating.ToString("0.#") + " (stops " + Mathf.RoundToInt(StatCatalog.RatingReduction(rating) * 100.0f) + "%)");
+            card.Add("Armour", rating, rating.ToString("0.#") + " (stops " + Mathf.RoundToInt(ArmourRules.Stopped(rating) * 100.0f) + "%)");
         }
 
         private static void WornOn(ItemCard card, string slot)

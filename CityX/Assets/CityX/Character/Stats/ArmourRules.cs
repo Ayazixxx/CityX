@@ -3,40 +3,56 @@ using UnityEngine;
 namespace CityX.Character
 {
     /// <summary>
-    /// HOW MUCH OF A BLOW ARMOUR CAN STOP (docs/ARMOUR.md; owner, 2026-11-06: "make sure it isnt too op for pvp", and "the fights should feel
-    /// fun and last long enough that you can utilize your hotbar or different weapons and strategies you have earned"). The Armor stat and the
-    /// worn gear add up into one rating, stopping rating / (rating + 100) of a blow as the stat always did, but never more than a cap: half a
-    /// player's blow, two thirds of an enemy's, so a fight between two well-armoured players still ends. Magic resistance answers spells the
-    /// same way under the same caps. The attacker's penetration takes its share off the rating first, as it always did, so it still counts
-    /// against all but the most heavily armoured. My numbers.
+    /// WHAT STOPS A BLOW AGAINST WHAT GETS THROUGH (docs/ARMOUR.md). Armour (the Armor stat and the worn gear together), magic resistance and
+    /// block chance are ratings, and the attacker's penetration is one too: A / (A + P + <see cref="HalfPoint"/>) of the blow is stopped. None
+    /// of them has a cap (owner, 2026-12-15: "well shouldnt armor penetration be able to go higher than 50%? why are so many of these stats
+    /// capped?"), yet none ever stops, or goes through, everything: two players who put as much into each settle just under half however high
+    /// they climb, so a fight between equals still ends, and one who skimped on either feels it. My numbers.
     /// </summary>
     public static class ArmourRules
     {
-        /// <summary>The most of a player's blow any armour stops.</summary>
-        public const float PlayerBlowCap = 0.50f;
+        /// <summary>The rating that stops half of a blow nothing goes through.</summary>
+        public const float HalfPoint = 100.0f;
 
-        /// <summary>The most of anything else's blow (enemies, the world) any armour stops.</summary>
-        public const float OtherBlowCap = 0.65f;
+        /// <summary>Everyone's chance to stop a blow outright while blocking, before any points (the owner: "it starts at a lower chance").</summary>
+        public const float BaseBlockChance = 0.1f;
+
+        /// <summary>What block chance creeps towards (owner, 2026-12-15: "why couldnt we make block chance go to 99? there would still be ways to counter").</summary>
+        public const float MostBlockChance = 0.99f;
+
+        /// <summary>The block rating everyone has: what comes to <see cref="BaseBlockChance"/>.</summary>
+        private const float BaseBlockRating = HalfPoint * BaseBlockChance / (MostBlockChance - BaseBlockChance);
 
         /// <summary>
-        /// The sledgehammer's weight goes through armour: this share of the target's armour is ignored, on top of the wielder's own Armor
-        /// Penetration (owner, 2026-11-06, asking how a hammer differs from a sword; my suggestion, which the owner said go to).
+        /// The sledgehammer's weight goes through what is raised against it: this share of the target's armour and block rating counts for
+        /// nothing, beside the wielder's own Armor Penetration (owner, 2026-11-06, asking how a hammer differs from a sword; my suggestion, which
+        /// the owner said go to).
         /// </summary>
         public const float HammerPierce = 0.35f;
 
-        /// <summary>The share of armour a weapon in hand ignores by its own weight: a hammer's <see cref="HammerPierce"/>, nothing for anything else.</summary>
-        public static float PierceOf(object weapon) => weapon is ISwordBlade blade && blade.IsHammer ? HammerPierce : 0.0f;
+        /// <summary>The most penetration a blow may carry: far past any level, only there so that a broken number is none.</summary>
+        private const float MostPenetration = 1.0e7f;
 
-        /// <summary>The cap on what armour stops of a blow struck by a player (<paramref name="byPlayer"/>) or by anything else.</summary>
-        public static float CapFor(bool byPlayer) => byPlayer ? PlayerBlowCap : OtherBlowCap;
+        /// <summary>Whether a weapon in hand is heavy enough to crush through armour (<see cref="HammerPierce"/>).</summary>
+        public static bool Crushes(object weapon) => weapon is ISwordBlade blade && blade.IsHammer;
 
-        /// <summary>The share of a blow stopped by <paramref name="rating"/> armour after <paramref name="penetration"/>, capped by who struck it.</summary>
-        public static float Reduction(float rating, float penetration, bool byPlayer)
+        /// <summary>
+        /// The share of a blow <paramref name="rating"/> stops, against the blow's <paramref name="penetration"/> and, when it is
+        /// <paramref name="crushing"/>, a hammer's weight.
+        /// </summary>
+        public static float Stopped(float rating, float penetration = 0.0f, bool crushing = false)
         {
-            return Mathf.Min(StatCatalog.RatingReduction(rating * (1.0f - Mathf.Clamp01(penetration))), CapFor(byPlayer));
+            float left = rating * (crushing ? 1.0f - HammerPierce : 1.0f);
+            return left <= 0.0f ? 0.0f : left / (left + Sane(penetration) + HalfPoint);
         }
 
-        /// <summary>Two sources of penetration together (a stat and a weapon): each ignores its share of what the other left.</summary>
-        public static float Combine(float a, float b) => 1.0f - (1.0f - Mathf.Clamp01(a)) * (1.0f - Mathf.Clamp01(b));
+        /// <summary>The whole chance to stop a blow outright while blocking with <paramref name="rating"/> of Block Chance, everyone's own included.</summary>
+        public static float BlockChance(float rating, float penetration = 0.0f, bool crushing = false)
+        {
+            return MostBlockChance * Stopped(BaseBlockRating + Mathf.Max(0.0f, rating), penetration, crushing);
+        }
+
+        /// <summary>A penetration rating that can be reckoned with: none for a negative one or one that is no number.</summary>
+        public static float Sane(float penetration) => penetration > 0.0f ? Mathf.Min(penetration, MostPenetration) : 0.0f;
     }
 }

@@ -110,6 +110,7 @@ namespace CityX.Tests
                 Assert.Greater(combat.Reach, combat.ReachMetres * StaffRules.ReachShare, "a chain does not reach past a staff");
                 combat.SetBlockHeld(true);
                 Assert.IsFalse(combat.IsBlocking, "a chain has no guard");
+                Assert.IsTrue(combat.ChainAirAttack.BreaksGuard, "a chain has no way through a guard");
                 // A landed lash stuns for as long as the next takes to arrive, as the swords' lights do.
                 float gap = combat.ChainLight1.Recovery * combat.ChainLight1.ChainAt + combat.ChainLight2.Startup;
                 Assert.Greater(combat.ChainLight1.HitstunSeconds, gap, "the backhand arrives after the lash's stun has worn off");

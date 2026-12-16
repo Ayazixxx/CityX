@@ -167,7 +167,8 @@ namespace CityX.Tests
             Assert.IsFalse(vitals.GuardsAgainst(ahead), "nothing is up yet");
 
             vitals.StartBlock();
-            Assert.IsTrue(vitals.GuardsAgainst(behind), "a block is a guard");
+            Assert.IsTrue(vitals.GuardsAgainst(ahead), "a block is a guard");
+            Assert.IsFalse(vitals.GuardsAgainst(behind), "a block guards the back too");
             vitals.TickHitstun(PlayerVitals.BlockWindowSeconds + 0.1f);
             Assert.IsFalse(vitals.GuardsAgainst(ahead), "setup: the block ran out");
 

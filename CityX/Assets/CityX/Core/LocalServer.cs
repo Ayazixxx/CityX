@@ -49,6 +49,9 @@ namespace CityX.Core
         /// <summary>The id of the character connection <paramref name="clientId"/> plays, or null.</summary>
         public static string PlayedBy(int clientId) => Playing.TryGetValue(clientId, out string characterId) ? characterId : null;
 
+        /// <summary>The character connection <paramref name="clientId"/> plays, as this server last accepted it, or null.</summary>
+        public static CharacterSave CharacterOf(int clientId) => Characters.Played(PlayedBy(clientId));
+
         /// <summary>Connection <paramref name="clientId"/> left.</summary>
         public static void Left(int clientId) => Playing.Remove(clientId);
 

@@ -92,7 +92,7 @@ namespace CityX.Tests
             _vitals.StartBlock();
             float before = _vitals.Stamina;
 
-            HitResponse response = _target.ApplyHit(30.0f, Vector3.zero, 0.5f);
+            HitResponse response = _target.ApplyHit(30.0f, Vector3.forward, 0.5f);
 
             Assert.AreEqual(HitResponse.Guarded, response);
             Assert.AreEqual(before - 30.0f, _vitals.Stamina, 0.01f);
@@ -106,7 +106,7 @@ namespace CityX.Tests
             _vitals.StartBlock();
             float full = _vitals.MaxHealth;
 
-            _target.ApplyHit(40.0f, Vector3.zero, 0.5f);
+            _target.ApplyHit(40.0f, Vector3.forward, 0.5f);
 
             Assert.AreEqual(full - 10.0f, _vitals.Health, 0.01f);
         }
@@ -121,7 +121,7 @@ namespace CityX.Tests
             int breaks = 0;
             _vitals.GuardBroken += () => breaks++;
 
-            HitResponse response = _target.ApplyHit(40.0f, Vector3.zero, 0.5f);
+            HitResponse response = _target.ApplyHit(40.0f, Vector3.forward, 0.5f);
 
             Assert.AreEqual(HitResponse.Landed, response);
             Assert.AreEqual(1, breaks);
@@ -137,10 +137,89 @@ namespace CityX.Tests
             _vitals.StartBlock();   // BlockDrainsStamina left off
             float before = _vitals.Stamina;
 
-            HitResponse response = _target.ApplyHit(30.0f, Vector3.zero, 0.5f);
+            HitResponse response = _target.ApplyHit(30.0f, Vector3.forward, 0.5f);
 
             Assert.AreEqual(HitResponse.Blocked, response);
             Assert.AreEqual(before, _vitals.Stamina, 0.001f);
+        }
+
+        // --- what a guard covers, and what a blow stopped outright costs (2026-12-16) -------------------------------------------------------
+
+        [Test]
+        public void AGuardCoversTheFrontAndNothingBehindIt()
+        {
+            _vitals.BlockDrainsStamina = true;
+            _vitals.Roll = () => 0.0f;   // the chance to stop it outright always comes up: not even that helps a back
+            _vitals.StartBlock();
+            float full = _vitals.Health;
+
+            Assert.AreEqual(HitResponse.Landed, _target.ApplyHit(20.0f, Vector3.back * 2.0f, 0.0f), "a guard stopped a blow in the back");
+            Assert.AreEqual(full - 20.0f, _vitals.Health, 0.01f);
+            Assert.IsTrue(_vitals.IsBlocking, "the guard itself still stands");
+
+            Vector3 slantwise = Quaternion.Euler(0.0f, PlayerVitals.GuardCoverDegrees - 5.0f, 0.0f) * Vector3.forward * 2.0f;
+            Vector3 pastIt = Quaternion.Euler(0.0f, PlayerVitals.GuardCoverDegrees + 5.0f, 0.0f) * Vector3.forward * 2.0f;
+            Assert.IsTrue(_vitals.GuardsAgainst(slantwise), "a guard covers a good way round to the side");
+            Assert.IsFalse(_vitals.GuardsAgainst(pastIt));
+        }
+
+        [Test]
+        public void ABlowFromBeyondGoesRoundAGuardThatFacesWhoSentIt()
+        {
+            _vitals.BlockDrainsStamina = true;
+            _vitals.Roll = () => 0.0f;
+            _vitals.StartBlock();
+            using (DamageContext.ComingFromBeyond(true))
+            {
+                Assert.AreEqual(HitResponse.Landed, _target.ApplyHit(20.0f, Vector3.forward * 5.0f, 0.0f), "a boomerang coming home met a guard facing its thrower");
+                Assert.AreEqual(HitResponse.Guarded, _target.ApplyHit(20.0f, Vector3.back * 5.0f, 0.0f), "one who turned to face it could not block it");
+            }
+            Assert.IsFalse(DamageContext.FromBeyond, "the scope leaked");
+        }
+
+        [Test]
+        public void ABlowStoppedOutrightCostsAShareOfTheStaminaSoakingItWould()
+        {
+            _vitals.BlockDrainsStamina = true;
+            _vitals.Roll = () => 0.0f;
+            _vitals.StartBlock();
+            float health = _vitals.Health, stamina = _vitals.Stamina;
+
+            Assert.AreEqual(HitResponse.Guarded, _target.ApplyHit(40.0f, Vector3.forward, 0.5f));
+
+            Assert.AreEqual(health, _vitals.Health, 0.001f, "a stopped blow hurt");
+            Assert.AreEqual(stamina - 40.0f * PlayerVitals.StopStaminaShare, _vitals.Stamina, 0.01f);
+        }
+
+        [Test]
+        public void WithTheStaminaGoneNoLuckHoldsAGuardUp()
+        {
+            _vitals.BlockDrainsStamina = true;
+            _vitals.GuardBreakStunSeconds = 1.0f;
+            _vitals.TrySpendCombatStamina(_vitals.MaxStamina - 5.0f, 0.0f);   // 5 left: not the 10 stopping this blow costs
+            _vitals.Roll = () => 0.0f;
+            _vitals.StartBlock();
+            bool broken = false;
+            _vitals.GuardBroken += () => broken = true;
+
+            Assert.AreEqual(HitResponse.Landed, _target.ApplyHit(40.0f, Vector3.forward, 0.5f));
+            Assert.IsTrue(broken, "a guard with no stamina behind it held");
+        }
+
+        [Test]
+        public void ABulletIsStoppedForFreeHoweverLittleStaminaIsLeft()
+        {
+            _vitals.BlockDrainsStamina = true;
+            _vitals.TrySpendCombatStamina(_vitals.MaxStamina - 1.0f, 0.0f);
+            _vitals.Roll = () => 0.0f;
+            _vitals.StartBlock();
+            float health = _vitals.Health, stamina = _vitals.Stamina;
+
+            DamageContext.Strike(_vitals, 60.0f, Vector3.forward * 5.0f, 0.0f, DamageKind.Bullet, 0.0f);
+
+            Assert.AreEqual(health, _vitals.Health, 0.001f);
+            Assert.AreEqual(stamina, _vitals.Stamina, 0.001f, "a bullet cost the guard stamina (owner, 2026-10-27: it never does)");
+            Assert.IsTrue(_vitals.IsBlocking);
         }
 
         [Test]

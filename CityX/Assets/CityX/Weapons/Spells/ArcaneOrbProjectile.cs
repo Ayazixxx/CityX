@@ -45,7 +45,7 @@ namespace CityX.Weapons
             ball._orbs = Mathf.Clamp(orbs, 1, ArcaneOrbRules.MaxOrbsPerShot);
             ball._ballDamage = ballDamage;
             ball._orbDamage = orbDamage;
-            ball._penetration = Mathf.Clamp01(penetration);
+            ball._penetration = ArmourRules.Sane(penetration);
             ball._caster = caster;
             ball._placed = placed;
             ball.Cosmetic = cosmetic;
@@ -100,8 +100,11 @@ namespace CityX.Weapons
             var target = Cosmetic ? null : collision.collider.GetComponentInParent<IDamageable>();
             if (target != null && target.IsAlive)
             {
-                DamageContext.Strike(target, _ballDamage, transform.position, CombatTuning.HitstunSeconds * 0.5f, DamageKind.Magic, _penetration,
-                    point, _caster);
+                using (DamageContext.GuardBreaking(_orbs >= ArcaneOrbRules.MaxOrbsPerShot))   // charged to the full, no guard holds it
+                {
+                    DamageContext.Strike(target, _ballDamage, transform.position, CombatTuning.HitstunSeconds * 0.5f, DamageKind.Magic, _penetration,
+                        point, _caster);
+                }
                 // On an Arcane Barrier the blow went to the wall (docs/ARCANE_BARRIER.md): whoever stands behind it is cursed by nothing.
                 CursedOrbs curse = collision.collider.GetComponent<ArcaneBarrierWall>() != null
                     ? null

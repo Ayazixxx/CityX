@@ -337,7 +337,10 @@ namespace CityX.Character
             // A spell: Spell Power makes it hurt more (2% a point), and the caster's Armor Penetration goes with it.
             float spellPower = PlayerVitals.SpellPowerOf(_vitals);
             float penetration = _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
-            return DamageContext.Strike(target, CombatTuning.DamageFor(baseDamage, spellPower), from, hitstun, DamageKind.Magic, penetration, null, gameObject);
+            using (DamageContext.GuardBreaking(true))   // lightning out of the sky: no guard holds it
+            {
+                return DamageContext.Strike(target, CombatTuning.DamageFor(baseDamage, spellPower), from, hitstun, DamageKind.Magic, penetration, null, gameObject);
+            }
         }
     }
 }

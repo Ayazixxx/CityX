@@ -62,6 +62,7 @@ namespace CityX.Weapons
         /// </summary>
         public bool Cosmetic { get; private set; }
 
+        private bool _breaksGuard;
         private float _age;
         private Vector3 _wakeFrom;
         private float _wakeDebt;
@@ -70,7 +71,7 @@ namespace CityX.Weapons
 
         public static FireballProjectile Spawn(GameObject prefab, Vector3 origin, Vector3 velocity,
             float casterStrength, Collider[] ignoreColliders, bool cosmetic = false, float penetration = 0.0f, GameObject striker = null,
-            float size = 1.0f, float blastRadius = 0.0f)
+            float size = 1.0f, float blastRadius = 0.0f, bool breaksGuard = false)
         {
             if (prefab == null)
             {
@@ -86,10 +87,11 @@ namespace CityX.Weapons
 
             fireball._casterStrength = casterStrength;
             fireball._striker = striker;
-            fireball._penetration = Mathf.Clamp01(penetration);
+            fireball._penetration = ArmourRules.Sane(penetration);
             fireball.Cosmetic = cosmetic;
             fireball._size = Mathf.Max(0.1f, size);
             fireball._blastRadius = Mathf.Max(0.0f, blastRadius);
+            fireball._breaksGuard = breaksGuard;
             fireball._wakeFrom = origin;
             if (!Mathf.Approximately(fireball._size, 1.0f))
             {
@@ -205,7 +207,10 @@ namespace CityX.Weapons
             if (target != null && target.IsAlive)
             {
                 float damage = CombatTuning.DamageFor(BaseDamage * _size, _casterStrength);
-                DamageContext.Strike(target, damage, transform.position, CombatTuning.HitstunSeconds, DamageKind.Magic, _penetration, null, _striker);
+                using (DamageContext.GuardBreaking(_breaksGuard))
+                {
+                    DamageContext.Strike(target, damage, transform.position, CombatTuning.HitstunSeconds, DamageKind.Magic, _penetration, null, _striker);
+                }
             }
 
             if (!Cosmetic && _blastRadius > 0.0f)

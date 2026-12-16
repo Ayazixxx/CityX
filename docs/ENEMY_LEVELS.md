@@ -11,7 +11,8 @@ Owner, 2026-12-07: "the level comes from where it is. make the level visible whe
 - **Each enemy rolls its own level in its place's band**: the place's level or up to 2 above, as a World of Warcraft zone holds a range.
   The world's enemies get one when they appear (`MobSpawner`). `/spawn`'s enemies get none and show none.
 - **A level makes an enemy as strong as a player of that level** (`Character/NPC/EnemyLevels`): a player gets 5 stat points a level, so
-  an enemy gets 2 in Max Health (+20 health), 1 in Armor (+5) and 2 in its blows (+4% damage) for every level past 1. Level 1 is the
+  an enemy gets 2 in Max Health (+20 health), 1 in Armor (+5) and 2 in its blows (+4% damage) for every level past 1, and beside them 1.5
+  penetration (2026-12-16: armour has no cap any more, docs/STATS.md, and without it enemies of your own level stopped hurting). Level 1 is the
   enemy as it always was. The Wraith and the Crimson Claw have no stats: their health grows 25% a level instead (the health points plus
   a little for the armour they cannot have), and their blows as everyone's.
 - **A kill pays its XP times the level** (a level-6 Shoota: 360). The XP a level takes grows with the level too, so fighting your own
@@ -31,6 +32,7 @@ Owner, 2026-12-07: "the level comes from where it is. make the level visible whe
 | Highest on the surface | 30 | `AreaLevels.SurfaceTop` |
 | An enemy's band | its place's level to 2 above | `AreaLevels.Spread` |
 | Points a level: health / armour / blows | 2 / 1 / 2 | `EnemyLevels.*PointsPerLevel` |
+| Penetration a level | 1.5 | `EnemyLevels.PenetrationPerLevel` |
 | Health a level, no stats (Wraith, Claw) | +25% | `EnemyLevels.BodyHealthPerLevel` |
 | Skull from | 10 levels above you | `EnemyLevels.SkullLevelsAbove` |
 
@@ -40,8 +42,8 @@ Owner, 2026-12-07: "the level comes from where it is. make the level visible whe
 - `EnemyLevels` (Character, pure): the points, the multipliers, the XP, the skull.
 - `EnemyLevel` (Character, a component added when the level is given): `Give` on the machine that runs the enemy (points to its stats
   once, XP, the number shared), `Show` on a copy (the number; a body without stats scales its own health bar, `ILevelledBody`),
-  `DamageTimesOf` for `DamageContext.Strike`, which multiplies every blow an enemy strikes there. The Claw's swipes and throws hit their
-  target directly, so it multiplies its own.
+  `DamageTimesOf` and `PenetrationOf` for `DamageContext.Strike`, which every blow an enemy strikes goes through. The Claw's swipes and
+  throws hit their target directly, so it does both itself (`CrimsonClaw.Hurt`).
 
 ## Tests
 

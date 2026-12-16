@@ -33,6 +33,24 @@ namespace CityX.Character
         private static RaycastHit[] FootHits = new RaycastHit[8];
         private static readonly string[] GaitTrees = { "Locomotion", "SwordLocomotion", "Sword1HLocomotion", "GunLocomotion" };
 
+        /// <summary>The pace the animator is shown, in the body's own frame (right, forward): a copy of another player's body is sent the same.</summary>
+        private Vector2 ShownPace => new Vector2(_animator.GetFloat(MoveXParameter), _animator.GetFloat(MoveZParameter));
+
+        /// <summary>How many times quicker its steps are than the clips, for going faster than they do (QuickSteps): on its feet only.</summary>
+        public float StepRate
+        {
+            get
+            {
+                if (_animator == null || !_animator.GetBool(GroundedParameter))
+                {
+                    return 1.0f;
+                }
+                bool crouched = _animator.GetBool(CrouchingParameter);
+                float walk = crouched ? WalkSpeed * CrouchHull.SpeedShare : WalkSpeed;
+                return QuickSteps.RateFor(ShownPace, walk, crouched ? walk : SprintSpeed);
+            }
+        }
+
         /// <summary>The planting bookkeeping (locks, hip drop), for tests and captures.</summary>
         public FootPlanting FootPlanting => _feet;
 
@@ -167,7 +185,7 @@ namespace CityX.Character
             if (_animator.runtimeAnimatorController != null && _crouch.Shown >= 0.5f)
             {
                 // Crouched, the legs are the crouch layer's (PlayerLocomotion.Crouch.cs), whatever the base layer walks.
-                strideTarget = GaitStrides.Current.StrideFor(CrouchStateName, new Vector2(_animator.GetFloat(MoveXParameter), _animator.GetFloat(MoveZParameter)));
+                strideTarget = GaitStrides.Current.StrideFor(CrouchStateName, ShownPace / StepRate);
             }
             else if (_animator.runtimeAnimatorController != null)
             {
@@ -176,7 +194,7 @@ namespace CityX.Character
                 {
                     if (info.IsName(tree))
                     {
-                        strideTarget = GaitStrides.Current.StrideFor(tree, new Vector2(_animator.GetFloat(MoveXParameter), _animator.GetFloat(MoveZParameter)));
+                        strideTarget = GaitStrides.Current.StrideFor(tree, ShownPace / StepRate);
                         break;
                     }
                 }

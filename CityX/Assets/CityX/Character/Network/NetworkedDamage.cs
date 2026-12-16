@@ -33,7 +33,10 @@ namespace CityX.Character
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkedDamage : NetworkBehaviour, IRemoteDamageRelay, IAnswersForItsOwner
     {
-        /// <summary>The most one forwarded hit may do. A real one is under this (a grenade does 110, and Melee Damage and Bloodrage raise a sword's); a forged huge one is cut down to it.</summary>
+        /// <summary>
+        /// The most one forwarded hit of a level-1 body may do; a stronger one's may do more (HitLimits). A real one is under this (a grenade does
+        /// 110, and Bloodrage and a backstab raise a sword's); a forged huge one is cut down to it.
+        /// </summary>
         public const float MaxHitDamage = 320.0f;
 
         /// <summary>The farthest the attacker's body may be from the victim's, in metres: a bullet's range plus slack.</summary>
@@ -105,7 +108,8 @@ namespace CityX.Character
             DamageContext.SentToOwner(this);
             Vector3? contact = DamageContext.ContactPoint;
             SendHitToServer(amount, fromPosition, hitstunSeconds, poiseDamage, LastRelayedHitId, (int)DamageContext.Kind, DamageContext.Penetration, DamageContext.BreaksGuard,
-                Flags(DamageContext.Edged, DamageContext.Bloodless, contact.HasValue, DamageContext.Chill, DamageContext.HeavyBlow, DamageContext.ByPlayer),
+                Flags(DamageContext.Edged, DamageContext.Bloodless, contact.HasValue, DamageContext.Chill, DamageContext.HeavyBlow, DamageContext.Crushing,
+                    DamageContext.FromBeyond),
                 contact ?? Vector3.zero);
             return true;
         }
@@ -147,7 +151,7 @@ namespace CityX.Character
             return true;
         }
 
-        /// <summary>The most one forwarded heal may restore (a beam's tick is a few; the server refuses more).</summary>
+        /// <summary>The most one forwarded heal of a level-1 body may restore (a beam's tick is a few); a stronger one's may more (HitLimits).</summary>
         public const float MaxHeal = 40.0f;
 
         public bool TryRelayHeal(float amount)
@@ -160,20 +164,20 @@ namespace CityX.Character
             {
                 return true;   // nothing to heal, and nothing is sent
             }
-            SendHealToServer(Mathf.Min(amount, MaxHeal));
+            SendHealToServer(amount);
             return true;
         }
 
         [ServerRpc(RequireOwnership = false)]
         private void SendHealToServer(float amount, NetworkConnection sender = null)
         {
-            if (!Allowed(sender, amount) || amount > MaxHeal)
+            if (!Allowed(sender, amount))
             {
                 return;
             }
             if (Owner.IsValid)
             {
-                ApplyHealOnOwner(Owner, amount);
+                ApplyHealOnOwner(Owner, HitLimits.Held(amount, MaxHeal, sender));
             }
         }
 
@@ -182,7 +186,7 @@ namespace CityX.Character
         {
             if (_vitals != null)
             {
-                _vitals.Heal(Mathf.Clamp(amount, 0.0f, MaxHeal));
+                _vitals.Heal(Mathf.Max(0.0f, amount));
             }
         }
 
@@ -294,7 +298,8 @@ namespace CityX.Character
         private const int ContactFlag = 4;
         private const int ChillFlag = 8;
         private const int HeavyBlowFlag = 16;
-        private const int ByPlayerFlag = 32;
+        private const int CrushingFlag = 32;
+        private const int FromBeyondFlag = 64;
 
         /// <summary>A frost blow's chill rides above the flags in eighths of a full chill (four bits: 1 to 8).</summary>
         private const int ChillEighthsShift = 8;
@@ -303,14 +308,15 @@ namespace CityX.Character
         /// <summary>
         /// What a forwarded hit says about itself beyond its numbers: struck with an edge, drawing no blood, whether it says where it landed,
         /// how much it chills (a frost blow, DamageContext.Chill, in eighths: a spray's tick, a Glacier Spike's half, docs/FROST.md), whether it
-        /// lands as a heavy blow (DamageContext.HeavyBlow), and whether a player struck it (DamageContext.ByPlayer: armour stops less of it,
-        /// docs/ARMOUR.md).
+        /// lands as a heavy blow (DamageContext.HeavyBlow), whether it has a hammer's weight (DamageContext.Crushing: armour stops less of it,
+        /// docs/ARMOUR.md), and whether it comes from beyond the body (DamageContext.FromBeyond: round a guard).
         /// </summary>
-        public static int Flags(bool edged, bool bloodless, bool hasContact, float chill = 0.0f, bool heavyBlow = false, bool byPlayer = false)
+        public static int Flags(bool edged, bool bloodless, bool hasContact, float chill = 0.0f, bool heavyBlow = false, bool crushing = false,
+            bool fromBeyond = false)
         {
             int eighths = chill > 0.0f ? Mathf.Clamp(Mathf.RoundToInt(chill * 8.0f), 1, 8) : 0;
             return (edged ? EdgedFlag : 0) | (bloodless ? BloodlessFlag : 0) | (hasContact ? ContactFlag : 0) | (eighths > 0 ? ChillFlag : 0)
-                | (heavyBlow ? HeavyBlowFlag : 0) | (byPlayer ? ByPlayerFlag : 0) | (eighths << ChillEighthsShift);
+                | (heavyBlow ? HeavyBlowFlag : 0) | (crushing ? CrushingFlag : 0) | (fromBeyond ? FromBeyondFlag : 0) | (eighths << ChillEighthsShift);
         }
 
         /// <summary>How much a forwarded hit chills, 0 to 1, from its <paramref name="flags"/>.</summary>
@@ -344,8 +350,8 @@ namespace CityX.Character
             }
             if (Owner.IsValid)
             {
-                ApplyHitOnOwner(Owner, Mathf.Min(amount, MaxHitDamage), fromPosition, Mathf.Clamp(hitstunSeconds, 0.0f, 3.0f),
-                    Mathf.Clamp(poiseDamage, -1.0f, MaxPoiseDamage), hitId, sender.ClientId, Mathf.Clamp(kind, 0, (int)DamageKind.Magic), Mathf.Clamp01(penetration), breaksGuard,
+                ApplyHitOnOwner(Owner, HitLimits.Held(amount, MaxHitDamage, sender), fromPosition, Mathf.Clamp(hitstunSeconds, 0.0f, 3.0f),
+                    Mathf.Clamp(poiseDamage, -1.0f, MaxPoiseDamage), hitId, sender.ClientId, Mathf.Clamp(kind, 0, (int)DamageKind.Magic), ArmourRules.Sane(penetration), breaksGuard,
                     flags, WireChecks.Finite(contact) ? contact : Vector3.zero);
             }
         }
@@ -359,7 +365,7 @@ namespace CityX.Character
             }
             if (Owner.IsValid)
             {
-                ApplyPoisonOnOwner(Owner, Mathf.Min(amount, MaxHitDamage));
+                ApplyPoisonOnOwner(Owner, HitLimits.Held(amount, MaxHitDamage, sender));
             }
         }
 
@@ -379,7 +385,7 @@ namespace CityX.Character
             {
                 response = ApplyHitHere(amount, fromPosition, hitstunSeconds, poiseDamage, (DamageKind)kind, penetration, breaksGuard,
                 (flags & EdgedFlag) != 0, (flags & BloodlessFlag) != 0, SaneContact(flags, contact, transform.position), ChillOf(flags), (flags & HeavyBlowFlag) != 0,
-                (flags & ByPlayerFlag) != 0);
+                (flags & CrushingFlag) != 0, (flags & FromBeyondFlag) != 0);
             }
             if (_vitals != null)
             {
@@ -411,7 +417,7 @@ namespace CityX.Character
         /// </summary>
         public HitResponse ApplyHitHere(float amount, Vector3 fromPosition, float hitstunSeconds, float poiseDamage = -1.0f,
             DamageKind kind = DamageKind.Physical, float penetration = 0.0f, bool breaksGuard = false, bool edged = false, bool bloodless = false,
-            Vector3? contact = null, float chill = 0.0f, bool heavyBlow = false, bool byPlayer = false)
+            Vector3? contact = null, float chill = 0.0f, bool heavyBlow = false, bool crushing = false, bool fromBeyond = false)
         {
             if (_vitals == null)
             {
@@ -426,7 +432,8 @@ namespace CityX.Character
             using (new DamageContext.BloodlessScope(bloodless))
             using (DamageContext.Chilling(Mathf.Clamp01(chill)))
             using (DamageContext.LandingHeavily(heavyBlow))
-            using (DamageContext.StruckByPlayer(byPlayer))
+            using (DamageContext.WithWeight(crushing))
+            using (DamageContext.ComingFromBeyond(fromBeyond))
             {
                 return DamageContext.Strike(_vitals, amount, fromPosition, hitstunSeconds, kind, penetration, contact);
             }
@@ -439,7 +446,7 @@ namespace CityX.Character
         {
             if (ServerManager != null && ServerManager.Clients.TryGetValue(attackerClientId, out NetworkConnection attacker) && attacker != null && attacker.IsValid)
             {
-                DeliverVerdict(attacker, hitId, response, Mathf.Clamp(float.IsNaN(taken) ? 0.0f : taken, 0.0f, MaxHitDamage));
+                DeliverVerdict(attacker, hitId, response, Mathf.Clamp(float.IsNaN(taken) ? 0.0f : taken, 0.0f, HitLimits.Absurd));
             }
         }
 
@@ -518,10 +525,10 @@ namespace CityX.Character
             return false;
         }
 
-        /// <summary>A forwarded hit must be a real, positive number no bigger than <see cref="MaxHitDamage"/> allows through (bigger is clamped by the caller; absurd is refused).</summary>
+        /// <summary>A forwarded hit must be a real, positive number: an absurd one is refused, one that is only too big for its sender cut down (HitLimits).</summary>
         public static bool Acceptable(float amount)
         {
-            return !float.IsNaN(amount) && !float.IsInfinity(amount) && amount > 0.0f && amount <= MaxHitDamage * 4.0f;
+            return amount > 0.0f && amount <= HitLimits.Absurd;
         }
 
         // ---- the owner shares their health ---------------------------------------------------------------------------------------------------

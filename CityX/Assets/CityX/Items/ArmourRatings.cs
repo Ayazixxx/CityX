@@ -14,8 +14,8 @@ namespace CityX.Items
     /// <summary>
     /// GEAR ARMOUR (owner, 2026-11-06: "there should certainly be stronger armor than others", no slowing down for it, and "make sure it isnt
     /// too op for pvp"): every worn piece adds an armour rating to the wearer's Armor stat, by the slot it covers and its tier. A full heavy
-    /// set adds <see cref="BestSetRating"/>, which alone stops about 40% of a blow (rating / (rating + 100), StatCatalog.RatingReduction).
-    /// The numbers are my suggestion, which the owner said go to; the caps against players and enemies are in Character.ArmourRules.
+    /// set adds <see cref="BestSetRating"/>, which alone stops about 40% of a blow (rating / (rating + 100), ArmourRules.Stopped).
+    /// The numbers are my suggestion, which the owner said go to; how it meets a blow is in Character.ArmourRules.
     /// </summary>
     public static class ArmourRatings
     {

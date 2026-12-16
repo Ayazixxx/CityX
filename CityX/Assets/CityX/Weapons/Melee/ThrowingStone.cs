@@ -165,7 +165,7 @@ namespace CityX.Weapons
             else
             {
                 var vitals = player.GetComponent<PlayerVitals>();
-                ThrownBottle.Spawn(ThrownPrefab, from, transform.rotation, way * shape.ThrowSpeed, vitals != null ? vitals.Strength : 0,
+                ThrownBottle.Spawn(ThrownPrefab, from, transform.rotation, way * shape.ThrowSpeed, vitals != null ? vitals.MeleePower : 0,
                     player.GetComponentsInChildren<Collider>(), vitals != null ? vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f, player, false,
                     0, shape.ThrowDamage);
             }

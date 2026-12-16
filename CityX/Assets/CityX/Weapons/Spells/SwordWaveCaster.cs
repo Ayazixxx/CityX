@@ -83,7 +83,7 @@ namespace CityX.Weapons
         private void Release()
         {
             // A sword technique: Melee Damage (the old Strength) makes it hurt more, and Armor Penetration goes with it.
-            int strength = _vitals != null ? _vitals.Strength : 0;
+            int strength = _vitals != null ? _vitals.MeleePower : 0;
             float penetration = _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             // From where the body is when the blade comes through, along the direction the crosshair had when the key was pressed.
             Vector3 origin = transform.position + Vector3.up * _chestHeight;

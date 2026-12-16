@@ -192,7 +192,7 @@ namespace CityX.Weapons
                 _healed = true;
                 if (!_harmless)
                 {
-                    GetComponent<PlayerVitals>()?.AddHealOverTime(drink.HealAmount, drink.HealSeconds);
+                    GetComponent<PlayerVitals>()?.AddHealShareOverTime(drink.HealAmount, drink.HealSeconds);
                     Healed?.Invoke();
                 }
             }
