@@ -38,6 +38,9 @@ namespace CityX.UI
         private readonly List<CharacterSave> _slots = new List<CharacterSave>();
         private readonly List<GameObject> _figures = new List<GameObject>();
 
+        /// <summary>The eyeball of each slot's figure, for those whose head is one (a cyclops): it looks out at the camera.</summary>
+        private readonly List<EyeBall> _eyes = new List<EyeBall>();
+
         /// <summary>Each slot's painted skin being unpacked on a worker (null: not begun, or no paint).</summary>
         private readonly List<Task<(Color32[] Texels, Color32[] Finish)>> _skins = new List<Task<(Color32[], Color32[])>>();
 
@@ -76,6 +79,7 @@ namespace CityX.UI
                 {
                     _slots.Add(character);
                     _figures.Add(null);
+                    _eyes.Add(null);
                     _skins.Add(null);
                 }
             }
@@ -200,6 +204,7 @@ namespace CityX.UI
             }
             _slots.Clear();
             _figures.Clear();
+            _eyes.Clear();
             _skins.Clear();
             OnlyInSight = false;
         }
@@ -310,6 +315,10 @@ namespace CityX.UI
                     {
                         figure.SetActive(awake);
                     }
+                    if (awake && _eyes[slot] != null && View != null)
+                    {
+                        _eyes[slot].LookOutAt(View.transform.position, figure.transform.forward);
+                    }
                 }
             }
         }
@@ -326,6 +335,7 @@ namespace CityX.UI
                 _figures[slot].SetActive(false);
                 Destroy(_figures[slot]);
                 _figures[slot] = null;
+                _eyes[slot] = null;
             }
         }
 
@@ -364,6 +374,7 @@ namespace CityX.UI
             {
                 body.AddComponent<LineupFigure>().Begin(animator, slot * PhaseStep);
             }
+            _eyes[slot] = EyeBall.On(body);
             _figures[slot] = body;
         }
 

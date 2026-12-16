@@ -76,6 +76,35 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>Owner, 2026-12-16: "make the cyclops pupil defaulted to being centered looking straight forward, as it is now it feels like it is looking up a bit".</summary>
+        [UnityTest]
+        public IEnumerator InTheCreatorThePupilIsInTheMiddleOfTheEyeAsTheCameraSeesItFarOffAndCloseUp()
+        {
+            UnityEngine.SceneManagement.Scene title = default;
+            CharacterCreator creator = null;
+            yield return CreatorShots.Open((scene, opened, canvas) => (title, creator) = (scene, opened));
+            creator.SetSpecies(Species.Cyclops);
+            creator.TurnToFront(1.0f);
+            for (int zoomed = 0; zoomed < 2; zoomed++)
+            {
+                for (int i = 0; i < 5; i++) yield return null;
+                Transform ball = Ball(creator.gameObject);
+                Vector3 seen = creator.Camera.transform.InverseTransformDirection(ball.forward), toEye = creator.Camera.transform.InverseTransformPoint(ball.position);
+                Assert.Less(Vector3.Angle(Vector3.ProjectOnPlane(-seen, Vector3.right), Vector3.ProjectOnPlane(toEye, Vector3.right)), 1.5f,
+                    $"the pupil is above or below the middle of the eye ({(zoomed == 0 ? "from where the creator opens" : "zoomed in")})");
+                creator.ZoomAt(creator.Camera.WorldToScreenPoint(ball.position), true);
+            }
+            Transform turned = Ball(creator.gameObject);
+            Vector3 ahead = turned.forward;
+            var beside = new Vector2(Screen.width - 4.0f, Screen.height * 0.5f);
+            creator.PressAt(beside);
+            creator.Drag(beside, new Vector2(300.0f, 0.0f));
+            creator.Release();
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.Greater(Vector3.Angle(ahead, turned.forward), 20.0f, "the body turned and its eye went on staring at the camera");
+            yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(title);
+        }
+
         [UnityTest]
         public IEnumerator LookingStraightDownItStopsAboveTheVeins()
         {

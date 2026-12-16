@@ -59,6 +59,16 @@ namespace CityX.Character
 
         private bool HasAnEyeball => Species == Core.Species.Cyclops;
 
+        /// <summary>The eyeball looks out at the camera's height, wherever the zoom has it; not the tilt, which is for seeing it from above and below.</summary>
+        private void KeepTheEyeLookingOut()
+        {
+            if (HasAnEyeball && Camera != null && EyeBall.On(gameObject) is EyeBall eye)
+            {
+                Transform stage = Camera.transform.parent;
+                eye.LookOutAt(stage != null ? stage.TransformPoint(LevelPlace) : LevelPlace, (RotationPivot != null ? RotationPivot : transform).forward);
+            }
+        }
+
         /// <summary>Shows the drawing on the eyes as it is now; <paramref name="finished"/> at the end of a stroke, which keeps it.</summary>
         public void ShowThePupil(bool finished)
         {

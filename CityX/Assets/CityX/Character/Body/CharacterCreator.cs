@@ -322,6 +322,7 @@ namespace CityX.Character
                 PourTheBucket();
             }
             KeepFinishShown();
+            KeepTheEyeLookingOut();
             PrepareTheBrushIfDue();
             Mouse mouse = Mouse.current;
             if (mouse == null || Camera == null || InputBlocked)

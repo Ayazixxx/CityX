@@ -9,7 +9,7 @@ namespace CityX.Character
     /// direction of wherever the player is looking"), whichever way the body faces, and down as far as the veins that hold it. They lie on
     /// the ball, whose middle no pose puts quite where the model has it, and so go wherever it goes, but stay as they are while it turns. The paint on
     /// the ball turns with it; what is worn on the head hangs on the bone and does not. Dead, or with nobody looking out of it (the creator, the
-    /// belt), it stays as it is.
+    /// belt), it stays as it is, and is put to look straight out at whoever looks at it (<see cref="LookOutAt"/>).
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(10002)]   // after everything that poses the head it hangs on, a copy's mirrored ragdoll last
@@ -136,6 +136,19 @@ namespace CityX.Character
         {
             transform.localRotation = Quaternion.identity;
             _shown = transform.rotation;
+        }
+
+        /// <summary>
+        /// Looks straight out along <paramref name="ahead"/>, the way the body faces, at the height of <paramref name="viewer"/>: seen from below, an
+        /// eye that looked out level had its pupil over the middle of the ball (owner, 2026-12-16: "centered looking straight forward, as it is now
+        /// it feels like it is looking up a bit"). A player looking out of it has it back the same frame.
+        /// </summary>
+        public void LookOutAt(Vector3 viewer, Vector3 ahead)
+        {
+            Vector3 toward = viewer - transform.position;
+            ahead = Vector3.ProjectOnPlane(ahead, Vector3.up).normalized;
+            float away = Mathf.Max(1.0f, Vector3.Dot(toward, ahead));
+            transform.rotation = Quaternion.LookRotation(ahead * away + Vector3.up * toward.y, Vector3.up);
         }
 
         private void LateUpdate()

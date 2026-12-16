@@ -367,6 +367,10 @@ namespace CityX.UI
                 // (leaving it lit would cost render time near the player forever, for a texture
                 // nothing writes to again).
                 PortraitCamera.gameObject.SetActive(true);
+                if (EyeBall.On(body.gameObject) is EyeBall eye)
+                {
+                    eye.LookOutAt(PortraitCamera.transform.position, body.forward);   // a cyclops's: at whoever sees the picture, not where its player looks just now
+                }
                 PortraitCamera.Render();
             }
             finally
