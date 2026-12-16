@@ -50,7 +50,8 @@ namespace CityX.Tests
             talker.Talk(talkOnB);
             // A's machine runs him: it must know B is talking to him, or he would not stop and face B there (or on anyone's screen).
             yield return WaitUntil(() => talkOnA.Listener == _bOnA.transform, "A's machine to hear that B is talking to the hobo");
-            Assert.AreEqual(_bOnB.transform, talkOnB.Listener, "B's own machine does not have the hobo listening to B");
+            // (B hears it from the server too, as everybody does, and not always in the frame A's machine does.)
+            yield return WaitUntil(() => talkOnB.Listener == _bOnB.transform, "B's own machine to have the hobo listening to B");
             talker.StartTrade();
             List<string> mine = talker.Mine;
             Assert.IsTrue(talker.PutMine(mine.IndexOf(ThrowingStoneKinds.Brick)), "the brick would not go in B's offer");
