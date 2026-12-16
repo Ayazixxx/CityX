@@ -8,9 +8,10 @@ namespace CityX.Character
     {
         /// <summary>Gives <paramref name="body"/>, of its species already, every part <paramref name="look"/> has that it can have, and takes off the rest.</summary>
         /// <param name="eyes">What to draw the eyes in on the creator's body; null everywhere else (<see cref="FaceEyes.Wear"/>).</param>
-        public static void Wear(GameObject body, FaceLook look, Material eyes = null)
+        /// <param name="mouth">And its mouth's own shape (<see cref="FaceMouth.Wear"/>).</param>
+        public static void Wear(GameObject body, FaceLook look, Material eyes = null, MouthShape mouth = null)
         {
-            FaceMouth.Wear(body, look);
+            FaceMouth.Wear(body, look, mouth);
             WearEyes(body, look, eyes);
         }
 

@@ -73,19 +73,19 @@ namespace CityX.Tests
 
             FaceEyes eyes = FaceEyes.On(_player);
             MeshFilter drawn = EyePlayTests.Drawn(_player)[0];
-            Assert.AreSame(EyeShape.At(eyes.Shut, picture: true), drawn.sharedMesh);
+            Assert.AreSame(EyeShape.For(look, -1).At(eyes.Shut), drawn.sharedMesh);
             eyes.Blink();
             for (float waited = 0.0f; eyes.Shut < 1.0f; waited += Time.deltaTime)
             {
                 Assert.Less(waited, 2.0f, "they do not blink");
                 yield return null;
             }
-            Assert.AreSame(EyeShape.At(1.0f, picture: true), drawn.sharedMesh);
+            Assert.AreSame(EyeShape.For(look, -1).At(1.0f), drawn.sharedMesh);
 
             look.PupilShape = Pupils.Circle;
             FaceParts.Wear(_player, look);
             yield return null;
-            Assert.AreSame(EyeShape.At(eyes.Shut), drawn.sharedMesh, "the round pupil did not come back");
+            Assert.AreSame(EyeShape.For(look, -1).At(eyes.Shut), drawn.sharedMesh, "the round pupil did not come back");
             Assert.AreEqual(red, OnTheEyes(_other, 96, 64), "the other body lost its drawing");
         }
 
@@ -101,17 +101,17 @@ namespace CityX.Tests
             const int Middle = IrisPupil.Size / 2;
             Assert.AreEqual((Color32)Eyes.White, OnTheEyes(_player, IrisPupil.Size - 6, Middle));
             Assert.AreEqual(Iris.Pupil, OnTheEyes(_player, Middle, Middle));
-            Color32 iris = OnTheEyes(_player, Middle + Middle / 2, Middle);
+            Color32 iris = OnTheEyes(_player, Middle + Middle / 3, Middle);
             Assert.Greater(iris.r, 100);
             Assert.AreEqual(0, iris.g + iris.b, "the iris is not in the colour it was given");
             MeshFilter drawn = EyePlayTests.Drawn(_player)[0];
-            Assert.AreSame(EyeShape.At(FaceEyes.On(_player).Shut, picture: true), drawn.sharedMesh);
+            Assert.AreSame(EyeShape.For(look, -1).At(FaceEyes.On(_player).Shut), drawn.sharedMesh);
             Assert.AreSame(drawn.GetComponent<MeshRenderer>().sharedMaterial, EyePlayTests.Drawn(_other)[0].GetComponent<MeshRenderer>().sharedMaterial);
 
             look.Iris = Color.green;
             FaceParts.Wear(_player, look);
-            Assert.Greater(OnTheEyes(_player, Middle + Middle / 2, Middle).g, 100);
-            Assert.AreEqual(iris, OnTheEyes(_other, Middle + Middle / 2, Middle), "one player's colour changed another's");
+            Assert.Greater(OnTheEyes(_player, Middle + Middle / 3, Middle).g, 100);
+            Assert.AreEqual(iris, OnTheEyes(_other, Middle + Middle / 3, Middle), "one player's colour changed another's");
         }
 
         /// <summary>The hue strip colours the pupil that is worn as it is dragged, the black one too, and each pupil keeps the colour it was given.</summary>
@@ -142,7 +142,7 @@ namespace CityX.Tests
             yield return null;
             Assert.AreEqual(Eyes.Blue.b, colour.Current.b, 0.01f, "the picker does not show the iris's own colour");
             const int Middle = IrisPupil.Size / 2;
-            Color32 Ring() => OnTheEyes(creator.gameObject, Middle + Middle / 2, Middle);
+            Color32 Ring() => OnTheEyes(creator.gameObject, Middle + Middle / 3, Middle);
             Assert.Greater(Ring().b, Ring().r * 2);
             colour.Hue.value = 0.0f;
             Assert.Greater(Ring().r, Ring().b * 2, "the hue is not on the iris");

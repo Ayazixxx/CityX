@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CityX.Character
 {
     /// <summary>
-    /// A pupil a player draws (owner, 2026-12-15: "make a draw your own pupil system"): a square of pixels as wide as the white of the eye, seen from in
+    /// A pupil a player draws (owner, 2026-12-15: "make a draw your own pupil system"): a square of pixels that the white of the eye (EyeOutline) just fits in, seen from in
     /// front, see-through where nothing is drawn. A round brush with a clean edge, an eraser, and undo. Pure: <see cref="EyePicture"/> puts it on the
     /// eyes, the creator's pad (UI.PupilPad) draws on it, and a save keeps it as a string (<see cref="FaceLook.DrawnPupil"/>).
     /// </summary>
@@ -29,16 +29,16 @@ namespace CityX.Character
 
         public bool CanRedo => _redo.Count > 0;
 
-        /// <summary>The eye's middle, and how far from it its white reaches, in pixels.</summary>
+        /// <summary>The eye it is drawn on: only its white takes the brush.</summary>
+        public EyeOutline Eye = EyeOutline.Of(Eyes.Round);
+
+        /// <summary>The pupil's middle, and how far from it the drawing goes across and up, in pixels.</summary>
         public const float Radius = Size * 0.5f;
 
         public static readonly Vector2 Middle = new Vector2(Radius, Radius);
 
-        /// <summary>How far a pixel is from the eye's middle.</summary>
-        public static float FromMiddle(int x, int y) => Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), Middle);
-
-        /// <summary>Whether a pixel is on the round eye, or just over its edge, where the eye's own edge is drawn on it.</summary>
-        public static bool IsOnTheEye(int x, int y) => FromMiddle(x, y) <= Radius + EyePicture.EdgeUnder;
+        /// <summary>Whether a pixel is on the white, or just over its edge, where the eye's own edge is drawn on it.</summary>
+        public bool IsOnTheEye(int x, int y) => Eye.PixelsPastTheWhite[y * Size + x] <= EyePicture.EdgeUnder;
 
         /// <summary>Starts a stroke: everything drawn or rubbed out until the next one is one step back.</summary>
         public void Begin()

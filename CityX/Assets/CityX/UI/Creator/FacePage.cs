@@ -9,8 +9,9 @@ namespace CityX.UI
     /// The creator's FACE tab (docs/CHARACTER_CREATOR.md): premade face parts for anybody who would rather not draw a face. A chip for each
     /// kind of part (FacePartCatalog: eyes, brows, mouth, nose, extras) and, under the lit chip, that kind's parts as pictures, laid out and
     /// scrolled like the hairstyles (CreatorPageKit). The eyes (Core.Eyes) and the mouths (Core.Mouths) are worn at a click, and the eyes' page has
-    /// their pupils (Core.Pupils), coloured or drawn in a box beside the page (PupilPanel), and the sliders that put them where they are wanted (EyePlacing); a kind with none yet says so, and the page says where a face is drawn until
-    /// then. Last, BEARD: the beards (CharacterHair.ValidBeards), worn at a click in the hair's colour (owner, 2026-11-22: "try making a few basic
+    /// their pupils (Core.Pupils), coloured or drawn in a box beside the page (PupilPanel), and
+    /// both pages put their part where it is wanted, on the head itself (FacePlacing); a kind with none yet says so, and the page says where a face is
+    /// drawn until then. Last, BEARD: the beards (CharacterHair.ValidBeards), worn at a click in the hair's colour (owner, 2026-11-22: "try making a few basic
     /// beard styles and put them into the editor"). Canvas units from the top of the creator's panel, under its tabs; for the title screen's
     /// creator and ReDraw's alike.
     /// </summary>
@@ -31,19 +32,21 @@ namespace CityX.UI
         /// <summary>The kinds whose parts are <see cref="Eyes.All"/> and <see cref="Mouths.All"/>, and <see cref="Pupils.All"/> on the eyes' page.</summary>
         public const string EyesKey = "eyes", MouthKey = "mouth", PupilKey = "pupil";
 
-        public const string EyesNote = "They blink. Drag an eye on the head, or use these: both move together.";
+        public const string EyesNote = "Drag an eye anywhere: both move together. The knobs turn them and size them. They blink.";
 
-        public const string MouthNote = "It moves when you talk, fight and get hit.";
+        public const string MouthNote = "Drag it up or down. The knob sizes it. It moves when you talk, fight and get hit.";
 
-        private const float PicksNoteY = -418.0f;
+        private const float PicksNoteY = -424.0f, PicksNoteHeight = 42.0f;
 
         /// <summary>The eyes' page shows two rows of them, and their pupils under that.</summary>
         private const int EyeRows = 2;
 
         private const float PupilLabelY = -244.0f, PupilsTopY = -256.0f;
 
-        /// <summary>The eyes' two sliders, under their note.</summary>
-        private const float ApartY = -450.0f, HeightY = -474.0f;
+        /// <summary>FLIP and RESET, under the note.</summary>
+        private const float PlacingY = -462.0f, PlacingPitch = 106.0f;
+
+        private const float KnobSize = 24.0f;
 
         public const string ComingNote = "Premade brows and noses are coming. Until then, paint them on the WAR PAINT tab.";
 
@@ -94,7 +97,7 @@ namespace CityX.UI
                 chips.ChipLabels[i] = CreatorKit.Caption(face.transform, beard ? BeardChipLabel : category.Label, ChipLabelSize, CreatorKit.Paper);
                 chips.Panels[i] = beard ? BuildBeardPanel(page, creator)
                     : key == EyesKey ? BuildEyesPanel(page, creator)
-                    : key == MouthKey ? BuildPartsPanel(page, creator, FacePartTiles.Kind.Mouth, key, MouthNote, ButtonAction.Kind.CreatorMouth)
+                    : key == MouthKey ? BuildMouthPanel(page, creator)
                     : BuildPanel(page, category);
             }
             chips.Show(0);
@@ -144,6 +147,43 @@ namespace CityX.UI
             return kind == PupilKey && part == Pupils.Drawn ? ToolIcons.Build(ToolIcons.Pencil) : FaceIcons.For(kind, part);
         }
 
+        private static CanvasGroup BuildMouthPanel(Transform page, CharacterCreator creator)
+        {
+            CanvasGroup group = BuildPartsPanel(page, creator, FacePartTiles.Kind.Mouth, MouthKey, MouthNote, ButtonAction.Kind.CreatorMouth);
+            MakePlacing(group.transform, creator, CharacterCreator.Part.Mouth, 0.0f);
+            return group;
+        }
+
+        /// <summary>What a part is put where it is wanted with: the box round it on the head, the knob that sizes it, and RESET (FacePlacing).</summary>
+        private static FacePlacing MakePlacing(Transform panel, CharacterCreator creator, CharacterCreator.Part part, float resetX)
+        {
+            FacePlacing placing = panel.gameObject.AddComponent<FacePlacing>();
+            placing.Creator = creator;
+            placing.Part = part;
+            placing.Box = CreatorPageKit.MakeRect<FaceBox>(panel, $"Face{part}Box", Vector2.zero, Vector2.zero);
+            placing.Box.raycastTarget = false;
+            placing.Box.transform.SetAsFirstSibling();   // under all that is on the page
+            placing.Size = MakeKnob(placing, CharacterCreator.Knob.Size);
+            placing.Reset = MakePlacingButton(panel, creator, $"Face{part}ResetButton", "RESET", resetX, ButtonAction.Kind.CreatorResetPart);
+            return placing;
+        }
+
+        private static FaceKnob MakeKnob(FacePlacing placing, CharacterCreator.Knob does)
+        {
+            RawImage picture = CreatorPageKit.MakeRect<RawImage>(placing.Box.transform, $"Face{placing.Part}{does}Knob", Vector2.zero, new Vector2(KnobSize, KnobSize));
+            FaceKnob knob = picture.gameObject.AddComponent<FaceKnob>();
+            knob.Creator = placing.Creator;
+            knob.Does = does;
+            knob.Face = picture;
+            return knob;
+        }
+
+        private static Button MakePlacingButton(Transform panel, CharacterCreator creator, string name, string label, float x, ButtonAction.Kind action)
+        {
+            return CreatorKit.MakeButton(panel, name, label, CreatorKit.Paper, new Vector2(x, PlacingY), new Vector2(PlacingPitch - 6.0f, 26.0f), action, creator)
+                .GetComponent<Button>();
+        }
+
         /// <summary>The eyes, their pupils, and where on the head they are.</summary>
         private static CanvasGroup BuildEyesPanel(Transform page, CharacterCreator creator)
         {
@@ -151,10 +191,9 @@ namespace CityX.UI
             CreatorKit.MakeLabel(group.transform, "FacePupilLabel", "PUPIL", 13, CreatorKit.Paper, new Vector2(0.0f, PupilLabelY), 18.0f);
             MakePartTiles(group.transform, creator, FacePartTiles.Kind.Pupil, PupilKey, ButtonAction.Kind.CreatorPupil, PupilsTopY, rows: 1);
             PupilPanel.Build(group.transform, creator);
-            EyePlacing placing = group.gameObject.AddComponent<EyePlacing>();
-            placing.Creator = creator;
-            placing.Apart = CreatorKit.MakeSliderRow(group.transform, "EyesApart", "APART", ApartY, Eyes.Nearest, Eyes.Furthest, 0.0f, out _);
-            placing.Height = CreatorKit.MakeSliderRow(group.transform, "EyesHeight", "HEIGHT", HeightY, Eyes.Lowest, Eyes.Highest, 0.0f, out _);
+            FacePlacing placing = MakePlacing(group.transform, creator, CharacterCreator.Part.Eyes, PlacingPitch * 0.5f);
+            placing.Turn = MakeKnob(placing, CharacterCreator.Knob.Turn);
+            placing.Flip = MakePlacingButton(group.transform, creator, "FaceEyesFlipButton", "FLIP", -PlacingPitch * 0.5f, ButtonAction.Kind.CreatorFlipEyes);
             return group;
         }
 
@@ -170,7 +209,7 @@ namespace CityX.UI
 
         private static void MakeNote(Transform panel, string key, string note)
         {
-            CreatorKit.MakeLabel(panel, $"Face{key}NoteLabel", note, 11, CreatorKit.Hint, new Vector2(0.0f, PicksNoteY), 30.0f);
+            CreatorKit.MakeLabel(panel, $"Face{key}NoteLabel", note, 11, CreatorKit.Hint, new Vector2(0.0f, PicksNoteY), PicksNoteHeight);
         }
 
         /// <summary>

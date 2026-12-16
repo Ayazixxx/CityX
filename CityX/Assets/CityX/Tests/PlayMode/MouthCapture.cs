@@ -53,6 +53,51 @@ namespace CityX.Tests
                 for (int i = 0; i < 90; i++) yield return null;   // long enough for the new mouth to have shown itself and gone back to rest
                 CreatorShots.Shoot($"mouth-creator-{species}-{mouth}{(beard == CharacterHair.None ? "" : "-bearded")}", creator.Camera, canvas);
             }
+            creator.SetSpecies(Species.Human);
+            creator.SetEyes(Eyes.Round);
+            foreach ((string name, string mouth, int up, int size) in new[]
+            {
+                ("slit-high-small", Mouths.Slit, 12, -8), ("slit-low-big", Mouths.Slit, -15, 14), ("slit-biggest", Mouths.Slit, 0, Mouths.LargestOf(Mouths.Slit)),
+                ("grin-smallest", Mouths.Grin, 0, Mouths.Smallest), ("grin-biggest", Mouths.Grin, 0, Mouths.LargestOf(Mouths.Grin)), ("grin-low", Mouths.Grin, -15, -6),
+            })
+            {
+                creator.SetMouth(mouth);
+                creator.PlaceMouth(up, size);
+                for (int i = 0; i < 90; i++) yield return null;
+                CreatorShots.Shoot("mouth-creator-placed-" + name, creator.Camera, canvas);
+            }
+        }
+
+        /// <summary>Mouths at the ends of where they can be put and how big they can be made, shut and open: no crease in the skin or the paint.</summary>
+        [UnityTest]
+        public IEnumerator RenderMouthsPutElsewhere()
+        {
+            CaptureGuard.NeedsGraphics();
+#if UNITY_EDITOR
+            var stage = new FaceStage();
+            foreach ((string species, string mouth) in new[] { (Species.Human, Mouths.Slit), (Species.Lizard, Mouths.Grin) })
+            {
+                foreach ((int up, int size) in new[]
+                {
+                    (Mouths.Highest, 0), (Mouths.Lowest, 0), (0, Mouths.LargestOf(mouth)), (0, Mouths.Smallest), (Mouths.Highest, Mouths.LargestOf(mouth)), (Mouths.Lowest, Mouths.LargestOf(mouth)),
+                })
+                {
+                    GameObject player = stage.Stand(species, new FaceLook { Mouth = mouth, MouthUp = up, MouthSize = size });
+                    for (int i = 0; i < 20; i++) yield return null;
+                    FaceMouth worn = FaceMouth.On(player);
+                    worn.enabled = false;
+                    foreach ((string state, float open) in new[] { ("shut", 0.0f), ("open", 1.0f) })
+                    {
+                        worn.GetComponent<MeshFilter>().sharedMesh = MouthShape.Load(mouth, up, size).At(open);
+                        stage.Shoot(player, $"mouth-put-{mouth}-{up}-{size}-{state}");
+                    }
+                    Object.Destroy(player);
+                    yield return null;
+                }
+            }
+            stage.Close();
+#endif
+            yield return null;
         }
 
         [UnityTest]

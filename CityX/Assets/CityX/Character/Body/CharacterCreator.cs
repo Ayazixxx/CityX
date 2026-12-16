@@ -353,6 +353,7 @@ namespace CityX.Character
             }
 
             ShowBrushRing(position);
+            LookUnderThePointer(position);
 
             if (mouse.leftButton.wasPressedThisFrame)
             {
@@ -470,7 +471,7 @@ namespace CityX.Character
         {
             if (!PaintEnabled)
             {
-                _rotating = !TakeAnEye(screenPosition);
+                _rotating = !TakeAPart(screenPosition);
                 return;
             }
             if (!Raycast(screenPosition, out Vector3 local, out int triangle))
@@ -548,7 +549,7 @@ namespace CityX.Character
         {
             _painting = false;
             _rotating = false;
-            _eyeHeld = 0;
+            _grip = Grip.None;
         }
 
         /// <summary>Continues whatever PressAt started. Public for the same reason.</summary>
@@ -559,12 +560,7 @@ namespace CityX.Character
                 PaintAlong(screenPosition);
                 return;
             }
-            if (_eyeHeld != 0)
-            {
-                MoveTheEyes(screenPosition);
-                return;
-            }
-            if (!_rotating || RotationPivot == null)
+            if (DragThePart(screenPosition) || !_rotating || RotationPivot == null)
             {
                 return;
             }

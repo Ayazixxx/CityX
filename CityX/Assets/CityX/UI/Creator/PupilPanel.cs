@@ -14,7 +14,7 @@ namespace CityX.UI
         /// <summary>Level with the kinds' chips.</summary>
         private const float TopY = FacePage.ChipRowY + FacePage.ChipHeight * 0.5f;
 
-        private const float TitleY = -15.0f, Height = 446.0f, PadSize = 178.0f, EdgeSize = 194.0f, PadY = -124.0f;
+        private const float TitleY = -15.0f, Height = 446.0f, PadSize = 178.0f, EdgeSize = PadSize * EyePicture.EdgeWider, PadY = -124.0f;
 
         private const float ButtonsY = -236.0f, ButtonPitch = 49.0f;
 
@@ -41,7 +41,7 @@ namespace CityX.UI
             CanvasGroup card = MakeCard(page, "PupilPanel", "DRAW YOUR PUPIL", Height);
             Transform panel = card.transform;
 
-            Image edge = CreatorPageKit.MakeRect<Image>(panel, "PupilEdge", new Vector2(0.0f, PadY), new Vector2(EdgeSize, EdgeSize));
+            RawImage edge = CreatorPageKit.MakeRect<RawImage>(panel, "PupilEdge", new Vector2(0.0f, PadY), new Vector2(EdgeSize, EdgeSize));
             edge.color = FaceColours.Dark;
             edge.raycastTarget = false;
             edge.gameObject.AddComponent<RectMask2D>();   // (the brush's ring is bigger than the pad at its largest)

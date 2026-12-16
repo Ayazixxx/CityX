@@ -3,7 +3,7 @@ using CityX.Core;
 namespace CityX.Character
 {
     /// <summary>
-    /// The premade parts of the face on the body being made; where the eyes are is in CharacterCreator.Eyes, their pupils in .Pupils (owner,
+    /// The premade parts of the face on the body being made; the eyes are in CharacterCreator.Eyes, their pupils in .Pupils, the mouth in .Mouth (owner,
     /// 2026-12-15: "you could equip no eyes, mouth etc no facial features and just use the war paint feature"). What is drawn goes on under them:
     /// the brush knows the round head, which every mouth at rest is.
     /// </summary>
@@ -22,21 +22,9 @@ namespace CityX.Character
             WearTheFace();
         }
 
-        /// <summary>Gives the body one of Core.Mouths, which opens and shuts once to show that it does.</summary>
-        public void SetMouth(string mouth)
-        {
-            _face.Mouth = mouth;
-            WearTheFace();
-            FaceMouth worn = FaceMouth.On(gameObject);
-            if (worn != null)
-            {
-                worn.Do(MouthMotion.Shown);
-            }
-        }
-
         private void WearTheFace()
         {
-            FaceParts.Wear(gameObject, _face, OwnEyes());
+            FaceParts.Wear(gameObject, _face, OwnEyes(), OwnMouth());
         }
     }
 }

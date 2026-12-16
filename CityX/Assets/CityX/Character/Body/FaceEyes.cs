@@ -16,6 +16,13 @@ namespace CityX.Character
         [SerializeField, HideInInspector] private MeshFilter[] _drawn = new MeshFilter[0];
         [SerializeField, HideInInspector] private FaceLook _look;
 
+        /// <summary>The two eyes' shapes, the left one first, and which step of them is drawn; none on a body that has just been copied.</summary>
+        private EyeShape[] _shapes;
+        private int _step = -1;
+
+        /// <summary>The right eye lies this much further out, so that two put over each other do not flicker.</summary>
+        private const float RightOneOver = 1.002f;
+
         private EyeMotion _motion;
         private PlayerVitals _vitals;
 
@@ -79,9 +86,12 @@ namespace CityX.Character
             Material material = own != null ? own : _look.HasPupilPicture ? EyePicture.For(_look, skin) : FaceColours.For(_look, skin);
             for (int i = 0; i < _drawn.Length; i++)
             {
-                _drawn[i].transform.localRotation = Eyes.TurnTo(_look.EyesApart, _look.EyesUp, i == 0 ? -1 : 1);
+                int side = i == 0 ? -1 : 1;
+                _drawn[i].transform.localRotation = Eyes.TurnTo(_look.EyesApart, _look.EyesUp, side) * Quaternion.AngleAxis(side * _look.EyesTurn, Vector3.forward);
+                _drawn[i].transform.localScale = Vector3.one * (i == 0 ? 1.0f : RightOneOver);
                 _drawn[i].GetComponent<MeshRenderer>().sharedMaterial = material;
             }
+            _shapes = null;
             Draw();
         }
 
@@ -112,14 +122,16 @@ namespace CityX.Character
 
         private void Draw()
         {
-            Mesh now = EyeShape.At(Shut, _look.HasPupilPicture);
-            if (_drawn[0].sharedMesh == now)
+            int step = EyeShape.StepOf(Shut);
+            if (_shapes != null && step == _step)
             {
                 return;
             }
-            foreach (MeshFilter eye in _drawn)
+            _shapes ??= new[] { EyeShape.For(_look, -1), EyeShape.For(_look, 1) };
+            _step = step;
+            for (int i = 0; i < _drawn.Length; i++)
             {
-                eye.sharedMesh = now;
+                _drawn[i].sharedMesh = _shapes[i].At(Shut);
             }
         }
 

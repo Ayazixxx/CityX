@@ -13,10 +13,11 @@ namespace CityX.Character
     {
         // Serialized, so a body copied as it stands (ReDraw's, a figure's) knows what it is wearing.
         [SerializeField, HideInInspector] private string _mouth = Mouths.None;
+        [SerializeField, HideInInspector] private int _up, _size;
         [SerializeField, HideInInspector] private Mesh _plain;
 
         private MeshFilter _filter;
-        private MouthShape _shape;
+        private MouthShape _shape, _making;
         private MouthMotion _motion;
         private PlayerVitals _vitals;
         private PlayerAnimationDriver _driver;
@@ -55,7 +56,8 @@ namespace CityX.Character
         }
 
         /// <summary>Gives <paramref name="body"/> the mouth of <paramref name="look"/>, or none where its species (put on first) cannot have it.</summary>
-        public static void Wear(GameObject body, FaceLook look)
+        /// <param name="own">On the creator's body, the shape it is being fitted in (MouthShape.Own); null for what every body with this mouth shares.</param>
+        public static void Wear(GameObject body, FaceLook look, MouthShape own = null)
         {
             MeshRenderer head = body != null ? BodySurface.Head(body.transform) : null;
             if (head == null)
@@ -72,12 +74,13 @@ namespace CityX.Character
                 worn = head.gameObject.AddComponent<FaceMouth>();
                 worn._plain = head.GetComponent<MeshFilter>().sharedMesh;
             }
-            worn.Become(look, head);
+            worn.Become(look, head, own);
         }
 
-        private void Become(FaceLook look, MeshRenderer head)
+        private void Become(FaceLook look, MeshRenderer head, MouthShape own)
         {
-            MouthShape shape = MouthShape.Load(look.Mouth);
+            MouthShape shape = own ?? MouthShape.Load(look.Mouth, look.MouthUp, look.MouthSize);
+            (_up, _size, _making) = (look.MouthUp, look.MouthSize, own);
             _mouth = shape != null ? look.Mouth : Mouths.None;
             Material skin = head.sharedMaterial;
             head.sharedMaterials = shape != null ? new[] { skin, FaceColours.For(look, skin) } : new[] { skin };
@@ -98,7 +101,7 @@ namespace CityX.Character
             }
             if (_shape == null)
             {
-                _shape = MouthShape.Load(_mouth);
+                _shape = _making ?? MouthShape.Load(_mouth, _up, _size);
                 _motion = _shape != null ? new MouthMotion(_shape.RestsOpen) : null;
                 Draw();
             }

@@ -50,7 +50,7 @@ namespace CityX.Tests
             {
                 for (int x = 0; x < PupilDrawing.Size; x++)
                 {
-                    float off = PupilDrawing.FromMiddle(x, y);
+                    float off = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), Middle);
                     Color32 pixel = At(dot, x, y);
                     if (off < 19.4f) Assert.AreEqual(Red, pixel);
                     if (off > 20.6f) Assert.AreEqual(0, pixel.a, "the brush reaches over its edge");
@@ -67,14 +67,18 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void ABigBrushColoursTheWholeEyeAndNothingOffIt()
+        public void ABigBrushColoursTheWholeEyeAndNothingOffIt([Values(Eyes.Round, Eyes.Slant)] string eyes)
         {
-            PupilDrawing all = WithADot(Middle, PupilPad.BroadestBrush, Blue);
+            var all = new PupilDrawing { Eye = EyeOutline.Of(eyes) };
+            all.Begin();
+            all.Draw(Middle, Middle, PupilDrawing.Size, Blue);
+            Assert.IsFalse(all.IsOnTheEye(0, 0));
+            Assert.IsTrue(all.IsOnTheEye(64, 64));
             for (int y = 0; y < PupilDrawing.Size; y++)
             {
                 for (int x = 0; x < PupilDrawing.Size; x++)
                 {
-                    Assert.AreEqual(PupilDrawing.IsOnTheEye(x, y) ? 255 : 0, At(all, x, y).a, $"at {x}, {y}");
+                    Assert.AreEqual(all.IsOnTheEye(x, y) ? 255 : 0, At(all, x, y).a, $"at {x}, {y}");
                 }
             }
         }
@@ -141,9 +145,10 @@ namespace CityX.Tests
         {
             Color32[] red = IrisPupil.In(Color.red), blue = IrisPupil.In(Eyes.Blue);
             Assert.AreEqual(IrisPupil.Size * IrisPupil.Size, red.Length);
-            Color32 In(Color32[] picture, float x, float y)   // (from the middle, 1 the edge of the white)
+            Color32 In(Color32[] picture, float x, float y)   // (from the middle, 1 the edge of the round white)
             {
-                return picture[(int)((y + 1.0f) * 0.5f * IrisPupil.Size) * IrisPupil.Size + (int)((x + 1.0f) * 0.5f * IrisPupil.Size)];
+                int At(float share) => (int)((share * EyeOutline.RoundRadius / IrisPupil.Reach + 1.0f) * 0.5f * IrisPupil.Size);
+                return picture[At(y) * IrisPupil.Size + At(x)];
             }
             foreach (Color32[] picture in new[] { red, blue })
             {
@@ -216,7 +221,7 @@ namespace CityX.Tests
         {
             for (int step = 0; step <= EyeShape.Steps; step++)
             {
-                Mesh plain = EyeShape.At(step / (float)EyeShape.Steps), drawn = EyeShape.At(step / (float)EyeShape.Steps, picture: true);
+                Mesh plain = EyeTests.Eye(Eyes.Round, 1, step / (float)EyeShape.Steps), drawn = EyeTests.Eye(Eyes.Round, 1, step / (float)EyeShape.Steps, Pupils.Drawn);
                 CollectionAssert.AreEqual(plain.vertices, drawn.vertices, "the eye changes its shape with its pupil");
                 CollectionAssert.AreEqual(plain.triangles, drawn.triangles);
                 Vector2[] was = plain.uv, places = drawn.uv;
@@ -240,10 +245,11 @@ namespace CityX.Tests
             try
             {
                 var white = new Color32(240, 240, 240, 255);
-                eye.Show(WithADot(new Vector2(96.0f, 64.0f), 10.0f, Red).Pixels, white);
+                EyeOutline round = EyeOutline.Of(Eyes.Round);
+                eye.Show(WithADot(new Vector2(96.0f, 64.0f), 10.0f, Red).Pixels, white, round.PixelsPastTheWhite);
                 Color32 Shown(Vector2 place) => eye.Picture.GetPixel(Mathf.FloorToInt(place.x * PupilDrawing.Size), Mathf.FloorToInt(place.y * PupilDrawing.Size));
-                Assert.AreEqual(Red, Shown(EyePicture.PlaceOf(-EyeShape.Radius * 0.5f, 0.0f)), "a dot on the pad's right is not on the eye's right");
-                Assert.AreEqual(white, Shown(EyePicture.PlaceOf(EyeShape.Radius * 0.5f, 0.0f)));
+                Assert.AreEqual(Red, Shown(EyePicture.PlaceOf(Vector2.right * (EyeOutline.RoundRadius * 0.5f), round.Reach)), "a dot on the pad's right is not on the eye's right");
+                Assert.AreEqual(white, Shown(EyePicture.PlaceOf(Vector2.left * (EyeOutline.RoundRadius * 0.5f), round.Reach)));
                 Color32 edge = Shown(EyePicture.PlaceOfEdge), dark = FaceColours.Dark;
                 Assert.AreEqual((dark.r, dark.g, dark.b), (edge.r, edge.g, edge.b), "the edge is not black");
                 Assert.AreEqual(0, edge.a, "the pad is not round");

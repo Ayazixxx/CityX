@@ -1,118 +1,125 @@
 using System.Collections.Generic;
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Character
 {
     /// <summary>
-    /// A round eye lying on the head (owner, 2026-12-15: "a perfectly round circle white another circle inside in the center"), at every step
-    /// from open to shut: a white disc with the pupil in its middle and a black edge round it, as everything in the game has. The lids are the head
-    /// itself: shutting, the disc and its pupil are covered from above and below, and what is left is the edge, a line that sags a little. So the lids
-    /// are the colour, the paint, the scales or the metal of the head they are on. With a detailed pupil, or one the player drew, the disc is all one
-    /// picture instead (EyePicture), covered the same way. Every step is a mesh of its own, made when it is first needed and
-    /// shared by every eye there is: the two of a head are the same one, turned to their places (Core.Eyes.TurnTo).
+    /// An eye lying on the head, at every step from open to shut: the white in its outline (EyeOutline) with the pupil in its middle and a black edge
+    /// round it, as everything in the game has. The lids are the head itself: shutting, the white and its pupil are covered from above and below, and what
+    /// is left is the edge, a line. So the lids are the colour, the paint, the scales or the metal of the head they are on. With a detailed pupil, or one
+    /// the player drew, the white is all one picture instead (EyePicture), covered the same way. Every step is a mesh of its own, made when it is first
+    /// needed and shared by every eye that is the same, wherever on a head it is (FaceEyes turns it there).
     /// </summary>
-    public static class EyeShape
+    public sealed class EyeShape
     {
-        /// <summary>The disc, its pupil, and the black edge round the disc, metres over the head's surface.</summary>
-        public const float Radius = 0.078f, PupilRadius = 0.034f, Edge = 0.0055f;
-
         /// <summary>How far they stand off the head: enough that its own flat faces, seen from far off, never come through.</summary>
         public const float Off = 0.0015f;
 
         /// <summary>How many steps there are between open and shut.</summary>
         public const int Steps = 10;
 
-        /// <summary>How far under the middle of the eye the shut lids meet, at their lowest.</summary>
-        private const float Sag = 0.022f;
+        /// <summary>What is on the white: a plain pupil, the player's drawing, its mirror image, or the iris, which is upright however the eye is turned.</summary>
+        private const int Plain = 0, Drawing = 1, DrawingMirrored = 2, IrisUpright = 3;
 
-        /// <summary>How finely a half of the eye's width is cut: from the middle to the pupil's side, on to the disc's, and the edge.</summary>
-        private const int ColumnsInPupil = 7, ColumnsInWhite = 9;
+        /// <summary>So many degrees of an eye's turn share one iris.</summary>
+        private const int IrisTurns = 15;
 
-        /// <summary>The bands down a column, from its bottom to its top, what each is drawn as and how many pieces it is cut in: the head is round.</summary>
+        /// <summary>The bands down a cut, from its bottom to its top, what each is drawn as and how many pieces it is cut in: the head is round.</summary>
         private static readonly (FaceColours.Part Part, int Pieces)[] Bands =
         {
             (FaceColours.Part.Inside, 1), (FaceColours.Part.EyeWhite, 4), (FaceColours.Part.Pupil, 3), (FaceColours.Part.EyeWhite, 4), (FaceColours.Part.Inside, 1),
         };
 
-        private static readonly float[] Columns = MakeColumns();
+        private static readonly Dictionary<(EyeOutline, bool, int), EyeShape> Known = new Dictionary<(EyeOutline, bool, int), EyeShape>();
 
-        private static readonly Mesh[,] Made = new Mesh[2, Steps + 1];   // (with the round pupil, with a picture)
+        private readonly EyeOutline _outline;
+        private readonly bool _mirrored;
+        private readonly int _on;
+        private readonly Mesh[] _steps = new Mesh[Steps + 1];
 
-        /// <summary>An eye in the middle of the face, in the head's own space, <paramref name="shut"/> so far: 0 open to 1 shut, its white and
-        /// pupil in their colours (FaceColours) or, where its pupil is a <paramref name="picture"/>, laid out for that.</summary>
-        public static Mesh At(float shut, bool picture = false)
+        private EyeShape(EyeOutline outline, bool mirrored, int on)
         {
-            int step = Mathf.RoundToInt(Mathf.Clamp01(shut) * Steps);
-            ref Mesh made = ref Made[picture ? 1 : 0, step];
-            return made != null ? made : made = Make(step / (float)Steps, picture);
+            (_outline, _mirrored, _on) = (outline, mirrored, on);
         }
 
-        /// <summary>Across an eye, from one side to the other: close together where the circles turn down, so that they are round.</summary>
-        private static float[] MakeColumns()
+        /// <summary>The eye of <paramref name="look"/> on one side of the head, 1 the body's right and -1 its left.</summary>
+        public static EyeShape For(FaceLook look, int side)
         {
-            var half = new List<float>();
-            for (int i = 0; i <= ColumnsInPupil; i++) half.Add(PupilRadius * Mathf.Sin(i * Mathf.PI * 0.5f / ColumnsInPupil));
-            float from = Mathf.Asin(PupilRadius / Radius);
-            for (int i = 1; i <= ColumnsInWhite; i++) half.Add(Radius * Mathf.Sin(Mathf.Lerp(from, Mathf.PI * 0.5f, i / (float)ColumnsInWhite)));
-            half.Add(Radius + Edge * 0.6f);
-            half.Add(Radius + Edge);
-            var all = new float[half.Count * 2 - 1];
-            for (int i = 0; i < half.Count; i++)
+            EyeOutline outline = EyeOutline.Of(look.Eyes, look.EyesSize);
+            bool mirrored = !outline.Even && side > 0 != look.EyesFlipped;
+            int on = Plain;
+            if (look.HasDrawnPupil)
             {
-                all[half.Count - 1 + i] = half[i];
-                all[half.Count - 1 - i] = -half[i];
+                on = (outline.Even ? look.EyesFlipped : mirrored) ? DrawingMirrored : Drawing;
             }
-            return all;
+            else if (look.HasPupilPicture)
+            {
+                on = IrisUpright + Mathf.RoundToInt(Mathf.Repeat(-side * look.EyesTurn, 360.0f) / IrisTurns) % (360 / IrisTurns);
+            }
+            if (!Known.TryGetValue((outline, mirrored, on), out EyeShape shape))
+            {
+                shape = new EyeShape(outline, mirrored, on);
+                Known.Add((outline, mirrored, on), shape);
+            }
+            return shape;
         }
 
-        private static float HalfHeight(float radius, float x) => Mathf.Sqrt(Mathf.Max(0.0f, radius * radius - x * x));
+        public static int StepOf(float shut) => Mathf.RoundToInt(Mathf.Clamp01(shut) * Steps);
 
-        /// <summary>The heights that part the bands at <paramref name="x"/> across an eye, from its bottom to its top.</summary>
-        private static void Heights(float x, float shut, float[] into)
+        /// <summary>The eye in the middle of the face, in the head's own space, <paramref name="shut"/> so far: 0 open to 1 shut, its white and pupil in
+        /// their colours (FaceColours) or, with a picture on it, laid out for that.</summary>
+        public Mesh At(float shut)
         {
-            float across = Mathf.Clamp01(Mathf.Abs(x) / Radius), line = -Sag * (1.0f - across * across);
-            float open = HalfHeight(Radius, x), outer = HalfHeight(Radius + Edge, x), pupil = HalfHeight(PupilRadius, x);
-            float thick = Edge * 0.8f * Mathf.Sqrt(Mathf.Max(0.0f, 1.0f - Mathf.Pow(Mathf.Abs(x) / (Radius + Edge), 4.0f)));   // the shut line, thinning at its ends
-            into[0] = Mathf.Lerp(-outer, line - thick, shut);
-            into[1] = Mathf.Lerp(-open, line, shut);
-            into[4] = Mathf.Lerp(open, line, shut);
-            into[5] = Mathf.Lerp(outer, line + thick, shut);
+            int step = StepOf(shut);
+            Mesh made = _steps[step];
+            return made != null ? made : _steps[step] = Make(step / (float)Steps);
+        }
+
+        /// <summary>The heights that part the bands at a cut, from its bottom to its top.</summary>
+        private void Heights(EyeOutline.Cut cut, float shut, float[] into)
+        {
+            float pupil = EyeOutline.HalfHeight(EyeOutline.PupilRadius * _outline.Scale, cut.Along);
+            into[0] = Mathf.Lerp(cut.Under, cut.Meet - cut.Line, shut);
+            into[1] = Mathf.Lerp(cut.Low, cut.Meet, shut);
+            into[4] = Mathf.Lerp(cut.High, cut.Meet, shut);
+            into[5] = Mathf.Lerp(cut.Over, cut.Meet + cut.Line, shut);
             into[2] = Mathf.Clamp(-pupil, into[1], into[4]);
             into[3] = Mathf.Clamp(pupil, into[1], into[4]);
         }
 
-        private static Mesh Make(float shut, bool picture)
+        private Mesh Make(float shut)
         {
             var positions = new List<Vector3>();
             var normals = new List<Vector3>();
             var places = new List<Vector2>();
             var triangles = new List<int>();
             var heights = new float[Bands.Length + 1];
-            foreach (float x in Columns)
+            foreach (EyeOutline.Cut cut in _outline.Cuts)
             {
-                Heights(x, shut, heights);
+                Heights(cut, shut, heights);
                 for (int band = 0; band < Bands.Length; band++)
                 {
                     for (int piece = 0; piece <= Bands[band].Pieces; piece++)
                     {
-                        float y = Mathf.Lerp(heights[band], heights[band + 1], piece / (float)Bands[band].Pieces);
-                        Vector3 way = OnTheHead(x, y);
+                        Vector2 at = _outline.Place(cut.Along, Mathf.Lerp(heights[band], heights[band + 1], piece / (float)Bands[band].Pieces));
+                        Vector3 way = OnTheHead(_mirrored ? new Vector2(-at.x, at.y) : at);
                         positions.Add(way * (FusedBodyShape.HeadRadius + Off));
                         normals.Add(way);
-                        places.Add(!picture ? FaceColours.PlaceOf(Bands[band].Part) : Bands[band].Part == FaceColours.Part.Inside ? EyePicture.PlaceOfEdge : EyePicture.PlaceOf(x, y));
+                        places.Add(PictureOf(at, Bands[band].Part));
                     }
                 }
             }
-            int down = positions.Count / Columns.Length;
-            for (int column = 0; column + 1 < Columns.Length; column++)
+            int cuts = _outline.Cuts.Length, down = positions.Count / cuts;
+            for (int column = 0; column + 1 < cuts; column++)
             {
                 for (int band = 0, row = 0; band < Bands.Length; row += Bands[band].Pieces + 1, band++)
                 {
                     for (int piece = 0; piece < Bands[band].Pieces; piece++)
                     {
                         int a = column * down + row + piece, b = a + down;
-                        triangles.Add(a); triangles.Add(b); triangles.Add(a + 1);
-                        triangles.Add(a + 1); triangles.Add(b); triangles.Add(b + 1);
+                        Face(triangles, a, b, a + 1);
+                        Face(triangles, a + 1, b, b + 1);
                     }
                 }
             }
@@ -124,12 +131,47 @@ namespace CityX.Character
             return mesh;
         }
 
-        /// <summary>The way from the head's middle to a place on it, given in metres over its surface from the middle of the face: a circle there is a circle.</summary>
-        private static Vector3 OnTheHead(float x, float y)
+        private void Face(List<int> triangles, int a, int b, int c)
         {
-            float off = Mathf.Sqrt(x * x + y * y), angle = off / FusedBodyShape.HeadRadius;
+            triangles.Add(a);
+            triangles.Add(_mirrored ? b : c);
+            triangles.Add(_mirrored ? c : b);
+        }
+
+        /// <summary>Where on its material's picture a place on the eye, of so and such a part, is.</summary>
+        private Vector2 PictureOf(Vector2 at, FaceColours.Part part)
+        {
+            if (_on == Plain)
+            {
+                return FaceColours.PlaceOf(part);
+            }
+            if (part == FaceColours.Part.Inside)
+            {
+                return EyePicture.PlaceOfEdge;
+            }
+            if (_on < IrisUpright)
+            {
+                return EyePicture.PlaceOf(_on == DrawingMirrored && _outline.Even ? new Vector2(-at.x, at.y) : at, _outline.Reach);
+            }
+            if (_mirrored) at.x = -at.x;
+            float turn = (_on - IrisUpright) * IrisTurns * Mathf.Deg2Rad, cos = Mathf.Cos(turn), sin = Mathf.Sin(turn);
+            return EyePicture.PlaceOf(new Vector2(cos * at.x - sin * at.y, sin * at.x + cos * at.y), IrisPupil.Reach * _outline.Scale);
+        }
+
+        /// <summary>The way from the head's middle to a place on it, given in metres over its surface from the middle of the face, to the right and up for
+        /// whoever looks at it: a circle there is a circle.</summary>
+        public static Vector3 OnTheHead(Vector2 at)
+        {
+            float off = at.magnitude, angle = off / FusedBodyShape.HeadRadius;
             float outward = off > 1e-6f ? Mathf.Sin(angle) / off : 1.0f / FusedBodyShape.HeadRadius;
-            return new Vector3(x * outward, y * outward, Mathf.Cos(angle));
+            return new Vector3(-at.x * outward, at.y * outward, Mathf.Cos(angle));
+        }
+
+        /// <summary>The other way: the place on the head that <paramref name="way"/> goes to.</summary>
+        public static Vector2 PlaceOn(Vector3 way)
+        {
+            var across = new Vector2(-way.x, way.y);
+            return across.normalized * (Mathf.Atan2(across.magnitude, way.z) * FusedBodyShape.HeadRadius);
         }
     }
 }

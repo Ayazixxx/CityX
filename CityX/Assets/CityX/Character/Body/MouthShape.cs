@@ -12,8 +12,9 @@ namespace CityX.Character
     /// (SourceArt/Mouths). A jaw that turns about the ear-to-ear axis moves every point round the head and never into it, so each is kept as a
     /// place on the head and how far it goes. Every step is a mesh of its own, made when it is first needed and shared by every head: opening a
     /// mouth is putting the next one on the same renderer, no bones, so all that knows the head (paint, gore, the portrait) knows it still.
+    /// Where on the head it is and how big are the player's to choose, which is MouthShape.Placing.
     /// </summary>
-    public sealed class MouthShape
+    public sealed partial class MouthShape
     {
         private const string Mark = "MTH1";
         private const string Folder = "Faces/";
@@ -24,7 +25,7 @@ namespace CityX.Character
         // How the file keeps its numbers (SourceArt/Mouths/kit.py): whole steps of a share, of half a turn, and of a whole picture.
         private const float ShareSteps = 32767.0f, PaintSteps = 32768.0f;
 
-        private static readonly Dictionary<string, MouthShape> ReadAlready = new Dictionary<string, MouthShape>();
+        private static readonly Dictionary<(string, int, int), MouthShape> Known = new Dictionary<(string, int, int), MouthShape>();
 
         /// <summary>Whether it rests open (the grin) or shut.</summary>
         public bool RestsOpen { get; private set; }
@@ -40,20 +41,30 @@ namespace CityX.Character
         private Point[] _points;
         private Vector2[] _places;
         private int[] _skin, _parts;
+        private int _skinPoints;
         private readonly Mesh[] _steps = new Mesh[Steps + 1];
 
-        /// <summary>The game's one copy of a mouth, read the first time it is needed; null for no mouth, or for one that is not in the build.</summary>
-        public static MouthShape Load(string mouth)
+        /// <summary>The game's one copy of a mouth so far up the head and of such a size (Core.Mouths), read the first time it is needed; null for no mouth,
+        /// or for one that is not in the build.</summary>
+        public static MouthShape Load(string mouth, int up = 0, int size = 0)
         {
             if (string.IsNullOrEmpty(mouth) || mouth == Mouths.None)
             {
                 return null;
             }
-            if (!ReadAlready.TryGetValue(mouth, out MouthShape shape))
+            if (!Known.TryGetValue((mouth, up, size), out MouthShape shape))
             {
-                var asset = Resources.Load<TextAsset>(Folder + mouth);
-                shape = asset != null ? Read(asset.bytes) : null;
-                ReadAlready[mouth] = shape;
+                if (up != 0 || size != 0)
+                {
+                    shape = Load(mouth)?.Own();
+                    shape?.Put(up, size);
+                }
+                else
+                {
+                    var asset = Resources.Load<TextAsset>(Folder + mouth);
+                    shape = asset != null ? Read(asset.bytes) : null;
+                }
+                Known[(mouth, up, size)] = shape;
             }
             return shape;
         }
@@ -78,7 +89,7 @@ namespace CityX.Character
                     places.Add(new Vector2(reader.ReadUInt16(), reader.ReadUInt16()) / PaintSteps);
                 }
                 shape._skin = ReadFaces(reader, 0);
-                int first = points.Count;
+                int first = shape._skinPoints = points.Count;
                 for (int left = reader.ReadInt32(); left > 0; left--)
                 {
                     points.Add(ReadPoint(reader));
@@ -87,6 +98,7 @@ namespace CityX.Character
                 shape._parts = ReadFaces(reader, first);
                 shape._points = points.ToArray();
                 shape._places = places.ToArray();
+                shape.Measure();
                 return shape;
             }
         }
@@ -116,10 +128,17 @@ namespace CityX.Character
         {
             int step = Mathf.RoundToInt(Mathf.Clamp01(RestsOpen ? 1.0f - open : open) * Steps);
             Mesh mesh = _steps[step];
-            return mesh != null ? mesh : _steps[step] = Made((float)step / Steps);
+            if (mesh != null && !_moved[step])
+            {
+                return mesh;
+            }
+            mesh = mesh != null ? mesh : new Mesh { name = "CityXHeadWithAMouth" };
+            Shape(mesh, (float)step / Steps);
+            _moved[step] = false;
+            return _steps[step] = mesh;
         }
 
-        private Mesh Made(float away)
+        private void Shape(Mesh mesh, float away)
         {
             var positions = new Vector3[_points.Length];
             var normals = new Vector3[_points.Length];
@@ -127,19 +146,33 @@ namespace CityX.Character
             {
                 Point point = _points[i];
                 float across = Mathf.Clamp(point.Across + point.AcrossBy * away, -1.0f, 1.0f), angle = point.Angle + point.AngleBy * away;
-                float reach = Mathf.Sqrt(1.0f - across * across);
-                positions[i] = new Vector3(across, reach * Mathf.Sin(angle), reach * Mathf.Cos(angle)) * (point.Out * FusedBodyShape.HeadRadius);
+                Vector3 way = WayTo(across, angle);
                 float sin = Mathf.Sin(point.AngleBy * away), cos = Mathf.Cos(point.AngleBy * away);
-                normals[i] = new Vector3(point.Normal.x, cos * point.Normal.y + sin * point.Normal.z, cos * point.Normal.z - sin * point.Normal.y);
+                var normal = new Vector3(point.Normal.x, cos * point.Normal.y + sin * point.Normal.z, cos * point.Normal.z - sin * point.Normal.y);
+                if (Place(ref across, ref angle))
+                {
+                    Vector3 from = way;
+                    way = WayTo(across, angle);
+                    normal = Quaternion.FromToRotation(from, way) * normal;
+                }
+                positions[i] = way * (OutOf(point.Out) * FusedBodyShape.HeadRadius);
+                normals[i] = normal;
             }
-            var mesh = new Mesh { name = "CityXHeadWithAMouth", subMeshCount = 2 };
+            mesh.Clear();
+            mesh.subMeshCount = 2;
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
-            mesh.SetUVs(0, _places);
+            mesh.SetUVs(0, _placesNow ?? _places);
             mesh.SetTriangles(_skin, 0, false);
             mesh.SetTriangles(_parts, 1, false);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (2.0f * FusedBodyShape.HeadRadius));   // the plain head's, whatever the mouth does
-            return mesh;
+        }
+
+        /// <summary>The way to a place on the head: so far across the unit sphere, and so far round the ear-to-ear axis.</summary>
+        private static Vector3 WayTo(float across, float angle)
+        {
+            float reach = Mathf.Sqrt(1.0f - across * across);
+            return new Vector3(across, reach * Mathf.Sin(angle), reach * Mathf.Cos(angle));
         }
     }
 }

@@ -20,6 +20,11 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 - **Pupils**: "in the eyes tab put pupil options below it and have just be the circle one for now and a pencil icon for draw your own and make a draw
   your own pupil system"; then "make one of the pupil options a more detailed round pupil like the one the cyclops has and make it so there is a hue
   selector for pupil color". (That each pupil keeps a colour of its own, and the detailed one begins in the cyclops's blue, is mine. That a drawing may cover the whole white, and is the same way round on both eyes, is mine.)
+- **The slanting eye**, off a drawing of the owner's: "make an eye option that is something like this shape and make a blinking animation for it". A straight
+  upper lid, slanting down to the nose, and a round belly deepest towards the outside.
+- **Putting them**: "get rid of the height and apart slider and just make it so i can hold click and drag it around wherever i want, and some way to rotate it
+  as well as flip it. whatever you think would be best and most user friendly. also add ability so adjust move mouth up or down and adjust mouth size", then
+  "make it so you can adjust eye size too". (The box with its knobs, FLIP and RESET, and how far each goes, are mine.)
 - Teeth are ivory for now. "later we are going to add the ability so select the color of everything you have selected, so eye color, pupil color,
   teeth color, etc.": so every part's colours are its own on the save and on the wire from the start (`FaceLook.Teeth`). The pupil has a picker (below); the white and the teeth have none yet.
 
@@ -34,7 +39,9 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 | The colours of all the parts, one material a face | `Character/Body/FaceColours` |
 | How far open it is from moment to moment (plain, tested) | `Character/Body/MouthMotion` |
 | The mouth a body wears | `Character/Body/FaceMouth`, on the head's object |
-| An eye's shape, open to shut | `Character/Body/EyeShape` (made in code) |
+| The outline of each pair of eyes, and where its lids meet | `Character/Body/EyeOutline` |
+| An eye's shape, open to shut | `Character/Body/EyeShape` (made in code from its outline) |
+| A mouth slid up or down the head and sized | `Character/Body/MouthShape.Placing` |
 | When they blink (plain, tested) | `Character/Body/EyeMotion` |
 | The eyes a body wears | `Character/Body/FaceEyes`, on the head's object |
 | A drawn pupil: the strokes, undo, how it is kept (plain, tested) | `Character/Body/PupilDrawing` |
@@ -43,7 +50,8 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 | What the creator's own body has its eyes drawn in while they are changed | `Character/Body/EyesInMaking` |
 | Putting a whole face on a body | `Character/Body/FaceParts.Wear` |
 | Choosing them | `CharacterCreator.Face`, `UI/Creator/FacePage`, `FacePartTiles`, `FaceIcons` |
-| Moving the eyes | `CharacterCreator.Eyes` (by the mouse on the head), `UI/Creator/EyePlacing` (the sliders) |
+| Putting the eyes and the mouth by the mouse, on the head | `CharacterCreator.Placing` (what is held), `.Eyes`, `.Mouth` (what that does to each) |
+| The box round them, its knobs, FLIP and RESET | `UI/Creator/FacePlacing`, `FaceBox`, `FaceKnob` |
 | Choosing, colouring and drawing a pupil | `CharacterCreator.Pupils`, `UI/Creator/PupilPanel` (both boxes), `PupilColourControls` (the pupil's colour), `PupilPad` (the round pad), `PupilColours` (the pad's brush) |
 | Where the shapes are made | `SourceArt/Mouths` (Blender, headless) |
 
@@ -61,6 +69,14 @@ inside.
   (`FaceMouth.PlainHead`), and a drawing does not shift when a mouth is put on or taken off. As the jaw opens, paint on the chin moves with it.
 - The rounded lip and everything behind it is dark (a white lip showed as a hair-thin white ring round the open slit).
 
+### Put elsewhere
+
+A mouth can be slid 25 degrees down the head and 30 up, and made half as big or nearly twice as big; the grin, which goes from cheek to cheek, only a quarter
+bigger (`FaceLook.MouthUp`, `MouthSize`, limits in `Mouths`). It is a hole in the head's skin, so the skin has to come along: **the band of the head it is in is moved and
+stretched whole**, and what is over and under it gives way, less and less to the crown and to under the chin. (Pulling the skin by how near the mouth it is, the first
+try, folded it.) The limits are the furthest it goes with no skin folded at any step; `MouthTests` holds every end of them to that. The paint stays where it is
+on the head. Each mouth that is put somewhere has meshes of its own, so the creator fits them in one shape while it is dragged (`MouthShape.Own`).
+
 ## What moves it
 
 Everything that moves a mouth is known on every machine already, so only **which** mouth it is gets sent:
@@ -76,17 +92,22 @@ A cut-off head keeps its mouth and a burst one's teeth fly with it: both are the
 
 ## The eyes
 
-Two round discs with a black edge, lying on the head 1.5 mm off it. Round **over the head**: a circle drawn on the ball, so it looks
-round from in front of it wherever it is put.
+Two whites with a black edge, lying on the head 1.5 mm off it, round or slanting. They are drawn **over the head**: a circle on the ball, so it looks
+round from in front of it wherever it is put. An outline (`EyeOutline`) is cuts from lid to lid, along the lids: where the white begins and ends on each, the
+edge outside it, and where the shut lids meet. The slanting one was measured off the owner's picture; its other eye is its mirror image.
 
 - **The lids are the head itself.** Shutting, the disc and its pupil are covered from above and below until a thin black line is left, sagging a
-  little; what comes instead is the head's own paint, scales or metal. So the lids always match, and nothing of the eye itself moves in a blink.
-- **Eleven steps from open to shut**, each a mesh made when first drawn and shared by every eye in the game: the two of a head are the same one,
+  little (the slanting one's lids meet along its slant); what comes instead is the head's own paint, scales or metal. So the lids always match, and nothing of the eye itself moves in a blink.
+- **Eleven steps from open to shut**, each a mesh made when first drawn and shared by every eye in the game that is as big: the two of a round pair are the same one,
   turned to their places. They are never thrown away, so a cut-off head can go on showing the one it had.
-- **Where they are is one place for both**, mirrored: how far apart and how high, in half degrees, as whole numbers on the save and the wire
-  (`FaceLook.EyesApart`, `EyesUp`; 0 is the usual place). They cannot run into each other or go off the face. In the creator either eye is dragged
-  on the head and the other does the same, or the sliders APART and HEIGHT are used; only while the EYES page is up, and a drag beside them turns
-  the body as always.
+- **Where they are is one place for both**, mirrored: how far apart and how high, in half degrees, how far turned, how big, and whether flipped, as whole numbers on the save and the
+  wire (`FaceLook.EyesApart`, `EyesUp`, `EyesTurn`, `EyesSize`, `EyesFlipped`; 0 is as they are first put). They go from one on the other in the middle to beside
+  the ears, and from under the chin to the crown; two that meet lie one over the other cleanly. From two fifths of the first size to twice it; the black edge is as
+  wide on all.
+- **In the creator** either eye is dragged on the head and the other does the same; only while the EYES page is up, and a drag beside them turns the body as always.
+  The eye has a box round it with two knobs: the one over it turns them (it settles on upright and on quarter turns), the one at its corner sizes them. FLIP and RESET are under the parts. A round eye has no
+  knob to turn it, as nothing would show. The mouth has the same box on its own page, with the knob for its size. The knobs keep off the box by a distance on the
+  *screen*, and turning and sizing are measured there too: the head is small until it is zoomed in on, and a knob that lay on it covered what it was for.
 - **They blink** every 4 to 12 seconds (the owner's numbers), now and then twice, each body in its own time. Nothing about a blink is sent: which blink a copy makes does
   not matter. The dead shut their eyes and keep them shut. Chosen in the creator, they blink once to show that they do.
 - The white has its own colour on the save and the wire already (`FaceLook.EyeWhite`), for a picker to come.
@@ -98,8 +119,8 @@ round from in front of it wherever it is put.
 Under the eyes are the pupils: the round one, the detailed one, and a pencil for one's own (greyed on a face with no eyes).
 
 **The detailed one is the cyclops's iris on a small eye**: dark rim, strokes out of a black pupil, a light ring round it. The strokes are the same code
-(`SourceArt/CyclopsPerson/iris.py`). The cyclops's glint is made by the shader as it turns; on an eye this small it is drawn on, at the upper left of both. It
-is two thirds as wide as the white.
+(`SourceArt/CyclopsPerson/iris.py`). The cyclops's glint is made by the shader as it turns; on an eye this small it is drawn on, at the upper left of both, and stays there however the eyes are
+turned. It is two thirds as wide as the round white.
 
 **Their colour** is picked in the box beside the page (PUPIL COLOUR: a square, swatches, the hue strip and the code, as the hair's), and is on the eyes as it
 is picked. The round pupil is all that colour; of the detailed one it is the iris, its middle stays black. Each keeps its own (`FaceLook.Pupil`,
@@ -109,18 +130,19 @@ black in another hue is black. The creator colours a picture of its own (`EyesIn
 **The pencil** opens a box there instead with the eye on it, large: brush and eraser, undo, redo, clear, brush size, and a colour picker for the brush.
 
 - **The drawing is on both eyes as it is drawn.** It covers the whole white, so an iris or a whole coloured eye can be drawn as well as a pupil: 128 pixels
-  square, see-through where nothing is drawn, with the white of the eye under it. It does not go over the black edge.
-- **The same way round on both**, as on the pad, for whoever looks at the face: a letter reads on both eyes.
+  square, see-through where nothing is drawn, with the white of the eye under it. It does not go over the black edge, and grows with the eye.
+- **The same way round on both** round eyes, as on the pad, for whoever looks at the face: a letter reads on both. A slanting pair is each other's mirror image,
+  and so is the drawing on it. The pad is in the outline of the eye that is worn.
 - A press within a few pixels of the middle is in the middle, so one click with a bigger brush is a round pupil in the centre. The biggest brush colours the
-  whole eye with one click. A line follows the mouse from its first pixel.
-- **The lids cover it as they cover the round one.** `EyeShape.At(shut, picture: true)` is the same eye with its place in the picture at every point; the detailed one is drawn on it too.
+  whole round eye with one click. A line follows the mouse from its first pixel.
+- **The lids cover it as they cover the round one.** With a picture on it the same eye has its place in the picture at every point (`EyeShape.For`); the detailed one is drawn on it too.
 - **Kept and sent** as text in `FaceLook.DrawnPupil` (a packed picture, about 1 KB for a plain drawing; `Pupils.LongestDrawing` is the most that is
   taken, which the busiest drawing there can be fits). It stays on the save while the round pupil is worn, and the pencil brings it back; others are sent it
   only while it is worn (`FaceLook.AsSeen`).
 
 More pupils: a line in `Pupils.All` before the pencil, its picture in `EyePicture.For` and `EyesInMaking.For`, its tile's picture by step 3 below.
 
-More eyes: a line in `Eyes.All` at the end, its shape in `EyeShape`, and steps 3 and 4 below, with `EyeTests` and `EyeCapture`.
+More eyes: a line in `Eyes.All` at the end, its outline in `EyeOutline`, and steps 3 and 4 below, with `EyeTests` and `EyeCapture`.
 
 ## Adding a mouth
 
@@ -132,7 +154,7 @@ More eyes: a line in `Eyes.All` at the end, its shape in `EyeShape`, and steps 3
 4. `MouthTests` then holds it to the sphere, the paint and its picture; look at it with `MouthCapture` (-Graphics).
 
 Tests: `MouthTests`, `MouthPlayTests`, `EyeTests`, `EyePlayTests`, `PupilTests`, `PupilPlayTests`,
-`RedrawRealInputPlayTests.APupilIsDrawnByMouseOnItsPadAndSaved`, `DismembermentPlayTests.Mouth` and `.Eye`,
+`RedrawRealInputPlayTests.APupilIsDrawnByMouseOnItsPadAndSaved` and `.TheEyesAndTheMouthArePutByMouseAndSaved`, `DismembermentPlayTests.Mouth` and `.Eye`,
 `NetworkedPlayerStateSyncPlayTests.HairstyleBeardAndColourShowOnAnotherPlayersCopy`,
 `CharacterServiceTests`, `RelayChecksTests`. Pictures: `MouthCapture`, `EyeCapture`, `PupilCapture`.
 

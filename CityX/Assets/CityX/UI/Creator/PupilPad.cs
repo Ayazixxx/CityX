@@ -29,8 +29,8 @@ namespace CityX.UI
         [Tooltip("The pad and its tools, all of them.")]
         public CanvasGroup Panel;
 
-        [Tooltip("The black edge round the eye: a disc under it.")]
-        public Image Edge;
+        [Tooltip("The black edge round the eye: the eye with it, under the pad.")]
+        public RawImage Edge;
 
         [Tooltip("The brush's radius, in the drawing's pixels.")]
         public Slider Brush;
@@ -61,7 +61,6 @@ namespace CityX.UI
         {
             _pad = GetComponent<RawImage>();
             Ring.enabled = false;
-            Edge.sprite = HudArt.Disc;   // (a picture made in code is not saved with the scene)
             Update();
         }
 
@@ -74,6 +73,7 @@ namespace CityX.UI
                 return;
             }
             _pad.texture = Creator.PupilPicture;
+            Edge.texture = EyePicture.EdgeOf(Creator.Pupil.Eye);
             UndoButton.interactable = Creator.Pupil.CanUndo;
             RedoButton.interactable = Creator.Pupil.CanRedo;
             EraserButton.color = Erasing ? CreatorControls.Active : CreatorKit.Idle;
@@ -114,13 +114,12 @@ namespace CityX.UI
             {
                 return;
             }
-            float off = Vector2.Distance(at, PupilDrawing.Middle);
-            if (off > PupilDrawing.Radius)
+            if (!Creator.Pupil.IsOnTheEye(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y)))
             {
-                return;   // a corner of the pad, beside the eye
+                return;   // beside the eye, though on the pad
             }
             _drawing = true;
-            _at = off <= MiddleReach ? PupilDrawing.Middle : at;
+            _at = Vector2.Distance(at, PupilDrawing.Middle) <= MiddleReach ? PupilDrawing.Middle : at;
             Creator.Pupil.Begin();
             StrokeTo(_at);
         }

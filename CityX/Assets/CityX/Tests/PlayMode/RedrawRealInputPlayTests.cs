@@ -253,6 +253,62 @@ namespace CityX.Tests
             Assert.AreEqual(picked, FaceEyes.On(_player).Look.Iris, "the player does not have the colour that was picked");
         }
 
+        /// <summary>The eyes held and dragged about the head, turned and sized by their knobs and flipped, and the mouth moved and sized, all with the mouse.</summary>
+        [UnityTest]
+        public IEnumerator TheEyesAndTheMouthArePutByMouseAndSaved()
+        {
+            yield return Open(withHud: true);
+            CharacterCreator creator = Object.FindFirstObjectByType<CharacterCreator>();
+            Vector2 OnScreen(Vector3 way) => creator.Camera.WorldToScreenPoint(creator.HeadRenderer.transform.TransformPoint(way.normalized * FusedBodyShape.HeadRadius));
+            IEnumerator Drag(Vector2 from, Vector2 by)
+            {
+                Set(_mouse.position, from);
+                yield return null;
+                Press(_mouse.leftButton);
+                yield return null;
+                for (int i = 1; i <= 4; i++)
+                {
+                    Set(_mouse.position, from + by * (i / 4.0f));
+                    yield return null;
+                }
+                Release(_mouse.leftButton);
+                yield return null;
+            }
+            Vector2 Knob(string name) => RectTransformUtility.WorldToScreenPoint(null, Find(name).transform.position);
+
+            yield return Click("FaceTab");
+            yield return Click("EyesslantButton");
+            Quaternion stood = creator.RotationPivot.localRotation;
+            Vector2 eye = OnScreen(Eyes.TurnTo(0, 0, -1) * Vector3.forward);
+            yield return Drag(eye, OnScreen(Eyes.TurnTo(9, 16, -1) * Vector3.forward) - eye);
+            Assert.AreEqual(9, creator.Face.EyesApart, 2.0f, "the eye did not go out with the mouse");
+            Assert.AreEqual(16, creator.Face.EyesUp, 2.0f, "nor up");
+            yield return Drag(Knob("FaceEyesTurnKnob"), new Vector2(25.0f, -15.0f));
+            Assert.AreNotEqual(0, creator.Face.EyesTurn, "the knob does not turn them");
+            Vector2 middle = OnScreen(Eyes.TurnTo(creator.Face.EyesApart, creator.Face.EyesUp, -1) * Vector3.forward);
+            yield return Drag(Knob("FaceEyesSizeKnob"), (Knob("FaceEyesSizeKnob") - middle) * 0.5f);
+            Assert.AreEqual(10, creator.Face.EyesSize, 1.0f, "the knob pulled out half as far again does not make them half as big again");
+            yield return Click("FaceEyesFlipButton");
+            Assert.IsTrue(creator.Face.EyesFlipped);
+
+            yield return Click("FacemouthChip");
+            yield return Click("MouthslitButton");
+            MouthShape slit = MouthShape.Load(Mouths.Slit);
+            Vector3 lips = Quaternion.AngleAxis(-(slit.Top + slit.Bottom) * 0.5f, Vector3.right) * Vector3.forward;
+            yield return Drag(OnScreen(lips), Vector2.up * 12.0f);
+            Assert.Greater(creator.Face.MouthUp, 1, "the mouth did not go up with the mouse");
+            yield return Drag(Knob("FaceMouthSizeKnob"), Vector2.right * 12.0f);
+            Assert.Greater(creator.Face.MouthSize, 1, "the knob does not make it bigger");
+            Assert.AreEqual(0.0f, Quaternion.Angle(stood, creator.RotationPivot.localRotation), 0.01f, "the body was turned");
+
+            FaceLook put = creator.Face;
+            yield return Click("SaveButton");
+            Assert.IsFalse(_starter.IsActive, "SAVE did not close ReDraw");
+            FaceLook worn = FaceEyes.On(_player).Look;
+            Assert.AreEqual((put.EyesApart, put.EyesUp, put.EyesTurn, true, put.EyesSize, put.MouthUp, put.MouthSize),
+                (worn.EyesApart, worn.EyesUp, worn.EyesTurn, worn.EyesFlipped, worn.EyesSize, worn.MouthUp, worn.MouthSize), "the player does not have the face that was made");
+        }
+
         /// <summary>The pencil under the eyes, and a pupil drawn on its pad: a line follows the mouse from its first pixel, the body stays as it is, and SAVE puts it in the player's eyes.</summary>
         [UnityTest]
         public IEnumerator APupilIsDrawnByMouseOnItsPadAndSaved()

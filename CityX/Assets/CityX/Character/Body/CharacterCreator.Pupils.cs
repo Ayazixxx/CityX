@@ -73,12 +73,14 @@ namespace CityX.Character
                 return null;
             }
             Material skin = HeadRenderer.sharedMaterial;
+            _pupil.Eye = EyeOutline.Of(Face.Eyes);
             return HasAnEyeball ? _eyes.ForTheBall(Face.Iris, skin) : _eyes.For(Face, _pupil, skin);
         }
 
         private void OnDestroy()
         {
             _eyes.Destroy();
+            foreach (MouthShape mouth in _mouths.Values) mouth?.Destroy();
         }
     }
 }

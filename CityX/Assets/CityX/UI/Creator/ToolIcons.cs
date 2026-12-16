@@ -5,7 +5,7 @@ namespace CityX.UI
 {
     /// <summary>
     /// Draws the creator's tool icons (brush, bucket, eyedropper, select), and the pencil of its
-    /// draw-your-own pupil, into small textures. Ported from character_creator/tool_icon.gd.
+    /// draw-your-own pupil and the knobs of its face parts, into small textures. Ported from character_creator/tool_icon.gd.
     ///
     /// PROCEDURAL RATHER THAN IMPORTED ART, which is how this project draws
     /// everything else: the weapons, the buildings and the character itself are
@@ -30,6 +30,9 @@ namespace CityX.UI
         /// <summary>The picture of something to draw yourself.</summary>
         public const string Pencil = "pencil";
 
+        /// <summary>The two knobs on the box round a part of the face (FacePlacing): one turns it, one sizes it.</summary>
+        public const string Turn = "turn", Resize = "resize";
+
         private static readonly Color Stroke = new Color(0.9f, 0.92f, 1.0f, 1.0f);
         private static readonly Color Accent = new Color(0.55f, 0.75f, 1.0f, 1.0f);
         private static readonly Color Metal = new Color(0.62f, 0.64f, 0.7f, 1.0f);
@@ -43,6 +46,8 @@ namespace CityX.UI
                 case "eyedropper": Eyedropper(shapes); break;
                 case "select": Select(shapes); break;
                 case Pencil: PencilLeaning(shapes); break;
+                case Turn: TurnKnob(shapes); break;
+                case Resize: ResizeKnob(shapes); break;
                 default: Brush(shapes); break;
             }
             return Rasterise(shapes);
@@ -118,6 +123,41 @@ namespace CityX.UI
             Piece(17.0f, 48.0f, 2.6f, 2.6f, new Color(1.0f, 0.86f, 0.42f, 1.0f));
             Piece(48.0f, 53.0f, 8.0f, 8.0f, Metal);
             Piece(53.0f, 61.0f, 8.0f, 7.0f, new Color(0.93f, 0.48f, 0.52f, 1.0f));
+        }
+
+        private static readonly Color KnobDark = new Color(0.08f, 0.08f, 0.10f, 1.0f);
+
+        /// <summary>A white knob with a dark rim, for a dark sign on it.</summary>
+        private static void Knob(List<Shape> shapes)
+        {
+            shapes.Add(Shape.Circle(new Vector2(32, 32), 31.0f, KnobDark));
+            shapes.Add(Shape.Circle(new Vector2(32, 32), 27.0f, Color.white));
+        }
+
+        /// <summary>An arrow's head, its point <paramref name="along"/> from the middle of its base.</summary>
+        private static Shape Head(Vector2 at, Vector2 along, float wide)
+        {
+            Vector2 side = new Vector2(-along.y, along.x).normalized * wide;
+            return Shape.Polygon(new[] { at + along, at + side, at - side }, KnobDark);
+        }
+
+        /// <summary>An arrow going most of the way round.</summary>
+        private static void TurnKnob(List<Shape> shapes)
+        {
+            const float Radius = 14.0f, From = 0.9f, To = 5.5f;
+            var middle = new Vector2(32, 32);
+            Knob(shapes);
+            shapes.Add(Shape.Arc(middle, Radius, From, To, KnobDark, 5.0f));
+            shapes.Add(Head(middle + new Vector2(Mathf.Cos(To), Mathf.Sin(To)) * Radius, new Vector2(-Mathf.Sin(To), Mathf.Cos(To)) * 12.0f, 8.0f));
+        }
+
+        /// <summary>An arrow pointing both ways, out from the part's corner and in to it.</summary>
+        private static void ResizeKnob(List<Shape> shapes)
+        {
+            Knob(shapes);
+            shapes.Add(Shape.Line(new Vector2(24, 40), new Vector2(40, 24), KnobDark, 5.0f));
+            shapes.Add(Head(new Vector2(39, 25), new Vector2(9, -9), 8.0f));
+            shapes.Add(Head(new Vector2(25, 39), new Vector2(-9, 9), 8.0f));
         }
 
         /// <summary>The select tool: a wand with a four-pointed star at its tip and two sparks beside it.</summary>

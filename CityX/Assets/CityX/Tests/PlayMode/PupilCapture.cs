@@ -73,7 +73,8 @@ namespace CityX.Tests
             foreach ((string name, string eyes, string pupil) in new[]
             {
                 ("noeyes", Eyes.None, Pupils.Circle), ("circle", Eyes.Round, Pupils.Circle), ("iris", Eyes.Round, Pupils.Iris), ("blank", Eyes.Round, Pupils.Drawn),
-                ("cat", Eyes.Round, Pupils.Drawn), ("spiral", Eyes.Round, Pupils.Drawn), ("letter", Eyes.Round, Pupils.Drawn),
+                ("cat", Eyes.Round, Pupils.Drawn), ("spiral", Eyes.Slant, Pupils.Drawn), ("letter", Eyes.Slant, Pupils.Drawn),
+                ("iris-slant", Eyes.Slant, Pupils.Iris),
             })
             {
                 creator.SetEyes(eyes);
@@ -101,15 +102,20 @@ namespace CityX.Tests
 #if UNITY_EDITOR
             var stage = new FaceStage();
             var drawing = new PupilDrawing();
-            foreach ((string species, string what) in new[] { (Species.Human, "letter"), (Species.Lizard, "cat"), (Species.Robot, "spiral"), (Species.Plastivore, "cat") })
+            foreach ((string species, string what, string eyes) in new[]
             {
+                (Species.Human, "letter", Eyes.Round), (Species.Lizard, "cat", Eyes.Slant), (Species.Robot, "spiral", Eyes.Round), (Species.Plastivore, "cat", Eyes.Round),
+            })
+            {
+                drawing.Eye = EyeOutline.Of(eyes);
                 Make(drawing, what);
-                GameObject player = stage.Stand(species, new FaceLook { Eyes = Eyes.Round, PupilShape = Pupils.Drawn, DrawnPupil = drawing.Pack(), Mouth = Mouths.Slit });
+                var look = new FaceLook { Eyes = eyes, PupilShape = Pupils.Drawn, DrawnPupil = drawing.Pack(), Mouth = Mouths.Slit };
+                GameObject player = stage.Stand(species, look);
                 for (int i = 0; i < 20; i++) yield return null;
                 FaceEyes.On(player).enabled = false;
                 foreach ((string state, float shut) in new[] { ("open", 0.0f), ("half", 0.5f) })
                 {
-                    foreach (MeshFilter eye in EyePlayTests.Drawn(player)) eye.sharedMesh = EyeShape.At(shut, picture: true);
+                    EyeCapture.Shut(player, look, shut);
                     stage.Shoot(player, $"pupil-{species}-{what}-{state}");
                 }
                 Object.Destroy(player);
@@ -122,7 +128,8 @@ namespace CityX.Tests
                 (Species.Cyclops, "gold", new Color(0.95f, 0.65f, 0.1f)),
             })
             {
-                GameObject player = stage.Stand(species, new FaceLook { Eyes = Eyes.Round, PupilShape = Pupils.Iris, Iris = iris, Mouth = Mouths.Slit });
+                FaceLook look = new FaceLook { Eyes = species == Species.Robot ? Eyes.Slant : Eyes.Round, PupilShape = Pupils.Iris, Iris = iris, Mouth = Mouths.Slit }.On(species);
+                GameObject player = stage.Stand(species, look);
                 for (int i = 0; i < 20; i++) yield return null;
                 stage.Shoot(player, $"pupil-{species}-iris-{hue}");
                 if (species == Species.Cyclops)   // (which does not blink)
@@ -131,7 +138,7 @@ namespace CityX.Tests
                     continue;
                 }
                 FaceEyes.On(player).enabled = false;
-                foreach (MeshFilter eye in EyePlayTests.Drawn(player)) eye.sharedMesh = EyeShape.At(0.5f, picture: true);
+                EyeCapture.Shut(player, look, 0.5f);
                 stage.Shoot(player, $"pupil-{species}-iris-{hue}-half");
                 Object.Destroy(player);
                 yield return null;

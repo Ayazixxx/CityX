@@ -24,6 +24,14 @@ namespace CityX.Core
             new FacePart(Grin, "GRIN", Species.Human, Species.Lizard),
         };
 
+        /// <summary>How far down or up the head a mouth can be slid, degrees from where it is first put.</summary>
+        public const int Lowest = -25, Highest = 30;
+
+        /// <summary>The smallest one, and the largest (the grin goes from cheek to cheek as it is), in steps of its size (<see cref="FacePart.ScaleOf"/>).</summary>
+        public const int Smallest = -10;
+
+        public static int LargestOf(string key) => key == Grin ? 5 : 16;
+
         public static bool Fits(string key, string species) => FacePart.Fits(All, key, species);
     }
 }

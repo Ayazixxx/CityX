@@ -180,6 +180,60 @@ namespace CityX.Tests
             Assert.IsTrue(Tile(Mouths.Grin).interactable);
             Assert.AreEqual(paintable, creator.Paint.TriangleCount, "the brush no longer knows the round head");
         }
+
+        /// <summary>Owner, 2026-12-15: "add ability so adjust move mouth up or down and adjust mouth size".</summary>
+        [UnityTest]
+        public IEnumerator InTheCreatorTheMouthIsDraggedUpAndDownSizedByItsKnobAndPutBack()
+        {
+            yield return CharacterCreatorPlayTests.LoadTitle();
+            _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
+            Object.FindFirstObjectByType<TitleScreen>().Show(TitleScreen.Panel.Creator);
+            yield return null;
+            var creator = Object.FindFirstObjectByType<CharacterCreator>();
+            FacePlacing placing = Object.FindObjectsByType<FacePlacing>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(p => p.Part == CharacterCreator.Part.Mouth);
+            Object.FindFirstObjectByType<CreatorTabs>().Show(CreatorTabs.Face);
+            var chips = Object.FindFirstObjectByType<FacePartChips>();
+            chips.Show(System.Array.FindIndex(chips.ChipFaces, f => f.name == $"Face{FacePage.MouthKey}Chip"));
+            creator.SetMouth(Mouths.Slit);
+            creator.TurnToFront(1.0f);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(placing.Box.isActiveAndEnabled && placing.Size.isActiveAndEnabled, "there is no box round the mouth");
+            Assert.IsFalse(placing.Reset.IsInteractable());
+
+            Vector2 OnScreen(float aside, float up)
+            {
+                Vector3 way = Quaternion.AngleAxis(-up, Vector3.right) * Quaternion.AngleAxis(-aside, Vector3.up) * Vector3.forward;
+                return creator.Camera.WorldToScreenPoint(creator.HeadRenderer.transform.TransformPoint(way * FusedBodyShape.HeadRadius));
+            }
+            MouthShape first = MouthShape.Load(Mouths.Slit);
+            float middle = (first.Top + first.Bottom) * 0.5f;
+            Quaternion stood = creator.RotationPivot.localRotation;
+            Mesh head = Drawn(creator.HeadRenderer);
+            foreach (int up in new[] { 14, -10 })
+            {
+                creator.PressAt(OnScreen(0.0f, middle + creator.Face.MouthUp));
+                creator.Drag(OnScreen(9.0f, middle + up), new Vector2(40.0f, 0.0f));
+                creator.Release();
+                Assert.AreEqual(up, creator.Face.MouthUp, 1.0f, "the mouth is not where the mouse let it go");
+                Assert.AreEqual(0.0f, Quaternion.Angle(stood, creator.RotationPivot.localRotation), 0.01f, "moving the mouth turned the body");
+                yield return null;
+            }
+
+            Vector2 knob = placing.Size.transform.position, center = OnScreen(0.0f, middle + creator.Face.MouthUp);
+            creator.TakeAKnob(CharacterCreator.Knob.Size, knob);
+            creator.Drag(center + (knob - center) * (Mathf.Sin(first.Aside * 1.5f * Mathf.Deg2Rad) / Mathf.Sin(first.Aside * Mathf.Deg2Rad)), Vector2.zero);
+            creator.Release();
+            Assert.AreEqual(10, creator.Face.MouthSize, 1.0f, "the knob pulled out to where the lips of half as big a one again end did not make it that");
+            int put = creator.Face.MouthUp, size = creator.Face.MouthSize;
+            for (int i = 0; i < 120; i++) yield return null;   // it has shown that it moves and rests again
+            CollectionAssert.AreEqual(MouthShape.Load(Mouths.Slit, put, size).At(0.0f).vertices, Drawn(creator.HeadRenderer).vertices, "the others will see another mouth than this");
+
+            placing.Reset.onClick.Invoke();
+            Assert.AreEqual((0, 0, Mouths.Slit), (creator.Face.MouthUp, creator.Face.MouthSize, creator.Face.Mouth));
+            yield return null;
+            CollectionAssert.AreEqual(first.At(0.0f).vertices, Drawn(creator.HeadRenderer).vertices);
+        }
 #endif
     }
 }

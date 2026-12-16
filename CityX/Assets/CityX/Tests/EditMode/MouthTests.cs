@@ -35,11 +35,32 @@ namespace CityX.Tests
             Assert.IsTrue(MouthShape.Load(Mouths.Grin).RestsOpen);
         }
 
-        [TestCaseSource(nameof(Shapes))]
-        public void HoweverFarItOpensItIsTheSameRoundHeadWithNoTearAndNoFold(string mouth)
+        /// <summary>Where it is first put, and at the ends of how far it can be slid and how small and large it can be made, all of them together.</summary>
+        private static IEnumerable<TestCaseData> Placed()
+        {
+            foreach (string mouth in Shapes())
+            {
+                foreach (int up in new[] { 0, Mouths.Lowest, Mouths.Highest })
+                {
+                    foreach (int size in new[] { 0, Mouths.Smallest, Mouths.LargestOf(mouth) }) yield return new TestCaseData(mouth, up, size);
+                }
+            }
+        }
+
+        private static MouthShape At(string mouth, int up, int size)
         {
             MouthShape shape = MouthShape.Load(mouth);
             Assert.IsNotNull(shape, $"{mouth} has no file in Resources/Faces");
+            if (up == 0 && size == 0) return shape;
+            MouthShape own = shape.Own();
+            own.Put(up, size);
+            return own;
+        }
+
+        [TestCaseSource(nameof(Placed))]
+        public void HoweverFarItOpensItIsTheSameRoundHeadWithNoTearAndNoFold(string mouth, int up, int size)
+        {
+            MouthShape shape = At(mouth, up, size);
             float radius = FusedBodyShape.HeadRadius;
             foreach (float open in new[] { 0.0f, 0.5f, 1.0f })
             {
@@ -60,9 +81,53 @@ namespace CityX.Tests
         }
 
         [TestCaseSource(nameof(Shapes))]
-        public void AtRestThePaintLiesWhereItDoesOnAPlainHead(string mouth)
+        public void TheLipsAreWhereItIsPutAndAsBigAsItIsMadeAndEveryHeadWithItSharesIt(string mouth)
         {
-            MouthShape shape = MouthShape.Load(mouth);
+            MouthShape first = MouthShape.Load(mouth), put = MouthShape.Load(mouth, up: 8, size: -6), under = MouthShape.Load(mouth, Mouths.Lowest, Mouths.LargestOf(mouth));
+            Assert.Greater(under.Bottom, -80.0f, "it goes under the head");
+            Assert.AreSame(put, MouthShape.Load(mouth, 8, -6), "every head makes its own copy");
+            Assert.AreNotSame(first, put);
+            float scale = FacePart.ScaleOf(-6);
+            Assert.AreEqual(first.Aside * scale, put.Aside, 0.01f);
+            Assert.AreEqual((first.Top + first.Bottom) * 0.5f + 8.0f, (put.Top + put.Bottom) * 0.5f, 0.01f);
+            Assert.AreEqual((first.Top - first.Bottom) * scale, put.Top - put.Bottom, 0.01f);
+
+            // And so is what is drawn: the inside, which is all that the lips go round.
+            float rest = first.RestsOpen ? 1.0f : 0.0f;
+            (float Aside, float Top, float Bottom) Seen(MouthShape shape)
+            {
+                Mesh head = shape.At(rest);
+                Vector3[] points = head.vertices;
+                Vector3[] inside = head.GetTriangles(1).Distinct().Select(v => points[v].normalized).ToArray();
+                return (inside.Max(p => Mathf.Asin(p.x)) * Mathf.Rad2Deg, inside.Max(p => Mathf.Atan2(p.y, p.z)) * Mathf.Rad2Deg, inside.Min(p => Mathf.Atan2(p.y, p.z)) * Mathf.Rad2Deg);
+            }
+            (float Aside, float Top, float Bottom) was = Seen(first), now = Seen(put);
+            Assert.AreEqual(was.Aside * scale, now.Aside, 0.5f);
+            float middle = (first.Top + first.Bottom) * 0.5f;
+            Assert.AreEqual(middle + (was.Top - middle) * scale + 8.0f, now.Top, 0.5f);
+            Assert.AreEqual(middle + (was.Bottom - middle) * scale + 8.0f, now.Bottom, 0.5f);
+        }
+
+        /// <summary>The creator's body keeps one shape and puts it elsewhere again and again; what others wear stays as it is.</summary>
+        [Test]
+        public void AShapeOfOnesOwnIsDrawnAnewOnTheSameMeshWhereverItIsPut()
+        {
+            MouthShape shared = MouthShape.Load(Mouths.Slit), own = shared.Own();
+            Mesh head = own.At(0.0f);
+            Vector3[] before = head.vertices, others = shared.At(0.0f).vertices;
+            CollectionAssert.AreEqual(others, before);
+            own.Put(10, 4);
+            Assert.AreSame(head, own.At(0.0f), "a mesh more for every place it is dragged over");
+            CollectionAssert.AreNotEqual(before, head.vertices);
+            CollectionAssert.AreEqual(others, shared.At(0.0f).vertices, "the others' mouths went with it");
+            own.Put(0, 0);
+            CollectionAssert.AreEqual(before, own.At(0.0f).vertices, "it did not come back");
+        }
+
+        [TestCaseSource(nameof(Placed))]
+        public void AtRestThePaintLiesWhereItDoesOnAPlainHead(string mouth, int up, int size)
+        {
+            MouthShape shape = At(mouth, up, size);
             Mesh head = shape.At(shape.RestsOpen ? 1.0f : 0.0f), plain = HeadMesh.Build();
             Vector2[] places = head.uv, plainPlaces = plain.uv;
             Vector3[] points = head.vertices;
@@ -168,10 +233,17 @@ namespace CityX.Tests
             old.Repair();
             Assert.AreEqual(FaceLook.None, old.Face, "a save from before there were mouths");
 
-            FaceLook green = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.green }.On(Species.Lizard);
+            Assert.AreEqual((0, 0), (old.Face.MouthUp, old.Face.MouthSize));
+
+            FaceLook green = new FaceLook { Mouth = Mouths.Grin, MouthUp = 7, MouthSize = -4, Teeth = Color.green }.On(Species.Lizard);
             var kept = JsonUtility.FromJson<CharacterSave>(JsonUtility.ToJson(new CharacterSave { Species = Species.Lizard, Face = green }));
             kept.Repair();
             Assert.AreEqual(green, kept.Face);
+            Assert.AreEqual((7, -4), (kept.Face.MouthUp, kept.Face.MouthSize));
+            green.MouthUp = -1000;
+            green.MouthSize = 1000;
+            FaceLook most = green.On(Species.Lizard);
+            Assert.AreEqual((Mouths.Lowest, Mouths.LargestOf(Mouths.Grin)), (most.MouthUp, most.MouthSize), "a mouth can be put off the head");
 
             var robot = new CharacterSave { Species = Species.Robot, Face = green };
             robot.Repair();

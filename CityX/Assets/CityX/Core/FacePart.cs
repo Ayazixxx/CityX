@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace CityX.Core
 {
@@ -7,6 +8,12 @@ namespace CityX.Core
     {
         /// <summary>The first of every kind's list but the pupils': the face goes without one, and what is painted there is all there is.</summary>
         public const string None = "none";
+
+        /// <summary>How many times its first size a part is that was sized so many steps, each a twentieth of that.</summary>
+        public static float ScaleOf(int size) => 1.0f + size * 0.05f;
+
+        /// <summary>The steps nearest to a size.</summary>
+        public static int StepsTo(float scale) => Mathf.RoundToInt((scale - 1.0f) / 0.05f);
 
         /// <summary>What saves and the network hold, so it never changes.</summary>
         public readonly string Key;

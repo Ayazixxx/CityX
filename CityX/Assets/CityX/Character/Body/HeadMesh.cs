@@ -57,9 +57,7 @@ namespace CityX.Character
 
         public static Mesh Build(float radius)
         {
-            int row = PaintAtlas.RowOf(HumanBodyBones.Head);
-            float v0 = (float)row / PaintAtlas.PartCount + PaintAtlas.RowMargin;
-            float v1 = (float)(row + 1) / PaintAtlas.PartCount - PaintAtlas.RowMargin;
+            (float v0, float v1) = PaintRow();
 
             var positions = new List<Vector3>();
             var normals = new List<Vector3>();
@@ -87,6 +85,20 @@ namespace CityX.Character
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>The heights on the atlas of the crown and of the bottom of the head.</summary>
+        private static (float Crown, float Bottom) PaintRow()
+        {
+            int row = PaintAtlas.RowOf(HumanBodyBones.Head);
+            return ((float)row / PaintAtlas.PartCount + PaintAtlas.RowMargin, (float)(row + 1) / PaintAtlas.PartCount - PaintAtlas.RowMargin);
+        }
+
+        /// <summary>Where on the atlas the place on the head is that <paramref name="way"/>, a unit long, goes to from its middle.</summary>
+        public static Vector2 PaintPlaceOf(Vector3 way)
+        {
+            (float crown, float bottom) = PaintRow();
+            return new Vector2(Mathf.Repeat(Mathf.Atan2(way.z, way.x) / (2.0f * Mathf.PI), 1.0f), Mathf.Lerp(crown, bottom, Mathf.Acos(Mathf.Clamp(way.y, -1.0f, 1.0f)) / Mathf.PI));
         }
 
         private readonly struct Corner

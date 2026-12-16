@@ -11,6 +11,9 @@ namespace CityX.Core
         public const string None = FacePart.None;
         public const string Round = "round";
 
+        /// <summary>A straight lid slanting down to the nose, round underneath: the owner's drawing (2026-12-15).</summary>
+        public const string Slant = "slant";
+
         public static readonly Color White = new Color(0.97f, 0.97f, 0.97f);
         public static readonly Color Black = new Color(0.02f, 0.02f, 0.025f);
 
@@ -22,13 +25,15 @@ namespace CityX.Core
         {
             new FacePart(None, "NONE"),
             new FacePart(Round, "ROUND", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot),   // (a cyclops's head is all eye)
+            new FacePart(Slant, "SLANT", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot),
         };
 
         /// <summary>
         /// Where they are is kept in steps of half a degree round the head from where they are first put: how much further apart each is from the
-        /// middle of the face, and how much higher. Nearest together, their edges all but touch.
+        /// middle of the face, and how much higher. From one on the other in the middle to beside the ears, and from under the chin to the crown
+        /// (owner, 2026-12-15: "drag it around wherever i want").
         /// </summary>
-        public const int Nearest = -5, Furthest = 47, Lowest = -20, Highest = 68;
+        public const int Nearest = -33, Furthest = 127, Lowest = -132, Highest = 148;
 
         private const float DegreesAStep = 0.5f, UsualApart = 16.5f, UsualUp = 6.0f;
 
@@ -37,6 +42,12 @@ namespace CityX.Core
 
         /// <summary>How far up the head the eyes are from its middle, degrees.</summary>
         public static float DegreesUp(int up) => UsualUp + Mathf.Clamp(up, Lowest, Highest) * DegreesAStep;
+
+        /// <summary>The smallest and the largest they can be made, in steps of their size (<see cref="FacePart.ScaleOf"/>).</summary>
+        public const int Smallest = -12, Largest = 20;
+
+        /// <summary>A turn in whole degrees, from -180 up to 180.</summary>
+        public static int TurnOf(int degrees) => (int)Mathf.Repeat(degrees + 180.0f, 360.0f) - 180;
 
         /// <summary>The steps nearest to a place given in degrees, kept to where eyes can be.</summary>
         public static (int Apart, int Up) StepsTo(float degreesApart, float degreesUp)

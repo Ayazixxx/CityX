@@ -39,6 +39,8 @@ namespace CityX.Tests
             canvas.worldCamera = camera;
             canvas.planeDistance = 1.0f;
             Canvas.ForceUpdateCanvases();
+            foreach (FacePlacing placing in canvas.GetComponentsInChildren<FacePlacing>()) placing.Follow();   // (the canvas has another size in the picture)
+            Canvas.ForceUpdateCanvases();
             Vector3 place = camera.transform.position;
             Quaternion turn = camera.transform.rotation;
             BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, name, place, place + turn * Vector3.forward);

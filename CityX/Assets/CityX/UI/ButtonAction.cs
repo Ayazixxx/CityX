@@ -133,6 +133,12 @@ namespace CityX.UI
 
             /// <summary>One of the buttons under the pad a pupil is drawn on: PupilPad.Tool Value. Needs Pad. Appended.</summary>
             CreatorPupilPad,
+
+            /// <summary>FLIP on the creator's eyes' page: each eye becomes its own mirror image (FacePlacing). Needs Creator. Appended.</summary>
+            CreatorFlipEyes,
+
+            /// <summary>RESET on the pages of the creator's eyes and mouths: puts that part back where it is first put, as big as it is then (FacePlacing). Needs Creator. Appended.</summary>
+            CreatorResetPart,
         }
 
         public Kind Action;
@@ -347,6 +353,14 @@ namespace CityX.UI
 
                 case Kind.CreatorPupilPad:
                     if (Pad != null) Pad.Use((PupilPad.Tool)Value);
+                    break;
+
+                case Kind.CreatorFlipEyes:
+                    if (Creator != null) Creator.FlipEyes();
+                    break;
+
+                case Kind.CreatorResetPart:
+                    if (Creator != null) Creator.ResetThePart();
                     break;
 
                 case Kind.CreatorSwatch:

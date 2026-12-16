@@ -10,6 +10,7 @@ namespace CityX.Character
     public sealed class EyesInMaking
     {
         private EyePicture _drawn, _iris;
+        private EyeOutline _drawnOn;
         private (Color32 White, Color32 Iris) _irisIn;
 
         private Texture2D _strip, _ballPicture;
@@ -24,9 +25,9 @@ namespace CityX.Character
         {
             if (look.HasDrawnPupil)
             {
-                if (_drawn == null)
+                _drawn ??= new EyePicture(PupilDrawing.Size, skin);
+                if (_drawnOn != drawing.Eye)
                 {
-                    _drawn = new EyePicture(PupilDrawing.Size, skin);
                     Show(drawing, look.EyeWhite);
                 }
                 return _drawn.Material;
@@ -37,7 +38,7 @@ namespace CityX.Character
                 if (_iris == null || !wanted.Equals(_irisIn))
                 {
                     _iris ??= new EyePicture(IrisPupil.Size, skin);
-                    _iris.Show(IrisPupil.In(look.Iris), look.EyeWhite);
+                    _iris.ShowIris(look.Iris, look.EyeWhite);
                     _irisIn = wanted;
                 }
                 return _iris.Material;
@@ -71,7 +72,11 @@ namespace CityX.Character
         /// <summary>The drawing has changed.</summary>
         public void Show(PupilDrawing drawing, Color white)
         {
-            _drawn?.Show(drawing.Pixels, white);
+            if (_drawn != null)
+            {
+                _drawn.Show(drawing.Pixels, white, drawing.Eye.PixelsPastTheWhite);
+                _drawnOn = drawing.Eye;
+            }
         }
 
         public void Destroy()

@@ -12,11 +12,11 @@ namespace CityX.Tests
 {
     /// <summary>
     /// Premade eyes worn (docs/FACE_PARTS.md): put on the head beside a mouth and taken off, blinking by themselves; and in the creator chosen, and
-    /// moved about the head by either eye or by the sliders, always both.
+    /// dragged, turned and flipped on the head, always both (the mouth beside them: MouthPlayTests).
     /// </summary>
     public sealed class EyePlayTests
     {
-        private static readonly FaceLook Round = new FaceLook { Eyes = Eyes.Round, Mouth = Mouths.Slit };
+        private static readonly FaceLook Round = new FaceLook { Eyes = Eyes.Round, Mouth = Mouths.Slit }.On(Species.Human);
 
         private GameObject _player;
         private Scene _title;
@@ -96,7 +96,7 @@ namespace CityX.Tests
                 {
                     FaceEyes eyes = FaceEyes.On(body);
                     MeshFilter[] drawn = Drawn(body);
-                    Mesh open = EyeShape.At(0.0f);
+                    Mesh open = EyeShape.For(Round, 1).At(0.0f);
                     bool closed = false;
                     for (float waited = 0.0f; !(closed && drawn[0].sharedMesh == open); waited += Time.deltaTime)
                     {
@@ -113,8 +113,32 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>The slanting eyes: each its own shape, the other's mirror image, and both blink.</summary>
         [UnityTest]
-        public IEnumerator InTheCreatorEitherEyeDraggedOrASliderMovesBothAndTheBodyStaysAsItIs()
+        public IEnumerator TheSlantingEyesMirrorEachOtherAndBlinkTogether()
+        {
+            SpawnThePlayer();
+            FaceLook slant = new FaceLook { Eyes = Eyes.Slant, EyesTurn = 20 }.On(Species.Human);
+            FaceParts.Wear(_player, slant);
+            FaceEyes eyes = FaceEyes.On(_player);
+            MeshFilter[] drawn = Drawn(_player);
+            void BothAre(float shut)
+            {
+                for (int i = 0; i < 2; i++) Assert.AreSame(EyeShape.For(slant, i == 0 ? -1 : 1).At(shut), drawn[i].sharedMesh, $"{shut} shut");
+            }
+            BothAre(0.0f);
+            Assert.AreNotSame(drawn[0].sharedMesh, drawn[1].sharedMesh);
+            eyes.Blink();
+            for (float waited = 0.0f; eyes.Shut < 1.0f; waited += Time.deltaTime)
+            {
+                Assert.Less(waited, 2.0f, "they do not blink");
+                yield return null;
+            }
+            BothAre(1.0f);
+        }
+
+        [UnityTest]
+        public IEnumerator InTheCreatorTheEyesAreDraggedTurnedSizedFlippedAndPutBackBothTogether()
         {
             yield return CharacterCreatorPlayTests.LoadTitle();
             _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
@@ -122,64 +146,107 @@ namespace CityX.Tests
             yield return null;
             var creator = Object.FindFirstObjectByType<CharacterCreator>();
             var tabs = Object.FindFirstObjectByType<CreatorTabs>();
-            var placing = Object.FindFirstObjectByType<EyePlacing>(FindObjectsInactive.Include);
+            FacePlacing placing = Object.FindObjectsByType<FacePlacing>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(p => p.Part == CharacterCreator.Part.Eyes);
             FacePartTiles tiles = Object.FindObjectsByType<FacePartTiles>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(t => t.Of == FacePartTiles.Kind.Eyes);
             tabs.Show(CreatorTabs.Face);
             Object.FindFirstObjectByType<FacePartChips>().Show(0);
             creator.TurnToFront(1.0f);
             yield return null;
-            Assert.IsFalse(placing.Apart.IsInteractable(), "eyes nobody has can be moved");
+            yield return null;
+            Assert.IsFalse(placing.Box.isActiveAndEnabled, "there is a box round eyes nobody has");
+            Assert.IsFalse(placing.Reset.IsInteractable() || placing.Flip.IsInteractable());
 
-            int round = System.Array.FindIndex(Eyes.All, e => e.Key == Eyes.Round);
-            tiles.Frames[round].GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            void Pick(string eyes) => tiles.Frames[System.Array.FindIndex(Eyes.All, e => e.Key == eyes)].GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Pick(Eyes.Round);
+            yield return null;
             yield return null;
             Assert.AreEqual(Eyes.Round, FaceEyes.Of(creator.gameObject));
-            Assert.AreEqual(CreatorPageKit.TileLit, tiles.Frames[round].color);
+            Assert.IsTrue(placing.Box.isActiveAndEnabled);
+            Assert.IsTrue(placing.Size.isActiveAndEnabled, "a round eye cannot be sized");
+            Assert.IsFalse(placing.Turn.isActiveAndEnabled || placing.Flip.IsInteractable(), "a round eye with a round pupil can be turned, which shows nothing");
+            Pick(Eyes.Slant);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(placing.Turn.isActiveAndEnabled && placing.Flip.IsInteractable(), "a slanting eye cannot be turned");
+            Assert.IsFalse(placing.Reset.IsInteractable(), "they are where they are first put");
 
-            placing.Apart.value = 10.0f;
-            placing.Height.value = 14.0f;
-            Assert.AreEqual((10, 14), (creator.Face.EyesApart, creator.Face.EyesUp), "the sliders do not move them");
             MeshFilter[] drawn = Drawn(creator.gameObject);
-            void TheyAreWhereTheFaceSays()
+            void TheyAreAsTheFaceSays()
             {
                 foreach (int side in new[] { -1, 1 })
                 {
-                    Quaternion there = Eyes.TurnTo(creator.Face.EyesApart, creator.Face.EyesUp, side);
-                    Assert.AreEqual(0.0f, Quaternion.Angle(there, drawn[side < 0 ? 0 : 1].transform.localRotation), 0.1f, "an eye stayed where it was");
+                    Quaternion there = Eyes.TurnTo(creator.Face.EyesApart, creator.Face.EyesUp, side) * Quaternion.AngleAxis(side * creator.Face.EyesTurn, Vector3.forward);
+                    MeshFilter eye = drawn[side < 0 ? 0 : 1];
+                    Assert.AreEqual(0.0f, Quaternion.Angle(there, eye.transform.localRotation), 0.1f, "an eye stayed as it was");
+                    Assert.AreSame(EyeShape.For(creator.Face, side).At(FaceEyes.On(creator.gameObject).Shut), eye.sharedMesh);
                 }
             }
-            TheyAreWhereTheFaceSays();
-
-            Vector2 OnScreen(Quaternion turn) => creator.Camera.WorldToScreenPoint(creator.HeadRenderer.transform.TransformPoint(turn * Vector3.forward * FusedBodyShape.HeadRadius));
-            void Drag(Quaternion from, Quaternion to)
+            Vector2 OnScreen(Vector3 way) => creator.Camera.WorldToScreenPoint(creator.HeadRenderer.transform.TransformPoint(way * FusedBodyShape.HeadRadius));
+            void Drag(Vector3 from, Vector3 to)
             {
                 creator.PressAt(OnScreen(from));
                 creator.Drag(OnScreen(to), new Vector2(60.0f, 0.0f));
                 creator.Release();
             }
+            Vector3 Middle(int apart, int up, int side) => Eyes.TurnTo(apart, up, side) * Vector3.forward;
             Quaternion stood = creator.RotationPivot.localRotation;
-            foreach (int side in new[] { -1, 1 })
+            foreach ((int side, int apart, int up) in new[] { (-1, 40, -40), (1, Eyes.Nearest, 60), (1, 6, 10) })
             {
-                (int apart, int up) to = side < 0 ? (24, 0) : (2, 20);
-                Drag(Eyes.TurnTo(creator.Face.EyesApart, creator.Face.EyesUp, side), Eyes.TurnTo(to.apart, to.up, side));
-                Assert.AreEqual(to.apart, creator.Face.EyesApart, 1.0f, "the dragged eye is not where the mouse let it go");
-                Assert.AreEqual(to.up, creator.Face.EyesUp, 1.0f);
-                TheyAreWhereTheFaceSays();
+                Drag(Middle(creator.Face.EyesApart, creator.Face.EyesUp, side), Middle(apart, up, side));
+                Assert.AreEqual(apart, creator.Face.EyesApart, 1.0f, "the dragged eye is not where the mouse let it go");
+                Assert.AreEqual(up, creator.Face.EyesUp, 1.0f);
+                TheyAreAsTheFaceSays();
                 Assert.AreEqual(0.0f, Quaternion.Angle(stood, creator.RotationPivot.localRotation), 0.01f, "moving an eye turned the body");
                 yield return null;
-                Assert.AreEqual(creator.Face.EyesApart, placing.Apart.value, "the slider did not follow");
             }
 
+            // The knob: a quarter of the way round, and a hair off half way round, which it finds by itself.
+            foreach ((float by, int turn) in new[] { (60.0f, 60), (118.0f, 180) })
+            {
+                Vector2 middle = OnScreen(Middle(creator.Face.EyesApart, creator.Face.EyesUp, 1));   // (the right one was held last: its outer end is on the left)
+                Vector2 knob = placing.Turn.transform.position;
+                creator.TakeAKnob(CharacterCreator.Knob.Turn, knob);
+                creator.Drag(middle + (Vector2)(Quaternion.AngleAxis(-by, Vector3.forward) * (knob - middle)), Vector2.zero);
+                creator.Release();
+                Assert.AreEqual(turn, Mathf.Repeat(creator.Face.EyesTurn, 360.0f), 1.0f, "the eye did not go round with its knob");
+                TheyAreAsTheFaceSays();
+                yield return null;
+            }
+
+            float first = 1.0f;
+            foreach (float scale in new[] { 1.5f, 2.0f, 0.4f })
+            {
+                Vector2 middle = OnScreen(Middle(creator.Face.EyesApart, creator.Face.EyesUp, 1)), knob = placing.Size.transform.position;
+                creator.TakeAKnob(CharacterCreator.Knob.Size, knob);
+                creator.Drag(middle + (knob - middle) * (scale / first), Vector2.zero);
+                creator.Release();
+                Assert.AreEqual(FacePart.StepsTo(scale), creator.Face.EyesSize, "the eyes are not as big as their knob was pulled");
+                TheyAreAsTheFaceSays();
+                first = scale;
+                yield return null;
+            }
+
+            placing.Flip.onClick.Invoke();
+            Assert.IsTrue(creator.Face.EyesFlipped);
+            TheyAreAsTheFaceSays();
+            yield return null;
+            Assert.IsTrue(placing.Reset.IsInteractable());
+            placing.Reset.onClick.Invoke();
+            Assert.AreEqual((0, 0, 0, false, 0), (creator.Face.EyesApart, creator.Face.EyesUp, creator.Face.EyesTurn, creator.Face.EyesFlipped, creator.Face.EyesSize));
+            Assert.AreEqual(Eyes.Slant, creator.Face.Eyes);
+            TheyAreAsTheFaceSays();
+
             FaceLook left = creator.Face;
-            Drag(Quaternion.AngleAxis(40.0f, Vector3.right), Quaternion.identity);
+            Drag(Quaternion.AngleAxis(40.0f, Vector3.right) * Vector3.forward, Vector3.forward);
             Assert.AreEqual(left, creator.Face);
             Assert.Greater(Quaternion.Angle(stood, creator.RotationPivot.localRotation), 1.0f, "a drag beside the eyes no longer turns the body");
 
             creator.TurnToFront(1.0f);
             tabs.Show(CreatorTabs.Hair);
             yield return null;
-            Drag(Eyes.TurnTo(left.EyesApart, left.EyesUp, 1), Eyes.TurnTo(40, 0, 1));
+            Drag(Middle(0, 0, 1), Middle(40, 0, 1));
             Assert.AreEqual(left, creator.Face, "an eye was dragged on the HAIR tab");
+            Assert.IsFalse(placing.Box.isActiveAndEnabled);
         }
 #endif
     }
