@@ -491,7 +491,7 @@ things, as a DarkRP hobo does.
 
 Open (my questions, 2026-12-14, not decided):
 - **Bodies: decided by the owner (2026-12-14).** Every species has the one shared body. The only other build is the Plastivores',
-  skinny (the thin body they already have, `GauntBody`: the same mesh pulled in to its bones), and armour and clothes go on it as they
+  skinny (the starved body they already have, docs/PLASTIVORES.md: the same mesh drawn in to its bones), and armour and clothes go on it as they
   are and just fit looser. Lizard people may have tails, which can clip through clothes; that is the only other difference. Still open:
   the tail needs bones of its own; how it meets long coats (let it clip, or lift the coat's back for it); the thin body under clothes has
   not been looked at in a picture yet.
@@ -567,7 +567,7 @@ My suggestions for building them, not decided: looks copied from the owner's Hob
 
 ### Plastivores (owner, 2026-12-08; two types built 2026-12-09, docs/PLASTIVORES.md)
 The owner's words: "I want to make an npc called "Plastivores" and they are humanoids that survived off plastic and genetically evolved to become a new species separate from human"; "i kind of think they should have like a skinny mal nuirished look". The body picked: the "thin" one of the two shown (`GauntSkin`'s own amounts; owner: "lets use the one all the way on the right the 2nd thinnest"). **Different types** (owner, same day): "i want there to be different types of Plastivores some hostile some more civilized and you can conversate with and maybe recruit, do quests for, trade, etc."
-- **Built 2026-12-08: the thin body** (`GauntBody`, `GauntSkin`: a component on a character's prefab). The shared body mesh with its skin pulled in toward the bones (trunk narrower and much flatter, neck, arms and legs thin; head, hands and feet as they are; as tall). Same paint, same animations, nothing sent. How thin is five numbers on the component. Pictures: `GauntBodyCapture` (Explicit, `-Graphics`) writes `Logs/CityShots/gaunt-*.png`. Not yet checked: clothes on it (they are fitted to the body as it is, so they would hang loose), and a thin body that is cut by a worn garment or dismembered.
+- **Built 2026-12-08: the thin body; 2026-12-15 starved to its ribs** (docs/PLASTIVORES.md): the shared body drawn in to its bones, as thin as was picked, head, hands and feet as they are. Same paint, same animations, nothing sent.
 - **Plastic skin exists** since the same day (the creator's PLASTIC finish, docs/PAINT_FINISH.md), which any NPC's paint can have.
 - **Names** (owner, same day, "here are the plastic names list", F first, L last): first Plasty, Plas, Plazzy; last Plasterson, McPlast, McPlasterson, Stic, Plas (`HoboNames.List.Plastivore`; never "Plas Plas").
 - **Plastic cutlery** (owner, 2026-12-09; built, docs/PLASTIC_CUTLERY.md): plastic forks, spoons and knives, weak weapons that snap after three blows or one block and stay in the bag as "Broken Plastic ..."; "these will be mostly bargaining tools when trading with plastivores, and maybe plastivores use them as weapons". What they are worth in a trade is not decided.

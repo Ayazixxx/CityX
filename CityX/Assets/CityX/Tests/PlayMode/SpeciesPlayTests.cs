@@ -65,12 +65,18 @@ namespace CityX.Tests
                 Assert.AreEqual(species == Species.Lizard, worn.Parts != null && worn.Parts.GetComponent<TailSway>() != null);
                 foreach (Renderer surface in BodySurface.Renderers(_player.transform))
                 {
-                    Assert.AreEqual(species == Species.Lizard || species == Species.Cyclops, surface.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), $"scales on {species}'s {surface.name}");
+                    Assert.AreEqual(species != Species.Robot, surface.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), $"what is under the paint of {species}'s {surface.name}");
+                    if (species != Species.Robot)
+                    {
+                        string picture = species == Species.Lizard ? "LizardScales" : species == Species.Cyclops ? "CyclopsFlesh" : "PlastivoreBones";
+                        Assert.AreEqual(picture, surface.material.GetTexture(SpeciesBody.ScalesProperty).name, $"{species}'s {surface.name}");
+                    }
                 }
             }
             SpeciesBody.Wear(_player, Species.Human);
             yield return null;
             Assert.AreSame(built, skin.sharedMesh, "going back to human did not give the body back");
+            Assert.IsFalse(skin.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), "a human with scales");
             Assert.AreEqual(bones, _player.GetComponentsInChildren<Transform>(true).Length, "something of another species was left hanging on the body");
         }
 

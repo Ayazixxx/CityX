@@ -11,18 +11,15 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: the body made thin (GauntSkin; owner, 2026-12-08, of the Plastivores: "a skinny mal nuirished look") beside the body as
-    /// it is, in the real city at noon, all three in the same pale plastic paint (Logs/CityShots/gaunt-*.png): the body as it is, thin,
-    /// and thinner still, from in front and from one side; and the Plastivores' stand-in look (NpcLooks/Plastivore.json) on the thin body,
-    /// with a close look at its face (plastivore-*.png). Explicit; needs -Graphics.
+    /// Not a test: a Plastivore's body (GauntSkin; owner, 2026-12-08: "a skinny mal nuirished look") beside a human's, in the real city at noon, both in the
+    /// same pink plastic paint, all round and close to (Logs/CityShots/gaunt-*.png); and the Plastivores' look (NpcLooks/Plastivore.json) on it, with a
+    /// close look at its face (plastivore-*.png). Explicit; needs -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]
     public sealed class GauntBodyCapture
     {
         private const string ScenePath = "Assets/CityX/Scenes/CityMassing.unity";
         private const string PlayerPath = "Assets/CityX/Character/Player.prefab";
-
-        private static readonly Color Pale = new Color(0.86f, 0.84f, 0.74f);
 
         /// <summary>The Plastivores' stand-in look on the thin body, by day and by night under a lamp.</summary>
         [UnityTest]
@@ -78,7 +75,7 @@ namespace CityX.Tests
         private const string LookPath = "Assets/CityX/Character/NpcLooks/Plastivore.json";
 
         [UnityTest]
-        public IEnumerator RenderAThinBodyBesideTheBodyAsItIs()
+        public IEnumerator RenderItsBodyBesideAHumans()
         {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
@@ -99,29 +96,18 @@ namespace CityX.Tests
             Transform player = vitals.transform;
             var bodies = new List<GameObject> { vitals.gameObject };
             var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPath);
-            foreach (float aside in new[] { -1.7f, 1.7f })
+            GameObject twin = Object.Instantiate(prefab, player.position + player.right * 1.7f + Vector3.up * 0.1f, player.rotation);
+            if (twin.TryGetComponent(out PlayerInputReader reader))
             {
-                GameObject twin = Object.Instantiate(prefab, player.position + player.right * aside + Vector3.up * 0.1f, player.rotation);
-                if (twin.TryGetComponent(out PlayerInputReader reader))
-                {
-                    reader.enabled = false;
-                }
-                bodies.Add(twin);
+                reader.enabled = false;
             }
+            bodies.Add(twin);
             yield return null;
-            PaintFinish plastic = PaintFinish.Percent(0, 0, 0, plastic: 70);
             foreach (GameObject body in bodies)
             {
-                body.GetComponent<CharacterIdentity>().WearPaint(PaintFinishCityCapture.Painted(body, Pale, plastic));
+                body.GetComponent<CharacterIdentity>().WearPaint(PaintFinishCityCapture.Painted(body, SpeciesPaint.PlastivorePink, SpeciesPaint.PlastivoreFinish));
             }
-            bodies[1].AddComponent<GauntSkin>();
-            GauntSkin thinner = bodies[2].AddComponent<GauntSkin>();
-            thinner.TrunkAcross = 0.72f;
-            thinner.TrunkDeep = 0.48f;
-            thinner.Neck = 0.58f;
-            thinner.Arms = 0.46f;
-            thinner.Legs = 0.48f;
-            thinner.Wear();
+            bodies[0].AddComponent<GauntSkin>();
             for (int i = 0; i < 60; i++) yield return null;
 
             var cameraObject = new GameObject("GauntCam");
@@ -137,6 +123,10 @@ namespace CityX.Tests
             BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "gaunt-front", middle + player.forward * 5.5f + Vector3.up * 0.3f, middle);
             BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "gaunt-side", middle + (player.forward + player.right * 1.6f).normalized * 6.0f + Vector3.up * 0.4f, middle);
             BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "gaunt-back", middle - player.forward * 5.5f + Vector3.up * 0.3f, middle);
+            Vector3 chest = player.position + Vector3.up * 1.45f;
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "gaunt-close", chest + (player.forward + player.right * 0.5f).normalized * 2.2f, chest);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "gaunt-close-left", chest + (player.forward - player.right * 1.2f).normalized * 2.2f, chest);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "gaunt-close-back", chest + (player.right * 0.5f - player.forward).normalized * 2.2f, chest);
 
             Object.Destroy(cameraObject);
             for (int i = 1; i < bodies.Count; i++) Object.Destroy(bodies[i]);

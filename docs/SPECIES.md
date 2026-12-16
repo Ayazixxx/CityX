@@ -10,7 +10,7 @@ same day a robot: "our playermodel but the joints and limbs are connected with r
 |---|---|---|
 | Human | nothing: the body as it is built | plain white |
 | Lizard person | pointed fingertips, a tail with eight bones, scales under the paint | green, a pale belly |
-| Plastivore | the same body thinned (`GauntSkin`, as the enemies are) | pink plastic |
+| Plastivore | the same body starved to its bones: ribs, a drawn in belly, a knobbly spine, elbows and knees (the enemies wear it too) | pink plastic |
 | Robot | smooth shells and joints round a thin dark core, our own hands | shiny bare metal, darker joints |
 | Cyclops | an eyeball for a head, held by veins; bare muscles, slimy | red all over, a white eye, its iris blue or the colour picked |
 | Angel, demon | greyed in the list: COMING SOON | |

@@ -8,8 +8,8 @@ using UnityEngine.Rendering;
 namespace CityX.Character
 {
     /// <summary>
-    /// What is different about a species' body, written by its model's scripts (SourceArt/LizardPerson, RobotPerson, CyclopsPerson): the points of the
-    /// skin that are moved (a lizard's fingertips; a robot's drawn in to a thin core; a cyclops's, muscle by muscle), where some of them are on the scales picture, and the parts
+    /// What is different about a species' body, written by its model's scripts (SourceArt/LizardPerson, RobotPerson, CyclopsPerson, PlastivorePerson): the points of the
+    /// skin that are moved (a lizard's fingertips; a robot's drawn in to a thin core; a cyclops's, muscle by muscle; a Plastivore's, in to the bones), where some of them are on the scales picture, and the parts
     /// it has beyond the skin (a lizard's tail with its own bones; a robot's shells and joints; a cyclops's veins). Not a second body: it is laid over the game's own, whose
     /// triangles stay the same ones in the same order, so whatever clothes hide of a human they hide of every species.
     /// </summary>
@@ -23,6 +23,9 @@ namespace CityX.Character
         /// <summary>The body it was made from: another one (a rebuilt body) cannot wear it.</summary>
         public int VertexCount { get; private set; }
         public int TriangleCount { get; private set; }
+
+        /// <summary>Whether it has anything beyond the skin.</summary>
+        public bool HasParts => _partTriangles.Length > 0;
 
         /// <summary>The joints at rest of the bones the parts have of their own (a tail's) and, last, its tip (body space).</summary>
         public Vector3[] TailJoints { get; private set; }

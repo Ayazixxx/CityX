@@ -1,5 +1,6 @@
 using CityX.Character;
 using CityX.CharacterEditor;
+using CityX.Core;
 using CityX.Items;
 using UnityEditor;
 using UnityEngine;
@@ -9,12 +10,12 @@ namespace CityX.WeaponsEditor
     /// <summary>
     /// Builds the Plastivores (docs/PLASTIVORES.md; owner, 2026-12-08: "humanoids that survived off plastic and genetically evolved to
     /// become a new species", "a skinny mal nuirished look", "different types of Plastivores some hostile some more civilized"): the
-    /// swordsman's make (DuelistBuilder) in their stand-in look (pink plastic skin, plain white eyes: PlastivoreLookBuilder) on the thin
-    /// body (GauntSkin), fighting with plastic cutlery, which snaps, and then their fists.
+    /// swordsman's make (DuelistBuilder) in their stand-in look (pink plastic skin, plain white eyes: PlastivoreLookBuilder) on the
+    /// starved body (GauntSkin), fighting with plastic cutlery, which snaps, and then their fists.
     ///
     /// THE CIVILIZED ONE minds his own business on the street as a hobo does, talks (stand-in lines: PlastivoreLines) and trades a thing
     /// for a plastic thing. THE FERAL ONE goes for anybody he sees. What each carries is a stand-in too. Run after the player rig and the
-    /// plastic cutlery.
+    /// plastic cutlery. Their hair goes on in the scene builder (CityMassingSceneBuilder.WearTheLooksHair): built alone they come out bald.
     /// </summary>
     public static class PlastivoreBuilder
     {
@@ -82,10 +83,13 @@ namespace CityX.WeaponsEditor
             {
                 return null;
             }
-            // Thin, and a Plastivore's lines and rule of trade: what the swordsman's make has no word for.
+            // Its bones showing, and a Plastivore's lines and rule of trade: what the swordsman's make has no word for.
             using (var edited = new PrefabUtility.EditPrefabContentsScope(PrefabPath(kind)))
             {
                 GameObject root = edited.prefabContentsRoot;
+                Material painted = BodySurface.Skin(root.transform).sharedMaterial;
+                SpeciesBody.ShowScales(painted, Species.Plastivore);
+                EditorUtility.SetDirty(painted);
                 if (root.GetComponent<GauntSkin>() == null)
                 {
                     root.AddComponent<GauntSkin>();

@@ -1,5 +1,6 @@
 using System.Collections;
 using CityX.Character;
+using CityX.Core;
 using CityX.Items;
 using CityX.Weapons;
 using NUnit.Framework;
@@ -73,7 +74,10 @@ namespace CityX.Tests
             Assert.IsNull(brain.Target, "he took a player beside him for an enemy");
             Assert.IsFalse(brain.WeaponDrawn, "his knife is out with nobody to fight");
             Assert.AreEqual(health, player.Health, 0.01f);
-            Assert.IsTrue(_plastivore.GetComponent<GauntSkin>() != null && BodySurface.Renderers(_plastivore.transform).Find(r => r.name == BodySurface.SkinName) != null);
+            Assert.AreEqual(Species.Plastivore, SpeciesBody.Of(_plastivore), "he is not one by his body");
+            SkinnedMeshRenderer skin = BodySurface.Skin(_plastivore.transform);
+            Assert.AreNotSame(SpeciesBody.On(_plastivore).Built, skin.sharedMesh, "his skin is a human's");
+            Assert.IsTrue(skin.sharedMaterial.IsKeywordEnabled(SpeciesBody.ScalesKeyword), "his bones do not show");
 
             var talk = _plastivore.GetComponent<NpcTalk>();
             Assert.IsTrue(talk.CanTalk);

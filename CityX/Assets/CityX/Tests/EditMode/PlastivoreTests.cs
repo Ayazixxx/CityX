@@ -83,6 +83,9 @@ namespace CityX.Tests
                 Material material = skin.sharedMaterial;
                 Assert.IsNotNull(material.GetTexture(PaintFinish.MapProperty), $"{kind}'s skin has no finish: it is not plastic");
                 Assert.AreEqual(PaintFinish.Lit, material.GetFloat(PaintFinish.OnProperty));
+                Assert.IsTrue(material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), $"{kind}'s bones do not show");
+                Assert.AreSame(Resources.Load<Texture2D>("Species/PlastivoreBones"), material.GetTexture(SpeciesBody.ScalesProperty));
+                Assert.AreEqual(CharacterHair.IdkNeedsWork, prefab.GetComponent<CharacterHair>()?.Style, $"{kind} has lost the look's hair: rebuild the scene, not this prefab alone");
                 shared ??= material;
                 Assert.AreSame(shared, material, "the two makes do not share one skin");
 

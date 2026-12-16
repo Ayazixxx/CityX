@@ -1160,7 +1160,6 @@ MonoBehaviour:
   OriginHeightFraction: 0.68
   HalfArcDegrees: 60
   SwingSeconds: 0.35
-  HeavySwingSeconds: 0.6
   ContactFraction: 0.45
   ImpactSounds:
   - {fileID: 8300000, guid: 2653802eb30c13044b5710cc20f73b48, type: 3}
@@ -1371,11 +1370,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45ec3a5651ce90843a72b20aef837754, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CityX.Character::CityX.Character.GauntSkin
-  TrunkAcross: 0.82
-  TrunkDeep: 0.6
-  Neck: 0.68
-  Arms: 0.58
-  Legs: 0.6
 --- !u!114 &5193931327054286531
 MonoBehaviour:
   m_ObjectHideFlags: 0

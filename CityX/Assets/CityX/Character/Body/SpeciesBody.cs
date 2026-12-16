@@ -16,12 +16,10 @@ namespace CityX.Character
 
     /// <summary>
     /// A body shown as its species (owner, 2026-12-15: "make the species select in the creator with the lizard people, humans, and plastivores"):
-    /// a human is the body as it is built, a Plastivore the same one thinned (GauntSkin's amounts), a lizard person the same one with pointed
+    /// a human is the body as it is built, a Plastivore the same one starved to its bones, a lizard person the same one with pointed
     /// fingertips, scales under its paint and a tail, a robot metal shells and joints round the same one drawn in to a thin core, a cyclops bare
     /// slimy meat with an eyeball for a head (EyeBall). Put on whatever
     /// shows a character: the one played, another player's copy, the belt's figures, the creator's. Sits on the skin, which every one of those has.
-    ///
-    /// It only ever takes off what it put on itself, so an enemy that is thin by its own prefab stays thin.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SpeciesBody : MonoBehaviour
@@ -32,8 +30,10 @@ namespace CityX.Character
         private const string LizardResource = "Species/LizardBody";
         private const string RobotResource = "Species/RobotBody";
         private const string CyclopsResource = "Species/CyclopsBody";
+        private const string PlastivoreResource = "Species/PlastivoreBody";
         private const string ScalesResource = "Species/LizardScales";
         private const string FleshResource = "Species/CyclopsFlesh";
+        private const string BonesResource = "Species/PlastivoreBones";
         private const string TailAnchor = "hips";
 
         /// <summary>How far round the hips a species' parts can reach, metres: they are never left out for being off the screen while an end is on it.</summary>
@@ -72,7 +72,7 @@ namespace CityX.Character
             return skin != null && skin.TryGetComponent(out SpeciesBody worn) && worn._species == Species.Robot ? worn._built : whole;
         }
 
-        /// <summary>The file of what is different about a species' body; null for one that needs none.</summary>
+        /// <summary>The file of what is different about a species' body; null for a human's.</summary>
         private static string ResourceOf(string species)
         {
             switch (species)
@@ -80,12 +80,22 @@ namespace CityX.Character
                 case Species.Lizard: return LizardResource;
                 case Species.Robot: return RobotResource;
                 case Species.Cyclops: return CyclopsResource;
+                case Species.Plastivore: return PlastivoreResource;
                 default: return null;
             }
         }
 
-        /// <summary>The picture of what a species has under its paint (CityXScales.hlsl): scales, slimy flesh; null for bare skin.</summary>
-        private static string ScalesOf(string species) => species == Species.Lizard ? ScalesResource : species == Species.Cyclops ? FleshResource : null;
+        /// <summary>The picture of what a species has under its paint (CityXScales.hlsl): scales, slimy flesh, the bones showing through; null for bare skin.</summary>
+        private static Texture2D ScalesOf(string species)
+        {
+            switch (species)
+            {
+                case Species.Lizard: return Resources.Load<Texture2D>(ScalesResource);
+                case Species.Cyclops: return Resources.Load<Texture2D>(FleshResource);
+                case Species.Plastivore: return Resources.Load<Texture2D>(BonesResource);
+                default: return null;
+            }
+        }
 
         private SpeciesBodyData Data => SpeciesBodyData.Load(ResourceOf(_species));
 
@@ -151,9 +161,12 @@ namespace CityX.Character
             LoseParts();
             foreach (Renderer surface in BodySurface.Renderers(body))
             {
-                ShowScales(surface, ScalesOf(species));
+                if (!ShowsScales(surface.sharedMaterial, species))   // (an enemy's own skin is made with them, and stays the one all of its kind share)
+                {
+                    ShowScales(surface.material, species);
+                }
             }
-            if (ResourceOf(species) != null)
+            if (species != Species.Human && Data.HasParts)
             {
                 GrowParts();
             }
@@ -193,18 +206,24 @@ namespace CityX.Character
             }
             if (!Skins.TryGetValue((_built, species), out Mesh skin) || skin == null)
             {
-                skin = ResourceOf(species) != null ? Data.BodyFrom(_built) : GauntSkin.Thinned(_built, _skin.bones);
-                Skins[(_built, species)] = skin;
+                Skins[(_built, species)] = skin = Data.BodyFrom(_built);
             }
             return skin;
         }
 
-        private static void ShowScales(Renderer surface, string picture)
+        private static bool ShowsScales(Material material, string species)
         {
-            Material material = surface.material;
+            Texture2D picture = ScalesOf(species);
+            return material.IsKeywordEnabled(ScalesKeyword) == (picture != null) && (picture == null || material.GetTexture(ScalesProperty) == picture);
+        }
+
+        /// <summary>Gives a body's material what the species has under its paint, or takes away what another had.</summary>
+        public static void ShowScales(Material material, string species)
+        {
+            Texture2D picture = ScalesOf(species);
             if (picture != null)
             {
-                material.SetTexture(ScalesProperty, Resources.Load<Texture2D>(picture));
+                material.SetTexture(ScalesProperty, picture);
                 material.EnableKeyword(ScalesKeyword);
             }
             else

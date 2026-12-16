@@ -11,7 +11,7 @@ replaces it.**
 
 ## The two types
 
-Both: the swordsman's make (`DuelistBuilder`, as a hobo is) on the thin body (`GauntSkin`), in the stand-in look (pink plastic skin,
+Both: the swordsman's make (`DuelistBuilder`, as a hobo is) on the starved body (`GauntSkin`, below), in the stand-in look (pink plastic skin,
 plain white eyes: `PlastivoreLookBuilder`), no dash, a plastic knife to fight with and the fork and spoon of the set carried. Prefabs
 in `Character/Plastivores/`, built by `PlastivoreBuilder` from the scene builder; each has its networked copy (`NetworkedEnemyBuilder`),
 so every player in a session sees the same one.
@@ -58,9 +58,25 @@ live; the sewers have no spawning yet.
 - Quests and recruiting (no quest system, no followers).
 - Their own looks, clothes and voices; more types; what they do with plastic (eat it, want it from the ground).
 - A Plastivore wearing the plastic bag.
-- The thin body under clothes or cut apart has not been checked (docs/GAME_DESIGN.md).
+
+## The body (2026-12-15)
+
+Owner, with a photo of a very thin person from the side: "can we make plastivore look slightly more detailed like a anorexic human being", then "not too
+detailed though try to maintain the cartoony graphics". So: few shapes and big ones. Four ribs a side with one dark line between each two, the belly drawn in under
+their arch, hip bones, collarbones, shoulder blades, seven knobs of a spine, and knobs at the elbows, wrists and knees. Head, hands and feet are a human's, and it is
+as tall.
+
+It is a species' body like the others (docs/SPECIES.md): `PlastivoreBody.bytes` moves the points of the game's own body, `PlastivoreBones.png` tells the light how the
+skin bends over the bones, both made by `SourceArt/PlastivorePerson` (its README has the why). **The player's Plastivore and the ones in the street wear the same one**:
+`GauntSkin` on their prefabs only says which species they are. Clothes hang loose on it and nothing comes through them (looked at: shirt and jeans, cloak, jetpack).
+
+The prefabs get their look's hair from the scene builder (`CityMassingSceneBuilder`), not from `PlastivoreBuilder`: the menu's "Rebuild Plastivores" alone leaves them
+bald (`PlastivoreTests` says so).
 
 ## Tests and pictures
+
+`PlastivoreBodyTests` (EditMode: as tall, thinner limbs, the belly in, four ribs, the joints thicker than the limbs). `GauntBodyCapture` (Explicit, `-Graphics`) writes
+it beside a human, `Logs/CityShots/gaunt-*.png`.
 
 `PlastivoreTests` (EditMode: the trade rule, both prefabs' make, the shares), `PlastivorePlayTests` (the civilized one leaves a player
 alone, is named from the list and trades only for plastic; the feral one attacks; the knife snaps and the fork is in his hand).

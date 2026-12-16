@@ -1,7 +1,7 @@
 #ifndef CITYX_SCALES_INCLUDED
 #define CITYX_SCALES_INCLUDED
 
-// A LIZARD PERSON'S SCALES AND A CYCLOPS'S SLIMY FLESH (owner, 2026-12-15; SourceArt/LizardPerson, CyclopsPerson), under whatever is painted on
+// A LIZARD PERSON'S SCALES, A CYCLOPS'S SLIMY FLESH AND A PLASTIVORE'S BONES (owner, 2026-12-15; SourceArt/LizardPerson, CyclopsPerson, PlastivorePerson), under whatever is painted on
 // them. One picture holds what they do to the light (red, green: the bend of the surface across and along it), how light they are beside the
 // paint (blue, 0.5 for neither) and how dry (alpha: 1 for scales, 0 for slime). The skin
 // has it laid out as its paint is, round and round a limb; the hands, the tail and the claws have places of their own in it, finer, which the
