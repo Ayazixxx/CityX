@@ -4,8 +4,8 @@ using UnityEngine;
 namespace CityX.UI
 {
     /// <summary>
-    /// Draws the creator's three tool icons -- brush, bucket, eyedropper --
-    /// into small textures. Ported from character_creator/tool_icon.gd.
+    /// Draws the creator's tool icons (brush, bucket, eyedropper, select), and the pencil of its
+    /// draw-your-own pupil, into small textures. Ported from character_creator/tool_icon.gd.
     ///
     /// PROCEDURAL RATHER THAN IMPORTED ART, which is how this project draws
     /// everything else: the weapons, the buildings and the character itself are
@@ -27,6 +27,9 @@ namespace CityX.UI
         /// <summary>Samples per pixel per axis. Three is enough to hide the stair-steps.</summary>
         private const int Samples = 3;
 
+        /// <summary>The picture of something to draw yourself.</summary>
+        public const string Pencil = "pencil";
+
         private static readonly Color Stroke = new Color(0.9f, 0.92f, 1.0f, 1.0f);
         private static readonly Color Accent = new Color(0.55f, 0.75f, 1.0f, 1.0f);
         private static readonly Color Metal = new Color(0.62f, 0.64f, 0.7f, 1.0f);
@@ -39,6 +42,7 @@ namespace CityX.UI
                 case "bucket": Bucket(shapes); break;
                 case "eyedropper": Eyedropper(shapes); break;
                 case "select": Select(shapes); break;
+                case Pencil: PencilLeaning(shapes); break;
                 default: Brush(shapes); break;
             }
             return Rasterise(shapes);
@@ -96,7 +100,26 @@ namespace CityX.UI
             shapes.Add(Shape.Line(new Vector2(21, 33), new Vector2(33, 45), Metal, 7.0f));
         }
 
-        /// <summary>A trapezoid pail with a rim, a top handle arc and a drip below.</summary>
+        /// <summary>A yellow pencil leaning up to the right, its point at the bottom left: the one on a character's card (CharacterSelectBuilder), larger.</summary>
+        private static void PencilLeaning(List<Shape> shapes)
+        {
+            Vector2 tip = new Vector2(9.0f, 55.0f), along = new Vector2(0.7071f, -0.7071f), across = new Vector2(0.7071f, 0.7071f);
+            void Piece(float from, float to, float wideFrom, float wideTo, Color tint)
+            {
+                shapes.Add(Shape.Polygon(new[]
+                {
+                    tip + along * from - across * wideFrom, tip + along * from + across * wideFrom,
+                    tip + along * to + across * wideTo, tip + along * to - across * wideTo,
+                }, tint));
+            }
+            Piece(0.0f, 17.0f, 0.0f, 8.0f, new Color(0.93f, 0.82f, 0.62f, 1.0f));
+            Piece(0.0f, 6.0f, 0.0f, 2.8f, new Color(0.16f, 0.16f, 0.20f, 1.0f));
+            Piece(17.0f, 48.0f, 8.0f, 8.0f, new Color(0.96f, 0.76f, 0.18f, 1.0f));
+            Piece(17.0f, 48.0f, 2.6f, 2.6f, new Color(1.0f, 0.86f, 0.42f, 1.0f));
+            Piece(48.0f, 53.0f, 8.0f, 8.0f, Metal);
+            Piece(53.0f, 61.0f, 8.0f, 7.0f, new Color(0.93f, 0.48f, 0.52f, 1.0f));
+        }
+
         /// <summary>The select tool: a wand with a four-pointed star at its tip and two sparks beside it.</summary>
         private static void Select(List<Shape> shapes)
         {
@@ -114,6 +137,7 @@ namespace CityX.UI
             shapes.Add(Shape.Circle(new Vector2(55, 42), 2.5f, Accent));
         }
 
+        /// <summary>A trapezoid pail with a rim, a top handle arc and a drip below.</summary>
         private static void Bucket(List<Shape> shapes)
         {
             shapes.Add(Shape.Polygon(new[]

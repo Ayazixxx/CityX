@@ -1,3 +1,4 @@
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Character
@@ -75,6 +76,18 @@ namespace CityX.Character
                 ball.HangOn(veins);
             }
             ball.enabled = eye;
+        }
+
+        /// <summary>Gives <paramref name="body"/>, if its head is an eyeball, an iris in the colour of <paramref name="look"/>'s.</summary>
+        /// <param name="own">What to draw it in on the creator's body (EyesInMaking); null for what every iris of that colour shares.</param>
+        public static void Colour(GameObject body, FaceLook look, Material own = null)
+        {
+            EyeBall ball = On(body);
+            if (ball != null)
+            {
+                Material skin = ball.GetComponent<MeshRenderer>().sharedMaterial;
+                ball._iris.GetComponent<MeshRenderer>().sharedMaterial = own != null ? own : Iris.For(look.On(Species.Cyclops).Iris, skin);
+            }
         }
 
         private void HangOn(SkinnedMeshRenderer veins)

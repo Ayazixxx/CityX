@@ -7,7 +7,8 @@ namespace CityX.Character
     /// A round eye lying on the head (owner, 2026-12-15: "a perfectly round circle white another circle inside in the center"), at every step
     /// from open to shut: a white disc with the pupil in its middle and a black edge round it, as everything in the game has. The lids are the head
     /// itself: shutting, the disc and its pupil are covered from above and below, and what is left is the edge, a line that sags a little. So the lids
-    /// are the colour, the paint, the scales or the metal of the head they are on. Every step is a mesh of its own, made when it is first needed and
+    /// are the colour, the paint, the scales or the metal of the head they are on. With a detailed pupil, or one the player drew, the disc is all one
+    /// picture instead (EyePicture), covered the same way. Every step is a mesh of its own, made when it is first needed and
     /// shared by every eye there is: the two of a head are the same one, turned to their places (Core.Eyes.TurnTo).
     /// </summary>
     public static class EyeShape
@@ -35,13 +36,15 @@ namespace CityX.Character
 
         private static readonly float[] Columns = MakeColumns();
 
-        private static readonly Mesh[] Made = new Mesh[Steps + 1];
+        private static readonly Mesh[,] Made = new Mesh[2, Steps + 1];   // (with the round pupil, with a picture)
 
-        /// <summary>An eye in the middle of the face, in the head's own space, <paramref name="shut"/> so far: 0 open to 1 shut.</summary>
-        public static Mesh At(float shut)
+        /// <summary>An eye in the middle of the face, in the head's own space, <paramref name="shut"/> so far: 0 open to 1 shut, its white and
+        /// pupil in their colours (FaceColours) or, where its pupil is a <paramref name="picture"/>, laid out for that.</summary>
+        public static Mesh At(float shut, bool picture = false)
         {
             int step = Mathf.RoundToInt(Mathf.Clamp01(shut) * Steps);
-            return Made[step] != null ? Made[step] : Made[step] = Make(step / (float)Steps);
+            ref Mesh made = ref Made[picture ? 1 : 0, step];
+            return made != null ? made : made = Make(step / (float)Steps, picture);
         }
 
         /// <summary>Across an eye, from one side to the other: close together where the circles turn down, so that they are round.</summary>
@@ -78,7 +81,7 @@ namespace CityX.Character
             into[3] = Mathf.Clamp(pupil, into[1], into[4]);
         }
 
-        private static Mesh Make(float shut)
+        private static Mesh Make(float shut, bool picture)
         {
             var positions = new List<Vector3>();
             var normals = new List<Vector3>();
@@ -92,10 +95,11 @@ namespace CityX.Character
                 {
                     for (int piece = 0; piece <= Bands[band].Pieces; piece++)
                     {
-                        Vector3 way = OnTheHead(x, Mathf.Lerp(heights[band], heights[band + 1], piece / (float)Bands[band].Pieces));
+                        float y = Mathf.Lerp(heights[band], heights[band + 1], piece / (float)Bands[band].Pieces);
+                        Vector3 way = OnTheHead(x, y);
                         positions.Add(way * (FusedBodyShape.HeadRadius + Off));
                         normals.Add(way);
-                        places.Add(FaceColours.PlaceOf(Bands[band].Part));
+                        places.Add(!picture ? FaceColours.PlaceOf(Bands[band].Part) : Bands[band].Part == FaceColours.Part.Inside ? EyePicture.PlaceOfEdge : EyePicture.PlaceOf(x, y));
                     }
                 }
             }

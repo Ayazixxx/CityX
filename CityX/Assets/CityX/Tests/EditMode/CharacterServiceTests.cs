@@ -83,7 +83,7 @@ namespace CityX.Tests
         {
             CharacterSave asked = CharacterSave.Create("Toothy", Color.white);
             asked.Species = Species.Robot;
-            asked.Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow, Eyes = Eyes.Round, EyesUp = 9 }.On(Species.Lizard);
+            asked.Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow, Eyes = Eyes.Round, EyesUp = 9, PupilShape = Pupils.Drawn, DrawnPupil = "drawing", Iris = Color.red }.On(Species.Lizard);
             Assert.AreEqual(Mouths.None, _service.Create(Ayaz, asked).Face.Mouth, "a robot was made with a grin");
 
             asked.Species = Species.Lizard;

@@ -470,10 +470,14 @@ namespace CityX.Tests
         public IEnumerator HairstyleBeardAndColourShowOnAnotherPlayersCopy()
         {
 #if UNITY_EDITOR
+            var red = new Color32(220, 30, 30, 255);
             var character = new CharacterSave
             {
                 Name = "Tester", HairStyle = CharacterHair.SpikeX, HairColour = new Color(0.9f, 0.1f, 0.1f), Beard = CharacterHair.SpikyBeard,
-                Species = Species.Lizard, Face = new FaceLook { Mouth = Mouths.Grin, Teeth = Color.yellow, Eyes = Eyes.Round, EyesApart = 12, EyesUp = -5 },
+                Species = Species.Lizard, Face = new FaceLook
+                {
+                    Mouth = Mouths.Grin, Teeth = Color.yellow, Eyes = Eyes.Round, EyesApart = 12, EyesUp = -5, PupilShape = Pupils.Drawn, DrawnPupil = PupilPlayTests.ADot(red), Iris = Color.green,
+                },
             };
             PlaySession.Begin(character, false);
             yield return StartTwoPlayers();
@@ -490,6 +494,8 @@ namespace CityX.Tests
             Assert.AreEqual(Eyes.Round, FaceEyes.Of(_aOnB.gameObject), "the eyes did not arrive");
             FaceEyes copyEyes = FaceEyes.On(_aOnB.gameObject);
             Assert.AreEqual((12, -5), (copyEyes.Look.EyesApart, copyEyes.Look.EyesUp), "the copy's eyes are not where player A put them");
+            Assert.AreEqual(red, PupilPlayTests.OnTheEyes(_aOnB.gameObject, 96, 64), "the pupil player A drew is not in the copy's eyes");
+            Assert.AreEqual(Color.green, copyEyes.Look.Iris, "the colour of player A's iris did not arrive");
             copyEyes.Blink();
             yield return WaitUntil(() => copyEyes.Shut > 0.9f, "player A's copy to blink");
 
@@ -516,6 +522,24 @@ namespace CityX.Tests
             GameObject copy = _aOnB.gameObject;
             yield return WaitUntil(() => SpeciesBody.Of(copy) == Species.Robot, "the species to arrive on player A's copy");
             Assert.IsNotNull(SpeciesBody.On(copy).Parts, "the copy is a robot without its shells");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
+        [UnityTest]
+        public IEnumerator TheColourOfACyclopssEyeShowsOnAnotherPlayersCopy()
+        {
+#if UNITY_EDITOR
+            PlaySession.Begin(new CharacterSave { Name = "Tester", Species = Species.Cyclops, Face = new FaceLook { Iris = Color.green } }, false);
+            yield return StartTwoPlayers();
+
+            GameObject copy = _aOnB.gameObject;
+            yield return WaitUntil(() => SpeciesBody.Of(copy) == Species.Cyclops, "the species to arrive on player A's copy");
+            Color32 iris = CyclopsPlayTests.IrisOf(copy);
+            Assert.Greater(iris.g, 100);
+            Assert.AreEqual(0, iris.r + iris.b, "the copy's eye is not the colour player A picked");
 #else
             Assert.Ignore("needs the editor to load the networked player prefab.");
             yield break;

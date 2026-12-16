@@ -2,10 +2,10 @@ using System;
 
 namespace CityX.Core
 {
-    /// <summary>One of the creator's premade face parts (docs/FACE_PARTS.md), of the list of its kind: <see cref="Eyes.All"/>, <see cref="Mouths.All"/>.</summary>
+    /// <summary>One of the creator's premade face parts (docs/FACE_PARTS.md), of the list of its kind: <see cref="Eyes.All"/>, <see cref="Pupils.All"/>, <see cref="Mouths.All"/>.</summary>
     public readonly struct FacePart
     {
-        /// <summary>The first of every kind's list: the face goes without one, and what is painted there is all there is.</summary>
+        /// <summary>The first of every kind's list but the pupils': the face goes without one, and what is painted there is all there is.</summary>
         public const string None = "none";
 
         /// <summary>What saves and the network hold, so it never changes.</summary>

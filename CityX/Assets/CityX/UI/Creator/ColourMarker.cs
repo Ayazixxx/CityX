@@ -12,7 +12,7 @@ namespace CityX.UI
     /// </summary>
     public sealed class ColourMarker : MonoBehaviour
     {
-        [Tooltip("The picker whose colour it marks: CreatorControls or HairColourControls.")]
+        [Tooltip("The picker whose colour it marks (IColourPicker).")]
         public MonoBehaviour Picker;
 
         [Tooltip("The ring.")]

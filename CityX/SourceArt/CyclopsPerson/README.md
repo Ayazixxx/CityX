@@ -18,6 +18,6 @@ veins stay in place"; "make it so the pupil never goes under the veins it just s
 - **Colour**: flat red in the paint, so the player can paint over it; the dark lines between the muscles are in the flesh picture, under the paint.
 
 `sh build.sh <work folder>` makes it again in about three minutes: `flesh.py` (which muscle every place is on), `meat.py` (the skin, the colours, the
-slime), `eye.py` (veins, iris), `game_data.py` (what the game reads), `shots.py` (pictures of it in Blender).
+slime), `eye.py` (veins, and the iris, whose strokes are in `iris.py`: the premade eyes' detailed pupil, `../Eyes/iris_pupil.py`, is drawn with them too), `game_data.py` (what the game reads), `shots.py` (pictures of it in Blender).
 
 It has to be made again whenever `FusedBody.asset` changes: the file names our body's points and triangles by number (`SpeciesDataTests` fails then).

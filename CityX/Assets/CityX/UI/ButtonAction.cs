@@ -97,8 +97,8 @@ namespace CityX.UI
             MultiplayerJoin,
             MultiplayerBack,
 
-            /// <summary>A swatch in the hair colour card: dyes the hair Colour. Needs HairControls.</summary>
-            CreatorHairColour,
+            /// <summary>A swatch beside a colour square: picks Colour on it. Needs Picker.</summary>
+            CreatorSwatch,
 
             /// <summary>The settings screen's frame-rate cap: the previous / next choice. Appended, so no saved value moves.</summary>
             SettingsFpsPrevious,
@@ -127,6 +127,12 @@ namespace CityX.UI
 
             /// <summary>One of the creator's eyes: gives the body Eyes.All[Value] (FacePage). Needs Creator. Appended.</summary>
             CreatorEyes,
+
+            /// <summary>One of the creator's pupils: gives the eyes Pupils.All[Value] (FacePage). Needs Creator. Appended.</summary>
+            CreatorPupil,
+
+            /// <summary>One of the buttons under the pad a pupil is drawn on: PupilPad.Tool Value. Needs Pad. Appended.</summary>
+            CreatorPupilPad,
         }
 
         public Kind Action;
@@ -144,8 +150,11 @@ namespace CityX.UI
         [Tooltip("So a palette press moves the colour wheel with it.")]
         public CreatorControls Controls;
 
-        [Tooltip("So a hair colour swatch moves the hair colour picker with it.")]
-        public HairColourControls HairControls;
+        [Tooltip("The picker a swatch picks its colour on.")]
+        public SquarePicker Picker;
+
+        [Tooltip("The pad a pupil is drawn on, for the buttons under it.")]
+        public PupilPad Pad;
 
         [Tooltip("The creator's tabs, for a tab button.")]
         public CreatorTabs Tabs;
@@ -329,16 +338,19 @@ namespace CityX.UI
                     }
                     break;
 
-                case Kind.CreatorHairColour:
-                    if (HairControls != null)
+                case Kind.CreatorPupil:
+                    if (Creator != null && Value >= 0 && Value < Pupils.All.Length)
                     {
-                        // Through the picker, so its square, strip and preview move to the swatch.
-                        HairControls.Adopt(Colour);
+                        Creator.SetPupil(Pupils.All[Value].Key);
                     }
-                    else if (Creator != null)
-                    {
-                        Creator.SetHairColour(Colour);
-                    }
+                    break;
+
+                case Kind.CreatorPupilPad:
+                    if (Pad != null) Pad.Use((PupilPad.Tool)Value);
+                    break;
+
+                case Kind.CreatorSwatch:
+                    if (Picker != null) Picker.Adopt(Colour);
                     break;
 
                 case Kind.CreatorTab:

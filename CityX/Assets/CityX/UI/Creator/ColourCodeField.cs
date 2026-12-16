@@ -12,7 +12,7 @@ namespace CityX.UI
     [RequireComponent(typeof(InputField))]
     public sealed class ColourCodeField : MonoBehaviour
     {
-        [Tooltip("The picker the code is read from and typed into: CreatorControls or HairColourControls.")]
+        [Tooltip("The picker the code is read from and typed into (IColourPicker).")]
         public MonoBehaviour Picker;
 
         /// <summary>The code's ink on a dark colour and on a light one.</summary>

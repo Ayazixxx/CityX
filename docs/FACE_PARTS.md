@@ -17,15 +17,18 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 - **Eyes**, the first: "a perfectly round circle white another circle inside in the center. make it so you can adjust the location of the eyeballs and
   it is synced up with both left and right eyeballs. make the eyes animated i guess with just a blink for now". For humans, plastivores, robots and
   lizard people. (The black edge round the white and the sizes are mine.)
+- **Pupils**: "in the eyes tab put pupil options below it and have just be the circle one for now and a pencil icon for draw your own and make a draw
+  your own pupil system"; then "make one of the pupil options a more detailed round pupil like the one the cyclops has and make it so there is a hue
+  selector for pupil color". (That each pupil keeps a colour of its own, and the detailed one begins in the cyclops's blue, is mine. That a drawing may cover the whole white, and is the same way round on both eyes, is mine.)
 - Teeth are ivory for now. "later we are going to add the ability so select the color of everything you have selected, so eye color, pupil color,
-  teeth color, etc.": so every part's colours are its own on the save and on the wire from the start (`FaceLook.Teeth`). There are no pickers yet.
+  teeth color, etc.": so every part's colours are its own on the save and on the wire from the start (`FaceLook.Teeth`). The pupil has a picker (below); the white and the teeth have none yet.
 
 ## What is where
 
 | What | Where |
 |---|---|
 | What every kind has: a key, a name, who can have it | `Core/FacePart` |
-| Which mouths there are, which eyes, and where on the head eyes can be | `Core/Mouths`, `Core/Eyes` |
+| Which mouths there are, which eyes, where on the head eyes can be, and which pupils | `Core/Mouths`, `Core/Eyes`, `Core/Pupils` |
 | What a character chose, as saved and sent | `Core/FaceLook` (`CharacterSave.Face`) |
 | A mouth's shape, shut to open | `Character/Body/MouthShape`, read from `Character/Resources/Faces/<key>.bytes` |
 | The colours of all the parts, one material a face | `Character/Body/FaceColours` |
@@ -34,9 +37,14 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 | An eye's shape, open to shut | `Character/Body/EyeShape` (made in code) |
 | When they blink (plain, tested) | `Character/Body/EyeMotion` |
 | The eyes a body wears | `Character/Body/FaceEyes`, on the head's object |
+| A drawn pupil: the strokes, undo, how it is kept (plain, tested) | `Character/Body/PupilDrawing` |
+| The detailed pupil in a colour | `Character/Body/IrisPupil`, its picture from `SourceArt/Eyes/iris_pupil.py` |
+| An eye whose pupil is a picture, drawn or detailed: its material, one for every body alike | `Character/Body/EyePicture` |
+| What the creator's own body has its eyes drawn in while they are changed | `Character/Body/EyesInMaking` |
 | Putting a whole face on a body | `Character/Body/FaceParts.Wear` |
 | Choosing them | `CharacterCreator.Face`, `UI/Creator/FacePage`, `FacePartTiles`, `FaceIcons` |
 | Moving the eyes | `CharacterCreator.Eyes` (by the mouse on the head), `UI/Creator/EyePlacing` (the sliders) |
+| Choosing, colouring and drawing a pupil | `CharacterCreator.Pupils`, `UI/Creator/PupilPanel` (both boxes), `PupilColourControls` (the pupil's colour), `PupilPad` (the round pad), `PupilColours` (the pad's brush) |
 | Where the shapes are made | `SourceArt/Mouths` (Blender, headless) |
 
 ## The head with a mouth
@@ -81,8 +89,36 @@ round from in front of it wherever it is put.
   the body as always.
 - **They blink** every 4 to 12 seconds (the owner's numbers), now and then twice, each body in its own time. Nothing about a blink is sent: which blink a copy makes does
   not matter. The dead shut their eyes and keep them shut. Chosen in the creator, they blink once to show that they do.
-- White and pupil have their own colours on the save and the wire already (`FaceLook.EyeWhite`, `Pupil`), for the pickers to come.
-- A cyclops has an eye for a head (docs/SPECIES.md): premade ones do not fit it, and the tile is greyed.
+- The white has its own colour on the save and the wire already (`FaceLook.EyeWhite`), for a picker to come.
+- A cyclops has an eye for a head (docs/SPECIES.md): premade ones do not fit it, and the tiles are greyed. The colour of its iris is picked on the same page
+  (owner: "yes give the cyclops the color picker too"), and is the detailed pupil's: the same iris (`Iris`, `EyeBall.Colour`).
+
+### Their pupils
+
+Under the eyes are the pupils: the round one, the detailed one, and a pencil for one's own (greyed on a face with no eyes).
+
+**The detailed one is the cyclops's iris on a small eye**: dark rim, strokes out of a black pupil, a light ring round it. The strokes are the same code
+(`SourceArt/CyclopsPerson/iris.py`). The cyclops's glint is made by the shader as it turns; on an eye this small it is drawn on, at the upper left of both. It
+is two thirds as wide as the white.
+
+**Their colour** is picked in the box beside the page (PUPIL COLOUR: a square, swatches, the hue strip and the code, as the hair's), and is on the eyes as it
+is picked. The round pupil is all that colour; of the detailed one it is the iris, its middle stays black. Each keeps its own (`FaceLook.Pupil`,
+`FaceLook.Iris`). Picking a hue while the colour is all but black makes it a clear one (`SquarePicker.HueAlwaysShows`): the round pupil begins black, and
+black in another hue is black. The creator colours a picture of its own (`EyesInMaking`), or one would be kept for every colour the strip is dragged over.
+
+**The pencil** opens a box there instead with the eye on it, large: brush and eraser, undo, redo, clear, brush size, and a colour picker for the brush.
+
+- **The drawing is on both eyes as it is drawn.** It covers the whole white, so an iris or a whole coloured eye can be drawn as well as a pupil: 128 pixels
+  square, see-through where nothing is drawn, with the white of the eye under it. It does not go over the black edge.
+- **The same way round on both**, as on the pad, for whoever looks at the face: a letter reads on both eyes.
+- A press within a few pixels of the middle is in the middle, so one click with a bigger brush is a round pupil in the centre. The biggest brush colours the
+  whole eye with one click. A line follows the mouse from its first pixel.
+- **The lids cover it as they cover the round one.** `EyeShape.At(shut, picture: true)` is the same eye with its place in the picture at every point; the detailed one is drawn on it too.
+- **Kept and sent** as text in `FaceLook.DrawnPupil` (a packed picture, about 1 KB for a plain drawing; `Pupils.LongestDrawing` is the most that is
+  taken, which the busiest drawing there can be fits). It stays on the save while the round pupil is worn, and the pencil brings it back; others are sent it
+  only while it is worn (`FaceLook.AsSeen`).
+
+More pupils: a line in `Pupils.All` before the pencil, its picture in `EyePicture.For` and `EyesInMaking.For`, its tile's picture by step 3 below.
 
 More eyes: a line in `Eyes.All` at the end, its shape in `EyeShape`, and steps 3 and 4 below, with `EyeTests` and `EyeCapture`.
 
@@ -95,12 +131,13 @@ More eyes: a line in `Eyes.All` at the end, its shape in `EyeShape`, and steps 3
 3. `CityX.UIEditor.HairIconBaker.BakeFacesAndRebuild` (batch): its tile's picture, and the title screen with the tile in it.
 4. `MouthTests` then holds it to the sphere, the paint and its picture; look at it with `MouthCapture` (-Graphics).
 
-Tests: `MouthTests`, `MouthPlayTests`, `EyeTests`, `EyePlayTests`, `DismembermentPlayTests.Mouth` and `.Eye`,
+Tests: `MouthTests`, `MouthPlayTests`, `EyeTests`, `EyePlayTests`, `PupilTests`, `PupilPlayTests`,
+`RedrawRealInputPlayTests.APupilIsDrawnByMouseOnItsPadAndSaved`, `DismembermentPlayTests.Mouth` and `.Eye`,
 `NetworkedPlayerStateSyncPlayTests.HairstyleBeardAndColourShowOnAnotherPlayersCopy`,
-`CharacterServiceTests`, `RelayChecksTests`.
+`CharacterServiceTests`, `RelayChecksTests`. Pictures: `MouthCapture`, `EyeCapture`, `PupilCapture`.
 
 ## Still to do
 
 - Eyes that look about (the owner asked for a blink first). Brows, noses, extras: the FACE tab has their chips and says they are coming.
-- The colour pickers, when the owner asks.
+- The other colour pickers (the white, the teeth), when the owner asks.
 - A moustache sits where a small mouth is and lies across the grin's teeth.

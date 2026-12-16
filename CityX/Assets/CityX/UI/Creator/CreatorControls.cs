@@ -73,7 +73,7 @@ namespace CityX.UI
         private static readonly Color Idle = new Color(0.11f, 0.12f, 0.15f, 0.95f);
 
         /// <summary>A pressed-in toggle, or the tool currently in hand.</summary>
-        private static readonly Color Active = new Color(0.30f, 0.26f, 0.12f, 1.0f);
+        public static readonly Color Active = new Color(0.30f, 0.26f, 0.12f, 1.0f);
 
         /// <summary>Each tool's picture (ToolIcons), in Tool order.</summary>
         public static readonly string[] IconKinds = { "brush", "bucket", "eyedropper", "select" };
@@ -180,7 +180,7 @@ namespace CityX.UI
                 BrushSize.SetValueWithoutNotify(Creator.BrushRadiusPixels);
                 if (BrushLabel != null)
                 {
-                    BrushLabel.text = "BRUSH  " + Creator.BrushRadiusPixels;
+                    BrushLabel.text = CreatorKit.SizeLabel(Creator.BrushRadiusPixels);
                 }
             }
             ShowFinish(Creator.Finish);
@@ -265,7 +265,7 @@ namespace CityX.UI
             }
             if (BrushLabel != null)
             {
-                BrushLabel.text = "BRUSH  " + size;
+                BrushLabel.text = CreatorKit.SizeLabel(size);
             }
         }
 

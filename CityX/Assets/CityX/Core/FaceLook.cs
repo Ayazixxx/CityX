@@ -16,7 +16,14 @@ namespace CityX.Core
         /// <summary>Where the eyes are (<see cref="Core.Eyes.Nearest"/>): steps further apart and higher than where they are first put.</summary>
         public int EyesApart, EyesUp;
 
-        public Color EyeWhite, Pupil;
+        /// <summary>One of <see cref="Pupils.All"/>'s keys.</summary>
+        public string PupilShape;
+
+        /// <summary>The player's own pupil (Character.PupilDrawing), kept while another is worn; empty for one never drawn.</summary>
+        public string DrawnPupil;
+
+        /// <summary>The white, the plain pupil, and the iris of the one that has an iris.</summary>
+        public Color EyeWhite, Pupil, Iris;
 
         /// <summary>One of <see cref="Mouths.All"/>'s keys.</summary>
         public string Mouth;
@@ -26,6 +33,32 @@ namespace CityX.Core
         /// <summary>A face with no premade part: only what is painted on it.</summary>
         public static FaceLook None => default(FaceLook).On(Species.Human);
 
+        public bool HasDrawnPupil => Eyes != Core.Eyes.None && PupilShape == Pupils.Drawn;
+
+        /// <summary>Whether the pupil is more than a spot of one colour, and so is drawn as a picture.</summary>
+        public bool HasPupilPicture => Eyes != Core.Eyes.None && PupilShape != Pupils.Circle;
+
+        /// <summary>The colour the pupil that is worn is given: each keeps its own, so that going from one to another and back finds it as it was.</summary>
+        public Color PupilColour => PupilShape == Pupils.Iris ? Iris : Pupil;
+
+        /// <summary>Colours the pupil that is worn. (Not a setter: the network would send the colour again as a thing of its own.)</summary>
+        public void ColourThePupil(Color colour)
+        {
+            if (PupilShape == Pupils.Iris) Iris = colour;
+            else Pupil = colour;
+        }
+
+        /// <summary>This look without what nobody sees of it, as it is sent to the other players: a drawing that is kept but not worn.</summary>
+        public FaceLook AsSeen
+        {
+            get
+            {
+                FaceLook look = this;
+                if (!look.HasDrawnPupil) look.DrawnPupil = string.Empty;
+                return look;
+            }
+        }
+
         /// <summary>This look as a body of <paramref name="species"/> can have it: what it cannot have, what nobody knows and what was never set, put right.</summary>
         public FaceLook On(string species)
         {
@@ -34,8 +67,11 @@ namespace CityX.Core
             if (!Mouths.Fits(look.Mouth, species)) look.Mouth = Mouths.None;
             look.EyesApart = Mathf.Clamp(look.EyesApart, Core.Eyes.Nearest, Core.Eyes.Furthest);
             look.EyesUp = Mathf.Clamp(look.EyesUp, Core.Eyes.Lowest, Core.Eyes.Highest);
+            if (!Pupils.Exists(look.PupilShape)) look.PupilShape = Pupils.Circle;
+            if (look.DrawnPupil == null || look.DrawnPupil.Length > Pupils.LongestDrawing) look.DrawnPupil = string.Empty;
             look.EyeWhite = Chosen(look.EyeWhite, Core.Eyes.White);
             look.Pupil = Chosen(look.Pupil, Core.Eyes.Black);
+            look.Iris = Chosen(look.Iris, Core.Eyes.Blue);
             look.Teeth = Chosen(look.Teeth, Mouths.Ivory);
             return look;
         }
@@ -45,12 +81,12 @@ namespace CityX.Core
 
         public bool Equals(FaceLook other)
         {
-            return Eyes == other.Eyes && EyesApart == other.EyesApart && EyesUp == other.EyesUp && EyeWhite == other.EyeWhite && Pupil == other.Pupil
-                && Mouth == other.Mouth && Teeth == other.Teeth;
+            return Eyes == other.Eyes && EyesApart == other.EyesApart && EyesUp == other.EyesUp && PupilShape == other.PupilShape && DrawnPupil == other.DrawnPupil
+                && EyeWhite == other.EyeWhite && Pupil == other.Pupil && Iris == other.Iris && Mouth == other.Mouth && Teeth == other.Teeth;
         }
 
         public override bool Equals(object other) => other is FaceLook look && Equals(look);
 
-        public override int GetHashCode() => HashCode.Combine(Eyes, EyesApart, EyesUp, EyeWhite, Pupil, Mouth, Teeth);
+        public override int GetHashCode() => HashCode.Combine(Eyes, EyesApart, EyesUp, PupilShape, DrawnPupil, HashCode.Combine(EyeWhite, Pupil, Iris, Mouth, Teeth));
     }
 }

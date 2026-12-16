@@ -33,7 +33,7 @@ namespace CityX.Character
         {
             _face.EyesApart = apart;
             _face.EyesUp = up;
-            FaceEyes.Wear(gameObject, _face);
+            WearTheEyes();
         }
 
         private bool TakeAnEye(Vector2 screenPosition)

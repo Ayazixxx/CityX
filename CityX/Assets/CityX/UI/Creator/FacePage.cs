@@ -9,7 +9,7 @@ namespace CityX.UI
     /// The creator's FACE tab (docs/CHARACTER_CREATOR.md): premade face parts for anybody who would rather not draw a face. A chip for each
     /// kind of part (FacePartCatalog: eyes, brows, mouth, nose, extras) and, under the lit chip, that kind's parts as pictures, laid out and
     /// scrolled like the hairstyles (CreatorPageKit). The eyes (Core.Eyes) and the mouths (Core.Mouths) are worn at a click, and the eyes' page has
-    /// the sliders that put them where they are wanted (EyePlacing); a kind with none yet says so, and the page says where a face is drawn until
+    /// their pupils (Core.Pupils), coloured or drawn in a box beside the page (PupilPanel), and the sliders that put them where they are wanted (EyePlacing); a kind with none yet says so, and the page says where a face is drawn until
     /// then. Last, BEARD: the beards (CharacterHair.ValidBeards), worn at a click in the hair's colour (owner, 2026-11-22: "try making a few basic
     /// beard styles and put them into the editor"). Canvas units from the top of the creator's panel, under its tabs; for the title screen's
     /// creator and ReDraw's alike.
@@ -28,14 +28,19 @@ namespace CityX.UI
 
         public const string BeardNote = "Worn in the hair's colour: change it on the HAIR tab.";
 
-        /// <summary>The kinds whose parts are <see cref="Eyes.All"/> and <see cref="Mouths.All"/>.</summary>
-        public const string EyesKey = "eyes", MouthKey = "mouth";
+        /// <summary>The kinds whose parts are <see cref="Eyes.All"/> and <see cref="Mouths.All"/>, and <see cref="Pupils.All"/> on the eyes' page.</summary>
+        public const string EyesKey = "eyes", MouthKey = "mouth", PupilKey = "pupil";
 
         public const string EyesNote = "They blink. Drag an eye on the head, or use these: both move together.";
 
         public const string MouthNote = "It moves when you talk, fight and get hit.";
 
         private const float PicksNoteY = -418.0f;
+
+        /// <summary>The eyes' page shows two rows of them, and their pupils under that.</summary>
+        private const int EyeRows = 2;
+
+        private const float PupilLabelY = -244.0f, PupilsTopY = -256.0f;
 
         /// <summary>The eyes' two sliders, under their note.</summary>
         private const float ApartY = -450.0f, HeightY = -474.0f;
@@ -103,8 +108,10 @@ namespace CityX.UI
         private static CanvasGroup BuildBeardPanel(Transform page, CharacterCreator creator)
         {
             string[] beards = CharacterHair.ValidBeards;
-            CanvasGroup group = BuildPicks(page, "beard", BeardNote, ButtonAction.Kind.CreatorBeard, creator, beards.Length,
-                i => ("Beard" + beards[i] + "Button", null, CharacterHair.BeardLabelFor(beards[i])), out GameObject window, out Image[] frames);
+            CanvasGroup group = MakePanel(page, "beard");
+            GameObject window = MakePicks(group.transform, "beard", GridTopY, CreatorPageKit.RowsInView, ButtonAction.Kind.CreatorBeard, creator, beards.Length,
+                i => ("Beard" + beards[i] + "Button", null, CharacterHair.BeardLabelFor(beards[i])), out Image[] frames);
+            MakeNote(group.transform, "beard", BeardNote);
             BeardTiles selection = window.AddComponent<BeardTiles>();
             selection.Creator = creator;
             selection.Frames = frames;
@@ -112,22 +119,38 @@ namespace CityX.UI
         }
 
         /// <summary>The parts of a kind that can be worn, the one that is framed in gold and those the species cannot have greyed (FacePartTiles).</summary>
-        private static CanvasGroup BuildPartsPanel(Transform page, CharacterCreator creator, FacePartTiles.Kind kind, string key, string note, ButtonAction.Kind action)
+        private static CanvasGroup BuildPartsPanel(Transform page, CharacterCreator creator, FacePartTiles.Kind kind, string key, string note, ButtonAction.Kind action,
+            int rows = CreatorPageKit.RowsInView)
+        {
+            CanvasGroup group = MakePanel(page, key);
+            MakePartTiles(group.transform, creator, kind, key, action, GridTopY, rows);
+            MakeNote(group.transform, key, note);
+            return group;
+        }
+
+        private static void MakePartTiles(Transform panel, CharacterCreator creator, FacePartTiles.Kind kind, string key, ButtonAction.Kind action, float topY, int rows)
         {
             FacePart[] parts = FacePartTiles.PartsOf(kind);
-            CanvasGroup group = BuildPicks(page, key, note, action, creator, parts.Length,
-                i => (kind + parts[i].Key + "Button", FaceIcons.For(key, parts[i].Key), parts[i].Label), out GameObject window, out Image[] frames);
+            GameObject window = MakePicks(panel, key, topY, rows, action, creator, parts.Length,
+                i => (kind + parts[i].Key + "Button", PictureOf(key, parts[i].Key), parts[i].Label), out Image[] frames);
             FacePartTiles selection = window.AddComponent<FacePartTiles>();
             selection.Creator = creator;
             selection.Of = kind;
             selection.Frames = frames;
-            return group;
         }
 
-        /// <summary>The eyes, and where on the head they are.</summary>
+        private static Texture PictureOf(string kind, string part)
+        {
+            return kind == PupilKey && part == Pupils.Drawn ? ToolIcons.Build(ToolIcons.Pencil) : FaceIcons.For(kind, part);
+        }
+
+        /// <summary>The eyes, their pupils, and where on the head they are.</summary>
         private static CanvasGroup BuildEyesPanel(Transform page, CharacterCreator creator)
         {
-            CanvasGroup group = BuildPartsPanel(page, creator, FacePartTiles.Kind.Eyes, EyesKey, EyesNote, ButtonAction.Kind.CreatorEyes);
+            CanvasGroup group = BuildPartsPanel(page, creator, FacePartTiles.Kind.Eyes, EyesKey, EyesNote, ButtonAction.Kind.CreatorEyes, EyeRows);
+            CreatorKit.MakeLabel(group.transform, "FacePupilLabel", "PUPIL", 13, CreatorKit.Paper, new Vector2(0.0f, PupilLabelY), 18.0f);
+            MakePartTiles(group.transform, creator, FacePartTiles.Kind.Pupil, PupilKey, ButtonAction.Kind.CreatorPupil, PupilsTopY, rows: 1);
+            PupilPanel.Build(group.transform, creator);
             EyePlacing placing = group.gameObject.AddComponent<EyePlacing>();
             placing.Creator = creator;
             placing.Apart = CreatorKit.MakeSliderRow(group.transform, "EyesApart", "APART", ApartY, Eyes.Nearest, Eyes.Furthest, 0.0f, out _);
@@ -135,21 +158,29 @@ namespace CityX.UI
             return group;
         }
 
-        /// <summary>
-        /// A kind's panel whose tiles put their part on at a click: each tile's name, picture and label from <paramref name="tile"/>, its number
-        /// the <paramref name="action"/>'s value. Gives back the window the tiles are in and their frames, for what lights the one worn.
-        /// </summary>
-        private static CanvasGroup BuildPicks(Transform page, string key, string note, ButtonAction.Kind action, CharacterCreator creator, int count,
-            System.Func<int, (string Name, Texture Picture, string Label)> tile, out GameObject window, out Image[] frames)
+        /// <summary>The whole page of one kind, shown and hidden with its chip.</summary>
+        private static CanvasGroup MakePanel(Transform page, string key)
         {
             var panel = new GameObject($"Face{key}Panel", typeof(RectTransform));
             var rect = (RectTransform)panel.transform;
             rect.SetParent(page, false);
             UiKit.Stretch(rect);
-            CanvasGroup group = panel.AddComponent<CanvasGroup>();
+            return panel.AddComponent<CanvasGroup>();
+        }
 
-            Transform tiles = CreatorPageKit.MakeTileWindow(panel.transform, $"Face{key}Grid", GridTopY, count);
-            window = tiles.parent.gameObject;
+        private static void MakeNote(Transform panel, string key, string note)
+        {
+            CreatorKit.MakeLabel(panel, $"Face{key}NoteLabel", note, 11, CreatorKit.Hint, new Vector2(0.0f, PicksNoteY), 30.0f);
+        }
+
+        /// <summary>
+        /// Tiles that put their part on at a click, in a window of so many rows: each tile's name, picture and label from <paramref name="tile"/>, its
+        /// number the <paramref name="action"/>'s value. Gives back the window and the tiles' frames, for what lights the one worn.
+        /// </summary>
+        private static GameObject MakePicks(Transform panel, string key, float topY, int rows, ButtonAction.Kind action, CharacterCreator creator, int count,
+            System.Func<int, (string Name, Texture Picture, string Label)> tile, out Image[] frames)
+        {
+            Transform tiles = CreatorPageKit.MakeTileWindow(panel, $"Face{key}Grid", topY, count, rows);
             frames = new Image[count];
             for (int i = 0; i < count; i++)
             {
@@ -168,22 +199,17 @@ namespace CityX.UI
                 CreatorPageKit.ShowPicture(frame.transform, picture, label);
                 frames[i] = frame;
             }
-            CreatorKit.MakeLabel(panel.transform, $"Face{key}NoteLabel", note, 11, CreatorKit.Hint, new Vector2(0.0f, PicksNoteY), 30.0f);
-            return group;
+            return tiles.parent.gameObject;
         }
 
         /// <summary>One kind's panel: its parts as tiles, or, with none yet, the window's place saying so.</summary>
         private static CanvasGroup BuildPanel(Transform page, FacePartCatalog.Category category)
         {
-            var panel = new GameObject($"Face{category.Key}Panel", typeof(RectTransform));
-            var rect = (RectTransform)panel.transform;
-            rect.SetParent(page, false);
-            UiKit.Stretch(rect);
-            CanvasGroup group = panel.AddComponent<CanvasGroup>();
-
+            CanvasGroup group = MakePanel(page, category.Key);
+            Transform panel = group.transform;
             if (category.Parts.Count == 0)
             {
-                Image window = CreatorPageKit.MakeRect<Image>(panel.transform, $"Face{category.Key}Empty",
+                Image window = CreatorPageKit.MakeRect<Image>(panel, $"Face{category.Key}Empty",
                     new Vector2(0.0f, GridTopY - CreatorPageKit.WindowHeight * 0.5f),
                     new Vector2(CreatorPageKit.WindowWidth, CreatorPageKit.WindowHeight));
                 window.color = EmptyWindow;
@@ -192,7 +218,7 @@ namespace CityX.UI
                 return group;
             }
 
-            Transform tiles = CreatorPageKit.MakeTileWindow(panel.transform, $"Face{category.Key}Grid", GridTopY, category.Parts.Count);
+            Transform tiles = CreatorPageKit.MakeTileWindow(panel, $"Face{category.Key}Grid", GridTopY, category.Parts.Count);
             for (int i = 0; i < category.Parts.Count; i++)
             {
                 FacePartCatalog.Part part = category.Parts[i];

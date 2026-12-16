@@ -14,6 +14,9 @@ namespace CityX.Core
         public static readonly Color White = new Color(0.97f, 0.97f, 0.97f);
         public static readonly Color Black = new Color(0.02f, 0.02f, 0.025f);
 
+        /// <summary>The cyclops's iris, and one nobody has chosen a colour for.</summary>
+        public static readonly Color Blue = new Color32(58, 134, 208, 255);
+
         /// <summary>Every pair of eyes, in the order the creator shows them.</summary>
         public static readonly FacePart[] All =
         {

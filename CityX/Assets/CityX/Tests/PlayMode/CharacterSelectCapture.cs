@@ -142,7 +142,17 @@ namespace CityX.Tests
             Assert.IsNotNull(overlay, "the pencil opened no redraw");
             Camera redraw = overlay.GetComponent<CreatorStage>().Stage.GetComponentInChildren<Camera>();
             redraw.aspect = _belt.MakingCamera.aspect;
+            // (each time: the title's sky puts its haze back every frame, and it would lie over the panel, which in the game is over everything)
+            View.CityHaze.Clear();
             Shoot("redraw-open", redraw, overlay.GetComponent<Canvas>());
+            overlay.GetComponentInChildren<CreatorTabs>().Show(CreatorTabs.Face);
+            overlay.GetComponentInChildren<FacePartChips>().Show(0);
+            CityX.Character.CharacterCreator creator = overlay.GetComponent<CreatorOverlays>().Creator;
+            creator.SetEyes(Eyes.Round);
+            creator.SetPupil(Pupils.Drawn);
+            yield return Frames(10);
+            View.CityHaze.Clear();
+            Shoot("redraw-pupil", redraw, overlay.GetComponent<Canvas>());
         }
 
         private static IEnumerator Frames(int count)
@@ -166,29 +176,6 @@ namespace CityX.Tests
         private void Shoot(string name) => Shoot(name, _belt.MakingCamera, _select.GetComponentInParent<Canvas>().rootCanvas);
 
         /// <summary>A camera, with an interface drawn into the picture.</summary>
-        private void Shoot(string name, Camera camera, Canvas canvas)
-        {
-            RenderMode modeWas = canvas.renderMode;
-            Transform[] drawn = canvas.GetComponentsInChildren<Transform>(true);
-            var layersWere = new int[drawn.Length];
-            for (int i = 0; i < drawn.Length; i++)
-            {
-                layersWere[i] = drawn[i].gameObject.layer;
-                drawn[i].gameObject.layer = camera.gameObject.layer;
-            }
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = camera;
-            canvas.planeDistance = 1.0f;
-            Canvas.ForceUpdateCanvases();
-            Vector3 place = camera.transform.position;
-            Quaternion turn = camera.transform.rotation;
-            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, $"select-{++_shot:00}-{name}", place, place + turn * Vector3.forward);
-            camera.transform.SetPositionAndRotation(place, turn);
-            for (int i = 0; i < drawn.Length; i++)
-            {
-                drawn[i].gameObject.layer = layersWere[i];
-            }
-            canvas.renderMode = modeWas;
-        }
+        private void Shoot(string name, Camera camera, Canvas canvas) => CreatorShots.Shoot($"select-{++_shot:00}-{name}", camera, canvas);
     }
 }

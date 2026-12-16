@@ -40,7 +40,8 @@ namespace CityX.Character
         }
 
         /// <summary>Gives <paramref name="body"/> the eyes of <paramref name="look"/> where it has them, or none where its species (put on first) cannot have any.</summary>
-        public static void Wear(GameObject body, FaceLook look)
+        /// <param name="own">What to draw them in on the creator's body (EyesInMaking); null for what every body with these eyes shares.</param>
+        public static void Wear(GameObject body, FaceLook look, Material own = null)
         {
             MeshRenderer head = body != null ? BodySurface.Head(body.transform) : null;
             if (head == null)
@@ -60,7 +61,7 @@ namespace CityX.Character
             worn._look = look;
             if (any)
             {
-                worn.PutOn(head);
+                worn.PutOn(head, own);
             }
             else
             {
@@ -68,16 +69,18 @@ namespace CityX.Character
             }
         }
 
-        private void PutOn(MeshRenderer head)
+        private void PutOn(MeshRenderer head, Material own)
         {
             if (_drawn.Length == 0)
             {
                 _drawn = new[] { AddAnEye(head), AddAnEye(head) };
             }
+            Material skin = head.sharedMaterial;
+            Material material = own != null ? own : _look.HasPupilPicture ? EyePicture.For(_look, skin) : FaceColours.For(_look, skin);
             for (int i = 0; i < _drawn.Length; i++)
             {
                 _drawn[i].transform.localRotation = Eyes.TurnTo(_look.EyesApart, _look.EyesUp, i == 0 ? -1 : 1);
-                _drawn[i].GetComponent<MeshRenderer>().sharedMaterial = FaceColours.For(_look, head.sharedMaterial);
+                _drawn[i].GetComponent<MeshRenderer>().sharedMaterial = material;
             }
             Draw();
         }
@@ -109,7 +112,7 @@ namespace CityX.Character
 
         private void Draw()
         {
-            Mesh now = EyeShape.At(Shut);
+            Mesh now = EyeShape.At(Shut, _look.HasPupilPicture);
             if (_drawn[0].sharedMesh == now)
             {
                 return;

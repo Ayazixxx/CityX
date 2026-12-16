@@ -5,12 +5,13 @@ using UnityEngine.UI;
 
 namespace CityX.UI
 {
-    /// <summary>The FACE tab's eyes or mouths (FacePage): the one the body has framed in gold, as the beards are (BeardTiles), and those its species cannot have greyed.</summary>
+    /// <summary>The FACE tab's eyes, pupils or mouths (FacePage): the one the body has framed in gold, as the beards are (BeardTiles), and those its species cannot have greyed, as the pupils are on a face with no eyes.</summary>
     public sealed class FacePartTiles : MonoBehaviour
     {
         public enum Kind
         {
             Eyes,
+            Pupil,
             Mouth,
         }
 
@@ -25,7 +26,14 @@ namespace CityX.UI
 
         private string _shown, _shownOn;
 
-        public static FacePart[] PartsOf(Kind kind) => kind == Kind.Eyes ? Eyes.All : Mouths.All;
+        public static FacePart[] PartsOf(Kind kind) => kind == Kind.Eyes ? Eyes.All : kind == Kind.Pupil ? Pupils.All : Mouths.All;
+
+        /// <summary>Which of this kind <paramref name="face"/> has; null where it can have none of them.</summary>
+        private string WornOn(FaceLook face)
+        {
+            if (Of == Kind.Pupil) return face.Eyes != Eyes.None ? face.PupilShape : null;
+            return Of == Kind.Eyes ? face.Eyes : face.Mouth;
+        }
 
         private void Update()
         {
@@ -35,7 +43,7 @@ namespace CityX.UI
         public void Refresh()
         {
             FaceLook face = Creator != null ? Creator.Face : FaceLook.None;
-            string worn = Of == Kind.Eyes ? face.Eyes : face.Mouth;
+            string worn = WornOn(face);
             string species = Creator != null ? Creator.Species : Species.Human;
             if ((worn == _shown && species == _shownOn) || Frames == null)
             {
@@ -50,7 +58,7 @@ namespace CityX.UI
                 {
                     continue;
                 }
-                bool fits = parts[i].Fits(species);
+                bool fits = worn != null && parts[i].Fits(species);
                 Frames[i].color = parts[i].Key == worn ? CreatorPageKit.TileLit : CreatorPageKit.TileIdle;
                 if (Frames[i].TryGetComponent(out Button button))
                 {

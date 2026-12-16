@@ -25,6 +25,13 @@ namespace CityX.Tests
             yield return null;
         }
 
+        /// <summary>The colour of a cyclops's iris, half-way from its pupil to its rim.</summary>
+        internal static Color32 IrisOf(GameObject body)
+        {
+            var iris = BodySurface.Head(body.transform).transform.Find(EyeBall.IrisName).GetComponent<MeshRenderer>();
+            return ((Texture2D)iris.sharedMaterial.mainTexture).GetPixelBilinear(0.8f, 0.5f);
+        }
+
 #if UNITY_EDITOR
         private GameObject Player(string species)
         {
@@ -146,6 +153,19 @@ namespace CityX.Tests
             yield return Wait(0.3f);
             Assert.AreEqual(0, told);
             Assert.IsNull(EyeBall.On(player));
+        }
+
+        [UnityTest]
+        public IEnumerator EachEyeballHasTheIrisItsPlayerColoured()
+        {
+            GameObject first = Player(Species.Cyclops), second = Player(Species.Cyclops);
+            yield return null;
+            Assert.Greater(IrisOf(first).b, IrisOf(first).r * 2, "it is not blue to begin with");
+            FaceParts.Wear(first, new FaceLook { Iris = Color.red });
+            FaceParts.Wear(second, FaceLook.None);
+            Assert.Greater(IrisOf(first).r, 100);
+            Assert.AreEqual(0, IrisOf(first).b, "the iris is not in the colour it was given");
+            Assert.Greater(IrisOf(second).b, IrisOf(second).r * 2, "one cyclops's colour changed another's");
         }
 
         [UnityTest]

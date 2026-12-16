@@ -252,8 +252,12 @@ namespace CityX.Tests
                         Require(unwired, go, action.Controls, "a CreatorControls");
                         break;
 
-                    case ButtonAction.Kind.CreatorHairColour:
-                        Require(unwired, go, action.HairControls, "a HairColourControls");
+                    case ButtonAction.Kind.CreatorSwatch:
+                        Require(unwired, go, action.Picker, "a SquarePicker");
+                        break;
+
+                    case ButtonAction.Kind.CreatorPupilPad:
+                        Require(unwired, go, action.Pad, "a PupilPad");
                         break;
 
                     case ButtonAction.Kind.CreatorTab:

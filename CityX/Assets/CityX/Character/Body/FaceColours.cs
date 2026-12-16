@@ -23,7 +23,7 @@ namespace CityX.Character
         private const int Parts = 4;
 
         /// <summary>The inside of a mouth and the edge round an eye: next to black, so no light finds anything in it.</summary>
-        private static readonly Color32 Dark = new Color32(8, 5, 5, 255);
+        public static readonly Color32 Dark = new Color32(8, 5, 5, 255);
 
         private static readonly Dictionary<(Color32, Color32, Color32), Material> Made = new Dictionary<(Color32, Color32, Color32), Material>();
 
@@ -38,17 +38,32 @@ namespace CityX.Character
             {
                 return material;
             }
-            var strip = new Texture2D(Parts, 1, TextureFormat.RGBA32, false) { name = "FaceColours", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            strip.SetPixels32(new[] { Dark, colours.Teeth, colours.White, colours.Pupil });
-            strip.Apply(false, true);
-            material = new Material(skin) { name = "FaceParts", mainTexture = strip };
+            Texture2D strip = MakeStrip();
+            Colour(strip, look);
+            return Made[colours] = Make(strip, skin);
+        }
+
+        internal static Texture2D MakeStrip()
+        {
+            return new Texture2D(Parts, 1, TextureFormat.RGBA32, false) { name = "FaceColours", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        }
+
+        internal static void Colour(Texture2D strip, FaceLook look)
+        {
+            strip.SetPixels32(new Color32[] { Dark, look.Teeth, look.EyeWhite, look.Pupil });
+            strip.Apply(false);
+        }
+
+        /// <summary>A material for parts of a face whose colours are in <paramref name="picture"/>, lit as the skin <paramref name="skin"/> is and with no finish or scales of its own.</summary>
+        internal static Material Make(Texture2D picture, Material skin)
+        {
+            var material = new Material(skin) { name = "FaceParts", mainTexture = picture };
             PaintFinish.Wear(material, null);
             material.DisableKeyword(SpeciesBody.ScalesKeyword);
             foreach (string colour in new[] { "_BaseColor", "_Color" })
             {
                 if (material.HasProperty(colour)) material.SetColor(colour, Color.white);
             }
-            Made[colours] = material;
             return material;
         }
     }

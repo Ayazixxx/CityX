@@ -16,21 +16,25 @@ namespace CityX.Tests
     {
         private const float Reach = FusedBodyShape.HeadRadius + EyeShape.Off;
 
-        /// <summary>
-        /// The points of an eye drawn as <paramref name="part"/>, each as how far over the head it is from the eye's middle, metres, and which way
-        /// round. Not those of pieces with no size, which is what is left of a part where a lid covers it: nothing is drawn there.
-        /// </summary>
-        private static List<(float Off, float Round)> PointsOf(Mesh eye, FaceColours.Part part)
+        /// <summary>The points of an eye that are drawn: not those of pieces with no size, which is what is left of a part where a lid covers it.</summary>
+        internal static HashSet<int> DrawnPointsOf(Mesh eye)
         {
             Vector3[] points = eye.vertices;
-            Vector2[] places = eye.uv;
             int[] corners = eye.triangles;
             var drawn = new HashSet<int>();
             for (int i = 0; i < corners.Length; i += 3)
             {
                 if (Across(points, corners, i).magnitude > 1e-8f) drawn.UnionWith(new[] { corners[i], corners[i + 1], corners[i + 2] });
             }
-            return drawn.Where(v => places[v] == FaceColours.PlaceOf(part)).Select(v =>
+            return drawn;
+        }
+
+        /// <summary>The points of an eye drawn as <paramref name="part"/>, each as how far over the head it is from the eye's middle, metres, and which way round.</summary>
+        private static List<(float Off, float Round)> PointsOf(Mesh eye, FaceColours.Part part)
+        {
+            Vector3[] points = eye.vertices;
+            Vector2[] places = eye.uv;
+            return DrawnPointsOf(eye).Where(v => places[v] == FaceColours.PlaceOf(part)).Select(v =>
                 (Vector3.Angle(points[v], Vector3.forward) * Mathf.Deg2Rad * FusedBodyShape.HeadRadius, Mathf.Atan2(points[v].y, points[v].x) * Mathf.Rad2Deg)).ToList();
         }
 

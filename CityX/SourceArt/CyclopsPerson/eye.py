@@ -4,7 +4,7 @@ the neck hides them up (owner: "connected to the eyeball not hovering and not go
 
 args: <work folder>. Writes eye.npz (the veins' points, triangles, and how far out along them: 0 the root, 1 the tips) and iris.png: red how light the iris is, green where the pupil is, so the game can
 colour each."""
-import bpy, math, sys, numpy as np
+import bpy, math, os, sys, numpy as np; sys.path.append(os.path.dirname(os.path.abspath(__file__))); import iris
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 W = sys.argv[sys.argv.index("--") + 1]; M = np.load(W + "/meat.npz"); TRI = np.load(W + "/body.npz")["tri"].astype(np.int64)[:, [0, 2, 1]]; bvh = BVHTree.FromPolygons(M["P"].tolist(), TRI.tolist())
@@ -58,11 +58,5 @@ for line, r, level, sunk in grown:
         for k in range(sides): a, b = first + i * sides + k, first + i * sides + (k + 1) % sides; tri.extend([(a, b, a + sides), (b, b + sides, a + sides)])
 np.savez(W + "/eye.npz", pos=np.array(pos), nor=np.array(nor), tri=np.array(tri), far=np.array(far)); print("veins", len(grown), "points", len(pos), "triangles", len(tri))
 
-# ---- the iris, drawn flat as the meat is: a dark rim, a light ring round the pupil, a few strokes
-SIZE = 256; y, x = np.mgrid[0:SIZE * 2, 0:SIZE * 2] + .5; x, y = x / SIZE - 1, y / SIZE - 1; r, q = np.hypot(x, y), np.arctan2(y, x)
-def ss(p, q_, v): v = np.clip((v - p) / (q_ - p), 0, 1); return v * v * (3 - 2 * v)
-tone = np.full(r.shape, .62); R = np.random.default_rng(8)
-for k in range(30):      # spokes out of the pupil, pointed at both ends
-    c = 2 * math.pi * (k + R.uniform(-.25, .25)) / 30; a, b = R.uniform(.42, .50), R.uniform(.66, .86); z = np.clip((r - a) / (b - a), 0, 1); d = np.abs((q - c + math.pi) % (2 * math.pi) - math.pi) * r; tone = np.where((r > a) & (r < b), np.maximum(tone, .62 + .34 * ss(.006, -.004, d - .030 * np.sin(math.pi * z) ** .7)), tone)
-tone = np.maximum(tone, .62 + .34 * ss(.475, .455, r)); tone *= 1 - .68 * ss(.865, .885, r); pupil = ss(.405, .385, r); im = np.stack([tone, pupil, np.zeros_like(r)], 2); im = (im[::2, ::2] + im[1::2, ::2] + im[::2, 1::2] + im[1::2, 1::2]) / 4
-o = np.ones((SIZE, SIZE, 4), np.float32); o[..., :3] = im; i = bpy.data.images.new("iris", SIZE, SIZE); i.colorspace_settings.name = 'Non-Color'; i.pixels.foreach_set(o.ravel()); i.filepath_raw = W + "/iris.png"; i.file_format = 'PNG'; i.save()
+# ---- the iris
+SIZE = 256; y, x = np.mgrid[0:SIZE * 2, 0:SIZE * 2] + .5; x, y = x / SIZE - 1, y / SIZE - 1; tone, pupil = iris.draw(np.hypot(x, y), np.arctan2(y, x)); iris.save([tone, pupil, np.zeros_like(x)], SIZE, W + "/iris.png")

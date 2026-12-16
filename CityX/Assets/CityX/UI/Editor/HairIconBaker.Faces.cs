@@ -17,9 +17,14 @@ namespace CityX.UIEditor
     {
         private const int FacePixels = 64;
 
-        /// <summary>The piece of the face a kind's pictures are of, from the head's middle, metres: the widest mouth, and the chin under it; both eyes.</summary>
+        /// <summary>The piece of the face a kind's pictures are of, from the head's middle, metres: the widest mouth, and the chin under it; both eyes; one of
+        /// them, for its pupil.</summary>
         private static readonly Bounds MouthBox = new Bounds(new Vector3(0.0f, -0.09f, 0.22f), new Vector3(0.58f, 0.44f, 0.1f)),
-            EyesBox = new Bounds(new Vector3(0.0f, 0.035f, 0.28f), new Vector3(0.42f, 0.34f, 0.1f));
+            EyesBox = new Bounds(new Vector3(0.0f, 0.035f, 0.28f), new Vector3(0.42f, 0.34f, 0.1f)),
+            PupilBox = new Bounds(new Vector3(0.083f, 0.03f, 0.28f), new Vector3(0.19f, 0.19f, 0.1f));
+
+        /// <summary>The pupils there is a picture of: the one a player draws has a pencil on its tile instead (ToolIcons).</summary>
+        private static readonly FacePart[] PupilsPictured = Array.FindAll(Pupils.All, pupil => pupil.Key != Pupils.Drawn);
 
         public static string FacePathFor(string kind, string key) => ResourcesFolder + "/" + FaceIcons.Folder + "/" + FaceIcons.NameOf(kind, key) + ".png";
 
@@ -36,6 +41,11 @@ namespace CityX.UIEditor
             {
                 Bake(creator, FacePage.MouthKey, Mouths.All, MouthBox, creator.SetMouth);
                 Bake(creator, FacePage.EyesKey, Eyes.All, EyesBox, creator.SetEyes);
+                Bake(creator, FacePage.PupilKey, PupilsPictured, PupilBox, pupil =>
+                {
+                    creator.SetEyes(Eyes.Round);
+                    creator.SetPupil(pupil);
+                });
             }
             finally
             {
@@ -43,6 +53,7 @@ namespace CityX.UIEditor
             }
             foreach (FacePart part in Mouths.All) Import(FacePathFor(FacePage.MouthKey, part.Key), seeThrough: false);
             foreach (FacePart part in Eyes.All) Import(FacePathFor(FacePage.EyesKey, part.Key), seeThrough: false);
+            foreach (FacePart part in PupilsPictured) Import(FacePathFor(FacePage.PupilKey, part.Key), seeThrough: false);
         }
 
         /// <summary>A picture of each of a kind's parts, worn alone.</summary>

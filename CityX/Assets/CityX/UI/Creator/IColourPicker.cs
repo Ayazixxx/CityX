@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CityX.UI
 {
-    /// <summary>One of the creator's colour pickers (the paint's, CreatorControls; the hair's, HairColourControls), as its colour code box reads and sets it.</summary>
+    /// <summary>One of the creator's colour pickers (the paint's, CreatorControls; the hair's and the pupil's, SquarePicker), as its colour code box reads and sets it.</summary>
     public interface IColourPicker
     {
         /// <summary>The colour the picker is on.</summary>

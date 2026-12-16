@@ -234,6 +234,74 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator APupilIsGivenAHueByMouseAndSaved()
+        {
+            yield return Open(withHud: true);
+            CharacterCreator creator = Object.FindFirstObjectByType<CharacterCreator>();
+            yield return Click("FaceTab");
+            yield return Click("EyesroundButton");
+            yield return Click("PupilirisButton");
+            Assert.AreEqual(Pupils.Iris, creator.Face.PupilShape);
+            var strip = (RectTransform)Find("PupilColourHueSlider");
+            yield return ClickAt(RectTransformUtility.WorldToScreenPoint(null, strip.TransformPoint(strip.rect.center + Vector2.left * strip.rect.width / 6.0f)));
+            Color picked = creator.Face.Iris;
+            Color.RGBToHSV(picked, out float hue, out _, out _);
+            Assert.AreEqual(1.0f / 3.0f, hue, 0.05f, "a third of the way along the strip is not green");
+
+            yield return Click("SaveButton");
+            Assert.IsFalse(_starter.IsActive, "SAVE did not close ReDraw");
+            Assert.AreEqual(picked, FaceEyes.On(_player).Look.Iris, "the player does not have the colour that was picked");
+        }
+
+        /// <summary>The pencil under the eyes, and a pupil drawn on its pad: a line follows the mouse from its first pixel, the body stays as it is, and SAVE puts it in the player's eyes.</summary>
+        [UnityTest]
+        public IEnumerator APupilIsDrawnByMouseOnItsPadAndSaved()
+        {
+            yield return Open(withHud: true);
+            CharacterCreator creator = Object.FindFirstObjectByType<CharacterCreator>();
+            yield return Click("FaceTab");
+            yield return Click("EyesroundButton");
+            Assert.AreEqual(Eyes.Round, creator.Face.Eyes);
+            yield return Click("PupildrawnButton");
+            Assert.IsTrue(creator.Face.HasDrawnPupil, "the pencil does nothing");
+            yield return Click("PupilSwatch2");
+            Color32 red = Find("PupilSwatch2").GetComponent<Image>().color;
+            Quaternion stood = creator.RotationPivot.localRotation;
+
+            var pad = (RectTransform)Find("PupilPad");
+            Vector2 OnScreen(float x, float y)
+            {
+                var size = new Vector2(x, y) / PupilDrawing.Size * pad.rect.width;
+                return RectTransformUtility.WorldToScreenPoint(null, pad.TransformPoint(pad.rect.min + size));
+            }
+            Color32 Drawn(int x, int y) => creator.Pupil.Pixels[y * PupilDrawing.Size + x];
+            Set(_mouse.position, OnScreen(40.0f, 64.0f));
+            yield return null;
+            Press(_mouse.leftButton);
+            yield return null;
+            Set(_mouse.position, OnScreen(43.0f, 64.0f));   // less than a drag takes to begin anywhere else
+            yield return null;
+            AssertColour(red, Drawn(46, 64), "the line does not follow the mouse from the first");
+            Set(_mouse.position, OnScreen(90.0f, 64.0f));
+            yield return null;
+            Release(_mouse.leftButton);
+            yield return null;
+            foreach (int x in new[] { 40, 60, 80, 90 }) AssertColour(red, Drawn(x, 64), $"the line is broken at {x}");
+            Assert.AreEqual(0, Drawn(64, 90).a, "more was drawn than the line");
+            Assert.AreEqual(0.0f, Quaternion.Angle(stood, creator.RotationPivot.localRotation), 0.01f, "drawing turned the body");
+
+            yield return Click("PupilEraserButton");
+            yield return ClickAt(OnScreen(80.0f, 64.0f));
+            Assert.AreEqual(0, Drawn(80, 64).a, "the eraser does nothing");
+            yield return Click("PupilUndoButton");
+            AssertColour(red, Drawn(80, 64), "the undo does nothing");
+
+            yield return Click("SaveButton");
+            Assert.IsFalse(_starter.IsActive, "SAVE did not close ReDraw");
+            AssertColour(red, PupilPlayTests.OnTheEyes(_player, 60, 64), "the player does not have the pupil that was drawn");
+        }
+
+        [UnityTest]
         public IEnumerator TheHudStepsAsideWhileRedrawingAndComesBackAfter()
         {
             yield return Open(withHud: true);

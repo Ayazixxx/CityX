@@ -25,6 +25,10 @@ conventions down and apply them every time.
      black-edged white italics, a yellow band and a little growth when pointed at or selected (`ArrowButtonLook`). Every button is to move to it.
    - `UI/Creator/CreatorKit`: the character creator's tool column, prompts and stage lights. The title screen's creator and ReDraw are both built
      from it, so they can no longer drift apart. They had drifted, which is how ReDraw's tools came to do nothing (fixed in fa8cefc).
+     Its `MakeSidePanel` is a panel beside the column (the finish, the pupil).
+   - `UI/Creator/SquarePicker`: a colour square, its hue strip and code bar as one picker; say what is coloured (`Worn`, `Use`) and it is done (the hair,
+     the pupil, the brush a pupil is drawn with). `CreatorKit.Show` shows or hides a card without switching it off.
+   - `Character/Body/PackedPixels`: a small drawing packed into few bytes and back, nothing taken that is not one (graffiti, drawn pupils).
    - `UI/Menus/PixelShot` and `UI/Editor/PixelIconImport`: a camera's picture made pixel art (rendered big, halved down, hard blocks) and imported sharp; the hair icons and the item icons (docs/ITEM_ICONS.md) both use them.
    - `Wearables/Fitting/BodyPoints`: the nearest of a body's (or its clothes') points, where a line crosses a face, and the faces in a box; for what is fitted onto a body (the cape, the back straps).
    - `Items/ItemColourway`: one colour of a wearable made in several (its id, name, console name, colour) and the console-name lookup; the cape's,

@@ -12,7 +12,7 @@ same day a robot: "our playermodel but the joints and limbs are connected with r
 | Lizard person | pointed fingertips, a tail with eight bones, scales under the paint | green, a pale belly |
 | Plastivore | the same body thinned (`GauntSkin`, as the enemies are) | pink plastic |
 | Robot | smooth shells and joints round a thin dark core, our own hands | shiny bare metal, darker joints |
-| Cyclops | an eyeball for a head, held by veins; bare muscles, slimy | red all over, a white eye with a blue iris |
+| Cyclops | an eyeball for a head, held by veins; bare muscles, slimy | red all over, a white eye, its iris blue or the colour picked |
 | Angel, demon | greyed in the list: COMING SOON | |
 
 A cyclops's head is all eye: no mouth and no other eyes fit it. None of the others comes with a face: the player gives it premade eyes and a mouth (`FACE_PARTS.md`; the grin is for humans and lizard people only), or draws one, as on a human.
@@ -53,5 +53,5 @@ ReDraw has no SPECIES page: what somebody is was settled when they were made (my
 - A robot bleeds like everybody else.
 - No species has anything of its own but its looks.
 - Nobody in the city is a lizard person, a robot or a cyclops.
-- A cyclops's iris is always blue: choosing its colour comes with the other colours of a face (`FACE_PARTS.md`).
+- A cyclops's iris is blue until its player picks another colour on the FACE tab's EYES page (PUPIL COLOUR, `FACE_PARTS.md`).
 - A cyclops can have hair or a beard, as anybody can; nothing was made to suit it.

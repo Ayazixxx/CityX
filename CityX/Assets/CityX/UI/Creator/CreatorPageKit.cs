@@ -15,10 +15,13 @@ namespace CityX.UI
 
         public const int PerRow = 4, RowsInView = 4;
 
-        /// <summary>The window the tiles scroll in: four across, four rows down, without the gap after the last row.</summary>
+        /// <summary>The window the tiles scroll in: four across, four rows down.</summary>
         public const float WindowWidth = PerRow * TilePitch;
 
         public const float WindowHeight = RowsInView * TilePitch - (TilePitch - TileSize);
+
+        /// <summary>How tall so many rows are, without the gap after the last.</summary>
+        public static float HeightOf(int rows) => rows * TilePitch - (TilePitch - TileSize);
 
         /// <summary>A tile's frame, plain and lit (the hairstyle the head wears, the part the face wears).</summary>
         public static readonly Color TileIdle = new Color(0.17f, 0.18f, 0.22f, 1.0f);
@@ -43,18 +46,19 @@ namespace CityX.UI
         }
 
         /// <summary>
-        /// The scrolling window for <paramref name="count"/> tiles, its top edge at <paramref name="topY"/>: four rows in view, the rest
-        /// reached with the wheel. Returns what the tiles go in (<see cref="MakeTile"/>); the window itself is its parent.
+        /// The scrolling window for <paramref name="count"/> tiles, its top edge at <paramref name="topY"/>: <paramref name="rowsInView"/> rows in view, the
+        /// rest reached with the wheel. Returns what the tiles go in (<see cref="MakeTile"/>); the window itself is its parent.
         /// </summary>
-        public static Transform MakeTileWindow(Transform parent, string name, float topY, int count)
+        public static Transform MakeTileWindow(Transform parent, string name, float topY, int count, int rowsInView = RowsInView)
         {
+            float height = HeightOf(rowsInView);
             var view = new GameObject(name, typeof(RectTransform));
             var viewRect = (RectTransform)view.transform;
             viewRect.SetParent(parent, false);
             viewRect.anchorMin = viewRect.anchorMax = new Vector2(0.5f, 1.0f);
             viewRect.pivot = new Vector2(0.5f, 1.0f);
             viewRect.anchoredPosition = new Vector2(0.0f, topY);
-            viewRect.sizeDelta = new Vector2(WindowWidth, WindowHeight);
+            viewRect.sizeDelta = new Vector2(WindowWidth, height);
             Image catcher = view.AddComponent<Image>();
             catcher.color = new Color(0.0f, 0.0f, 0.0f, 0.0f);   // clear, but takes the wheel for the scrolling
             view.AddComponent<RectMask2D>();
@@ -66,8 +70,7 @@ namespace CityX.UI
             tilesRect.anchorMax = new Vector2(1.0f, 1.0f);
             tilesRect.pivot = new Vector2(0.5f, 1.0f);
             tilesRect.anchoredPosition = Vector2.zero;
-            int rows = (count + PerRow - 1) / PerRow;
-            tilesRect.sizeDelta = new Vector2(0.0f, Mathf.Max(WindowHeight, rows * TilePitch - (TilePitch - TileSize)));
+            tilesRect.sizeDelta = new Vector2(0.0f, Mathf.Max(height, HeightOf((count + PerRow - 1) / PerRow)));
 
             ScrollRect scroll = view.AddComponent<ScrollRect>();
             scroll.content = tilesRect;
@@ -116,6 +119,20 @@ namespace CityX.UI
             picture.texture = texture;
             picture.raycastTarget = false;   // a press belongs to the tile under it
             return picture;
+        }
+
+        /// <summary>A square of one colour that picks it on <paramref name="picker"/>, whose square, strip and code follow.</summary>
+        public static void MakeSwatchButton(Transform parent, string name, Vector2 position, float size, Color colour, SquarePicker picker)
+        {
+            Image image = MakeRect<Image>(parent, name, position, new Vector2(size, size));
+            image.color = colour;
+            Button button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+
+            var wiring = image.gameObject.AddComponent<ButtonAction>();
+            wiring.Action = ButtonAction.Kind.CreatorSwatch;
+            wiring.Colour = colour;
+            wiring.Picker = picker;
         }
 
         /// <summary>The hint at the foot of a page where a drag on the body turns it rather than paints it.</summary>

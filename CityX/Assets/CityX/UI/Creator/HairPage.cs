@@ -64,7 +64,7 @@ namespace CityX.UI
             for (int i = 0; i < Swatches.Length; i++)
             {
                 var at = new Vector2(18.0f + (i % SwatchesPerRow) * SwatchPitch, -370.0f - (i / SwatchesPerRow) * SwatchPitch);
-                MakeSwatchButton(t, i, at, Swatches[i], creator, controls);
+                CreatorPageKit.MakeSwatchButton(t, $"HairSwatch{i}", at, SwatchSize, Swatches[i], controls);
             }
 
             controls.Hue = CreatorKit.MakeHueSlider(t, "HairHueSlider", new Vector2(0.0f, -474.0f), PickerWidth);
@@ -109,21 +109,6 @@ namespace CityX.UI
             selection.Creator = creator;
             selection.Frames = frames;
             selection.Tints = tints;
-        }
-
-        private static void MakeSwatchButton(Transform parent, int index, Vector2 position, Color colour, CharacterCreator creator,
-            HairColourControls controls)
-        {
-            Image image = CreatorPageKit.MakeRect<Image>(parent, $"HairSwatch{index}", position, new Vector2(SwatchSize, SwatchSize));
-            image.color = colour;
-            Button button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-
-            var wiring = image.gameObject.AddComponent<ButtonAction>();
-            wiring.Action = ButtonAction.Kind.CreatorHairColour;
-            wiring.Creator = creator;
-            wiring.Colour = colour;
-            wiring.HairControls = controls;   // so the square, the strip and the preview follow a swatch press
         }
     }
 }

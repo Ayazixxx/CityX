@@ -46,7 +46,7 @@ namespace CityX.UI
         /// reaches for first; the wheel above them is what makes every other
         /// colour reachable.
         /// </summary>
-        private static readonly Color[] Palette =
+        public static readonly Color[] Palette =
         {
             new Color(0.10f, 0.10f, 0.12f), new Color(0.95f, 0.95f, 0.95f),
             new Color(0.72f, 0.16f, 0.16f), new Color(0.90f, 0.45f, 0.12f),
@@ -291,26 +291,44 @@ namespace CityX.UI
 
         private const float FinishRowPitch = 22.0f;
 
-        private const float FinishPanelWidth = 212.0f, FinishPanelHeight = 150.0f, FinishPanelGap = 8.0f;
+        private const float FinishPanelHeight = 150.0f;
+
+        public const float SidePanelWidth = 212.0f;
+
+        private const float SidePanelGap = 8.0f;
+
+        /// <summary>Shows a card or hides it, without switching it off: what is on it keeps running and can bring it back.</summary>
+        public static void Show(CanvasGroup card, bool up)
+        {
+            card.alpha = up ? 1.0f : 0.0f;
+            card.interactable = card.blocksRaycasts = up;
+        }
+
+        /// <summary>A box of its own just right of the tool column, on a page (so it goes with the page), its top <paramref name="topY"/> from the page's.</summary>
+        public static RectTransform MakeSidePanel(Transform page, string name, float topY, float height)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var panel = (RectTransform)go.transform;
+            panel.SetParent(page, false);
+            panel.anchorMin = panel.anchorMax = new Vector2(1.0f, 1.0f);
+            panel.pivot = new Vector2(0.0f, 1.0f);
+            panel.anchoredPosition = new Vector2(SidePanelGap, topY);
+            panel.sizeDelta = new Vector2(SidePanelWidth, height);
+            go.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.08f, 0.92f);   // (the column's own; takes the mouse off the body)
+            return panel;
+        }
 
         /// <summary>
-        /// FINISH, a box of its own just right of the tool column, on the PAINT page (so it goes with the page): METAL, PLASTIC, RUBBER
+        /// FINISH, beside the tool column on the PAINT page: METAL, PLASTIC, RUBBER
         /// and CLOTH, each a row of its name and amount and its slider (0 to 100), and under them what moving one will do. What the paint is made of
         /// (PaintFinish), for what is painted next and for what the select tool has picked. NOT in the column: there is no room, and put
         /// there the rows pushed MIRROR, ERASER, UNDO and REDO under the PROCEED arrow (owner, 2026-12-08: "the buttons are now covered").
         /// </summary>
         private static void MakeFinishPanel(Transform page, CreatorControls controls)
         {
-            var go = new GameObject("FinishPanel", typeof(RectTransform));
-            var panel = (RectTransform)go.transform;
-            panel.SetParent(page, false);
-            panel.anchorMin = panel.anchorMax = new Vector2(1.0f, 1.0f);
-            panel.pivot = new Vector2(0.0f, 1.0f);
-            panel.anchoredPosition = new Vector2(FinishPanelGap, -42.0f);   // level with the tool row
-            panel.sizeDelta = new Vector2(FinishPanelWidth, FinishPanelHeight);
-            go.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.08f, 0.92f);   // (the column's own; takes the mouse off the body)
+            RectTransform panel = MakeSidePanel(page, "FinishPanel", -42.0f, FinishPanelHeight);   // level with the tool row
 
-            MakeLabel(go.transform, "FinishLabel", "FINISH", 13, Gold, At(-14.0f), 18.0f);
+            MakeLabel(panel.transform, "FinishLabel", "FINISH", 13, Gold, At(-14.0f), 18.0f);
 
             var sliders = new Slider[FinishNames.Length];
             var labels = new Text[FinishNames.Length];
@@ -322,8 +340,8 @@ namespace CityX.UI
             controls.FinishSliders = sliders;
             controls.FinishLabels = labels;
 
-            controls.Hint = MakeLabel(go.transform, "FinishHint", CreatorControls.PaintHint, 10, Hint, At(-36.0f - FinishNames.Length * FinishRowPitch - 6.0f), 30.0f);
-            ((RectTransform)controls.Hint.transform).sizeDelta = new Vector2(FinishPanelWidth - 8.0f, 30.0f);
+            controls.Hint = MakeLabel(panel.transform, "FinishHint", CreatorControls.PaintHint, 10, Hint, At(-36.0f - FinishNames.Length * FinishRowPitch - 6.0f), 30.0f);
+            ((RectTransform)controls.Hint.transform).sizeDelta = new Vector2(SidePanelWidth - 8.0f, 30.0f);
         }
 
         /// <summary>Centred in the column or page, this far down from its top.</summary>
@@ -557,6 +575,9 @@ namespace CityX.UI
             return slider;
         }
 
+        /// <summary>How a brush's slider is named, with its size.</summary>
+        public static string SizeLabel(int size) => "BRUSH  " + size;
+
         /// <summary>A row of a panel: a name and, after it, its slider, in whole numbers; small enough for several under each other.</summary>
         public static Slider MakeSliderRow(Transform parent, string name, string caption, float y, float minimum, float maximum, float value, out Text label)
         {
@@ -707,7 +728,7 @@ namespace CityX.UI
         /// added from an editor script is not serialized, so buttons wired that
         /// way are dead the moment the scene is saved and reopened.
         /// </summary>
-        private static Image MakeButton(Transform parent, string name, string label, Color tint,
+        public static Image MakeButton(Transform parent, string name, string label, Color tint,
             Vector2 position, Vector2 size, ButtonAction.Kind action,
             CharacterCreator creator, TitleScreen title = null, int value = 0,
             CreatorOverlays overlays = null, int fontSize = 13)

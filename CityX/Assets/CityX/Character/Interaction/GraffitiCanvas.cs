@@ -5,7 +5,7 @@ namespace CityX.Character
     /// <summary>
     /// THE PAINT OF ONE PIECE OF GRAFFITI: a square of RGBA pixels, transparent where nothing is painted, sprayed on with a soft round brush.
     /// Pure (no textures, no scene), so the spraying is tested on its own; GraffitiPanel shows it on a wall and the menu shows it while you
-    /// draw. Saved and sent as raw RGBA, gzipped (as the body paint is: no image module a build might strip), so a piece is a few kilobytes and
+    /// draw. Saved and sent packed (PackedPixels), so a piece is a few kilobytes and
     /// can be written to disk as it is when graffiti starts to last past a session.
     /// </summary>
     public sealed class GraffitiCanvas
@@ -119,63 +119,14 @@ namespace CityX.Character
             }
         }
 
-        public byte[] Encode()
-        {
-            var raw = new byte[Pixels.Length * 4];
-            for (int i = 0; i < Pixels.Length; i++)
-            {
-                Color32 c = Pixels[i];
-                raw[i * 4] = c.r;
-                raw[i * 4 + 1] = c.g;
-                raw[i * 4 + 2] = c.b;
-                raw[i * 4 + 3] = c.a;
-            }
-            using (var output = new System.IO.MemoryStream())
-            {
-                using (var zip = new System.IO.Compression.GZipStream(output, System.IO.Compression.CompressionLevel.Optimal))
-                {
-                    zip.Write(raw, 0, raw.Length);
-                }
-                return output.ToArray();
-            }
-        }
+        public byte[] Encode() => PackedPixels.Pack(Pixels);
 
         /// <summary>Takes a piece from its bytes; false (and nothing changed) when they are not one.</summary>
         public bool Decode(byte[] bytes)
         {
-            if (bytes == null || bytes.Length == 0 || bytes.Length > MaxEncodedBytes)
+            if (bytes == null || bytes.Length == 0 || bytes.Length > MaxEncodedBytes || !PackedPixels.TryUnpack(bytes, Pixels))
             {
                 return false;
-            }
-            var raw = new byte[Pixels.Length * 4];
-            try
-            {
-                using (var input = new System.IO.MemoryStream(bytes))
-                using (var zip = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress))
-                {
-                    int read = 0;
-                    while (read < raw.Length)
-                    {
-                        int n = zip.Read(raw, read, raw.Length - read);
-                        if (n <= 0)
-                        {
-                            break;
-                        }
-                        read += n;
-                    }
-                    if (read != raw.Length || zip.ReadByte() != -1)
-                    {
-                        return false;
-                    }
-                }
-            }
-            catch (System.Exception)
-            {
-                return false;
-            }
-            for (int i = 0; i < Pixels.Length; i++)
-            {
-                Pixels[i] = new Color32(raw[i * 4], raw[i * 4 + 1], raw[i * 4 + 2], raw[i * 4 + 3]);
             }
             Version++;
             return true;
