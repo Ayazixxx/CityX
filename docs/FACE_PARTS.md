@@ -5,7 +5,7 @@ eyes look around and the mouth opens ... but we would also have a "war paint" se
 So a face is made of parts that move, and drawing stays exactly as it was, over them or instead of them: a player who picks no part has today's
 blank head.
 
-**Built: the mouths and the first eyes.** Brows, noses and extras are to come. An earlier plan of flat pictures laid over the paint was dropped with this
+**Built: the mouths, the first eyes and the first nose.** Brows and extras are to come. An earlier plan of flat pictures laid over the paint was dropped with this
 request (it is in git, this file before 2026-12-15): a picture cannot open.
 
 ## The owner's rulings
@@ -22,6 +22,8 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
   selector for pupil color". (That each pupil keeps a colour of its own, and the detailed one begins in the cyclops's blue, is mine. That a drawing may cover the whole white, and is the same way round on both eyes, is mine.)
 - **The slanting eye**, off a drawing of the owner's: "make an eye option that is something like this shape and make a blinking animation for it". A straight
   upper lid, slanting down to the nose, and a round belly deepest towards the outside.
+- **The nose**, 2026-12-16: "can you also add the nose from the original lizard model i sent as a nose option? its just like two slits pretty much". (That every
+  species with a face can have it, that it is dragged and sized as the mouth is, and that a click on it opens its page, is mine.)
 - **Putting them**: "get rid of the height and apart slider and just make it so i can hold click and drag it around wherever i want, and some way to rotate it
   as well as flip it. whatever you think would be best and most user friendly. also add ability so adjust move mouth up or down and adjust mouth size", then
   "make it so you can adjust eye size too". (The box with its knobs, FLIP and RESET, and how far each goes, are mine.)
@@ -33,7 +35,7 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 | What | Where |
 |---|---|
 | What every kind has: a key, a name, who can have it | `Core/FacePart` |
-| Which mouths there are, which eyes, where on the head eyes can be, and which pupils | `Core/Mouths`, `Core/Eyes`, `Core/Pupils` |
+| Which mouths there are, which eyes, where on the head eyes can be, which pupils, and which noses | `Core/Mouths`, `Core/Eyes`, `Core/Pupils`, `Core/Noses` |
 | What a character chose, as saved and sent | `Core/FaceLook` (`CharacterSave.Face`) |
 | A mouth's shape, shut to open | `Character/Body/MouthShape`, read from `Character/Resources/Faces/<key>.bytes` |
 | The colours of all the parts, one material a face | `Character/Body/FaceColours` |
@@ -44,13 +46,14 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 | A mouth slid up or down the head and sized | `Character/Body/MouthShape.Placing` |
 | When they blink (plain, tested) | `Character/Body/EyeMotion` |
 | The eyes a body wears | `Character/Body/FaceEyes`, on the head's object |
+| A nose's shape, and the nose a body wears | `Character/Body/NoseShape`, `FaceNose` |
 | A drawn pupil: the strokes, undo, how it is kept (plain, tested) | `Character/Body/PupilDrawing` |
 | The detailed pupil in a colour | `Character/Body/IrisPupil`, its picture from `SourceArt/Eyes/iris_pupil.py` |
 | An eye whose pupil is a picture, drawn or detailed: its material, one for every body alike | `Character/Body/EyePicture` |
 | What the creator's own body has its eyes drawn in while they are changed | `Character/Body/EyesInMaking` |
 | Putting a whole face on a body | `Character/Body/FaceParts.Wear` |
 | Choosing them | `CharacterCreator.Face`, `UI/Creator/FacePage`, `FacePartTiles`, `FaceIcons` |
-| Putting the eyes and the mouth by the mouse, on the head | `CharacterCreator.Placing` (what is held), `.Eyes`, `.Mouth` (what that does to each) |
+| Putting the eyes, the mouth and the nose by the mouse, on the head | `CharacterCreator.Placing` (what is held), `.Eyes`, `.Mouth`, `.Nose` (what that does to each) |
 | The box round them, its knobs, FLIP and RESET | `UI/Creator/FacePlacing`, `FaceBox`, `FaceKnob` |
 | Choosing, colouring and drawing a pupil | `CharacterCreator.Pupils`, `UI/Creator/PupilPanel` (the boxes), `EyeBoxTabs` (which is up), `EyeWhiteControls` (the white's colour), `PupilColourControls` (the pupil's colour), `PupilPad` (the round pad), `PupilColours` (the pad's brush) |
 | Where the shapes are made | `SourceArt/Mouths` (Blender, headless) |
@@ -150,6 +153,15 @@ More pupils: a line in `Pupils.All` before the pencil, its picture in `EyePictur
 
 More eyes: a line in `Eyes.All` at the end, its outline in `EyeOutline`, and steps 3 and 4 below, with `EyeTests` and `EyeCapture`.
 
+## The nose
+
+**Slits**: two upright slits, pointed at the top, 5 cm tall, 8 mm wide and 4 cm apart, as they are on the owner's first lizard person (measured off the same picture
+of its head as the grin: `SourceArt/Mouths/scan.py`), leaning a little apart at the foot. They lie on the head as the eyes do, just under them, in the one dark of
+the inside of a mouth; nothing moves them. First put where the model has them, between the eyes and the mouth, clear of every pair of eyes and every mouth as those are
+first put (`NoseTests`). Slid 40 degrees down the head and 60 up, and made half as big to twice as big.
+
+Another one is a line in `Noses.All`, a shape for it in `NoseShape.For`, and its picture (`BakeFacesAndRebuild`).
+
 ## Adding a mouth
 
 1. A script beside `SourceArt/Mouths/slit.py`: the lip's line shut and open, and what is behind it. `kit.py` makes the skin round it, checks that
@@ -160,12 +172,13 @@ More eyes: a line in `Eyes.All` at the end, its outline in `EyeOutline`, and ste
 4. `MouthTests` then holds it to the sphere, the paint and its picture; look at it with `MouthCapture` (-Graphics).
 
 Tests: `MouthTests`, `MouthPlayTests`, `EyeTests`, `EyePlayTests`, `PupilTests`, `PupilPlayTests`,
-`RedrawRealInputPlayTests.APupilIsDrawnByMouseOnItsPadAndSaved` and `.TheEyesAndTheMouthArePutByMouseAndSaved`, `DismembermentPlayTests.Mouth` and `.Eye`,
+`NoseTests`, `NosePlayTests`,
+`RedrawRealInputPlayTests.APupilIsDrawnByMouseOnItsPadAndSaved` and `.TheEyesTheMouthAndTheNoseArePutByMouseAndSaved`, `DismembermentPlayTests.Mouth`, `.Eye` and `.Nose`,
 `NetworkedPlayerStateSyncPlayTests.HairstyleBeardAndColourShowOnAnotherPlayersCopy`,
-`CharacterServiceTests`, `RelayChecksTests`. Pictures: `MouthCapture`, `EyeCapture`, `PupilCapture`.
+`CharacterServiceTests`, `RelayChecksTests`. Pictures: `MouthCapture`, `EyeCapture`, `PupilCapture`, `NoseCapture`.
 
 ## Still to do
 
-- Eyes that look about (the owner asked for a blink first). Brows, noses, extras: the FACE tab has their chips and says they are coming.
+- Eyes that look about (the owner asked for a blink first). Brows, extras: the FACE tab has their chips and says they are coming.
 - A colour picker for the teeth, when the owner asks.
 - A moustache sits where a small mouth is and lies across the grin's teeth.

@@ -298,11 +298,11 @@ namespace CityX.Tests
                 FacePage.BuildFrom(page.transform, FacePartCatalog.Current);
                 MouthTests.TheTilesAre(page, FacePartTiles.Kind.Eyes, FacePage.EyesKey, ButtonAction.Kind.CreatorEyes);
                 FacePlacing[] placing = page.GetComponentsInChildren<FacePlacing>(true);
-                CollectionAssert.AreEquivalent(new[] { CharacterCreator.Part.Eyes, CharacterCreator.Part.Mouth }, placing.Select(p => p.Part));
+                CollectionAssert.AreEquivalent(new[] { CharacterCreator.Part.Eyes, CharacterCreator.Part.Mouth, CharacterCreator.Part.Nose }, placing.Select(p => p.Part));
                 foreach (FacePlacing of in placing)
                 {
                     Assert.AreEqual(CharacterCreator.Knob.Size, of.Size.Does);
-                    Assert.AreEqual(of.Part == CharacterCreator.Part.Eyes, of.Flip != null, "a mouth is its own mirror image");
+                    Assert.AreEqual(of.Part == CharacterCreator.Part.Eyes, of.Flip != null, "a mouth or a nose is its own mirror image");
                     Assert.AreEqual(of.Part == CharacterCreator.Part.Eyes, of.Turn != null);
                     Assert.AreEqual(ButtonAction.Kind.CreatorResetPart, of.Reset.GetComponent<ButtonAction>().Action);
                     if (of.Flip != null) Assert.AreEqual(ButtonAction.Kind.CreatorFlipEyes, of.Flip.GetComponent<ButtonAction>().Action);

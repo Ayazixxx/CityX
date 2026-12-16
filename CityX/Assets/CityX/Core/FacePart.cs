@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CityX.Core
 {
-    /// <summary>One of the creator's premade face parts (docs/FACE_PARTS.md), of the list of its kind: <see cref="Eyes.All"/>, <see cref="Pupils.All"/>, <see cref="Mouths.All"/>.</summary>
+    /// <summary>One of the creator's premade face parts (docs/FACE_PARTS.md), of the list of its kind: <see cref="Eyes.All"/>, <see cref="Pupils.All"/>, <see cref="Mouths.All"/>, <see cref="Noses.All"/>.</summary>
     public readonly struct FacePart
     {
         /// <summary>The first of every kind's list but the pupils': the face goes without one, and what is painted there is all there is.</summary>

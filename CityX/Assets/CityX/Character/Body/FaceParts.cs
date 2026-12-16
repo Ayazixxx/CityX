@@ -12,6 +12,7 @@ namespace CityX.Character
         public static void Wear(GameObject body, FaceLook look, Material eyes = null, MouthShape mouth = null)
         {
             FaceMouth.Wear(body, look, mouth);
+            FaceNose.Wear(body, look);
             WearEyes(body, look, eyes);
         }
 

@@ -69,13 +69,13 @@ namespace CityX.Character
             return BodySurface.Is(renderer) ? GoreShatter.Layer.Flesh : GoreShatter.Layer.Cloth;
         }
 
-        /// <summary>A rider that bursts with its part (the skull, its eyes, and the hair on it); anything else worn is knocked off whole.</summary>
+        /// <summary>A rider that bursts with its part (the skull, its eyes and nose, and the hair on it); anything else worn is knocked off whole.</summary>
         private bool Shatters(Renderer renderer)
         {
             return IsSkull(renderer) || IsHair(renderer.transform);
         }
 
-        private static bool IsSkull(Renderer renderer) => renderer.name == BodySurface.HeadName || renderer.name == EyeBall.IrisName || renderer.name == FaceEyes.EyesName;
+        private static bool IsSkull(Renderer renderer) => renderer.name is BodySurface.HeadName or EyeBall.IrisName or FaceEyes.EyesName or FaceNose.NoseName;
 
         private bool IsHair(Transform part)
         {

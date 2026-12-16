@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace CityX.UI
 {
-    /// <summary>The FACE tab's eyes, pupils or mouths (FacePage): the one the body has framed in gold, as the beards are (BeardTiles), and those its species cannot have greyed, as the pupils are on a face with no eyes.</summary>
+    /// <summary>The FACE tab's eyes, pupils, mouths or noses (FacePage): the one the body has framed in gold, as the beards are (BeardTiles), and those its species cannot have greyed, as the pupils are on a face with no eyes.</summary>
     public sealed class FacePartTiles : MonoBehaviour
     {
         public enum Kind
@@ -13,6 +13,7 @@ namespace CityX.UI
             Eyes,
             Pupil,
             Mouth,
+            Nose,
         }
 
         public CharacterCreator Creator;
@@ -26,14 +27,16 @@ namespace CityX.UI
 
         private string _shown, _shownOn;
 
-        public static FacePart[] PartsOf(Kind kind) => kind == Kind.Eyes ? Eyes.All : kind == Kind.Pupil ? Pupils.All : Mouths.All;
+        public static FacePart[] PartsOf(Kind kind) => kind switch { Kind.Eyes => Eyes.All, Kind.Pupil => Pupils.All, Kind.Mouth => Mouths.All, _ => Noses.All };
 
         /// <summary>Which of this kind <paramref name="face"/> has; null where it can have none of them.</summary>
-        private string WornOn(FaceLook face)
+        private string WornOn(FaceLook face) => Of switch
         {
-            if (Of == Kind.Pupil) return face.Eyes != Eyes.None ? face.PupilShape : null;
-            return Of == Kind.Eyes ? face.Eyes : face.Mouth;
-        }
+            Kind.Eyes => face.Eyes,
+            Kind.Pupil => face.Eyes != Eyes.None ? face.PupilShape : null,
+            Kind.Mouth => face.Mouth,
+            _ => face.Nose,
+        };
 
         private void Update()
         {

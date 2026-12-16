@@ -476,7 +476,7 @@ namespace CityX.Tests
                 Name = "Tester", HairStyle = CharacterHair.SpikeX, HairColour = new Color(0.9f, 0.1f, 0.1f), Beard = CharacterHair.SpikyBeard,
                 Species = Species.Lizard, Face = new FaceLook
                 {
-                    Mouth = Mouths.Grin, MouthUp = 6, MouthSize = -4, Teeth = Color.yellow, Eyes = Eyes.Slant, EyesApart = 12, EyesUp = -5, EyesTurn = 30, EyesFlipped = true, EyesSize = 5, PupilShape = Pupils.Drawn, DrawnPupil = PupilPlayTests.ADot(red), Iris = Color.green, EyeWhite = Color.cyan,
+                    Mouth = Mouths.Grin, MouthUp = 6, MouthSize = -4, Teeth = Color.yellow, Nose = Noses.Slits, NoseUp = 8, NoseSize = 3, Eyes = Eyes.Slant, EyesApart = 12, EyesUp = -5, EyesTurn = 30, EyesFlipped = true, EyesSize = 5, PupilShape = Pupils.Drawn, DrawnPupil = PupilPlayTests.ADot(red), Iris = Color.green, EyeWhite = Color.cyan,
                 },
             };
             PlaySession.Begin(character, false);
@@ -492,6 +492,9 @@ namespace CityX.Tests
             Assert.AreEqual(Species.Lizard, SpeciesBody.Of(_aOnB.gameObject), "the species did not arrive");
             Assert.AreEqual(Mouths.Grin, FaceMouth.Of(_aOnB.gameObject), "the mouth did not arrive");
             Assert.AreSame(MouthShape.Load(Mouths.Grin, 6, -4).At(1.0f), BodySurface.Head(_aOnB.transform).GetComponent<MeshFilter>().sharedMesh, "the copy's mouth is not where player A put it, as big");
+            Assert.AreEqual(Noses.Slits, FaceNose.Of(_aOnB.gameObject), "the nose did not arrive");
+            FaceLook nose = FaceNose.On(_aOnB.gameObject).Look;
+            Assert.AreEqual((8, 3), (nose.NoseUp, nose.NoseSize), "the copy's nose is not where player A put it, as big");
             Assert.AreEqual(Eyes.Slant, FaceEyes.Of(_aOnB.gameObject), "the eyes did not arrive");
             FaceEyes copyEyes = FaceEyes.On(_aOnB.gameObject);
             Assert.AreEqual((12, -5, 30, true, 5), (copyEyes.Look.EyesApart, copyEyes.Look.EyesUp, copyEyes.Look.EyesTurn, copyEyes.Look.EyesFlipped, copyEyes.Look.EyesSize), "the copy's eyes are not how player A put them");

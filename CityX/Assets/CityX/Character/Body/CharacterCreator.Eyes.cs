@@ -19,9 +19,6 @@ namespace CityX.Character
         private Vector2 _eyeGrip;
         private float _turnGrip;
 
-        /// <summary>How far from the eye's middle on the screen the knob that sizes it was taken hold of, and how many times its first size it was.</summary>
-        private float _eyeSizeGrip, _eyeSizeThen;
-
         private bool HasEyes => Face.Eyes != Eyes.None;
 
         /// <summary>Whether turning the eyes or flipping them shows: a round white with a round pupil looks the same.</summary>
@@ -115,18 +112,13 @@ namespace CityX.Character
             return OutlineNow.PastTheWhite(nearer < 0 ? left : right) <= EyeOutline.Edge + Grasp ? nearer : 0;
         }
 
-        private bool TakeAnEye(Vector3 way)
+        private void TakeAnEye(Vector3 way)
         {
             int side = EyeAt(way);
-            if (side == 0)
-            {
-                return false;
-            }
             FaceLook face = Face;
             (float apart, float up) = Eyes.PlaceOf(way);
             _eyeSide = side;
             _eyeGrip = new Vector2(Eyes.DegreesApart(face.EyesApart) - side * apart, Eyes.DegreesUp(face.EyesUp) - up);
-            return true;
         }
 
         private void MoveTheEyes(Vector3 way)
@@ -136,23 +128,10 @@ namespace CityX.Character
             PlaceEyes(stepsApart, stepsUp);
         }
 
-        private Vector2 FromTheEye(Vector2 screenPosition) => screenPosition - (Vector2)Camera.WorldToScreenPoint(InTheWorld(Vector2.zero));
-
-        private void TakeTheEyesSize(Vector2 screenPosition)
-        {
-            _eyeSizeGrip = Mathf.Max(1.0f, FromTheEye(screenPosition).magnitude);
-            _eyeSizeThen = FacePart.ScaleOf(Face.EyesSize);
-        }
-
-        private void SizeTheEyes(Vector2 screenPosition)
-        {
-            SizeEyes(Mathf.Clamp(FacePart.StepsTo(_eyeSizeThen * FromTheEye(screenPosition).magnitude / _eyeSizeGrip), Eyes.Smallest, Eyes.Largest));
-        }
-
         /// <summary>Which way a screen point is from the held eye's middle, degrees round it, the way its turn is counted.</summary>
         private float RoundTheEye(Vector2 screenPosition)
         {
-            Vector2 off = FromTheEye(screenPosition);
+            Vector2 off = FromItsMiddle(screenPosition);
             return _eyeSide * Mathf.Atan2(off.y, -off.x) * Mathf.Rad2Deg;
         }
 

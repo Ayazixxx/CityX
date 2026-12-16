@@ -3,7 +3,7 @@ using CityX.Core;
 namespace CityX.Character
 {
     /// <summary>
-    /// The premade parts of the face on the body being made; the eyes are in CharacterCreator.Eyes, their pupils in .Pupils, the mouth in .Mouth (owner,
+    /// The premade parts of the face on the body being made; the eyes are in CharacterCreator.Eyes, their pupils in .Pupils, the mouth in .Mouth, the nose in .Nose (owner,
     /// 2026-12-15: "you could equip no eyes, mouth etc no facial features and just use the war paint feature"). What is drawn goes on under them:
     /// the brush knows the round head, which every mouth at rest is.
     /// </summary>

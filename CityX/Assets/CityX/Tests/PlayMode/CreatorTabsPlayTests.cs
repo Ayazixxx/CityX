@@ -225,19 +225,25 @@ namespace CityX.Tests
         /// the click leaves no paint; a press on an eye that moves still turns the body, or paints.
         /// </summary>
         [UnityTest]
-        public IEnumerator AClickOnTheEyesOrTheMouthBringsUpItsPageAndADragFromThemDoesNot()
+        public IEnumerator AClickOnAPartOfTheFaceBringsUpItsPageAndADragFromItDoesNot()
         {
             yield return Open();
             _creator.SetEyes(Core.Eyes.Round);
             _creator.SetMouth(Core.Mouths.Slit);
+            _creator.SetNose(Core.Noses.Slits);
             var chips = Object.FindFirstObjectByType<FacePartChips>();
             CharacterCreator.Part Shown() => chips.Panels[chips.Current].GetComponent<FacePlacing>().Part;
             Vector2 OnTheFace(Vector3 way) => _creator.Camera.WorldToScreenPoint(_creator.HeadRenderer.transform.TransformPoint(way * FusedBodyShape.HeadRadius));
             MouthShape lips = MouthShape.Load(Core.Mouths.Slit);
             Vector2 Eye() => OnTheFace(Core.Eyes.TurnTo(0, 0, 1) * Vector3.forward);
             Vector2 Mouth() => OnTheFace(Quaternion.AngleAxis(-(lips.Top + lips.Bottom) * 0.5f, Vector3.right) * Vector3.forward);
+            Vector2 Nose() => OnTheFace(NoseShape.TurnTo(_creator.Face) * Vector3.forward);
             foreach (string tab in TabNames)
             {
+                yield return Click(tab);
+                yield return DragFrom(Nose(), Vector2.zero);
+                AssertUp(CreatorTabs.Face, $"after a click on the nose from {tab}");
+                Assert.AreEqual(CharacterCreator.Part.Nose, Shown());
                 yield return Click(tab);
                 yield return DragFrom(Eye(), Vector2.zero);
                 AssertUp(CreatorTabs.Face, $"after a click on an eye from {tab}");

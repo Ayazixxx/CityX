@@ -251,6 +251,7 @@ namespace CityX.Character
                 && (string.IsNullOrEmpty(beard) || System.Array.IndexOf(CharacterHair.ValidBeards, beard) >= 0)
                 && (string.IsNullOrEmpty(species) || Species.IsPlayable(species))
                 && (string.IsNullOrEmpty(face.Mouth) || Mouths.Fits(face.Mouth, Species.OrHuman(species)))
+                && (string.IsNullOrEmpty(face.Nose) || Noses.Fits(face.Nose, Species.OrHuman(species)))
                 && (string.IsNullOrEmpty(face.Eyes) || Eyes.Fits(face.Eyes, Species.OrHuman(species)))   // (where they are is kept to the head as they are put on)
                 && (string.IsNullOrEmpty(face.PupilShape) || Pupils.Exists(face.PupilShape)) && (face.DrawnPupil == null || face.DrawnPupil.Length <= Pupils.LongestDrawing)
                 && IsColour(skin) && IsColour(hairColour) && IsColour(face.Teeth) && IsColour(face.EyeWhite) && IsColour(face.Pupil) && IsColour(face.Iris)

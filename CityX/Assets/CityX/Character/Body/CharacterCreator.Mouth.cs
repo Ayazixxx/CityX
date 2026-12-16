@@ -13,9 +13,6 @@ namespace CityX.Character
         /// <summary>The shapes this body's mouths are fitted in: its own, or one would be kept for every place a mouth is dragged over.</summary>
         private readonly Dictionary<string, MouthShape> _mouths = new Dictionary<string, MouthShape>();
 
-        /// <summary>From the angle up the head the mouth is held by to how far up it is, degrees.</summary>
-        private float _mouthGrip;
-
         /// <summary>How far across the screen from the mouth's middle the knob was taken hold of, and how far across the head the lips went then, of its radius.</summary>
         private float _sizeGrip, _sizeThen;
 
@@ -40,8 +37,6 @@ namespace CityX.Character
             _face.MouthSize = size;
             FaceMouth.Wear(gameObject, _face, OwnMouth());
         }
-
-        private void ResetTheMouth() => PlaceMouth(0, 0);
 
         /// <summary>The shape the mouth this body has is drawn in; null for none.</summary>
         private MouthShape OwnMouth()
@@ -68,17 +63,6 @@ namespace CityX.Character
         }
 
         private bool IsTheMouthAt(Vector3 way) => MouthBox().Contains(AsideAndUp(way));
-
-        private bool TakeTheMouth(Vector3 way)
-        {
-            _mouthGrip = Face.MouthUp - AsideAndUp(way).y;
-            return IsTheMouthAt(way);
-        }
-
-        private void MoveTheMouth(Vector3 way)
-        {
-            PlaceMouth(Mathf.Clamp(Mathf.RoundToInt(AsideAndUp(way).y + _mouthGrip), Mouths.Lowest, Mouths.Highest), Face.MouthSize);
-        }
 
         private float AcrossFromTheMouth(Vector2 screenPosition)
         {

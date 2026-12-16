@@ -137,8 +137,11 @@ namespace CityX.UI
             /// <summary>FLIP on the creator's eyes' page: each eye becomes its own mirror image (FacePlacing). Needs Creator. Appended.</summary>
             CreatorFlipEyes,
 
-            /// <summary>RESET on the pages of the creator's eyes and mouths: puts that part back where it is first put, as big as it is then (FacePlacing). Needs Creator. Appended.</summary>
+            /// <summary>RESET on the pages of the creator's eyes, mouths and noses: puts that part back where it is first put, as big as it is then (FacePlacing). Needs Creator. Appended.</summary>
             CreatorResetPart,
+
+            /// <summary>One of the creator's noses: gives the body Noses.All[Value] (FacePage). Needs Creator. Appended.</summary>
+            CreatorNose,
         }
 
         public Kind Action;
@@ -334,6 +337,13 @@ namespace CityX.UI
                     if (Creator != null && Value >= 0 && Value < Mouths.All.Length)
                     {
                         Creator.SetMouth(Mouths.All[Value].Key);
+                    }
+                    break;
+
+                case Kind.CreatorNose:
+                    if (Creator != null && Value >= 0 && Value < Noses.All.Length)
+                    {
+                        Creator.SetNose(Noses.All[Value].Key);
                     }
                     break;
 

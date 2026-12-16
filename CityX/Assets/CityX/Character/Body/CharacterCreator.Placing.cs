@@ -1,3 +1,4 @@
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Character
@@ -5,7 +6,7 @@ namespace CityX.Character
     /// <summary>
     /// Putting the parts of a face where they are wanted, on the head itself (owner, 2026-12-15: "just make it so i can hold click and drag it around
     /// wherever i want, and some way to rotate it as well as flip it"): a part is taken hold of and dragged, and the knobs on the box round it
-    /// (UI.FacePlacing) turn it and size it. What each part does of that is in CharacterCreator.Eyes and .Mouth.
+    /// (UI.FacePlacing) turn it and size it. What each part does of that is in CharacterCreator.Eyes, .Mouth and .Nose.
     /// </summary>
     public sealed partial class CharacterCreator
     {
@@ -15,6 +16,7 @@ namespace CityX.Character
             None,
             Eyes,
             Mouth,
+            Nose,
         }
 
         /// <summary>The knobs on the box round a part.</summary>
@@ -51,6 +53,12 @@ namespace CityX.Character
 
         private Grip _grip;
 
+        /// <summary>From the angle up the head a mouth or a nose is held by to how far up it is, degrees.</summary>
+        private float _upGrip;
+
+        /// <summary>How far from the middle of the eye, or the nose, on the screen the knob that sizes it was taken hold of, and how many times its first size it was.</summary>
+        private float _knobGrip, _scaleThen;
+
         /// <summary>Whether the part is held, or a knob of its.</summary>
         public bool PartHeld => _grip != Grip.None;
 
@@ -60,20 +68,37 @@ namespace CityX.Character
         public bool PartUnderPointer { get; private set; }
 
         /// <summary>Whether the body has the part whose page is up.</summary>
-        public bool HasThePart => Placing == Part.Eyes ? HasEyes : Placing == Part.Mouth && HasAMouth;
+        public bool HasThePart => Placing switch { Part.Eyes => HasEyes, Part.Mouth => HasAMouth, Part.Nose => HasANose, _ => false };
 
         /// <summary>Whether the part has that knob: one that looks the same however it is turned is only sized.</summary>
         public bool PartHas(Knob knob) => HasThePart && (knob == Knob.Size || (Placing == Part.Eyes && EyesCanTurn));
 
         /// <summary>Whether it is anywhere but where, and as, it is first put.</summary>
-        public bool PartIsMoved => Placing == Part.Eyes ? EyesAreMoved : Placing == Part.Mouth && (Face.MouthUp != 0 || Face.MouthSize != 0);
+        public bool PartIsMoved => Placing switch
+        {
+            Part.Eyes => EyesAreMoved,
+            Part.Mouth => Face.MouthUp != 0 || Face.MouthSize != 0,
+            Part.Nose => Face.NoseUp != 0 || Face.NoseSize != 0,
+            _ => false,
+        };
+
+        /// <summary>Whether the body has <paramref name="part"/> and it is where <paramref name="way"/> goes to on the head.</summary>
+        private bool IsAt(Part part, Vector3 way) => part switch
+        {
+            Part.Eyes => HasEyes && EyeAt(way) != 0,
+            Part.Mouth => HasAMouth && IsTheMouthAt(way),
+            Part.Nose => HasANose && IsTheNoseAt(way),
+            _ => false,
+        };
 
         private bool TakeAPart(Vector2 screenPosition)
         {
-            if (!HasThePart || !OnTheHead(screenPosition, out Vector3 way) || !(Placing == Part.Eyes ? TakeAnEye(way) : TakeTheMouth(way)))
+            if (!OnTheHead(screenPosition, out Vector3 way) || !IsAt(Placing, way))
             {
                 return false;
             }
+            if (Placing == Part.Eyes) TakeAnEye(way);
+            else _upGrip = (Placing == Part.Mouth ? Face.MouthUp : Face.NoseUp) - AsideAndUp(way).y;
             _grip = Grip.ThePart;
             return true;
         }
@@ -86,8 +111,8 @@ namespace CityX.Character
                 return;
             }
             if (knob == Knob.Turn) TakeTheTurn(screenPosition);
-            else if (Placing == Part.Eyes) TakeTheEyesSize(screenPosition);
-            else TakeTheMouthsSize(screenPosition);
+            else if (Placing == Part.Mouth) TakeTheMouthsSize(screenPosition);
+            else TakeItsSize(screenPosition, Placing == Part.Eyes ? Face.EyesSize : Face.NoseSize);
             _grip = knob == Knob.Turn ? Grip.ItsTurn : Grip.ItsSize;
         }
 
@@ -103,24 +128,42 @@ namespace CityX.Character
             {
                 case Part.Eyes when _grip == Grip.ThePart: MoveTheEyes(way); break;
                 case Part.Eyes when _grip == Grip.ItsTurn: TurnTheEyes(screenPosition); break;
-                case Part.Eyes: SizeTheEyes(screenPosition); break;
-                case Part.Mouth when _grip == Grip.ThePart: MoveTheMouth(way); break;
+                case Part.Eyes: SizeEyes(SizeAt(screenPosition, Eyes.Smallest, Eyes.Largest)); break;
+                case Part.Mouth when _grip == Grip.ThePart: PlaceMouth(UpAt(way, Mouths.Lowest, Mouths.Highest), Face.MouthSize); break;
                 case Part.Mouth: SizeTheMouth(screenPosition); break;
+                case Part.Nose when _grip == Grip.ThePart: PlaceNose(UpAt(way, Noses.Lowest, Noses.Highest), Face.NoseSize); break;
+                case Part.Nose: PlaceNose(Face.NoseUp, SizeAt(screenPosition, Noses.Smallest, Noses.Largest)); break;
             }
             return true;
+        }
+
+        private int UpAt(Vector3 way, int lowest, int highest) => Mathf.Clamp(Mathf.RoundToInt(AsideAndUp(way).y + _upGrip), lowest, highest);
+
+        /// <summary>From the middle of the held eye, or of the nose, to a screen point.</summary>
+        private Vector2 FromItsMiddle(Vector2 screenPosition) => screenPosition - (Vector2)Camera.WorldToScreenPoint(InTheWorld(Vector2.zero));
+
+        private void TakeItsSize(Vector2 screenPosition, int size)
+        {
+            _knobGrip = Mathf.Max(1.0f, FromItsMiddle(screenPosition).magnitude);
+            _scaleThen = FacePart.ScaleOf(size);
+        }
+
+        private int SizeAt(Vector2 screenPosition, int smallest, int largest)
+        {
+            return Mathf.Clamp(FacePart.StepsTo(_scaleThen * FromItsMiddle(screenPosition).magnitude / _knobGrip), smallest, largest);
         }
 
         /// <summary>Puts the part back where it is first put, as big and as upright as it is then.</summary>
         public void ResetThePart()
         {
             if (Placing == Part.Eyes) ResetTheEyes();
-            else if (Placing == Part.Mouth) ResetTheMouth();
+            else if (Placing == Part.Mouth) PlaceMouth(0, 0);
+            else if (Placing == Part.Nose) PlaceNose(0, 0);
         }
 
         private void LookUnderThePointer(Vector2 screenPosition)
         {
-            PartUnderPointer = !PaintEnabled && HasThePart && OnTheHead(screenPosition, out Vector3 way)
-                && (Placing == Part.Eyes ? EyeAt(way) != 0 : IsTheMouthAt(way)) && !OverInterface();
+            PartUnderPointer = !PaintEnabled && OnTheHead(screenPosition, out Vector3 way) && IsAt(Placing, way) && !OverInterface();
         }
 
         /// <summary>Where the box round the part is in the world, for <see cref="BoxPoints"/> points one after another; false with the part round the back of the head.</summary>
@@ -147,22 +190,23 @@ namespace CityX.Character
             return Vector3.Dot((middle - HeadRenderer.transform.position).normalized, (Camera.transform.position - middle).normalized) > -RoundTheEdge;
         }
 
-        /// <summary>The place on the box that a knob hangs from, and one beyond it, the way it hangs: over an eye to turn it, at the outer corner to size the part.</summary>
+        /// <summary>The place on the box that a knob hangs from, and one beyond it, the way it hangs: over an eye to turn it, at a corner to size the part: a lower
+        /// one for the eyes and the nose, so the eyes stay in sight.</summary>
         public (Vector3 From, Vector3 To) KnobHangs(Knob knob)
         {
             Rect around = BoxOfThePart();
             (Vector2 from, Vector2 way) = knob == Knob.Turn ? (new Vector2(0.0f, around.yMax), Vector2.up)
-                : Placing == Part.Eyes ? (new Vector2(around.xMax, around.yMin), new Vector2(1.0f, -1.0f))
-                : (around.max, Vector2.one);
+                : Placing == Part.Mouth ? (around.max, Vector2.one)
+                : (new Vector2(around.xMax, around.yMin), new Vector2(1.0f, -1.0f));
             return (InTheWorld(from), InTheWorld(from + way * (around.height * 0.1f)));
         }
 
-        private Rect BoxOfThePart() => Placing == Part.Eyes ? EyeBox() : MouthBox();
+        private Rect BoxOfThePart() => Placing switch { Part.Eyes => EyeBox(), Part.Mouth => MouthBox(), _ => NoseBox() };
 
         /// <summary>A place in the part's own box, on the head.</summary>
         private Vector3 InTheWorld(Vector2 at)
         {
-            Vector3 way = Placing == Part.Eyes ? OnTheHeldEye(at) : OnTheHead(at);
+            Vector3 way = Placing switch { Part.Eyes => OnTheHeldEye(at), Part.Mouth => OnTheHead(at), _ => NoseShape.TurnTo(Face) * EyeShape.OnTheHead(at) };
             return HeadRenderer.transform.TransformPoint(way * FusedBodyShape.HeadRadius);
         }
 

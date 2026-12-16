@@ -264,7 +264,7 @@ namespace CityX.Tests
 
         /// <summary>The eyes held and dragged about the head, turned and sized by their knobs and flipped, and the mouth moved and sized, all with the mouse.</summary>
         [UnityTest]
-        public IEnumerator TheEyesAndTheMouthArePutByMouseAndSaved()
+        public IEnumerator TheEyesTheMouthAndTheNoseArePutByMouseAndSaved()
         {
             yield return Open(withHud: true);
             CharacterCreator creator = Object.FindFirstObjectByType<CharacterCreator>();
@@ -308,6 +308,13 @@ namespace CityX.Tests
             Assert.Greater(creator.Face.MouthUp, 1, "the mouth did not go up with the mouse");
             yield return Drag(Knob("FaceMouthSizeKnob"), Vector2.right * 12.0f);
             Assert.Greater(creator.Face.MouthSize, 1, "the knob does not make it bigger");
+
+            yield return Click("FacenoseChip");
+            yield return Click("NoseslitsButton");
+            yield return Drag(OnScreen(NoseShape.TurnTo(creator.Face) * Vector3.forward), Vector2.up * 12.0f);
+            Assert.Greater(creator.Face.NoseUp, 1, "the nose did not go up with the mouse");
+            yield return Drag(Knob("FaceNoseSizeKnob"), Vector2.one * 12.0f);
+            Assert.Greater(creator.Face.NoseSize, 1, "the knob does not make it bigger");
             Assert.AreEqual(0.0f, Quaternion.Angle(stood, creator.RotationPivot.localRotation), 0.01f, "the body was turned");
 
             FaceLook put = creator.Face;
@@ -316,6 +323,8 @@ namespace CityX.Tests
             FaceLook worn = FaceEyes.On(_player).Look;
             Assert.AreEqual((put.EyesApart, put.EyesUp, put.EyesTurn, true, put.EyesSize, put.MouthUp, put.MouthSize),
                 (worn.EyesApart, worn.EyesUp, worn.EyesTurn, worn.EyesFlipped, worn.EyesSize, worn.MouthUp, worn.MouthSize), "the player does not have the face that was made");
+            worn = FaceNose.On(_player).Look;
+            Assert.AreEqual((Noses.Slits, put.NoseUp, put.NoseSize), (worn.Nose, worn.NoseUp, worn.NoseSize), "nor the nose");
         }
 
         /// <summary>The pencil under the eyes, and a pupil drawn on its pad: a line follows the mouse from its first pixel, the body stays as it is, and SAVE puts it in the player's eyes.</summary>

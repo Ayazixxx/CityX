@@ -5,7 +5,7 @@ namespace CityX.Character
 {
     /// <summary>
     /// A click on a part of the face brings up its page (owner, 2026-12-16: "if you click the eyes or mouth, then the eye tab would pop up or the mouth
-    /// tab"). A click is a press let go where it was made: one that moves turns the body, drags the part or paints, as it does beside the face. On the WAR
+    /// tab"), the nose too. A click is a press let go where it was made: one that moves turns the body, drags the part or paints, as it does beside the face. On the WAR
     /// PAINT tab a press on a part therefore waits to see which it is, and the stroke then begins where the press was.
     /// </summary>
     public sealed partial class CharacterCreator
@@ -62,11 +62,11 @@ namespace CityX.Character
             {
                 return Part.None;
             }
-            if (HasAnEyeball ? Vector3.Angle(way, Vector3.forward) <= Iris.HalfAngle : HasEyes && EyeAt(way) != 0)
+            if (HasAnEyeball)
             {
-                return Part.Eyes;
+                return Vector3.Angle(way, Vector3.forward) <= Iris.HalfAngle ? Part.Eyes : Part.None;
             }
-            return HasAMouth && IsTheMouthAt(way) ? Part.Mouth : Part.None;
+            return IsAt(Part.Eyes, way) ? Part.Eyes : IsAt(Part.Nose, way) ? Part.Nose : IsAt(Part.Mouth, way) ? Part.Mouth : Part.None;   // (as they lie over each other)
         }
 
         /// <summary>Whether a triangle, as the brush counts them, is the skull's: they come after the skin's and before those of what a species has beyond it.</summary>

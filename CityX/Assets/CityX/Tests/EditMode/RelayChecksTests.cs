@@ -43,6 +43,10 @@ namespace CityX.Tests
             {
                 Assert.IsTrue(WithFace(new FaceLook { Eyes = eyes.Key }, Species.Robot), $"the eyes {eyes.Key}");
             }
+            foreach (FacePart nose in Noses.All)
+            {
+                Assert.IsTrue(WithFace(new FaceLook { Nose = nose.Key }, Species.Plastivore), $"the nose {nose.Key}");
+            }
             foreach (FacePart pupil in Pupils.All)
             {
                 Assert.IsTrue(WithFace(new FaceLook { Eyes = Eyes.Round, PupilShape = pupil.Key, DrawnPupil = new string('A', Pupils.LongestDrawing) }, Species.Human), $"the pupil {pupil.Key}");
@@ -64,6 +68,8 @@ namespace CityX.Tests
             Assert.IsFalse(WithMouth("not a mouth", Species.Human, Mouths.Ivory), "a mouth the game does not have");
             Assert.IsFalse(WithMouth(Mouths.Grin, Species.Robot, Mouths.Ivory), "a mouth its species cannot have");
             Assert.IsFalse(WithMouth(Mouths.Grin, Species.Human, new Color(1.0f, float.PositiveInfinity, 1.0f)), "teeth of a broken colour");
+            Assert.IsFalse(WithFace(new FaceLook { Nose = "not a nose" }, Species.Human), "a nose the game does not have");
+            Assert.IsFalse(WithFace(new FaceLook { Nose = Noses.Slits }, Species.Cyclops), "a nose its species cannot have");
             Assert.IsFalse(WithFace(new FaceLook { Eyes = "not eyes" }, Species.Human), "eyes the game does not have");
             Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round }, Species.Cyclops), "eyes its species cannot have");
             Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round, Pupil = new Color(float.NaN, 0.0f, 0.0f) }, Species.Human), "a pupil of a broken colour");

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace CityX.UI
 {
     /// <summary>
-    /// Putting the eyes, or the mouth, where they are wanted, on the pages of both (FacePage; owner, 2026-12-15: "get rid of the height and apart slider
+    /// Putting the eyes, the mouth or the nose where they are wanted, on the page of each (FacePage; owner, 2026-12-15: "get rid of the height and apart slider
     /// and just make it so i can hold click and drag it around wherever i want, and some way to rotate it as well as flip it"). While its page is up the
     /// part on the head is dragged (CharacterCreator.Placing), and has a box round it with knobs: one over an eye that turns them, one on the corner that
     /// sizes the part. FLIP and RESET are under the parts.
@@ -20,13 +20,13 @@ namespace CityX.UI
 
         public FaceBox Box;
 
-        [Tooltip("The knob that turns the part; none for the mouth.")]
+        [Tooltip("The knob that turns the part; only the eyes have one.")]
         public FaceKnob Turn;
 
         [Tooltip("The knob that sizes it.")]
         public FaceKnob Size;
 
-        [Tooltip("None for the mouth: both its halves are alike.")]
+        [Tooltip("Only the eyes have one: both halves of a mouth or a nose are alike.")]
         public Button Flip;
 
         public Button Reset;

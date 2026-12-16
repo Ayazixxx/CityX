@@ -8,9 +8,9 @@ namespace CityX.UI
     /// <summary>
     /// The creator's FACE tab (docs/CHARACTER_CREATOR.md): premade face parts for anybody who would rather not draw a face. A chip for each
     /// kind of part (FacePartCatalog: eyes, brows, mouth, nose, extras) and, under the lit chip, that kind's parts as pictures, laid out and
-    /// scrolled like the hairstyles (CreatorPageKit). The eyes (Core.Eyes) and the mouths (Core.Mouths) are worn at a click, and the eyes' page has
+    /// scrolled like the hairstyles (CreatorPageKit). The eyes (Core.Eyes), the mouths (Core.Mouths) and the noses (Core.Noses) are worn at a click, and the eyes' page has
     /// their pupils (Core.Pupils); the white of the eye is coloured and the pupil coloured or drawn in a box beside the page (PupilPanel), and
-    /// both pages put their part where it is wanted, on the head itself (FacePlacing); a kind with none yet says so, and the page says where a face is
+    /// each page puts its part where it is wanted, on the head itself (FacePlacing); a kind with none yet says so, and the page says where a face is
     /// drawn until then. Last, BEARD: the beards (CharacterHair.ValidBeards), worn at a click in the hair's colour (owner, 2026-11-22: "try making a few basic
     /// beard styles and put them into the editor"). Canvas units from the top of the creator's panel, under its tabs; for the title screen's
     /// creator and ReDraw's alike.
@@ -29,12 +29,14 @@ namespace CityX.UI
 
         public const string BeardNote = "Worn in the hair's colour: change it on the HAIR tab.";
 
-        /// <summary>The kinds whose parts are <see cref="Eyes.All"/> and <see cref="Mouths.All"/>, and <see cref="Pupils.All"/> on the eyes' page.</summary>
-        public const string EyesKey = "eyes", MouthKey = "mouth", PupilKey = "pupil";
+        /// <summary>The kinds whose parts are <see cref="Eyes.All"/>, <see cref="Mouths.All"/> and <see cref="Noses.All"/>, and <see cref="Pupils.All"/> on the eyes' page.</summary>
+        public const string EyesKey = "eyes", MouthKey = "mouth", NoseKey = "nose", PupilKey = "pupil";
 
         public const string EyesNote = "Drag an eye anywhere: both move together. The knobs turn them and size them. They blink.";
 
         public const string MouthNote = "Drag it up or down. The knob sizes it. It moves when you talk, fight and get hit.";
+
+        public const string NoseNote = "Drag it up or down. The knob sizes it.";
 
         private const float PicksNoteY = -424.0f, PicksNoteHeight = 42.0f;
 
@@ -48,7 +50,7 @@ namespace CityX.UI
 
         private const float KnobSize = 24.0f;
 
-        public const string ComingNote = "Premade brows and noses are coming. Until then, paint them on the WAR PAINT tab.";
+        public const string ComingNote = "Premade brows are coming. Until then, paint them on the WAR PAINT tab.";
 
         private const float NoteY = -374.0f;
 
@@ -97,7 +99,8 @@ namespace CityX.UI
                 chips.ChipLabels[i] = CreatorKit.Caption(face.transform, beard ? BeardChipLabel : category.Label, ChipLabelSize, CreatorKit.Paper);
                 chips.Panels[i] = beard ? BuildBeardPanel(page, creator)
                     : key == EyesKey ? BuildEyesPanel(page, creator)
-                    : key == MouthKey ? BuildMouthPanel(page, creator)
+                    : key == MouthKey ? BuildMiddlePanel(page, creator, FacePartTiles.Kind.Mouth, key, MouthNote, ButtonAction.Kind.CreatorMouth, CharacterCreator.Part.Mouth)
+                    : key == NoseKey ? BuildMiddlePanel(page, creator, FacePartTiles.Kind.Nose, key, NoseNote, ButtonAction.Kind.CreatorNose, CharacterCreator.Part.Nose)
                     : BuildPanel(page, category);
             }
             chips.Show(0);
@@ -148,10 +151,12 @@ namespace CityX.UI
             return kind == PupilKey && part == Pupils.Drawn ? ToolIcons.Build(ToolIcons.Pencil) : FaceIcons.For(kind, part);
         }
 
-        private static CanvasGroup BuildMouthPanel(Transform page, CharacterCreator creator)
+        /// <summary>The parts in the middle of the face, mouths or noses, and where on the head the one it has is.</summary>
+        private static CanvasGroup BuildMiddlePanel(Transform page, CharacterCreator creator, FacePartTiles.Kind kind, string key, string note, ButtonAction.Kind action,
+            CharacterCreator.Part part)
         {
-            (CanvasGroup group, _) = BuildPartsPanel(page, creator, FacePartTiles.Kind.Mouth, MouthKey, MouthNote, ButtonAction.Kind.CreatorMouth);
-            MakePlacing(group.transform, creator, CharacterCreator.Part.Mouth, 0.0f);
+            (CanvasGroup group, _) = BuildPartsPanel(page, creator, kind, key, note, action);
+            MakePlacing(group.transform, creator, part, 0.0f);
             return group;
         }
 

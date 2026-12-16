@@ -41,6 +41,11 @@ namespace CityX.Core
 
         public Color Teeth;
 
+        /// <summary>One of <see cref="Noses.All"/>'s keys, and where it is and how big, as the mouth's are.</summary>
+        public string Nose;
+
+        public int NoseUp, NoseSize;
+
         /// <summary>A face with no premade part: only what is painted on it.</summary>
         public static FaceLook None => default(FaceLook).On(Species.Human);
 
@@ -76,12 +81,15 @@ namespace CityX.Core
             FaceLook look = this;
             if (!Core.Eyes.Fits(look.Eyes, species)) look.Eyes = Core.Eyes.None;
             if (!Mouths.Fits(look.Mouth, species)) look.Mouth = Mouths.None;
+            if (!Noses.Fits(look.Nose, species)) look.Nose = Noses.None;
             look.EyesApart = Mathf.Clamp(look.EyesApart, Core.Eyes.Nearest, Core.Eyes.Furthest);
             look.EyesUp = Mathf.Clamp(look.EyesUp, Core.Eyes.Lowest, Core.Eyes.Highest);
             look.EyesTurn = Core.Eyes.TurnOf(look.EyesTurn);
             look.EyesSize = Mathf.Clamp(look.EyesSize, Core.Eyes.Smallest, Core.Eyes.Largest);
             look.MouthUp = Mathf.Clamp(look.MouthUp, Mouths.Lowest, Mouths.Highest);
             look.MouthSize = Mathf.Clamp(look.MouthSize, Mouths.Smallest, Mouths.LargestOf(look.Mouth));
+            look.NoseUp = Mathf.Clamp(look.NoseUp, Noses.Lowest, Noses.Highest);
+            look.NoseSize = Mathf.Clamp(look.NoseSize, Noses.Smallest, Noses.Largest);
             if (!Pupils.Exists(look.PupilShape)) look.PupilShape = Pupils.Circle;
             if (look.DrawnPupil == null || look.DrawnPupil.Length > Pupils.LongestDrawing) look.DrawnPupil = string.Empty;
             look.EyeWhite = Chosen(look.EyeWhite, Core.Eyes.White);
@@ -98,12 +106,13 @@ namespace CityX.Core
         {
             return Eyes == other.Eyes && EyesApart == other.EyesApart && EyesUp == other.EyesUp && EyesTurn == other.EyesTurn && EyesFlipped == other.EyesFlipped
                 && EyesSize == other.EyesSize && PupilShape == other.PupilShape && DrawnPupil == other.DrawnPupil && EyeWhite == other.EyeWhite && Pupil == other.Pupil && Iris == other.Iris
-                && Mouth == other.Mouth && MouthUp == other.MouthUp && MouthSize == other.MouthSize && Teeth == other.Teeth;
+                && Mouth == other.Mouth && MouthUp == other.MouthUp && MouthSize == other.MouthSize && Teeth == other.Teeth
+                && Nose == other.Nose && NoseUp == other.NoseUp && NoseSize == other.NoseSize;
         }
 
         public override bool Equals(object other) => other is FaceLook look && Equals(look);
 
         public override int GetHashCode() => HashCode.Combine(Eyes, HashCode.Combine(EyesApart, EyesUp, EyesTurn, EyesFlipped, EyesSize), PupilShape, DrawnPupil,
-            HashCode.Combine(EyeWhite, Pupil, Iris), HashCode.Combine(Mouth, MouthUp, MouthSize, Teeth));
+            HashCode.Combine(EyeWhite, Pupil, Iris), HashCode.Combine(Mouth, MouthUp, MouthSize, Teeth), HashCode.Combine(Nose, NoseUp, NoseSize));
     }
 }
