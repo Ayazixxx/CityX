@@ -157,6 +157,10 @@ namespace CityX.Character
                 species = Species.Human;
             }
             _species = species;
+            if (body.TryGetComponent(out PlayerVitals vitals))
+            {
+                vitals.BecameSpecies(species);
+            }
 
             LoseParts();
             foreach (Renderer surface in BodySurface.Renderers(body))

@@ -12,8 +12,8 @@
 #     where it is first put; the game moves the arm by how far off this face's own is, opens it and draws the pour (PlayerLocomotion.Drinking, DrinkPour);
 #   * the arm comes down a little and the hand lets the can drop (CanDrinker.DropSeconds), and the arm hangs again.
 #
-# Needs the rig, ../game_frames.py, the solver (OCTASLASH_NO_BAKE), ../planted_feet.py, ../FistCombo/fist_pose.py, ../wrist_turn.py and ../head_carry.py
-# loaded first, and CAN_HOLD (the can in the right hand bone's frame, as the game holds it); can_drink_build.py does all of it.
+# Needs the rig, ../game_frames.py, the solver (OCTASLASH_NO_BAKE), ../planted_feet.py, ../FistCombo/fist_pose.py, ../wrist_turn.py, ../head_carry.py and
+# ../standing_clips.py loaded first, and CAN_HOLD (the can in the right hand bone's frame, as the game holds it); can_drink_build.py does all of it.
 #
 # Positions in the character's own frame (Unity axes: x right, y up, z forward, metres, the ground at y 0).
 
@@ -185,19 +185,6 @@ def build_keys():
     ] + ([(1.0, dict(DRINK["end"]), "smooth")] if DRINK["kept"] else [(at(3.28), let_go, "smooth"), (1.0, STAND, "smooth")])
 
 
-# The feet stay planted where they stand: a drink is taken standing, and walking the legs are the walk's (the game's driver).
-STANCE_LEAD, STANCE_REAR = (-STANCE_X, 0.0), (STANCE_X, 0.0)
-
-
-def drink_pose(keys, t01, stats):
-    s = sample(keys, t01)
-    P, hips_at, body = body_pose(s, 1.0)
-    for leg, start in (("l", STANCE_LEAD), ("r", STANCE_REAR)):
-        hip_b = U(*hips_at) + body @ (HEAD["thigh_" + leg] - HEAD["hips"])
-        P[leg + "_leg"] = planted_leg(leg, to_unity(hip_b), [], start, t01 * SECONDS, 0.0, hips_at.z, 28.0, stats)
-    return P
-
-
 # THE DRINKS (each its own clip, 3.5 s): how the right hand holds it (the game's hold: keep in step), its rim, where the left hand pinches it shut and
 # where that has gone once open, whether it stays in the hand after (the can is let fall; the PHIZZ bottle, drunk empty, is kept as a weapon: owner),
 # its carry (the first frame: the game holds the arm there while it is in hand) and where it is opened. The can's tab swings up on its rivet; the
@@ -214,50 +201,9 @@ DRINKS = [
 
 def bake_drinks():
     """Every drink's clip, one after another on one action; returns {name: (first frame, frames)}."""
-    global DRINK
-    if rig.animation_data and rig.animation_data.action:
-        old = rig.animation_data.action
-        rig.animation_data.action = None
-        bpy.data.actions.remove(old)
-    rig.animation_data_create()
-    action = bpy.data.actions.new("Drinks")
-    rig.animation_data.action = action
-    scene = bpy.context.scene
-    scene.timeline_markers.clear()
-    frames = int(round(SECONDS * FPS))
-    previous = {}
-    stats = {"reach": 0.0}
-    spans = {}
-    start = 0
-    for drink in DRINKS:
+    def keys_of(drink):
+        global DRINK
         DRINK = drink
-        keys = build_keys()
-        scene.timeline_markers.new(drink["name"], frame=start)
-        for i in range(frames):
-            t01 = i / float(frames - 1)
-            D, pos = solve(drink_pose(keys, t01, stats))
-            turn_wrist(D, pos, sample_wrist(keys, t01))
-            turn_left_hand(D, keys, t01)
-            carry_head(D, pos, keys, t01)
-            apply_pose(locals_of(D), pos["hips"])
-            for n in ORDER:
-                pb = rig.pose.bones[n]
-                q = pb.rotation_quaternion.copy()
-                if n in previous and previous[n].dot(q) < 0.0:
-                    q = -q
-                pb.rotation_quaternion = q
-                previous[n] = q
-                pb.keyframe_insert("rotation_quaternion", frame=start + i, group=n)
-                if PARENT[n] is None:
-                    pb.keyframe_insert("location", frame=start + i, group=n)
-        spans[drink["name"]] = (start, frames)
-        start += frames
-    scene.timeline_markers.new("end", frame=start)
-    for fc in action.fcurves:
-        for kp in fc.keyframe_points:
-            kp.interpolation = 'LINEAR'
-    scene.render.fps = FPS
-    scene.frame_start = 0
-    scene.frame_end = start - 1
-    scene.frame_set(0)
-    return spans
+        return build_keys()
+
+    return bake_standing("Drinks", [(drink["name"], SECONDS, lambda drink=drink: keys_of(drink)) for drink in DRINKS], turn_left_hand)

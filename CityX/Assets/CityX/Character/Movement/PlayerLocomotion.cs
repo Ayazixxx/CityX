@@ -961,7 +961,7 @@ namespace CityX.Character
             // The arm's swing of a throw (PlayerLocomotion.Throw.cs).
             ApplyThrowSwing();
             // A drink's lip over this face's own mouth, poured in (PlayerLocomotion.Drinking.cs).
-            ApplyPour();
+            ApplyToTheMouth();
             // The fingers close round whatever each hand holds (HandGrip), last: they hang off the posed hands.
             ApplyFingerGrips();
             if (IsSitting)

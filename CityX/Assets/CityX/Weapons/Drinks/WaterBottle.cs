@@ -37,7 +37,7 @@ namespace CityX.Weapons
         public override float HealAmount => Heal;
         public override float HealSeconds => Seconds;
         protected override string LeavesItemId => EmptyItemId;
-        protected override Color Liquid => WaterColour;
+        public override Color Liquid => WaterColour;
         protected override float HandOpened => WaterBottleShape.LabelRadius / PlasticBottleShape.BodyRadius * FingersOpened;
         protected override Vector3 HoldPosition => HoldOf(WaterBottleShape.Taller * WaterBottleShape.Scale, Wider);
         protected override float Height => WaterBottleShape.Height * WaterBottleShape.Scale;

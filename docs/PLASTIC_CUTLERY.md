@@ -9,7 +9,8 @@ but slightly less." And, while it was being built: "make them also break after 1
 
 - **Plastic Fork, Plastic Spoon, Plastic Knife** (`plastic_fork`, `plastic_spoon`, `plastic_knife`): Common, one-handed, fought as the
   butter knife is (a dull knife: the knife's quick moves, no edge, nothing cut off). A blow is **3** (`KnifeRules.PlasticDamage`; the
-  butter knife's is 4).
+  butter knife's is 4), and **6** from a Plastivore's hand, a player's or one in the street (docs/SPECIES.md).
+- **A Plastivore eats it**, whole or snapped (docs/SPECIES.md, "Eating").
 - **It snaps** on the **third blow it lands** (`KnifeRules.PlasticBlows`), or the **first blow its guard stops** (a held guard, a parry
   or a lucky block; a blow a raised shield took does not count). Its end flies off spinning, there is a crack, and the hand is empty.
 - **What is left** goes into the bag as **Broken Plastic Fork / Spoon / Knife** (`broken_plastic_*`): junk, which nothing can hold or

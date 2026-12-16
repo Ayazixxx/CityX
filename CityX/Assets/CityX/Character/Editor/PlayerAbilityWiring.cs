@@ -153,6 +153,7 @@ namespace CityX.CharacterEditor
             GetOrAdd<Drinker>(player);
             // --- and a drink from the hotbar: its key takes one out of the bag and drinks it (the player's own input; others see the drinking above).
             GetOrAdd<QuickDrink>(player);
+            GetOrAdd<Eater>(player);   // eating (a Plastivore's plastic), seen by other players (docs/SPECIES.md)
 
             // --- the RPG's rockets as other players see them (2026-11-19, docs/RPG.md): a copy fires the same rocket, and it bursts where it did.
             GetOrAdd<RocketLauncher>(player);

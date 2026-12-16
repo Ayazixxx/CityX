@@ -22,7 +22,7 @@ namespace CityX.Weapons
         public override float HealAmount => Heal;
         public override float HealSeconds => Seconds;
         public override Nourishment Nourishes => Nourishment.Oil;
-        protected override Color Liquid => OilColour;
+        public override Color Liquid => OilColour;
         protected override bool Throwable => false;
     }
 }

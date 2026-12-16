@@ -5,7 +5,7 @@ namespace CityX.Character
     /// <summary>
     /// How far open a mouth is from moment to moment, 0 shut to 1 open: at rest as its shape rests, opening and closing with the player's voice
     /// while they talk, and for an instant away from its rest when the body strikes or is struck (a slit shouts; a grin, open already, bites
-    /// shut). Held open for a drink poured into it; slack on the dead.
+    /// shut). Held open for a drink poured into it, opened and shut on a thing eaten; slack on the dead.
     /// </summary>
     public sealed class MouthMotion
     {
@@ -31,6 +31,9 @@ namespace CityX.Character
         /// <summary>How fast it follows a voice and goes back to its rest, a second.</summary>
         private const float TalkPerSecond = 14.0f, RestPerSecond = 6.0f;
 
+        /// <summary>How fast a jaw goes that bites and chews, a second.</summary>
+        private const float ChewPerSecond = 16.0f;
+
         /// <summary>
         /// A voice has stopped when nothing as loud as this has come for so long, seconds: shut between words, at rest again after them. An open
         /// microphone sends a quiet room too, which is no voice at all.
@@ -48,6 +51,9 @@ namespace CityX.Character
 
         /// <summary>A drink is being poured into it: wide open, or left so, whatever else there is to do with it.</summary>
         public bool Drinks { get; set; }
+
+        /// <summary>Something is being eaten: how far open the jaw is to be for it this moment, 0 shut to 1 wide; null when nothing is.</summary>
+        public float? Chews { get; set; }
 
         public MouthMotion(bool restsOpen)
         {
@@ -80,6 +86,11 @@ namespace CityX.Character
             else if (Drinks)
             {
                 target = 1.0f;
+            }
+            else if (Chews.HasValue)
+            {
+                target = Chews.Value;
+                perSecond = ChewPerSecond;
             }
             else if (_actLeft > 0.0f)
             {

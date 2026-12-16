@@ -196,7 +196,19 @@ namespace CityX.Character
         private float _highestAirborneY;
         private bool _wasAirborne;
 
-        public float MaxHealth => _networkMaxHealth > 0.0f ? _networkMaxHealth : BaseMaxHealth + Stats.Effect(StatId.MaxHealth);
+        public float MaxHealth => _networkMaxHealth > 0.0f ? _networkMaxHealth : (BaseMaxHealth + Stats.Effect(StatId.MaxHealth)) * _healthTimes;
+
+        /// <summary>How much health its species has beside everybody's (SpeciesTraits.HealthTimes).</summary>
+        private float _healthTimes = 1.0f;
+
+        /// <summary>The body has become <paramref name="species"/> (SpeciesBody.Wear): the health that has, as hurt as it was.</summary>
+        public void BecameSpecies(string species)
+        {
+            float share = _health / MaxHealth;
+            _healthTimes = SpeciesTraits.HealthTimes(species);
+            _health = share * MaxHealth;
+        }
+
         public float MaxStamina => BaseMaxStamina + Stats.Effect(StatId.MaxStamina);
 
         public float Health => _health;

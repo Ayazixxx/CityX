@@ -1,7 +1,7 @@
 # Species
 
 What a character is: chosen on the creator's SPECIES page, kept in its save, shown to every other player. It changes the body, and what that
-body is good and bad at: one species at a time (owner, 2026-12-16: "yes start on the abilities"), the robot so far. The plan for the rest and
+body is good and bad at: one species at a time (owner, 2026-12-16: "yes start on the abilities"), the robot and the plastivore so far. The plan for the rest and
 for starter factions is in `GAME_DESIGN.md`.
 
 Owner, 2026-12-15: "make the species select in the creator with the lizard people, humans, and plastivores. leave the rest as coming soon", and the
@@ -57,8 +57,31 @@ yet). Healing spells and the slow healing everybody has work on every species.
 - **Oil heals it, food and soda do not.** The **Oil Can** (`/give oil`) is the PHIZZ can painted red, opened and drunk the same way, and heals as much. It does
   nothing for anybody else. Drinking the wrong one works, heals nothing and says so. What a thing is to whoever swallows it is `HeldDrink.Nourishes`.
 
-Tests: `SpeciesTraitsTests`, `RobotPlayTests`, `NetworkedPlayerStateSyncPlayTests.WaterThroughTheRelayHurtsAnotherPlayersRobotMore`. Pictures:
-`PhizzCanCapture.RenderTheOilCanDrink`, `SpeciesCapture.RenderTheSpeciesInTheCreator`.
+**The plastivore** (owner, 2026-12-14 to 16: plastic heals it and no other food does; double damage with plastic weapons):
+
+- **Eating plastic heals it, food, soda and oil do not.** See "Eating" below.
+- **A plastic weapon hits twice as hard from its hand** (`SwordWeapon.PlasticTimes`): the fork, spoon and knife do 6 a blow in place of 3, the Plastivores in the
+  street too. They snap as soon as in anybody's hand.
+- **It has a tenth less health** (mine, for how thin it is; the owner has not been asked), its Max Health stat's share too (`PlayerVitals.BecameSpecies`).
+
+Tests: `SpeciesTraitsTests`, `RobotPlayTests`, `EaterPlayTests`, `EdiblesTests`, `NetworkedPlayerStateSyncPlayTests.WaterThroughTheRelayHurtsAnotherPlayersRobotMore`.
+Pictures: `PhizzCanCapture.RenderTheOilCanDrink`, `EatCapture.RenderAPlastivoreEating`, `SpeciesCapture.RenderTheSpeciesInTheCreator`.
+
+## Eating
+
+`Character/Stats/Edibles` lists every thing that is eaten out of the hand, what it is (`Nourishment`) and how much it heals; only plastic so far. All numbers are
+mine: over 10 s, snapped cutlery 25, whole cutlery 40, the plastic bag 40, a small bottle 60, the litre water bottle 80, the two-litre 120 (a can of PHIZZ heals anybody
+else 80). Full or empty a bottle is the same: what is in it splashes out at the first bite.
+
+- **How:** a click in the bag on a thing nothing can hold (an empty bottle, the bag, a snapped fork); **E** with the mouse over any of them (a click takes a fork or
+  a full bottle in the hand); or its hotbar key, put there as a drink is. Whoever it does not heal cannot eat it and is told whose food it is.
+- **What is seen** (`Weapons/Food/Eater`): what is in the hand goes away, the thing comes out of the hip pocket, goes to this face's own mouth wherever it is
+  (`PlayerLocomotion.BringToMouth`, as a drink does), and is bitten off in three goes, really shorter after each (`BittenMesh`), the jaw opening for each bite,
+  shutting on it and chewing. 2.3 s; then the hand has back what it held. One walks on through it.
+- **It is used up and begins to heal at the first bite** (0.64 s). Left off before that (another weapon taken in the hand), nothing is lost.
+- **The clip** is one full-body one made in Blender (`SourceArt/Eat`: `eat_build.py -- --render <folder> --export <json>`, into `Character/Resources/Eat`), on a
+  stick 42 cm long; `EatenThing` stands any item's own model up out of the fist, crumpled if it is too wide for a hand, and the game moves the arm by the difference.
+- **Other players** are told what is being eaten (`IReplicatedAbility` "eat"), and their copy of the body eats the same and heals nobody.
 
 ## In the creator
 
@@ -84,7 +107,8 @@ ReDraw has no SPECIES page: what somebody is was settled when they were made (my
 - The gas can cannot be drunk from: only the oil can heals a robot (the owner's words are "fuel and oil").
 - Nothing in the city carries or holds an oil can yet.
 - Rain does nothing more to a robot than to anybody.
-- The lizard, the plastivore, the cyclops and the human have only their looks.
+- The lizard, the cyclops and the human have only their looks.
+- The Plastivores in the street do not eat.
 - Nobody in the city is a lizard person, a robot or a cyclops.
 - A cyclops's iris is blue until its player picks another colour on the FACE tab's EYES page (PUPIL COLOUR, `FACE_PARTS.md`).
 - A cyclops can have hair or a beard, as anybody can; nothing was made to suit it.

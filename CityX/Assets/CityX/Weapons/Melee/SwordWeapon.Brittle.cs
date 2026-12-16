@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using CityX.Items;
 using UnityEngine;
 
@@ -20,6 +21,9 @@ namespace CityX.Weapons
         [SerializeField] private bool _plastic;
 
         public bool Plastic { get => _plastic; set => _plastic = value; }
+
+        /// <summary>How many times over, in the hand of whoever holds it: a plastivore's hits harder with it.</summary>
+        private float PlasticTimes => _brittleHolder != null ? SpeciesTraits.PlasticWeaponTimes(SpeciesBody.Of(_brittleHolder)) : 1.0f;
 
         /// <summary>How many landed blows it lasts (0: it never snaps).</summary>
         [SerializeField] private int _blowsToSnap;

@@ -80,7 +80,7 @@ Mixamo "Drinking", mirrored) and nothing was seen to come out.
 
 - **The clip** is made for one mouth, 22 degrees down the front of the head, and for the small drinks. The bottles come in from the side, 60 degrees round to
   the right: long as they are, the arm cannot hold one up straight ahead. Drunk, they go out ahead before they come down, or the neck went through the face.
-- **This face's mouth** (`PlayerLocomotion.Drinking`, asked for by `DrinkPour`): the head tips further back for a low mouth and less for a high one (half the
+- **This face's mouth** (`PlayerLocomotion.BringToMouth`, asked for by `DrinkPour`): the head tips further back for a low mouth and less for a high one (half the
   difference), and the arm goes by as much as this mouth is elsewhere than the clip's, and this drink's lip elsewhere in the hand than the small one's
   (`HeldDrink.Lip`, `ClipLip`; so the wide bottles are poured from their own mouths now, not from beside them). It allows for the head set back by
   `BodyPosture`, which the clip knows nothing of.

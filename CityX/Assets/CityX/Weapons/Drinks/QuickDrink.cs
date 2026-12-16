@@ -8,7 +8,7 @@ namespace CityX.Weapons
     /// A DRINK FROM THE HOTBAR (owner, 2026-11-23: "make it so drinks can be equipped in the hotbar ant it appears and does the drinking animation
     /// immediately"; docs/PHIZZ_CAN.md): its key puts away what is in the hand, takes one out of the bag and drinks it at once; once it is drunk the hand
     /// has back what it held (what is left of the drink, the empty bottle, goes in the bag). On the player's body; other players see the drink in the hand
-    /// and the drinking as they see any (the equipment, Drinker).
+    /// and the drinking as they see any (the equipment, Drinker). What a body can eat its key eats instead, a plastic bottle and all (Eater).
     /// </summary>
     public sealed class QuickDrink : MonoBehaviour
     {
@@ -45,12 +45,16 @@ namespace CityX.Weapons
             }
         }
 
-        /// <summary>Drinks one <paramref name="itemId"/> now. False if it cannot (a drink going, none in the bag or the hand, the bag full).</summary>
+        /// <summary>Drinks or eats one <paramref name="itemId"/> now. False if it cannot (one going already, none in the bag or the hand, the bag full).</summary>
         public bool Use(string itemId)
         {
+            if (TryGetComponent(out Eater eater) && (eater.Eating || eater.CanEat(itemId)))
+            {
+                return eater.Eat(itemId);
+            }
             var inventory = GetComponent<Inventory>();
             var drinker = GetComponent<Drinker>();
-            if (inventory == null || drinker == null || drinker.Drinking || !Hotbar.IsBarItem(itemId))
+            if (inventory == null || drinker == null || drinker.Drinking || !Hotbar.IsDrink(itemId))
             {
                 return false;
             }

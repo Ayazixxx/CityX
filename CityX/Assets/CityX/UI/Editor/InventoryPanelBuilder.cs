@@ -35,7 +35,6 @@ namespace CityX.UIEditor
 
         private const float PanelMargin = 60.0f;
         private const string TitleText = "INVENTORY";
-        private const string HintText = "[I] close   ·   click: equip or unequip   ·   right-click: drop one (Shift: 10)";
 
         private const int StorageColumns = 5;
         private const float StoragePitch = 84.0f;
@@ -104,13 +103,14 @@ namespace CityX.UIEditor
             titleRect.sizeDelta = new Vector2(300.0f, 30.0f);
             title.alignment = TextAnchor.UpperLeft;
 
-            Text hint = UiKit.MakeText(panel.transform, "Hint", HintText, 13, HintColour);
+            Text hint = UiKit.MakeText(panel.transform, "Hint", InventoryPanelView.HintText, 13, HintColour);
+            view.Hint = hint;
             var hintRect = (RectTransform)hint.transform;
             hintRect.anchorMin = new Vector2(1.0f, 0.0f);
             hintRect.anchorMax = new Vector2(1.0f, 0.0f);
             hintRect.pivot = new Vector2(1.0f, 0.0f);
             hintRect.anchoredPosition = new Vector2(-24.0f, 16.0f);
-            hintRect.sizeDelta = new Vector2(460.0f, 20.0f);
+            hintRect.sizeDelta = new Vector2(700.0f, 20.0f);
             hint.alignment = TextAnchor.LowerRight;
 
             Text equipLabel = UiKit.MakeText(panel.transform, "EquipLabel", "EQUIPPED", 14, LabelColour);

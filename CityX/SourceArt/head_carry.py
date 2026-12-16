@@ -14,5 +14,9 @@ def nodding(k, nod=NOD):
 
 def carry_head(D, pos, keys, t01):
     """The solved neck tipped forward by the keys' `nod` at a share of the move (eased as the shoulders are), the head's own turn kept."""
-    D["neck"] = D["neck"] @ pitch(sample_field(keys, t01, "nod", 0.0, 1.6))
+    tip_neck(D, pos, sample_field(keys, t01, "nod", 0.0, 1.6))
+
+
+def tip_neck(D, pos, degrees):
+    D["neck"] = D["neck"] @ pitch(degrees)
     pos["head"] = child_head(D, pos, "head", "neck")

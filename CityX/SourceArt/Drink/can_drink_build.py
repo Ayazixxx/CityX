@@ -8,17 +8,13 @@ import os
 import sys
 
 import bpy
-import numpy as np
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE_ART = os.path.dirname(HERE)
 OCTASLASH = os.path.join(SOURCE_ART, "Octaslash")
-FIREARMS = os.path.join(SOURCE_ART, "Firearms")
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
-MOMENTS = 12
-PICTURE = 360
 
 
 def run(path):
@@ -90,6 +86,7 @@ run(os.path.join(SOURCE_ART, "planted_feet.py"))
 run(os.path.join(SOURCE_ART, "FistCombo", "fist_pose.py"))
 run(os.path.join(SOURCE_ART, "wrist_turn.py"))
 run(os.path.join(SOURCE_ART, "head_carry.py"))
+run(os.path.join(SOURCE_ART, "standing_clips.py"))
 run(os.path.join(HERE, "can_drink.py"))
 SPANS = bake_drinks()
 if SWORD in bpy.data.objects:
@@ -101,44 +98,11 @@ if "--export" in args:
     run(os.path.join(OCTASLASH, "octaslash_export.py"))
 
 if "--render" in args:
-    run(os.path.join(FIREARMS, "firearm_render.py"))
-    out_dir = args[args.index("--render") + 1]
-    os.makedirs(out_dir, exist_ok=True)
-    scene = bpy.context.scene
-    _workbench(scene, size=(PICTURE, PICTURE))
-    floor = bpy.data.meshes.new("Floor")
-    floor.from_pydata([(-12, -12, 0), (12, -12, 0), (12, 12, 0), (-12, 12, 0)], [], [(0, 1, 2, 3)])
-    scene.collection.objects.link(bpy.data.objects.new("Floor", floor))
-    # Blender axes: the character faces -Y, its right is -X, up is +Z.
-    VIEWS = (
-        ("game", Vector((-0.87, 5.0, 2.9)), Vector((-0.5, -1.0, 1.5)), 50.0),
-        ("front", Vector((-2.0, -5.0, 2.2)), Vector((-0.2, 0.0, 1.8)), 32.0),
-        ("side", Vector((-6.0, -0.6, 2.1)), Vector((0.0, -0.2, 1.8)), 30.0),
-        ("face", Vector((-1.4, -1.9, 2.4)), Vector((-0.1, -0.2, 2.1)), 34.0),
-    )
+    run(os.path.join(SOURCE_ART, "clip_sheet.py"))
+
+    def show(name, seconds):
+        for shown, stand_in in STAND_INS.items():
+            stand_in.hide_render = shown != name or (seconds > 3.26 and name == "can_drink")
+
     # Hand-picked moments (seconds): the reach, the tab, the sip, the gulp, the drop.
-    SECONDS_SHOWN = (0.0, 0.32, 0.44, 0.75, 1.36, 1.6, 1.95, 2.25, 2.55, 2.9, 3.28, 3.49)
-    for name, (first, frames) in SPANS.items():
-        sheet = np.zeros((PICTURE * len(VIEWS), PICTURE * len(SECONDS_SHOWN), 4), dtype=np.float32)
-        for i, seconds in enumerate(SECONDS_SHOWN):
-            scene.frame_set(first + min(frames - 1, int(round(seconds * FPS))))
-            for shown, stand_in in STAND_INS.items():
-                stand_in.hide_render = shown != name or (seconds > 3.26 and name == "can_drink")
-            bpy.context.view_layer.update()
-            for row, (view, position, target, fov) in enumerate(VIEWS):
-                _camera(scene, position, target, fov)
-                path = os.path.join(out_dir, "_shot.png")
-                scene.render.filepath = path
-                bpy.ops.render.render(write_still=True)
-                shot = bpy.data.images.load(path)
-                pixels = np.array(shot.pixels[:], dtype=np.float32).reshape(PICTURE, PICTURE, 4)
-                bpy.data.images.remove(shot)
-                top = (len(VIEWS) - 1 - row) * PICTURE
-                sheet[top:top + PICTURE, i * PICTURE:(i + 1) * PICTURE] = pixels
-        out = bpy.data.images.new(name, PICTURE * len(SECONDS_SHOWN), PICTURE * len(VIEWS), alpha=True)
-        out.pixels = sheet.ravel()
-        out.filepath_raw = os.path.join(out_dir, name + ".png")
-        out.file_format = 'PNG'
-        out.save()
-    os.remove(os.path.join(out_dir, "_shot.png"))
-    print("rendered to", out_dir)
+    render_sheets(SPANS, (0.0, 0.32, 0.44, 0.75, 1.36, 1.6, 1.95, 2.25, 2.55, 2.9, 3.28, 3.49), args[args.index("--render") + 1], show)

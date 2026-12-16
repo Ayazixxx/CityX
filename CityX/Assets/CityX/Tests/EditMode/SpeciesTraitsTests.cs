@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CityX.Tests
 {
-    /// <summary>What each species is good and bad at (docs/SPECIES.md), as rules; on the body itself: RobotPlayTests.</summary>
+    /// <summary>What each species is good and bad at (docs/SPECIES.md), as rules; on the body itself: RobotPlayTests, EaterPlayTests.</summary>
     public sealed class SpeciesTraitsTests
     {
         [Test]
@@ -22,16 +22,33 @@ namespace CityX.Tests
                 Assert.AreEqual(1.0f, SpeciesTraits.DamageTimes(species.Key, BlowElement.None), species.Key);
                 Assert.AreEqual(robot ? SpeciesTraits.RobotElementTimes : 1.0f, SpeciesTraits.DamageTimes(species.Key, BlowElement.Water), species.Key);
                 Assert.AreEqual(robot ? SpeciesTraits.RobotElementTimes : 1.0f, SpeciesTraits.DamageTimes(species.Key, BlowElement.Electricity), species.Key);
-                Assert.AreEqual(robot, SpeciesTraits.IsHealedBy(species.Key, Nourishment.Oil), species.Key);
-                Assert.AreEqual(!robot, SpeciesTraits.IsHealedBy(species.Key, Nourishment.Food), species.Key);
             }
         }
 
         [Test]
-        public void WhatTheCreatorSaysOfTheRobotsWeaknessIsItsNumber()
+        public void EachIsHealedByItsOwnFoodAndTheTwoWithOneOfTheirOwnAreToldSo()
+        {
+            foreach (Species.Entry species in Species.All)
+            {
+                bool robot = species.Key == Species.Robot, plastivore = species.Key == Species.Plastivore;
+                Assert.AreEqual(robot, SpeciesTraits.IsHealedBy(species.Key, Nourishment.Oil), species.Key);
+                Assert.AreEqual(plastivore, SpeciesTraits.IsHealedBy(species.Key, Nourishment.Plastic), species.Key);
+                Assert.AreEqual(!robot && !plastivore, SpeciesTraits.IsHealedBy(species.Key, Nourishment.Food), species.Key);
+                Assert.AreEqual(robot || plastivore, SpeciesTraits.WhatHeals(species.Key).Length > 0, species.Key);
+                Assert.AreEqual(plastivore ? SpeciesTraits.PlastivoreHealthTimes : 1.0f, SpeciesTraits.HealthTimes(species.Key), species.Key);
+                Assert.AreEqual(plastivore ? SpeciesTraits.PlastivorePlasticTimes : 1.0f, SpeciesTraits.PlasticWeaponTimes(species.Key), species.Key);
+            }
+        }
+
+        [Test]
+        public void WhatTheCreatorSaysOfThemIsTheirNumbers()
         {
             string said = string.Join("\n", SpeciesTraits.Lines(Species.Robot));
             StringAssert.Contains(Mathf.RoundToInt((SpeciesTraits.RobotElementTimes - 1.0f) * 100.0f) + "% more", said);
+            said = string.Join("\n", SpeciesTraits.Lines(Species.Plastivore));
+            StringAssert.Contains(Mathf.RoundToInt((1.0f - SpeciesTraits.PlastivoreHealthTimes) * 100.0f) + "% less health", said);
+            StringAssert.Contains("double", said);
+            Assert.AreEqual(2.0f, SpeciesTraits.PlastivorePlasticTimes);
         }
 
         [Test]

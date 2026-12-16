@@ -94,9 +94,14 @@ def fit_hand(k, hand_wanted, name="the grab", bone="spine", rest=SPINE_REST):
     """Moves key `k`'s right wrist, and turns its hand on the forearm, to where `hand_wanted(frame)` has the hand (both the game's frames; `frame` is `bone`'s as the key
     poses it, `rest` its place at the rig's rest: the spine, where a carried thing hangs, or the head, where a drink is put to the mouth). Returns the wrist's turn."""
     best = None
+    def frame(D, pos):
+        if bone == "head" and k.get("nod"):
+            tip_neck(D, pos, k["nod"])   # the head where the bake carries it (head_carry.py), not straight on its neck
+        return unity_frame(D, pos, bone, rest)
+
     for _ in range(3):
         D, pos = _solved_key(k, True)
-        wanted = hand_wanted(unity_frame(D, pos, bone, rest))
+        wanted = hand_wanted(frame(D, pos))
         k["fist"] = V(*wanted.to_translation())
         D, pos = _solved_key(k, False)
         # The hand's turn on the forearm, in the rig's own terms: wanted = forearm @ local.
@@ -117,7 +122,7 @@ def fit_hand(k, hand_wanted, name="the grab", bone="spine", rest=SPINE_REST):
         k["wrist"] = best[1]
     D, pos = _solved_key(k, True)
     reached = unity_frame(D, pos, "hand_r", HAND_REST)
-    short = (reached.to_translation() - hand_wanted(unity_frame(D, pos, bone, rest)).to_translation()).length
+    short = (reached.to_translation() - hand_wanted(frame(D, pos)).to_translation()).length
     print("%s fitted: wrist at (%.2f, %.2f, %.2f), the hand turned on the forearm (%.0f, %.0f, %.0f), %.1f deg and %.2f m off"
           % (name, k["fist"].x, k["fist"].y, k["fist"].z, best[1].x, best[1].y, best[1].z, best[0], short))
     return best[1]

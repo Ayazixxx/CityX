@@ -45,7 +45,7 @@ namespace CityX.Character
             return -1;
         }
 
-        /// <summary>A skill that goes on the bar (a spell, a weapon technique), or a drink (an item: its key takes one out of the bag and drinks it).</summary>
+        /// <summary>A skill that goes on the bar (a spell, a weapon technique), or an item that does: its key takes one out of the bag and drinks or eats it.</summary>
         public static bool GoesOnBar(string id)
         {
             SkillNode node = SkillCatalog.Find(id);
@@ -53,11 +53,14 @@ namespace CityX.Character
         }
 
         /// <summary>
-        /// An item that goes on the bar: a drink (owner, 2026-11-23: "drinks can be equipped in the hotbar ant it appears and does the drinking animation
+        /// A drink goes on the bar (owner, 2026-11-23: "drinks can be equipped in the hotbar ant it appears and does the drinking animation
         /// immediately"; docs/PHIZZ_CAN.md).
         /// </summary>
-        public static bool IsBarItem(string id) =>
+        public static bool IsDrink(string id) =>
             !string.IsNullOrEmpty(id) && ItemRegistry.TryGet(id, out ItemDefinition definition) && definition.Category == ItemRegistry.DrinkCategory;
+
+        /// <summary>An item that goes on the bar: a drink, or a thing that can be eaten.</summary>
+        public static bool IsBarItem(string id) => IsDrink(id) || Edibles.TryGet(id, out _);
 
         /// <summary>Puts a skill in a slot, taking it out of any other (null empties the slot). False when it is not a skill that goes on the bar.</summary>
         public bool Put(int slot, string id)

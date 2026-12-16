@@ -170,7 +170,7 @@ namespace CityX.Character
             RaiseChanged();
         }
 
-        /// <summary>Puts a learnt skill that goes on the bar, or a drink, into a slot. False for anything else.</summary>
+        /// <summary>Puts a learnt skill that goes on the bar, or an item that does (a drink, food), into a slot. False for anything else.</summary>
         public bool PutOnBar(int slot, string id)
         {
             if (!Book.Knows(id) && !Hotbar.IsBarItem(id))
@@ -215,7 +215,7 @@ namespace CityX.Character
         {
             if (Hotbar.IsBarItem(id))
             {
-                // A drink: there is one in the bag or the hand.
+                // A drink or a thing to eat: there is one in the bag or the hand.
                 var inventory = GetComponent<Inventory>();
                 return inventory != null && (inventory.CountInStorage(id) > 0 || inventory.EquippedItemId(inventory.ActiveWeaponSlot) == id);
             }

@@ -6,7 +6,7 @@ namespace CityX.Weapons
     /// <summary>
     /// A DRINK POURED INTO THE MOUTH (docs/PHIZZ_CAN.md; owner, 2026-12-16: "he puts the drink up to wherever the mouth is on the face", "make the mouth
     /// open up and have the liquid pour into it"): what <see cref="Drinker"/> has the face and the arm do beside its clip. The drink's lip goes over this
-    /// face's own mouth (PlayerLocomotion.PourInto), the mouth opens for it if it is not open already, and what is in the drink falls in, in its own
+    /// face's own mouth (PlayerLocomotion.BringToMouth), the mouth opens for it if it is not open already, and what is in the drink falls in, in its own
     /// colour. The same on another player's copy, which knows its face and its drink.
     /// </summary>
     public sealed class DrinkPour
@@ -49,7 +49,7 @@ namespace CityX.Weapons
             float reach = Mathf.Min(Mathf.InverseLerp(ReachFrom, Drinker.HealFromSeconds, seconds), 1.0f - Mathf.InverseLerp(Drinker.DrunkBySeconds, ReachDone, seconds));
             if (reach > 0.0f && _body != null)
             {
-                _body.PourInto(_drink.transform, _drink.Lip, _drink.ClipLip, _head, _mouth, Mathf.SmoothStep(0.0f, 1.0f, reach));
+                _body.BringToMouth(_drink.transform, _drink.Lip, _drink.ClipLip, _head, _mouth, Mathf.SmoothStep(0.0f, 1.0f, reach));
             }
             if (_face != null)
             {

@@ -435,7 +435,7 @@ namespace CityX.Weapons
         }
 
         public float GetMeleeDamage() => _spear ? SpearRules.BaseDamage
-            : _knife ? (_plastic ? KnifeRules.PlasticDamage : _dull ? KnifeRules.DullDamage : KnifeRules.BaseDamage)
+            : _knife ? (_plastic ? KnifeRules.PlasticDamage * PlasticTimes : _dull ? KnifeRules.DullDamage : KnifeRules.BaseDamage)
             : _oneHanded && IsEdged ? CombatTuning.OneHandedSwordDamage : BaseMeleeDamage;
 
         public float MeleeCooldownSeconds => MeleeCooldownSecondsConst;

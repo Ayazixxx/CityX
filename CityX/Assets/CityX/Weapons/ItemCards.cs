@@ -25,6 +25,10 @@ namespace CityX.Weapons
         {
             bool known = ItemRegistry.TryGet(itemId, out ItemDefinition definition);
             var card = new ItemCard(itemId, known ? definition.DisplayName : itemId, ItemRarity.Of(itemId));
+            if (Edibles.TryGet(itemId, out Edible edible))
+            {
+                card.Note($"A Plastivore eats it: heals {edible.Heal:0} over {Edibles.HealSeconds:0} s");
+            }
             if (known && (definition.IsWearable || definition.EquipSlot == EquipSlots.Shield))
             {
                 WornOn(card, definition.EquipSlot);
@@ -56,7 +60,8 @@ namespace CityX.Weapons
             {
                 card.Kind = "Junk";
                 card.Hands = "In the bag";
-                card.Note(itemId == ItemRegistry.PlasticBottle || itemId == ItemRegistry.TwoLitreBottle ? "Empty: nothing left to drink" : "Snapped: it will not fight again");
+                bool bottle = itemId == ItemRegistry.PlasticBottle || itemId == ItemRegistry.TwoLitreBottle || itemId == ItemRegistry.EmptyWaterBottle;
+                card.Note(bottle ? "Empty: nothing left to drink" : "Snapped: it will not fight again");
                 return card;
             }
             if (card.Kind == "Item" && known)

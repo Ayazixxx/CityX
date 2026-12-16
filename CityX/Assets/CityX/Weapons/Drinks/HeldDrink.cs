@@ -50,7 +50,7 @@ namespace CityX.Weapons
         public virtual Nourishment Nourishes => Nourishment.Food;
 
         /// <summary>The colour of what is in it.</summary>
-        protected virtual Color Liquid => FullBottle.LiquidColour;
+        public virtual Color Liquid => FullBottle.LiquidColour;
 
         /// <summary>It is held where its hold puts it in the right hand bone's frame (x down the fingers, y the back of the hand, z the thumb's side).</summary>
         protected abstract Vector3 HoldPosition { get; }
@@ -200,7 +200,7 @@ namespace CityX.Weapons
         /// <summary>Its lip where it is poured over, in its own frame: the side the can's hole is on, which is the low one tipped to the mouth (can_drink.py).</summary>
         public Vector3 Lip => new Vector3(-MouthRadius, Height, 0.0f);
 
-        /// <summary>Where the lip of the drink its clip was made with is, in the hand's frame (PlayerLocomotion.PourInto): its own, but for a bottle of another size.</summary>
+        /// <summary>Where the lip of the drink its clip was made with is, in the hand's frame (PlayerLocomotion.BringToMouth): its own, but for a bottle of another size.</summary>
         public virtual Vector3 ClipLip => HoldPosition + HoldRotation * Lip;
 
         /// <summary>Where what is in it comes into sight, poured: just inside the mouth, by the lip.</summary>
@@ -332,19 +332,27 @@ namespace CityX.Weapons
         /// so the fingers bend at the knuckle and hardly at the tip to lie round it (curled evenly, their tips hit it a third of the way to a fist); the
         /// thumb turned a little away from the fingers and closed onto the near side.
         /// </summary>
-        public FingerAmounts StrongHandGrip => new FingerAmounts(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, ThumbTurn)
+        public FingerAmounts StrongHandGrip => Round(FingerKnuckle, FingerTip, ThumbTurn, ThumbRootFold, ThumbTipFold);
+
+        /// <summary>A hand round something else as wide as a can.</summary>
+        public static FingerAmounts RoundACan => Round(FingerKnuckleDegrees, FingerTipDegrees, ThumbTurnDegrees, ThumbRootFoldDegrees, ThumbTipFoldDegrees);
+
+        private static FingerAmounts Round(float knuckle, float tip, float thumbTurn, float thumbRoot, float thumbTip) => new FingerAmounts(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, thumbTurn)
         {
             Authored = 1.0f,
-            IndexRootDegrees = FingerKnuckle,
-            IndexTipDegrees = FingerTip,
-            FingerRootDegrees = FingerKnuckle,
-            FingerTipDegrees = FingerTip,
-            ThumbRootDegrees = ThumbRootFold,
-            ThumbTipDegrees = ThumbTipFold,
+            IndexRootDegrees = knuckle,
+            IndexTipDegrees = tip,
+            FingerRootDegrees = knuckle,
+            FingerTipDegrees = tip,
+            ThumbRootDegrees = thumbRoot,
+            ThumbTipDegrees = thumbTip,
         };
 
         public const float FingerKnuckleDegrees = 30.0f;
         public const float FingerTipDegrees = 5.0f;
+        private const float ThumbTurnDegrees = -30.0f;
+        private const float ThumbRootFoldDegrees = HandGrip.ThumbProximalDegrees * 0.4f;
+        private const float ThumbTipFoldDegrees = HandGrip.ThumbIntermediateDegrees * 0.4f;
 
         /// <summary>How far the fingers bend at the knuckle and at the tip round this drink, degrees: the can's, unless it is wider (the two-litre).</summary>
         protected virtual float FingerKnuckle => FingerKnuckleDegrees;
@@ -355,11 +363,11 @@ namespace CityX.Weapons
         /// The thumb: turned away from the fingers, and folded at its root and tip, degrees. The can's thumb lies along its side to the lid; the bottle's
         /// is turned further round its side (along it, it went over the shoulder into the glass).
         /// </summary>
-        protected virtual float ThumbTurn => -30.0f;
+        protected virtual float ThumbTurn => ThumbTurnDegrees;
 
-        protected virtual float ThumbRootFold => HandGrip.ThumbProximalDegrees * 0.4f;
+        protected virtual float ThumbRootFold => ThumbRootFoldDegrees;
 
-        protected virtual float ThumbTipFold => HandGrip.ThumbIntermediateDegrees * 0.4f;
+        protected virtual float ThumbTipFold => ThumbTipFoldDegrees;
 
         public FingerAmounts SupportHandGrip => FingerAmounts.Open;
     }

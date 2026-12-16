@@ -1,5 +1,6 @@
 using CityX.Character;
 using CityX.Items;
+using CityX.Weapons;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -85,6 +86,13 @@ namespace CityX.UI
         [Tooltip("The picture in each equip slot, same order as EquipSlotKeys.")]
         public RawImage[] EquipIcons = new RawImage[0];
 
+        /// <summary>The line of keys along the foot of the panel, and what one who eats things out of the bag reads too.</summary>
+        public const string HintText = "[I] close   ·   click: equip or unequip   ·   right-click: drop one (Shift: 10)";
+        public const string EatHintText = "   ·   E: eat plastic";
+
+        [Tooltip("The line of keys along the foot of the panel.")]
+        public Text Hint;
+
         [Tooltip("Movement/combat input. Disabled while the panel is open.")]
         public PlayerInputReader InputReader;
 
@@ -165,8 +173,12 @@ namespace CityX.UI
 
             if (IsOpen)
             {
-                PutDrinkOnBar(keyboard);
+                PutOnBar(keyboard);
                 Mouse mouse = Mouse.current;
+                if (mouse != null && GameControls.Now.Interact.Pressed && EatUnder(mouse.position.ReadValue()))
+                {
+                    return;
+                }
                 if (mouse != null && mouse.rightButton.wasPressedThisFrame)
                 {
                     DropUnder(mouse.position.ReadValue(), keyboard.shiftKey.isPressed ? MostDroppedAtOnce : 1);
@@ -183,6 +195,10 @@ namespace CityX.UI
             _focus.Take(this, InputReader, OrbitCamera);
 
             if (Root != null) Root.SetActive(true);
+            if (Hint != null)
+            {
+                Hint.text = Eater != null && Eater.EatsAnything ? HintText + EatHintText : HintText;
+            }
             Refresh();
         }
 
@@ -199,7 +215,7 @@ namespace CityX.UI
         /// Inventory has no single "equip from this slot" call of its own
         /// (unlike Godot's equip_from_slot(index)), so this is that same
         /// two-step with the same rollback if the second step fails.
-        /// Non-equippable items (no EquipSlot registered) are left alone --
+        /// Non-equippable items (no EquipSlot registered) are eaten by one who can, and left alone otherwise --
         /// clicking a slot that can't go anywhere does nothing rather than
         /// erroring, since a bare storage-only item is a real, unremarkable
         /// state, not a broken one.
@@ -224,6 +240,7 @@ namespace CityX.UI
             if (!ItemRegistry.TryGet(slot.ItemId, out ItemDefinition definition) ||
                 string.IsNullOrEmpty(definition.EquipSlot))
             {
+                Eat(slot.ItemId);
                 return;
             }
 
@@ -241,11 +258,46 @@ namespace CityX.UI
             Refresh();
         }
 
+        private Eater Eater => Player != null ? Player.GetComponent<Eater>() : null;
+
+        /// <summary>E over a thing to eat eats it (a plastic knife is taken in the hand by a click, so it needs a key of its own). True when it is being eaten.</summary>
+        public bool EatUnder(Vector2 screenPoint)
+        {
+            if (Inventory == null)
+            {
+                return false;
+            }
+            int carried = StorageSlotUnder(screenPoint), held = SlotUnder(EquipButtons, screenPoint);
+            return carried >= 0 && carried < Inventory.Storage.Length ? Eat(Inventory.Storage[carried].ItemId)
+                : held >= 0 && held < EquipSlotKeys.Length && Eat(Inventory.EquippedItemId(EquipSlotKeys[held]));
+        }
+
+        /// <summary>Eats one, with the bag out of the way; whoever it is no food for is told whose it is.</summary>
+        private bool Eat(string itemId)
+        {
+            if (Eater == null || !Edibles.TryGet(itemId, out _))
+            {
+                return false;
+            }
+            if (!Eater.CanEat(itemId))
+            {
+                Homes.Say("Only a Plastivore can eat plastic.");
+                return false;
+            }
+            if (!Eater.Eat(itemId))
+            {
+                return false;
+            }
+            Close();
+            return true;
+        }
+
         /// <summary>
         /// A number key with the mouse over a drink in the bag puts that drink on the hotbar slot of that key (owner, 2026-11-23: "make it so drinks can be
         /// equipped in the hotbar"; docs/PHIZZ_CAN.md), as a number key puts a skill there in the skill menu. Its key then takes one out and drinks it.
+        /// So with a thing this body can eat.
         /// </summary>
-        private void PutDrinkOnBar(Keyboard keyboard)
+        private void PutOnBar(Keyboard keyboard)
         {
             var skills = Player != null ? Player.GetComponent<PlayerSkills>() : null;
             Mouse mouse = Mouse.current;
@@ -260,9 +312,10 @@ namespace CityX.UI
                     continue;
                 }
                 int under = StorageSlotUnder(mouse.position.ReadValue());
-                if (under >= 0 && under < Inventory.Storage.Length && Hotbar.IsBarItem(Inventory.Storage[under].ItemId))
+                string itemId = under >= 0 && under < Inventory.Storage.Length ? Inventory.Storage[under].ItemId : null;
+                if (Hotbar.IsDrink(itemId) || (Eater != null && Eater.CanEat(itemId)))
                 {
-                    skills.PutOnBar(bar, Inventory.Storage[under].ItemId);
+                    skills.PutOnBar(bar, itemId);
                 }
             }
         }

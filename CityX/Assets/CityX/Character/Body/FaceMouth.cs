@@ -36,6 +36,15 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>Something is being eaten (Eater): how far open the jaw is to be for it this moment; null puts the mouth back to itself.</summary>
+        public float? Chews
+        {
+            set
+            {
+                if (_motion != null) _motion.Chews = value;
+            }
+        }
+
         /// <summary>Where a drink goes in on a head with no premade mouth, degrees up from its middle: where a painted one is put, and under a cyclops's iris.</summary>
         private const float PaintedMouthDegrees = -22.0f, UnderTheIrisDegrees = -Iris.HalfAngle - 13.0f;
 

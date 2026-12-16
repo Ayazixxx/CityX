@@ -56,7 +56,7 @@ live; the sewers have no spawning yet.
 ## Not built
 
 - Quests and recruiting (no quest system, no followers).
-- Their own looks, clothes and voices; more types; what they do with plastic (eat it, want it from the ground).
+- Their own looks, clothes and voices; more types. A player's Plastivore eats plastic (docs/SPECIES.md, "Eating"); the ones in the street do not yet.
 - A Plastivore wearing the plastic bag.
 
 ## The body (2026-12-15)

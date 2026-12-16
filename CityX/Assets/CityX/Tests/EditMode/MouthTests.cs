@@ -237,6 +237,26 @@ namespace CityX.Tests
             Assert.AreEqual(1.0f, grin.Open, 0.01f, "a grin does not stay open");
         }
 
+        [Test]
+        public void AJawThatBitesOpensAndShutsWhateverItRestsAsAndIsItselfAgainAfter()
+        {
+            var slit = new MouthMotion(restsOpen: false);
+            var grin = new MouthMotion(restsOpen: true);
+            foreach (MouthMotion mouth in new[] { slit, grin })
+            {
+                float rests = mouth.Open;
+                foreach (float open in new[] { 1.0f, 0.0f, 0.4f })
+                {
+                    mouth.Chews = open;
+                    Run(mouth, 0.1f);
+                    Assert.AreEqual(open, mouth.Open, 0.01f, "it does not follow the bite");
+                }
+                mouth.Chews = null;
+                Run(mouth, 1.0f);
+                Assert.AreEqual(rests, mouth.Open, 0.01f, "done eating, it is not as it was");
+            }
+        }
+
         /// <summary>Where a drink goes in is on the head between the lips, with none of the skin in the way, wherever the mouth is put.</summary>
         [TestCaseSource(nameof(Placed))]
         public void ItsOpeningIsBetweenTheLipsInTheMiddleOfTheFace(string mouth, int up, int size)

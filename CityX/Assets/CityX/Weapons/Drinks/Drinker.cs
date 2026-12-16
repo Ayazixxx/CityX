@@ -52,13 +52,6 @@ namespace CityX.Weapons
         /// <summary>How fast the empty can leaves the hand, m/s: it is let go, not thrown.</summary>
         public const float DropSpeed = 0.6f;
 
-        public const float EaseInSeconds = 0.1f;
-        public const float EaseOutSeconds = 0.2f;
-
-        /// <summary>A body going faster than this, m/s, is moving: the drink is from the waist up and it walks on.</summary>
-        public const float StandingSpeed = 0.6f;
-        public const float LegsSeconds = 0.2f;
-
         string IReplicatedAbility.AbilityId => Id;
 
         public event System.Action<AbilityEvent> Fired;
@@ -67,18 +60,13 @@ namespace CityX.Weapons
         public event System.Action Healed;
 
         private PlayerLocomotion _locomotion;
-        private BakedMotion _motion;
-        private BakedPose _pose;
-        private bool _looked;
+        private StandingClip _clip;
         private readonly DrinkPour _pour = new DrinkPour();
         private HeldDrink _drink;
         private bool _harmless;
         private float _elapsed;
-        private float _weight;
-        private float _legs;
         private bool _healed;
         private bool _dropped;
-        private bool _holdsBody;
 
         /// <summary>A drink is going.</summary>
         public bool Drinking => _drink != null;
@@ -89,32 +77,13 @@ namespace CityX.Weapons
         private void Awake()
         {
             _locomotion = GetComponent<PlayerLocomotion>();
+            _clip = new StandingClip(_locomotion, MotionPath);
         }
 
         private void OnDisable()
         {
             _pour.End();
-            LetGoOfTheBody();
-        }
-
-        private bool Standing => _locomotion == null || _locomotion.CurrentSpeed < StandingSpeed;
-
-        private bool HasClip(string clip)
-        {
-            if (!_looked)
-            {
-                _looked = true;
-                _motion = BakedMotion.Load(MotionPath);
-                if (_motion != null)
-                {
-                    _pose = _motion.NewPose();
-                }
-                else
-                {
-                    _motion = null;
-                }
-            }
-            return _motion != null && _motion.HasSegment(clip);
+            _clip.LetGo();
         }
 
         /// <summary>This body drinks <paramref name="drink"/> (its owner's click). False if a drink is already going or it is dead.</summary>
@@ -160,10 +129,7 @@ namespace CityX.Weapons
             _elapsed = 0.0f;
             _healed = false;
             _dropped = false;
-            if (_weight <= 0.0f)
-            {
-                _legs = Standing ? 1.0f : 0.0f;
-            }
+            _clip.Begin();
             drink.SetOpened(0.0f);
             drink.SetDrunk(0.0f);
             _pour.Begin(gameObject, _locomotion, drink);
@@ -185,7 +151,7 @@ namespace CityX.Weapons
         {
             if (_drink == null)
             {
-                Ease(deltaTime);
+                enabled = _clip.EaseOff(deltaTime);
                 return;
             }
             _elapsed += deltaTime;
@@ -203,14 +169,15 @@ namespace CityX.Weapons
                 _healed = true;
                 if (!_harmless)
                 {
-                    if (SpeciesTraits.IsHealedBy(SpeciesBody.Of(gameObject), drink.Nourishes))
+                    string species = SpeciesBody.Of(gameObject);
+                    if (SpeciesTraits.IsHealedBy(species, drink.Nourishes))
                     {
                         GetComponent<PlayerVitals>()?.AddHealShareOverTime(drink.HealAmount, drink.HealSeconds);
                         Healed?.Invoke();
                     }
                     else
                     {
-                        Homes.Say(drink.Nourishes == Nourishment.Oil ? "Oil only heals a robot." : "This does nothing for you. Robots heal with oil.");
+                        Homes.Say(drink.Nourishes == Nourishment.Oil ? "Oil only heals a robot." : "This does nothing for you. " + SpeciesTraits.WhatHeals(species));
                     }
                 }
             }
@@ -232,43 +199,7 @@ namespace CityX.Weapons
                     drink.Finished();
                 }
             }
-            if (!HasClip(drink.Clip))
-            {
-                return;
-            }
-            _motion.Sample(drink.Clip, Mathf.Min(_elapsed, Seconds), false, _pose);
-            _legs = Mathf.MoveTowards(_legs, Standing ? 1.0f : 0.0f, deltaTime / LegsSeconds);
-            _pose.LegsWeight = Mathf.SmoothStep(0.0f, 1.0f, _legs);
-            _weight = Mathf.MoveTowards(_weight, 1.0f, deltaTime / EaseInSeconds);
-            if (_locomotion != null)
-            {
-                _holdsBody = true;
-                _locomotion.SetBakedPose(_pose, Mathf.SmoothStep(0.0f, 1.0f, _weight));
-            }
-        }
-
-        /// <summary>No drink: the clip's hold on the body eases off.</summary>
-        private void Ease(float deltaTime)
-        {
-            _weight = Mathf.MoveTowards(_weight, 0.0f, deltaTime / EaseOutSeconds);
-            if (_weight <= 0.0f || _pose == null)
-            {
-                LetGoOfTheBody();
-                enabled = false;
-            }
-            else if (_locomotion != null)
-            {
-                _locomotion.SetBakedPose(_pose, Mathf.SmoothStep(0.0f, 1.0f, _weight));
-            }
-        }
-
-        private void LetGoOfTheBody()
-        {
-            if (_holdsBody && _locomotion != null && _locomotion.HoldsBakedPose(_pose))
-            {
-                _locomotion.SetBakedPose(null, 0.0f);
-            }
-            _holdsBody = false;
+            _clip.Play(drink.Clip, Mathf.Min(_elapsed, Seconds), deltaTime);
         }
     }
 }
