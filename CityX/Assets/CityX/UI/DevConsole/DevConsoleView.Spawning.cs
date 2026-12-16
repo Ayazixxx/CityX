@@ -660,6 +660,10 @@ namespace CityX.UI
                 case "soda_can":
                 case "sodacan":
                     return ItemRegistry.PhizzCan;
+                case "oil":
+                case "oilcan":
+                case "oil_can":
+                    return ItemRegistry.OilCan;
                 case "phizz_bottle":
                 case "phizzbottle":
                 case "full_bottle":

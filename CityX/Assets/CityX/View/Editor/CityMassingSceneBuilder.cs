@@ -312,6 +312,7 @@ namespace CityX.ViewEditor
             GameObject rpgRocketsPrefab = CityX.WeaponsEditor.AmmoBuilder.BuildRockets();
             GameObject sprayCanPrefab = CityX.WeaponsEditor.SprayCanBuilder.Build();
             GameObject phizzCanPrefab = CityX.WeaponsEditor.PhizzCanBuilder.Build();
+            GameObject oilCanPrefab = CityX.WeaponsEditor.OilCanBuilder.Build();
             GameObject phizzBottlePrefab = CityX.WeaponsEditor.FullBottleBuilder.Build();
             GameObject phizzPlasticBottlePrefab = CityX.WeaponsEditor.PhizzPlasticBottleBuilder.Build(out GameObject plasticBottlePrefab);
             GameObject phizzTwoLitrePrefab = CityX.WeaponsEditor.PhizzTwoLitreBuilder.Build(out GameObject twoLitreBottlePrefab);
@@ -708,6 +709,8 @@ namespace CityX.ViewEditor
                         { ItemId = CityX.Items.ItemRegistry.SprayCan, Prefab = sprayCanPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.PhizzCan, Prefab = phizzCanPrefab },
+                    new CityX.Character.Inventory.ItemPrefabEntry
+                        { ItemId = CityX.Items.ItemRegistry.OilCan, Prefab = oilCanPrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry
                         { ItemId = CityX.Items.ItemRegistry.PhizzBottle, Prefab = phizzBottlePrefab },
                     new CityX.Character.Inventory.ItemPrefabEntry

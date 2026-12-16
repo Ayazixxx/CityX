@@ -205,6 +205,8 @@ namespace CityX.Tests
                 Assert.AreEqual(species, creator.Species, $"pressing {species} made the body something else");
                 Assert.AreEqual(species, SpeciesBody.Of(creator.gameObject));
                 Assert.AreEqual(red, Reds(creator), $"becoming a {species} changed what had been drawn");
+                UnityEngine.UI.Text traits = Object.FindFirstObjectByType<SpeciesRows>().Traits;
+                Assert.AreEqual(SpeciesTraits.Lines(species).Length > 0, traits.gameObject.activeInHierarchy, $"what a {species} is good and bad at");
             }
         }
 

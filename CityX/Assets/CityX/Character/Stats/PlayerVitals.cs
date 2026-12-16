@@ -1,4 +1,5 @@
 using System;
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Character
@@ -792,6 +793,10 @@ namespace CityX.Character
             // ARMOUR AND MAGIC RESISTANCE (2026-10-14): a share of the blow is stopped -- armour stops blows and bullets, magic resistance
             // spells -- never all of it, and less the more penetration the blow has (ArmourRules).
             float through = amount * (1.0f - ResistanceTo(kind, penetration));
+            if (DamageContext.Element != BlowElement.None)
+            {
+                through *= SpeciesTraits.DamageTimes(SpeciesBody.Of(gameObject), DamageContext.Element);
+            }
 
             // A GUARD-BREAKING BLOW (every way of fighting has one: docs/SOULSLIKE_COMBAT.md) past the parry: the guard is broken open -- the
             // reduced damage taken, the defender staggered for GuardBreakStunSeconds -- whatever stamina is left, and no block chance turns it aside.

@@ -1,5 +1,6 @@
 using System.Collections;
 using CityX.Character;
+using CityX.Core;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,6 +24,7 @@ namespace CityX.Tests
             public Vector3 Thrown;
 
             public bool BrokeGuards;
+            public BlowElement MadeOf;
 
             public bool IsAlive => true;
 
@@ -31,6 +33,7 @@ namespace CityX.Tests
                 Damage += amount;
                 Hits++;
                 BrokeGuards = DamageContext.BreaksGuard;
+                MadeOf = DamageContext.Element;
                 if (FirstHitAt < 0.0f)
                 {
                     FirstHitAt = Time.time;
@@ -149,6 +152,7 @@ namespace CityX.Tests
             Assert.IsFalse(vitals.IsInvulnerable, "the wind-up can be hit, as Thunder's can");
             Assert.AreEqual(1, above.Hits, "the bolt's fall should have hurt what hung in its way");
             Assert.IsTrue(above.BrokeGuards, "a guard holds lightning");
+            Assert.AreEqual(BlowElement.Electricity, above.MadeOf, "lightning is no electricity to a robot");
             Assert.AreEqual(SelfSmiteMove.BoltDamage, above.Damage, 0.01f);
 
             yield return Until(smite, SelfSmiteMove.StrikeSeconds + 0.02f);

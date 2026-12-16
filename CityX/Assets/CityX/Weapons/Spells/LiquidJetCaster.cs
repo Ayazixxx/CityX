@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CityX.Character;
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Weapons
@@ -76,6 +77,9 @@ namespace CityX.Weapons
         public IReadOnlyList<IDamageable> InStream => _inStream;
 
         protected abstract Stream Rules { get; }
+
+        /// <summary>What its ticks are made of, for the species that take more from it (SpeciesTraits).</summary>
+        protected virtual BlowElement Element => BlowElement.None;
 
         /// <summary>The liquid's jet, drawn on <paramref name="tip"/> (the staff's head).</summary>
         protected abstract LiquidJet MakeJet(Transform tip);
@@ -189,6 +193,7 @@ namespace CityX.Weapons
                 if (_ticks.Due(target, Time.time, rules.TickSeconds))
                 {
                     using (DamageContext.WithoutBlood())   // a liquid does not cut
+                    using (DamageContext.MadeOf(Element))
                     {
                         DamageContext.Strike(target, tick, from, 0.0f, DamageKind.Magic, penetration, _centres[i], gameObject);
                     }

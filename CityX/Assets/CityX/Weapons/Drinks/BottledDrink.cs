@@ -45,9 +45,6 @@ namespace CityX.Weapons
 
         protected override float ThumbTipFold => 25.0f;
 
-        /// <summary>The drink's colour.</summary>
-        protected virtual Color Liquid => FullBottle.LiquidColour;
-
         /// <summary>How much is left, 0 empty to 1 full.</summary>
         public float Left => 1.0f - _drunk;
 

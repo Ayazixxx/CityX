@@ -1,4 +1,5 @@
 using System;
+using CityX.Core;
 
 namespace CityX.Character
 {
@@ -139,6 +140,31 @@ namespace CityX.Character
             public void Dispose()
             {
                 FromBeyond = _before;
+            }
+        }
+
+        /// <summary>
+        /// What the blow is made of (a jet of water, a bolt of lightning), for the species it does more to (SpeciesTraits). Separate from
+        /// <see cref="Scope"/> as <see cref="BreaksGuard"/> is.
+        /// </summary>
+        public static BlowElement Element { get; private set; }
+
+        /// <summary>Opens a scope in which blows are made of <paramref name="element"/>.</summary>
+        public static ElementScope MadeOf(BlowElement element) => new ElementScope(element);
+
+        public readonly struct ElementScope : IDisposable
+        {
+            private readonly BlowElement _before;
+
+            public ElementScope(BlowElement element)
+            {
+                _before = Element;
+                Element = element;
+            }
+
+            public void Dispose()
+            {
+                Element = _before;
             }
         }
 

@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using CityX.Items;
 using UnityEngine;
 
@@ -43,6 +44,7 @@ namespace CityX.Weapons
                 else if (prefab.GetComponent<BoomerangItem>() != null) Boomerang(card);
                 else if (prefab.GetComponent<BottleWeapon>() != null) Bottle(card);
                 else if (prefab.GetComponent<ThrowingStone>() != null) Stone(card);
+                else if (prefab.GetComponent<HeldDrink>() is HeldDrink drink) Drink(card, drink);
                 else if (prefab.GetComponent<FlightGear>() != null) Gear(card, "Flight gear", "On the back", "Space takes off and climbs; let go to hover; Ctrl sinks");
                 else if (prefab.GetComponent<Parachute>() != null) Gear(card, "Parachute", "On the back", "Opens in a fall and floats you down");
                 else if (prefab.GetComponent<GrapplingHookItem>() != null) Gear(card, "Grapple", OneHand, "Fires a rope at what you aim at and swings you from it");
@@ -78,6 +80,17 @@ namespace CityX.Weapons
             int stack = ItemRegistry.TryGet(ammo.ItemId, out ItemDefinition definition) ? definition.StackSize : 0;
             card.Add("Per bag slot", stack, stack.ToString());
             card.Note("Kept in the bag; R reloads from it");
+        }
+
+        private static void Drink(ItemCard card, HeldDrink drink)
+        {
+            card.Kind = "Drink";
+            card.Hands = OneHand;
+            card.Add("Heals", drink.HealAmount, $"{drink.HealAmount:0} over {drink.HealSeconds:0} s");
+            if (drink.Nourishes == Nourishment.Oil)
+            {
+                card.Note("Only heals a robot");
+            }
         }
 
         private static void Melee(ItemCard card, SwordWeapon sword)

@@ -62,15 +62,10 @@ namespace CityX.WeaponsEditor
             Material print = BottleBuilder.PrintMaterial($"{Folder}/phizz_can_print.mat", LabelPath);
 
             Material hole = HeldModelBaker.LitMaterial($"{Folder}/phizz_can_hole.mat", Color.black, 0.0f, 0.0f);
-            var look = new Look { Gold = gold, Silver = silver, Tab = tab, Print = print, Hole = hole };
+            var look = new Look { Body = gold, Silver = silver, Tab = tab, Print = print, Hole = hole };
 
             // The empty can first: the full one drops it.
-            GameObject empty = SaveCan("phizz_can_empty", EmptyPrefabPath, look, root =>
-            {
-                root.transform.Find("TabHinge").localRotation = Quaternion.AngleAxis(PhizzCan.TabOpenDegrees, Vector3.forward);
-                root.transform.Find("Hole").gameObject.SetActive(true);
-                root.AddComponent<DroppedCan>();
-            });
+            GameObject empty = SaveCan("phizz_can_empty", EmptyPrefabPath, look, MakeEmpty);
 
             // Thrown full and shut: where it lands it bursts, splashes yellow and is left lying there empty.
             GameObject thrown = SaveCan("phizz_can_thrown", PhizzCan.ThrownPrefabPath, look, root =>
@@ -81,35 +76,47 @@ namespace CityX.WeaponsEditor
                 flying.LeftBehind = empty;
             });
 
-            GameObject saved = SaveCan("phizz_can", PrefabPath, look, root =>
-            {
-                var pickup = root.AddComponent<SphereCollider>();
-                pickup.isTrigger = true;
-                pickup.radius = HeldDrink.InteractRange;
-                var can = root.AddComponent<PhizzCan>();
-                can.TabHinge = root.transform.Find("TabHinge");
-                can.Hole = root.transform.Find("Hole").gameObject;
-                can.EmptyPrefab = empty;
-                can.ThrownPrefab = thrown;
-                can.OpenSound = AssetDatabase.LoadAssetAtPath<AudioClip>(OpenSoundPath);
-            });
+            GameObject saved = SaveCan("phizz_can", PrefabPath, look, root => MakeDrinkable<PhizzCan>(root, empty).ThrownPrefab = thrown);
             AssetDatabase.SaveAssets();
             Debug.Log($"CityX: PHIZZ can written to {PrefabPath}");
             return saved;
         }
 
-        private sealed class Look
+        /// <summary>What a can is painted with: a can of something else is this one in other colours (OilCanBuilder).</summary>
+        internal sealed class Look
         {
-            public Material Gold, Silver, Tab, Print, Hole;
+            public Material Body, Silver, Tab, Print, Hole;
+        }
+
+        /// <summary>Opened and drunk: it falls, lies about and goes.</summary>
+        internal static void MakeEmpty(GameObject root)
+        {
+            root.transform.Find("TabHinge").localRotation = Quaternion.AngleAxis(TabCan.TabOpenDegrees, Vector3.forward);
+            root.transform.Find("Hole").gameObject.SetActive(true);
+            root.AddComponent<DroppedCan>();
+        }
+
+        /// <summary>Full and shut: picked up, held and drunk, leaving <paramref name="empty"/>.</summary>
+        internal static T MakeDrinkable<T>(GameObject root, GameObject empty) where T : TabCan
+        {
+            var pickup = root.AddComponent<SphereCollider>();
+            pickup.isTrigger = true;
+            pickup.radius = HeldDrink.InteractRange;
+            T can = root.AddComponent<T>();
+            can.TabHinge = root.transform.Find("TabHinge");
+            can.Hole = root.transform.Find("Hole").gameObject;
+            can.EmptyPrefab = empty;
+            can.OpenSound = AssetDatabase.LoadAssetAtPath<AudioClip>(OpenSoundPath);
+            return can;
         }
 
         /// <summary>The can's model (the tab on a hinge at its rivet, the hole hidden), a body and a capsule, finished by <paramref name="finish"/> and saved.</summary>
-        private static GameObject SaveCan(string name, string path, Look look, System.Action<GameObject> finish)
+        internal static GameObject SaveCan(string name, string path, Look look, System.Action<GameObject> finish)
         {
             var root = new GameObject(name);
             try
             {
-                Part(root.transform, "Body", BottleMesh.Turned(CanMesh.Body, Sides, StraightRingEvery), look.Gold);
+                Part(root.transform, "Body", BottleMesh.Turned(CanMesh.Body, Sides, StraightRingEvery), look.Body);
                 Part(root.transform, "Foot", BottleMesh.Turned(CanMesh.Foot, Sides, RingEvery), look.Silver);
                 Part(root.transform, "Top", BottleMesh.Turned(CanMesh.Top, Sides, RingEvery), look.Silver);
                 Part(root.transform, "Rivet", BottleMesh.Turned(CanMesh.Rivet, 12, RingEvery * 0.5f), look.Silver);

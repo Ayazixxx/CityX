@@ -23,6 +23,7 @@ namespace CityX.Tests
         {
             public float Taken;
             public int Hits;
+            public CityX.Core.BlowElement MadeOf;
 
             public bool IsAlive => true;
 
@@ -30,6 +31,7 @@ namespace CityX.Tests
             {
                 Taken += amount;
                 Hits++;
+                MadeOf = DamageContext.Element;
                 return HitResponse.Landed;
             }
         }
@@ -125,6 +127,7 @@ namespace CityX.Tests
             Assert.AreEqual(WaterJetRules.TicksIn(1.0f - Step), ahead.Hits, 1, "the body in the jet should be hit every third of a second");
             Assert.AreEqual(ahead.Hits * WaterJetRules.DamagePerTick, ahead.Taken, 0.01f, "each tick is 3");
             Assert.AreEqual(0, beside.Hits, "the body beside the line should be untouched");
+            Assert.AreEqual(CityX.Core.BlowElement.Water, ahead.MadeOf, "the jet is no water to a robot");
             Assert.Less(vitals.Mana, mana - WaterJetRules.ManaPerSecond * 0.8f, "the jet should drink mana");
         }
 

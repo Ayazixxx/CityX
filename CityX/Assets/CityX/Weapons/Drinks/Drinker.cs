@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Weapons
@@ -192,8 +193,15 @@ namespace CityX.Weapons
                 _healed = true;
                 if (!_harmless)
                 {
-                    GetComponent<PlayerVitals>()?.AddHealShareOverTime(drink.HealAmount, drink.HealSeconds);
-                    Healed?.Invoke();
+                    if (SpeciesTraits.IsHealedBy(SpeciesBody.Of(gameObject), drink.Nourishes))
+                    {
+                        GetComponent<PlayerVitals>()?.AddHealShareOverTime(drink.HealAmount, drink.HealSeconds);
+                        Healed?.Invoke();
+                    }
+                    else
+                    {
+                        Homes.Say(drink.Nourishes == Nourishment.Oil ? "Oil only heals a robot." : "This does nothing for you. Robots heal with oil.");
+                    }
                 }
             }
             if (!_dropped && _elapsed >= DropSeconds)

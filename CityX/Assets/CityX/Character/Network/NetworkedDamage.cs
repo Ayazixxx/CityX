@@ -1,3 +1,4 @@
+using CityX.Core;
 using FishNet.Connection;
 using FishNet.Object;
 using UnityEngine;
@@ -109,7 +110,7 @@ namespace CityX.Character
             Vector3? contact = DamageContext.ContactPoint;
             SendHitToServer(amount, fromPosition, hitstunSeconds, poiseDamage, LastRelayedHitId, (int)DamageContext.Kind, DamageContext.Penetration, DamageContext.BreaksGuard,
                 Flags(DamageContext.Edged, DamageContext.Bloodless, contact.HasValue, DamageContext.Chill, DamageContext.HeavyBlow, DamageContext.Crushing,
-                    DamageContext.FromBeyond),
+                    DamageContext.FromBeyond, DamageContext.Element),
                 contact ?? Vector3.zero);
             return true;
         }
@@ -305,18 +306,31 @@ namespace CityX.Character
         private const int ChillEighthsShift = 8;
         private const int ChillEighthsMask = 15;
 
+        /// <summary>What the blow is made of (BlowElement) rides above the chill.</summary>
+        private const int ElementShift = 12;
+        private const int ElementMask = 3;
+
         /// <summary>
         /// What a forwarded hit says about itself beyond its numbers: struck with an edge, drawing no blood, whether it says where it landed,
         /// how much it chills (a frost blow, DamageContext.Chill, in eighths: a spray's tick, a Glacier Spike's half, docs/FROST.md), whether it
         /// lands as a heavy blow (DamageContext.HeavyBlow), whether it has a hammer's weight (DamageContext.Crushing: armour stops less of it,
-        /// docs/ARMOUR.md), and whether it comes from beyond the body (DamageContext.FromBeyond: round a guard).
+        /// docs/ARMOUR.md), whether it comes from beyond the body (DamageContext.FromBeyond: round a guard), and what it is made of
+        /// (DamageContext.Element: water and electricity do more to a robot, docs/SPECIES.md).
         /// </summary>
         public static int Flags(bool edged, bool bloodless, bool hasContact, float chill = 0.0f, bool heavyBlow = false, bool crushing = false,
-            bool fromBeyond = false)
+            bool fromBeyond = false, BlowElement element = BlowElement.None)
         {
             int eighths = chill > 0.0f ? Mathf.Clamp(Mathf.RoundToInt(chill * 8.0f), 1, 8) : 0;
             return (edged ? EdgedFlag : 0) | (bloodless ? BloodlessFlag : 0) | (hasContact ? ContactFlag : 0) | (eighths > 0 ? ChillFlag : 0)
-                | (heavyBlow ? HeavyBlowFlag : 0) | (crushing ? CrushingFlag : 0) | (fromBeyond ? FromBeyondFlag : 0) | (eighths << ChillEighthsShift);
+                | (heavyBlow ? HeavyBlowFlag : 0) | (crushing ? CrushingFlag : 0) | (fromBeyond ? FromBeyondFlag : 0) | (eighths << ChillEighthsShift)
+                | ((int)element << ElementShift);
+        }
+
+        /// <summary>What a forwarded hit is made of, from its <paramref name="flags"/>: nothing in particular for a number nobody knows.</summary>
+        public static BlowElement ElementOf(int flags)
+        {
+            var element = (BlowElement)((flags >> ElementShift) & ElementMask);
+            return element == BlowElement.Water || element == BlowElement.Electricity ? element : BlowElement.None;
         }
 
         /// <summary>How much a forwarded hit chills, 0 to 1, from its <paramref name="flags"/>.</summary>
@@ -385,7 +399,7 @@ namespace CityX.Character
             {
                 response = ApplyHitHere(amount, fromPosition, hitstunSeconds, poiseDamage, (DamageKind)kind, penetration, breaksGuard,
                 (flags & EdgedFlag) != 0, (flags & BloodlessFlag) != 0, SaneContact(flags, contact, transform.position), ChillOf(flags), (flags & HeavyBlowFlag) != 0,
-                (flags & CrushingFlag) != 0, (flags & FromBeyondFlag) != 0);
+                (flags & CrushingFlag) != 0, (flags & FromBeyondFlag) != 0, ElementOf(flags));
             }
             if (_vitals != null)
             {
@@ -417,7 +431,8 @@ namespace CityX.Character
         /// </summary>
         public HitResponse ApplyHitHere(float amount, Vector3 fromPosition, float hitstunSeconds, float poiseDamage = -1.0f,
             DamageKind kind = DamageKind.Physical, float penetration = 0.0f, bool breaksGuard = false, bool edged = false, bool bloodless = false,
-            Vector3? contact = null, float chill = 0.0f, bool heavyBlow = false, bool crushing = false, bool fromBeyond = false)
+            Vector3? contact = null, float chill = 0.0f, bool heavyBlow = false, bool crushing = false, bool fromBeyond = false,
+            BlowElement element = BlowElement.None)
         {
             if (_vitals == null)
             {
@@ -434,6 +449,7 @@ namespace CityX.Character
             using (DamageContext.LandingHeavily(heavyBlow))
             using (DamageContext.WithWeight(crushing))
             using (DamageContext.ComingFromBeyond(fromBeyond))
+            using (DamageContext.MadeOf(element))
             {
                 return DamageContext.Strike(_vitals, amount, fromPosition, hitstunSeconds, kind, penetration, contact);
             }

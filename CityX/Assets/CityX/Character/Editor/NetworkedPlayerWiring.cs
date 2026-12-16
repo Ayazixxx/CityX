@@ -57,6 +57,7 @@ namespace CityX.CharacterEditor
             (ItemRegistry.EnergyCells, "Assets/CityX/Weapons/Ammo/EnergyCells.prefab"),
             (ItemRegistry.SprayCan, "Assets/CityX/Weapons/SprayCan.prefab"),
             (ItemRegistry.PhizzCan, "Assets/CityX/Weapons/Cans/phizz_can.prefab"),
+            (ItemRegistry.OilCan, "Assets/CityX/Weapons/Cans/oil_can.prefab"),
             (ItemRegistry.PhizzBottle, "Assets/CityX/Weapons/Cans/phizz_bottle.prefab"),
             (ItemRegistry.PhizzPlasticBottle, "Assets/CityX/Weapons/Cans/phizz_plastic_bottle.prefab"),
             (ItemRegistry.PlasticBottle, "Assets/CityX/Weapons/Cans/plastic_bottle.prefab"),

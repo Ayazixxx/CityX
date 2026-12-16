@@ -338,6 +338,7 @@ namespace CityX.Character
             float spellPower = PlayerVitals.SpellPowerOf(_vitals);
             float penetration = _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             using (DamageContext.GuardBreaking(true))   // lightning out of the sky: no guard holds it
+            using (DamageContext.MadeOf(CityX.Core.BlowElement.Electricity))
             {
                 return DamageContext.Strike(target, CombatTuning.DamageFor(baseDamage, spellPower), from, hitstun, DamageKind.Magic, penetration, null, gameObject);
             }

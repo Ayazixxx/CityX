@@ -138,7 +138,7 @@ Five pedestals in the night city from 2026-10-26, the furthest pair dark figures
 ## Tabs: SPECIES, WAR PAINT, HAIR, FACE (2026-11-05; SPECIES 2026-12-15)
 
 **SPECIES** comes first on the title screen's creator and is up when it opens (`SpeciesPage`, `SpeciesRows`, `CreatorTabs.First`): a row for each species, the body
-changing as one is pressed, the ones still to come greyed. ReDraw has not got it. What it does to the body and the paint: `SPECIES.md`.
+changing as one is pressed, the ones still to come greyed. Beside the rows, what the species is good and bad at, for those that have anything. ReDraw has not got it. What it does to the body and the paint: `SPECIES.md`.
 
 The tab for drawing was PAINT until 2026-11-10, then DRAW, and is WAR PAINT since 2026-12-15, when there were premade eyes and mouths to pick
 instead (owner: "a "war paint" section of the creator where you can just draw whatever you want"); the code calls it `Paint`. The

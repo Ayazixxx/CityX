@@ -95,6 +95,7 @@ namespace CityX.Items
             [ItemRegistry.RiotShield] = Rarity.Uncommon,
             [ItemRegistry.SprayCan] = Rarity.Common,
             [ItemRegistry.PhizzCan] = Rarity.Uncommon,
+            [ItemRegistry.OilCan] = Rarity.Uncommon,   // as the can of soda
             [ItemRegistry.PhizzBottle] = Rarity.Uncommon,
             [ItemRegistry.PhizzPlasticBottle] = Rarity.Uncommon,
             [ItemRegistry.PlasticBottle] = Rarity.Common,

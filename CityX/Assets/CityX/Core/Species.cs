@@ -4,7 +4,7 @@ namespace CityX.Core
 {
     /// <summary>
     /// What a character is (docs/GAME_DESIGN.md, the owner's list): chosen when it is made, kept in its save and shown to everyone. The first
-    /// five can be played; the rest stand in the creator's list as coming soon (owner, 2026-12-15). A species changes the body only.
+    /// five can be played; the rest stand in the creator's list as coming soon (owner, 2026-12-15). What each is good and bad at: <see cref="SpeciesTraits"/>.
     /// </summary>
     public static class Species
     {

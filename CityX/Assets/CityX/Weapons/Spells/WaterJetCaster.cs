@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Weapons
@@ -23,6 +24,8 @@ namespace CityX.Weapons
         public override string AbilityId => Id;
 
         protected override Stream Rules => Hose;
+
+        protected override BlowElement Element => BlowElement.Water;
 
         protected override LiquidJet MakeJet(Transform tip) => WaterJet.Make(tip);
 

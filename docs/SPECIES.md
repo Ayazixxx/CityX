@@ -1,7 +1,8 @@
 # Species
 
-What a character is: chosen on the creator's SPECIES page, kept in its save, shown to every other player. It changes the body only: nobody is
-faster, tougher or stronger for it. The owner's thoughts on benefits, downsides and starter factions are in `GAME_DESIGN.md`, not built.
+What a character is: chosen on the creator's SPECIES page, kept in its save, shown to every other player. It changes the body, and what that
+body is good and bad at: one species at a time (owner, 2026-12-16: "yes start on the abilities"), the robot so far. The plan for the rest and
+for starter factions is in `GAME_DESIGN.md`.
 
 Owner, 2026-12-15: "make the species select in the creator with the lizard people, humans, and plastivores. leave the rest as coming soon", and the
 same day a robot: "our playermodel but the joints and limbs are connected with robotics ... defaulted as metallic and shiny." Then a cyclops: an eyeball for a head, on a body of bare meat.
@@ -38,7 +39,26 @@ A cyclops's head is all eye: no mouth and no other eyes fit it. None of the othe
   the body. Only the veins stop it: looking down, the iris halts just above them while the camera goes on (owner: "it just stops there"). They lie on
   the ball from under it, where the neck hides them, and never turn with it (in the game's poses the head sits 7 cm further back than in the model, so
   they follow the ball's middle, not the neck). `PlayerGaze` reads the look and tells other players' copies. In the creator and on the belt nobody looks out
-  of it, so it looks ahead; dead, it stays as it was. The veins are drawn without the game's black lines, which were wider than they are.
+  of it, so it looks straight ahead, at the height of the camera (`LookOutAt`; level, it seemed to look up, being seen from below: owner, 2026-12-16), and so it
+  does for the HUD's portrait; dead, it stays as it was. The veins are drawn without the game's black lines, which were wider than they are.
+
+## What each can do
+
+Every rule is asked of `Core/SpeciesTraits`, and the creator's SPECIES page shows its lines beside the rows (no panel for a species with nothing of its own
+yet). Healing spells and the slow healing everybody has work on every species.
+
+**The robot** (owner, 2026-12-14: "immune to poison, bleeding and burning", water and electricity do more to it, it heals with fuel and oil):
+
+- **Poison never takes hold** of it (`PoisonEffect.Apply`) and **it never catches fire**, nor burns standing in one (`FireScene.Bodies`). What lasts is
+  what it is immune to: a fireball, a burning sword or the venom staff's own spray still hurts as it lands (mine, so nobody's weapon is useless
+  against one). Acid rain burns it: acid is no poison (mine).
+- **Water and electricity hurt it 25% more** (mine, the owner has picked no number): the water staff, and Self Smite's lightning. Whatever strikes says
+  what its blow is made of (`DamageContext.MadeOf`); it travels with a hit on another player (`NetworkedDamage.Flags`), whose own machine does the sum.
+- **Oil heals it, food and soda do not.** The **Oil Can** (`/give oil`) is the PHIZZ can painted red, opened and drunk the same way, and heals as much. It does
+  nothing for anybody else. Drinking the wrong one works, heals nothing and says so. What a thing is to whoever swallows it is `HeldDrink.Nourishes`.
+
+Tests: `SpeciesTraitsTests`, `RobotPlayTests`, `NetworkedPlayerStateSyncPlayTests.WaterThroughTheRelayHurtsAnotherPlayersRobotMore`. Pictures:
+`PhizzCanCapture.RenderTheOilCanDrink`, `SpeciesCapture.RenderTheSpeciesInTheCreator`.
 
 ## In the creator
 
@@ -59,8 +79,12 @@ ReDraw has no SPECIES page: what somebody is was settled when they were made (my
 
 ## Not done
 
-- A robot bleeds like everybody else.
-- No species has anything of its own but its looks.
+- A robot shows blood like everybody else when it is hit. Bleeding on after a blow is not in the game for anybody yet; it comes with the lizard's claws,
+  and a robot is to be immune to it.
+- The gas can cannot be drunk from: only the oil can heals a robot (the owner's words are "fuel and oil").
+- Nothing in the city carries or holds an oil can yet.
+- Rain does nothing more to a robot than to anybody.
+- The lizard, the plastivore, the cyclops and the human have only their looks.
 - Nobody in the city is a lizard person, a robot or a cyclops.
 - A cyclops's iris is blue until its player picks another colour on the FACE tab's EYES page (PUPIL COLOUR, `FACE_PARTS.md`).
 - A cyclops can have hair or a beard, as anybody can; nothing was made to suit it.

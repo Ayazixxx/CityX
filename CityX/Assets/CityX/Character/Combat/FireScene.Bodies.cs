@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CityX.Core;
 using CityX.World;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace CityX.Character
     /// (a spell with no stagger and no blood, credited to whoever lit the cell), and <see cref="FireRules.AfterburnSeconds"/> of weaker
     /// burning after they leave, flames on the torso. A burning blow sets a body alight the same way (<see cref="SetAlight"/>: the Fire
     /// Enhancement); another player's, only to look at. Water puts a burning body out: standing in it, the water staff's jet
-    /// (<see cref="DouseBody"/>), rain over a couple of seconds. A burning body lights the gasoline it walks through.
+    /// (<see cref="DouseBody"/>), rain over a couple of seconds. A burning body lights the gasoline it walks through. A robot never catches fire (SpeciesTraits).
     /// </summary>
     public sealed partial class FireScene
     {
@@ -51,6 +52,10 @@ namespace CityX.Character
             FireScene scene = Ensure();
             if (!scene._burning.TryGetValue(target, out BurningBody burning))
             {
+                if (!SpeciesTraits.CatchesFire(SpeciesBody.Of(body.gameObject)))
+                {
+                    return;
+                }
                 burning = new BurningBody { Target = target, Body = body, NextTick = Time.time + FireRules.BodyTickSeconds, Cosmetic = cosmetic };
                 scene._burning[target] = burning;
             }
@@ -138,6 +143,10 @@ namespace CityX.Character
                 }
                 if (!_burning.TryGetValue(target, out BurningBody burning))
                 {
+                    if (!SpeciesTraits.CatchesFire(SpeciesBody.Of(body.gameObject)))
+                    {
+                        continue;
+                    }
                     burning = new BurningBody { Target = target, Body = body, NextTick = Time.time };
                     _burning[target] = burning;
                 }

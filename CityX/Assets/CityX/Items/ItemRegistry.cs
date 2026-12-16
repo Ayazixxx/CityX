@@ -133,6 +133,9 @@ namespace CityX.Items
         /// <summary>A can of PHIZZ, the owner's banana soda: drunk with a click, it heals (docs/PHIZZ_CAN.md).</summary>
         public const string PhizzCan = "phizz_can";
 
+        /// <summary>A can of oil: what heals a robot, and nobody else (docs/SPECIES.md).</summary>
+        public const string OilCan = "oil_can";
+
         /// <summary>A full PHIZZ bottle: drunk with a click, it heals, and drunk empty it is the soda bottle, a weapon (docs/PHIZZ_CAN.md).</summary>
         public const string PhizzBottle = "phizz_bottle";
 
@@ -304,6 +307,7 @@ namespace CityX.Items
             // Right-click a wall with it to paint graffiti (GraffitiMenuView).
             [SprayCan] = new ItemDefinition(SprayCan, "Spray Can", "tool", EquipSlots.Primary, 1),
             [PhizzCan] = new ItemDefinition(PhizzCan, "PHIZZ Banana Soda", DrinkCategory, EquipSlots.Primary, EndlessStack),
+            [OilCan] = new ItemDefinition(OilCan, "Oil Can", DrinkCategory, EquipSlots.Primary, EndlessStack),
             [PhizzBottle] = new ItemDefinition(PhizzBottle, "PHIZZ Bottle", DrinkCategory, EquipSlots.Primary, EndlessStack),
             [PhizzPlasticBottle] = new ItemDefinition(PhizzPlasticBottle, "PHIZZ Plastic Bottle", DrinkCategory, EquipSlots.Primary, EndlessStack),
             [PlasticBottle] = new ItemDefinition(PlasticBottle, "Plastic Bottle", JunkCategory, string.Empty, BrokenPlasticStack),

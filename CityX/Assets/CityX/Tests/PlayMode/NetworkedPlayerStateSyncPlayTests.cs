@@ -628,6 +628,27 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>Water does more to a robot (docs/SPECIES.md) on the other player's own machine: the hit forwarded from A's says what it is made of.</summary>
+        [UnityTest]
+        public IEnumerator WaterThroughTheRelayHurtsAnotherPlayersRobotMore()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            SpeciesBody.Wear(_bOnB.gameObject, CityX.Core.Species.Robot);
+            var realVitals = _bOnB.GetComponent<PlayerVitals>();
+            float before = realVitals.Health;
+            using (DamageContext.MadeOf(CityX.Core.BlowElement.Water))
+            {
+                DamageContext.Strike(_bOnA.GetComponent<PlayerVitals>(), 20.0f, _aOnA.transform.position, 0.0f, DamageKind.Magic, 0.0f);
+            }
+            yield return WaitUntil(() => realVitals.Health < before - 1.0f, "the water to reach B's real body");
+            Assert.AreEqual(before - 20.0f * CityX.Core.SpeciesTraits.RobotElementTimes, realVitals.Health, 0.5f, "what the blow was made of did not arrive");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator AHitOnAnotherPlayersCopyLandsOnThatPlayersRealBody()
         {

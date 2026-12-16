@@ -113,6 +113,10 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>The oil can drunk: oil-can-drink-*.png.</summary>
+        [UnityTest]
+        public IEnumerator RenderTheOilCanDrink() => RenderDrinking("Assets/CityX/Weapons/Cans/oil_can.prefab", "oil-can-drink");
+
         [UnityTest]
         public IEnumerator RenderTheTwoLitreDrink() => RenderDrinking("Assets/CityX/Weapons/Cans/phizz_two_litre.prefab", "two-litre-drink");
 

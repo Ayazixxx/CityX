@@ -46,6 +46,12 @@ namespace CityX.Weapons
 
         public abstract float HealSeconds { get; }
 
+        /// <summary>What it is to whoever swallows it: each species is healed by its own (SpeciesTraits).</summary>
+        public virtual Nourishment Nourishes => Nourishment.Food;
+
+        /// <summary>The colour of what is in it.</summary>
+        protected virtual Color Liquid => FullBottle.LiquidColour;
+
         /// <summary>It is held where its hold puts it in the right hand bone's frame (x down the fingers, y the back of the hand, z the thumb's side).</summary>
         protected abstract Vector3 HoldPosition { get; }
 
@@ -137,7 +143,7 @@ namespace CityX.Weapons
             {
                 return false;
             }
-            BloodBurst.Splash(point, direction.sqrMagnitude > 1e-6f ? direction : Vector3.up, BrokenSplashStrength, FullBottle.LiquidColour);
+            BloodBurst.Splash(point, direction.sqrMagnitude > 1e-6f ? direction : Vector3.up, BrokenSplashStrength, Liquid);
             Burst(point, direction);
             Destroy(gameObject);
             return true;

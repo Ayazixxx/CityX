@@ -18,6 +18,9 @@ namespace CityX.UI
 
         public const string ComingSoon = "COMING SOON";
 
+        /// <summary>Beside the column, level with the first row: what the species chosen is good (+) and bad (-) at.</summary>
+        private const float TraitsPanelY = -109.0f, TraitsPanelWidth = 284.0f, TraitsPanelHeight = 100.0f, TraitsMargin = 12.0f, TraitsNameHeight = 34.0f;
+
         /// <summary>The page's contents, under <paramref name="page"/>.</summary>
         public static SpeciesRows Build(Transform page, CharacterCreator creator)
         {
@@ -31,7 +34,32 @@ namespace CityX.UI
             SpeciesRows rows = page.gameObject.AddComponent<SpeciesRows>();
             rows.Creator = creator;
             rows.Frames = frames;
+            MakeTraits(page, rows);
             return rows;
+        }
+
+        private static void MakeTraits(Transform page, SpeciesRows rows)
+        {
+            RectTransform panel = CreatorKit.MakeSidePanel(page, "SpeciesTraitsPanel", TraitsPanelY, TraitsPanelHeight);
+            panel.sizeDelta = new Vector2(TraitsPanelWidth, TraitsPanelHeight);
+            panel.GetComponent<Image>().color = CreatorPageKit.TileIdle;
+            SwitchedOff(panel.gameObject);
+            rows.TraitsName = CreatorKit.MakeLabel(panel.transform, "SpeciesTraitsName", string.Empty, 14, CreatorKit.Gold, new Vector2(0.0f, -TraitsNameHeight * 0.5f), 18.0f);
+            float height = TraitsPanelHeight - TraitsNameHeight;
+            rows.Traits = CreatorKit.MakeLabel(panel.transform, "SpeciesTraitsText", string.Empty, 14, CreatorKit.Paper,
+                new Vector2(0.0f, -TraitsNameHeight - height * 0.5f), height);
+            rows.Traits.rectTransform.sizeDelta = new Vector2(TraitsPanelWidth - TraitsMargin * 2.0f, height);
+            rows.Traits.alignment = TextAnchor.UpperLeft;
+            rows.Traits.lineSpacing = 1.1f;
+            panel.gameObject.SetActive(false);
+        }
+
+        /// <summary>A control that is switched off, not a plain picture: the belt's creator clears the plates behind those (ClearTheColumn).</summary>
+        private static void SwitchedOff(GameObject plate)
+        {
+            Selectable off = plate.AddComponent<Selectable>();
+            off.transition = Selectable.Transition.None;
+            off.interactable = false;
         }
 
         private static Image MakeRow(Transform page, int index, Species.Entry species, CharacterCreator creator)
@@ -41,10 +69,7 @@ namespace CityX.UI
             if (!species.Playable)
             {
                 frame.color = StillToCome;
-                // A control that is switched off, not a plain picture: the belt's creator clears the plates behind those (ClearTheColumn).
-                Selectable off = frame.gameObject.AddComponent<Selectable>();
-                off.transition = Selectable.Transition.None;
-                off.interactable = false;
+                SwitchedOff(frame.gameObject);
                 CreatorKit.Caption(frame.transform, $"{species.Label}\n<size=10>{ComingSoon}</size>", 13, StillToComeName);
                 return frame;
             }

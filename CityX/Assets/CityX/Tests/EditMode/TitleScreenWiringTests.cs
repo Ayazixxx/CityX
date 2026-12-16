@@ -429,6 +429,7 @@ namespace CityX.Tests
             Assert.IsNotNull(rows, "nothing frames the species that is chosen");
             Assert.AreSame(Find<CharacterCreator>(), rows.Creator);
             Assert.AreEqual(Core.Species.All.Length, rows.Frames.Length);
+            Assert.IsTrue(rows.Traits != null && rows.TraitsName != null, "nothing says what a species is good and bad at");
             for (int i = 0; i < rows.Frames.Length; i++)
             {
                 Core.Species.Entry species = Core.Species.All[i];

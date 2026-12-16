@@ -1,3 +1,4 @@
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Character
@@ -44,7 +45,7 @@ namespace CityX.Character
 
         /// <summary>
         /// Poisons <paramref name="victim"/> (the GameObject carrying its IDamageable): starts the effect, or restarts it if it is already
-        /// there. Returns the effect, or null when the thing cannot be hurt.
+        /// there. Returns the effect, or null when the thing cannot be hurt, or not by poison (a robot: SpeciesTraits).
         /// </summary>
         public static PoisonEffect Apply(GameObject victim, float damagePerSecond, float seconds, GameObject vfxPrefab = null)
         {
@@ -58,6 +59,10 @@ namespace CityX.Character
                 return null;
             }
             GameObject host = ((Component)target).gameObject;
+            if (!SpeciesTraits.CanBePoisoned(SpeciesBody.Of(host)))
+            {
+                return null;
+            }
             var effect = host.GetComponent<PoisonEffect>();
             if (effect == null)
             {
