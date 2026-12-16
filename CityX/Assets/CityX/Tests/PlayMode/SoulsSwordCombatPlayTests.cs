@@ -366,7 +366,7 @@ namespace CityX.Tests
 
             _vitals.TickStamina(false, _combat.RegenDelaySeconds * 0.6f);   // pause ends
             _vitals.TickStamina(false, 1.0f);
-            Assert.AreEqual(spent + _combat.StaminaRegenPerSecond, _vitals.Stamina, 0.5f,
+            Assert.AreEqual(spent + PlayerVitals.StaminaRegenPerSecond, _vitals.Stamina, 0.5f,
                 "recovery is not the configured per-second rate");
         }
 
@@ -966,16 +966,14 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void UnequippingDropsTheSwingTheGuardAndTheFasterRegen()
+        public void UnequippingDropsTheSwingAndTheGuard()
         {
             _combat.RequestLight(0.0f);
-            _vitals.StaminaRegenPerSecondOverride = 45.0f;
 
             _combat.Unequip(null);
 
             Assert.IsFalse(_combat.IsCommitted);
             Assert.IsFalse(_combat.IsEquipped);
-            Assert.AreEqual(0.0f, _vitals.StaminaRegenPerSecondOverride, 0.0001f);
         }
 
         // --- hit-stop ------------------------------------------------------------

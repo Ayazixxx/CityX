@@ -1180,40 +1180,17 @@ namespace CityX.Character
             // was rooting the body -- the pre-rooting input, not the zeroed one.
             TickDash(controls, soulsArmed ? heldMove : move, yawDegrees, deltaTime);
 
-            bool chargingJumpNow = false;
-            float jumpChargeFraction = 0.0f;
-            bool jumpReleased;
             // (A sword spin on the ground holds the body, charge included: no jumping out of it.)
             bool spinHoldsTheBody = _melee != null && _melee.IsSpinAttacking;
-            // SUPER JUMP IS A SKILL NOW (owner, 2026-10-14: the Freerunner
-            // tree's Super Jump). The charged jump was kept in the vault
-            // ("get rid of charged jump for now that is going to be a skill
-            // tree ability keep it in the vault"); learning Super Jump routes
-            // Space back through TickJumpCharge, untouched: held, it charges;
-            // let go, it jumps, up to ChargedJumpHeightMultiplier times as
-            // high. Without the skill, a bare tap of Space while grounded
-            // fires the jump at once at PlayerLocomotion's base JumpVelocity
-            // (JumpReleased with JumpChargeFraction 0 resolves the height
-            // multiplier to exactly 1). Computed unconditionally (not just
-            // when the jetpack skips its own Tick below): it is grounded-gated
-            // on its own and jetpackThrusting is forced false while grounded,
-            // so Space on the ground always means jump, jetpack or not.
-            if (_skills.Knows(SkillCatalog.SuperJump) && !spinHoldsTheBody)
+            // SUPER JUMP IS A SKILL (owner, 2026-10-14: the Freerunner tree's Super Jump): with it Space held charges and let go it jumps, up to
+            // ChargedJumpHeightMultiplier times as high. Without it a tap jumps at once (JumpReleased with JumpChargeFraction 0 is exactly the
+            // base height). Worked out whether or not a jetpack moves the body below: Space on the ground always means jump.
+            TickJump(controls, spinHoldsTheBody, deltaTime, out bool chargingJumpNow, out bool jumpReleased, out float jumpChargeFraction, out bool offAnEdge);
+            bool doubleJump = !offAnEdge && TickDoubleJump(controls, spinHoldsTheBody);
+            if (doubleJump)
             {
-                TickJumpCharge(controls, _locomotion.IsGrounded, deltaTime,
-                    out chargingJumpNow, out jumpReleased, out jumpChargeFraction);
-                // The leap's own height never hurts its landing (PlayerVitals.ForgiveFallAbove).
-                if (jumpReleased && jumpChargeFraction > 0.0f && _locomotion.IsGrounded)
-                {
-                    _vitals?.ForgiveFallAbove(transform.position.y);
-                }
+                _jumpGrace.Forget();
             }
-            else
-            {
-                _jumpHeld = false;
-                jumpReleased = _locomotion.IsGrounded && controls.Jump.Pressed && !spinHoldsTheBody;
-            }
-            bool doubleJump = TickDoubleJump(controls, spinHoldsTheBody);
 
             // A JETPACK TAKES SPACE OVER ONLY ONCE ACTUALLY AIRBORNE --
             // Bug report: "when you press space on the floor with
@@ -1273,7 +1250,7 @@ namespace CityX.Character
 
             // THE PARACHUTE (docs/PARACHUTE.md) times every fall, so it is ticked every frame it is worn, grounded or not. Once it has the body
             // (fallen long enough, open, landing) it moves and turns it itself: the walk below is given no keys, and the body no aim to turn to.
-            EquippedParachute?.Tick(controls.Jump.Pressed && !doubleJump, heldMove, deltaTime);
+            EquippedParachute?.Tick(controls.Jump.Pressed && !doubleJump && !jumpReleased, heldMove, deltaTime);
             bool chuteDrives = ParachuteDrives;
 
             // A CAST NO LONGER BORROWS THE GUN'S OWN AIM POSE -- the explicit
@@ -1309,11 +1286,9 @@ namespace CityX.Character
                 Sprint = sprinting && !chuteDrives,
                 Crouch = controls.Crouch.Held && !jetpackThrusting && !chuteDrives,   // flying, Ctrl sinks the body (FlightInput.DescendHeld)
                 ShieldRaised = _vitals != null && _vitals.ShieldRaised,
-                // Charging kept in the vault for now -- see the dispatch
-                // above (and TickJumpCharge's own doc comment) for why
-                // Space fires a plain, un-charged jump directly instead.
                 ChargingJump = chargingJumpNow,
                 JumpReleased = jumpReleased,
+                JustOffAnEdge = offAnEdge,
                 DoubleJump = doubleJump && !chuteDrives,
                 JumpHeld = controls.Jump.Held && !spinHoldsTheBody && !chuteDrives,
                 JumpChargeFraction = jumpChargeFraction,

@@ -48,6 +48,15 @@ namespace CityX.Character
             WearTheEyes();
         }
 
+        /// <summary>The colour of the white of the eyes the body has; null with no premade ones.</summary>
+        public Color? EyeWhite => HasEyes ? Face.EyeWhite : (Color?)null;
+
+        public void SetEyeWhite(Color colour)
+        {
+            _face.EyeWhite = colour;
+            WearTheEyes();
+        }
+
         private bool HasAnEyeball => Species == Core.Species.Cyclops;
 
         /// <summary>Shows the drawing on the eyes as it is now; <paramref name="finished"/> at the end of a stroke, which keeps it.</summary>

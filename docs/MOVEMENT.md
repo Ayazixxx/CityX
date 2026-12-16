@@ -105,6 +105,14 @@ Owner: "sure do movement weight". On foot, speed builds and falls over a few ste
 
 Left quick, at 60, on purpose: aiming, firing, casting, a lock-on, a blow (a fight needs to answer the keys at once), flight (its own inertia) and the air. `BodyLean` needed no change: it follows the measured motion, so the push off and the brace on a stop come by themselves. There are no start or stop clips yet: the strides simply grow and settle. Other players see it as it is, the movement travels with the body. The numbers are a first go, for the owner to feel.
 
+## A jump pressed a moment late or early (2026-12-16)
+
+Owner: "make jumping more forgiving". `JumpGrace`: for 0.12 s after the feet have run off an edge Space still jumps as from the ground (and leaves the double jump
+unused), and a Space pressed up to 0.12 s before landing jumps on landing. Both numbers are mine. With Super Jump learnt, one let go just past the edge still pays out what it was
+charged, and one pressed there is a plain jump at once. Not with a jetpack, wings or an open parachute, where Space in the air is theirs at once, nor
+after a climb, a throw or a jump. With Double Jump learnt and unused, Space well into a fall is that, at once, as before. Other players see it as any jump. `JumpGraceTests`;
+real keys: `SkillLocksRealInputPlayTests.SpaceJustPastAnEdgeOrJustBeforeLandingStillJumps`.
+
 ## Next
 
 - The owner's Mixamo Locomotion Pack (2026-11-01: idle, walk, run, jump, walking and running side-steps, turns on the spot and 90 deg turns) for

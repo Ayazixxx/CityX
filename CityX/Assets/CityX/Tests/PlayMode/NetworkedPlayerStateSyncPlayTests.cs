@@ -476,7 +476,7 @@ namespace CityX.Tests
                 Name = "Tester", HairStyle = CharacterHair.SpikeX, HairColour = new Color(0.9f, 0.1f, 0.1f), Beard = CharacterHair.SpikyBeard,
                 Species = Species.Lizard, Face = new FaceLook
                 {
-                    Mouth = Mouths.Grin, MouthUp = 6, MouthSize = -4, Teeth = Color.yellow, Eyes = Eyes.Slant, EyesApart = 12, EyesUp = -5, EyesTurn = 30, EyesFlipped = true, EyesSize = 5, PupilShape = Pupils.Drawn, DrawnPupil = PupilPlayTests.ADot(red), Iris = Color.green,
+                    Mouth = Mouths.Grin, MouthUp = 6, MouthSize = -4, Teeth = Color.yellow, Eyes = Eyes.Slant, EyesApart = 12, EyesUp = -5, EyesTurn = 30, EyesFlipped = true, EyesSize = 5, PupilShape = Pupils.Drawn, DrawnPupil = PupilPlayTests.ADot(red), Iris = Color.green, EyeWhite = Color.cyan,
                 },
             };
             PlaySession.Begin(character, false);
@@ -497,6 +497,7 @@ namespace CityX.Tests
             Assert.AreEqual((12, -5, 30, true, 5), (copyEyes.Look.EyesApart, copyEyes.Look.EyesUp, copyEyes.Look.EyesTurn, copyEyes.Look.EyesFlipped, copyEyes.Look.EyesSize), "the copy's eyes are not how player A put them");
             Assert.AreEqual(red, PupilPlayTests.OnTheEyes(_aOnB.gameObject, 96, 64), "the pupil player A drew is not in the copy's eyes");
             Assert.AreEqual(Color.green, copyEyes.Look.Iris, "the colour of player A's iris did not arrive");
+            Assert.AreEqual((Color32)Color.cyan, PupilPlayTests.OnTheEyes(_aOnB.gameObject, 64, 64), "the whites of the copy's eyes are not player A's colour");
             copyEyes.Blink();
             yield return WaitUntil(() => copyEyes.Shut > 0.9f, "player A's copy to blink");
 

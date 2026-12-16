@@ -84,6 +84,12 @@ namespace CityX.Tests
             {
                 return true;
             }
+            // So do the two tabs of the box beside the eyes (EyeBoxTabs).
+            EyeBoxTabs box = button.GetComponentInParent<EyeBoxTabs>(true);
+            if (box != null && (button == box.WhiteTab.gameObject || button == box.PupilTab.gameObject))
+            {
+                return true;
+            }
             // The graphics page and the button opening it are wired at runtime by their views, which list them.
             Button pressed = button.GetComponent<Button>();
             GraphicsSettingsPanel graphics = button.GetComponentInParent<GraphicsSettingsPanel>(true);

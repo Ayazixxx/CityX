@@ -234,16 +234,24 @@ namespace CityX.Tests
         }
 
         [UnityTest]
-        public IEnumerator APupilIsGivenAHueByMouseAndSaved()
+        public IEnumerator TheWhiteOfTheEyeAndThePupilAreGivenAHueByMouseAndSaved()
         {
             yield return Open(withHud: true);
             CharacterCreator creator = Object.FindFirstObjectByType<CharacterCreator>();
             yield return Click("FaceTab");
             yield return Click("EyesroundButton");
+            IEnumerator ClickAlong(string slider, float share)
+            {
+                var strip = (RectTransform)Find(slider);
+                yield return ClickAt(RectTransformUtility.WorldToScreenPoint(null, strip.TransformPoint(strip.rect.center + Vector2.right * strip.rect.width * (share - 0.5f))));
+            }
+            yield return ClickAlong("EyeWhiteHueSlider", 2.0f / 3.0f);
+            Color white = creator.Face.EyeWhite;
+            Color.RGBToHSV(white, out float whiteHue, out _, out _);
+            Assert.AreEqual(2.0f / 3.0f, whiteHue, 0.05f, "two thirds of the way along the strip is not blue");
             yield return Click("PupilirisButton");
             Assert.AreEqual(Pupils.Iris, creator.Face.PupilShape);
-            var strip = (RectTransform)Find("PupilColourHueSlider");
-            yield return ClickAt(RectTransformUtility.WorldToScreenPoint(null, strip.TransformPoint(strip.rect.center + Vector2.left * strip.rect.width / 6.0f)));
+            yield return ClickAlong("PupilColourHueSlider", 1.0f / 3.0f);
             Color picked = creator.Face.Iris;
             Color.RGBToHSV(picked, out float hue, out _, out _);
             Assert.AreEqual(1.0f / 3.0f, hue, 0.05f, "a third of the way along the strip is not green");
@@ -251,6 +259,7 @@ namespace CityX.Tests
             yield return Click("SaveButton");
             Assert.IsFalse(_starter.IsActive, "SAVE did not close ReDraw");
             Assert.AreEqual(picked, FaceEyes.On(_player).Look.Iris, "the player does not have the colour that was picked");
+            Assert.AreEqual(white, FaceEyes.On(_player).Look.EyeWhite, "nor that of the white");
         }
 
         /// <summary>The eyes held and dragged about the head, turned and sized by their knobs and flipped, and the mouth moved and sized, all with the mouse.</summary>

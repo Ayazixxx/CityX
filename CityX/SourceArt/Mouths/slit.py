@@ -1,10 +1,10 @@
-"""The plain slit (owner, 2026-12-15: "just do a horizontal line with no teeth just a slit opening", then "a tad wider"): shut it is one thick line, open a dark
+"""The plain slit (owner, 2026-12-15: "just do a horizontal line with no teeth just a slit opening", then "a tad wider"; 2026-12-16: "make the flat mouth thinner when closed"): shut it is one thin line (thinner than 1 cm it is under a pixel in the creator, and broken), open a dark
 mouth whose lower lip goes down further than the upper goes up. args: <Slit.bytes>"""
 import sys, math, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from kit import *
 OUT = sys.argv[sys.argv.index("--") + 1]; N = 64
-HALF, LAT, THICK = .120 / R, math.asin(-.125 / R), .0080 / R          # half the line's length, how far down the face, half the line's thickness at rest (radians)
-UP, DOWN, NARROW, REACH = .030 / R, .080 / R, .14, .62               # how far the lips go at full, how much the corners come in, how far round the skin gives
+HALF, LAT, THICK = .120 / R, math.asin(-.125 / R), .0048 / R          # half the line's length, how far down the face, half the line's thickness at rest (radians)
+UP, DOWN, NARROW, REACH = .033 / R, .083 / R, .14, .62               # how far the lips go at full, how much the corners come in, how far round the skin gives
 def pinch(s): return np.sign(s) * np.abs(s) ** .45        # at rest: a line of one thickness with rounded ends
 def parted(s, c): return np.where(s > 0, UP * s, DOWN * s) - .25 * (DOWN - UP) * (1 - np.abs(s))
 def place(u, v): la = LAT + v; return np.cos(la) * np.sin(u), np.arctan2(np.sin(la), np.cos(la) * np.cos(u))      # round the face and up it from the line's middle

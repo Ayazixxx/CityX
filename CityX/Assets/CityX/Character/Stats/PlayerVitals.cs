@@ -49,7 +49,12 @@ namespace CityX.Character
         public const float BaseMaxHealth = 100.0f;
         public const float BaseMaxStamina = 130.0f;
         public const float StaminaDrainPerSecond = 20.0f;
-        public const float StaminaRegenPerSecond = 15.6f;
+
+        /// <summary>Dark Souls 3's, whatever is in the hand (owner, 2026-12-16; it was 15.6 without a sword).</summary>
+        public const float StaminaRegenPerSecond = 45.0f;
+
+        /// <summary>A dodge's stamina, how long stamina waits after it, and how long nothing can hit the body: Elden Ring's medium roll, 13 frames at 30.</summary>
+        public const float DodgeStamina = 20.0f, DodgeRegenDelaySeconds = 0.6f, DodgeSeconds = 0.42f;
 
         /// <summary>
         /// MANA (owner, 2026-10-14: a mana bar on the HUD; "make it so the mana bar doesnt appear until you unlock a spell. but i guess for now
@@ -406,12 +411,7 @@ namespace CityX.Character
         public const float DeathFlingUpSpeed = 1.4f;
 
         /// <summary>
-        /// How long this body still cannot be hit. Set by a dash.
-        ///
-        /// EXACTLY THE BURST, not the animation's follow-through -- the dash
-        /// clip keeps playing a recovery pose for a while after the movement
-        /// has ended, and Godot is explicit that what dodges the blow is going
-        /// through it, not standing in the aftermath of having done so.
+        /// How long this body still cannot be hit. Set by a dodge (<see cref="TryDodge"/>).
         /// </summary>
         public float InvulnerableRemaining { get; private set; }
 
@@ -420,6 +420,20 @@ namespace CityX.Character
         public void GrantInvulnerability(float seconds)
         {
             InvulnerableRemaining = Mathf.Max(InvulnerableRemaining, seconds);
+        }
+
+        /// <summary>
+        /// Pays for a dodge and makes the body safe for it; false, and nothing done, on an empty bar. The same for everyone whatever is in the hand (owner,
+        /// 2026-12-16: "fix the dodge"): a sword's used to be cheaper and twice as long.
+        /// </summary>
+        public bool TryDodge()
+        {
+            if (!TrySpendCombatStamina(DodgeStamina, DodgeRegenDelaySeconds))
+            {
+                return false;
+            }
+            GrantInvulnerability(DodgeSeconds);
+            return true;
         }
 
         /// <summary>
@@ -1319,10 +1333,7 @@ namespace CityX.Character
             }
             else
             {
-                float regen = StaminaRegenPerSecondOverride > 0.0f
-                    ? StaminaRegenPerSecondOverride
-                    : StaminaRegenPerSecond;
-                regen *= Stats.Increase(StatId.StaminaRegen);
+                float regen = StaminaRegenPerSecond * Stats.Increase(StatId.StaminaRegen);
                 _stamina = Mathf.Min(MaxStamina, _stamina + regen * deltaTime);
                 if (_exhausted && _stamina >= MaxStamina * ExhaustedRecoverFraction)
                 {
@@ -1341,13 +1352,6 @@ namespace CityX.Character
         /// </summary>
         public float StaminaRegenDelayRemaining { get; private set; }
 
-        /// <summary>
-        /// When above zero, replaces StaminaRegenPerSecond. The sword combat
-        /// sets this to Dark Souls' 45/s while a sword is equipped and clears
-        /// it again on unequip; zero means "use the normal rate".
-        /// </summary>
-        public float StaminaRegenPerSecondOverride;
-
         /// <summary>Holds stamina recovery off for at least this long.</summary>
         public void DelayStaminaRegen(float seconds)
         {
@@ -1360,7 +1364,7 @@ namespace CityX.Character
         /// the bar just bottoms out (and exhausts), which is the risk of
         /// swinging on empty. Refused only when already at zero/exhausted.
         /// TrySpendStamina, by contrast, refuses whenever the cost exceeds the
-        /// bar, which is right for a dash but wrong for "one more swing".
+        /// bar, which is wrong for "one more swing" and "one more dodge".
         /// </summary>
         public bool TrySpendCombatStamina(float cost, float regenDelaySeconds)
         {

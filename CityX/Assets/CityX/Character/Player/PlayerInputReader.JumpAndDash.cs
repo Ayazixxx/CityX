@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace CityX.Character
 {
     /// <summary>
-    /// THE JUMP CHARGE AND THE DASH: Space held then released (kept for the skill tree, not called now), and a double-tapped sprint.
+    /// THE JUMP AND THE DASH: Space, charged by holding it once Super Jump is learnt, and a double-tapped sprint.
     /// </summary>
     public sealed partial class PlayerInputReader
     {
@@ -58,7 +58,57 @@ namespace CityX.Character
 
         private float _jumpHeldSeconds;
 
-        private int _lastJumpChargeFrame = -10;
+        /// <summary>The last frame the keys could jump: one missed, something else had the body.</summary>
+        private int _lastJumpFrame = -10;
+
+        private readonly JumpGrace _jumpGrace = new JumpGrace();
+
+        /// <summary>
+        /// Space's jump from the ground: whether one is being charged (Super Jump), whether one goes this frame and how far it was charged, and whether
+        /// it goes from a moment past an edge (<see cref="JumpGrace"/>). Not with a jetpack or wings on or a parachute that has the body: in the air Space
+        /// is theirs at once.
+        /// </summary>
+        private void TickJump(GameControls controls, bool spinHoldsTheBody, float deltaTime,
+            out bool charging, out bool jumps, out float chargeFraction, out bool offAnEdge)
+        {
+            bool grounded = _locomotion.IsGrounded, pressed = controls.Jump.Pressed && !spinHoldsTheBody;
+            if (_lastJumpFrame != Time.frameCount - 1)
+            {
+                _jumpHeld = false;   // a charge that something else interrupted (a wall grab, a vault or a swing took the frame) is dropped, never paid out later
+                _jumpGrace.Forget();
+            }
+            _lastJumpFrame = Time.frameCount;
+            if (EquippedFlightGear != null || ParachuteDrives || _locomotion.IsFloating || spinHoldsTheBody)
+            {
+                _jumpGrace.Forget();
+            }
+            else
+            {
+                _jumpGrace.Tick(grounded, _locomotion.VerticalVelocity > 0.0f, pressed, deltaTime);
+            }
+            offAnEdge = _jumpGrace.IsJustOffAnEdge;
+            bool asked = pressed || _jumpGrace.HasAKeptPress;
+
+            if (_skills.Knows(SkillCatalog.SuperJump) && !spinHoldsTheBody && !(offAnEdge && pressed))   // (no time to charge one there)
+            {
+                TickJumpCharge(controls, grounded || offAnEdge, asked, deltaTime, out charging, out jumps, out chargeFraction);
+                // The leap's own height never hurts its landing (PlayerVitals.ForgiveFallAbove).
+                if (jumps && chargeFraction > 0.0f && (grounded || offAnEdge))
+                {
+                    _vitals?.ForgiveFallAbove(transform.position.y);
+                }
+            }
+            else
+            {
+                charging = _jumpHeld = false;
+                chargeFraction = 0.0f;
+                jumps = asked && (grounded || offAnEdge);
+            }
+            if (jumps)
+            {
+                _jumpGrace.Forget();
+            }
+        }
 
         /// <summary>
         /// Space, held then released -- the same shape TickCombat's own
@@ -73,38 +123,23 @@ namespace CityX.Character
         /// height math already resolves to an ordinary jump. One mechanic,
         /// not two competing ones.
         ///
-        /// A CHARGE ONLY STARTS GROUNDED, matching an ordinary jump's own
-        /// gate, and CANCELS -- reporting a release with whatever fraction
+        /// A CHARGE ONLY STARTS GROUNDED (or a moment past an edge, as an
+        /// ordinary jump), and CANCELS -- reporting a release with whatever fraction
         /// it had reached, so the animator still has a way out of the pose
         /// -- the moment the ground disappears out from under it, rather
         /// than letting a charge that started on solid ground pay out as a
         /// mid-air launch once it releases.
         ///
-        /// KEPT IN THE VAULT, NOT CALLED FROM Update() RIGHT NOW --
-        /// Requested: "get rid of charged jump for now that is going to be a
-        /// skill tree ability keep it in the vault." Update's own dispatch
-        /// fires a plain, un-charged jump directly instead (JumpReleased
-        /// with JumpChargeFraction left at 0 -- see that call site's own
-        /// doc comment for why that alone is enough, with no changes needed
-        /// in PlayerLocomotion). This method is untouched and still fully
-        /// correct; a future skill-tree unlock can route back through it
-        /// exactly as before rather than rebuilding it.
+        /// Only once Super Jump is learnt (<see cref="TickJump"/>): without it Space is a plain jump at once.
         /// </summary>
-        private void TickJumpCharge(GameControls controls, bool grounded, float deltaTime,
+        private void TickJumpCharge(GameControls controls, bool grounded, bool asked, float deltaTime,
             out bool chargingJumpNow, out bool jumpReleased, out float chargeFraction)
         {
             chargingJumpNow = false;
             jumpReleased = false;
             chargeFraction = 0.0f;
 
-            // A charge that something else interrupted (a wall grab, a vault or a swing took the frame) is dropped, never paid out later.
-            if (_jumpHeld && _lastJumpChargeFrame != Time.frameCount - 1)
-            {
-                _jumpHeld = false;
-            }
-            _lastJumpChargeFrame = Time.frameCount;
-
-            if (controls.Jump.Pressed && grounded)
+            if (asked && grounded && !_jumpHeld)
             {
                 _jumpHeld = true;
                 _jumpHeldSeconds = 0.0f;
@@ -115,7 +150,7 @@ namespace CityX.Character
                 return;
             }
 
-            if (!grounded || controls.Jump.Released)
+            if (!grounded || !controls.Jump.Held)   // (a press kept from the air may be let go already: a tap)
             {
                 _jumpHeld = false;
                 jumpReleased = true;
@@ -189,9 +224,7 @@ namespace CityX.Character
                 return;
             }
 
-            // WITH A SWORD IT IS A SOULSLIKE ROLL: its own stamina cost that
-            // is allowed down to the last drop, longer i-frames, and legal out
-            // of the tail of a swing (never its startup or active frames).
+            // With a sword it comes out of the tail of a swing, never out of its startup or active frames.
             SoulsSwordCombat souls = SoulsSword;
             bool soulsRoll = souls != null && souls.IsEquipped;
             if (soulsRoll && !souls.CanRoll)
@@ -206,17 +239,9 @@ namespace CityX.Character
                 return;
             }
 
-            // Stamina is spent through the vitals rather than checked and
-            // deducted here, so the exhaustion latch stays in one place.
-            if (_vitals != null)
+            if (_vitals != null && !_vitals.TryDodge())
             {
-                bool paid = soulsRoll
-                    ? _vitals.TrySpendCombatStamina(souls.RollStaminaCost, souls.RollRegenDelaySeconds)
-                    : _vitals.TrySpendStamina(PlayerVitals.BaseMaxStamina * PlayerLocomotion.DashStaminaFraction);
-                if (!paid)
-                {
-                    return;
-                }
+                return;
             }
             if (soulsRoll)
             {
@@ -226,7 +251,6 @@ namespace CityX.Character
             Vector2 held = move.sqrMagnitude > 0.01f ? move : new Vector2(0.0f, -1.0f);
             var direction = new LocomotionInput { Move = held, YawDegrees = yawDegrees };
             _locomotion.StartDash(direction.WorldDirection());
-            _vitals?.GrantInvulnerability(soulsRoll ? souls.RollInvulnerabilitySeconds : PlayerLocomotion.DashSeconds);
             _audio?.PlayDash();
         }
     }

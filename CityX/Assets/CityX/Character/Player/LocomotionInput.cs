@@ -59,6 +59,9 @@ namespace CityX.Character
         /// </summary>
         public bool JumpReleased;
 
+        /// <summary>The feet have only just left an edge: a jump still counts as one from the ground (JumpGrace).</summary>
+        public bool JustOffAnEdge;
+
         /// <summary>True on the frame Space, pressed in the air, jumps again (the Double Jump skill, PlayerInputReader).</summary>
         public bool DoubleJump;
 

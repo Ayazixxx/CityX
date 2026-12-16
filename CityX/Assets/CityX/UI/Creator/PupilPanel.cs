@@ -5,14 +5,20 @@ using UnityEngine.UI;
 namespace CityX.UI
 {
     /// <summary>
-    /// The box beside the eyes' page for the pupil that is worn, right of the tool column as the paint's FINISH is. For the player's own it is where it is
-    /// drawn (PupilPad): the white of the eye with the drawing on it, its eraser, undo, redo and clear, the brush's size, and its colour (PupilColours).
-    /// For the others it is the pupil's colour (PupilColourControls). On the page, so it goes with it; for the title screen's creator and ReDraw's alike.
+    /// The box beside the eyes' page, right of the tool column as the paint's FINISH is: for the white of the eyes its colour (EyeWhiteControls), or, at
+    /// the other of its two tabs (EyeBoxTabs), what the pupil that is worn has. For the player's own that is where it is drawn (PupilPad): the white of the
+    /// eye with the drawing on it, its eraser, undo, redo and clear, the brush's size, and its colour (PupilColours). For the others it is the pupil's colour
+    /// (PupilColourControls). On the page, so it goes with it; for the title screen's creator and ReDraw's alike.
     /// </summary>
     public static class PupilPanel
     {
         /// <summary>Level with the kinds' chips.</summary>
-        private const float TopY = FacePage.ChipRowY + FacePage.ChipHeight * 0.5f;
+        private const float TabsY = FacePage.ChipRowY;
+
+        private const float TabWidth = (CreatorKit.SidePanelWidth - TabGap) * 0.5f, TabGap = 2.0f;
+
+        /// <summary>The boxes' top, right under the tabs.</summary>
+        private const float TopY = TabsY - FacePage.ChipHeight * 0.5f - TabGap;
 
         private const float TitleY = -15.0f, Height = 446.0f, PadSize = 178.0f, EdgeSize = PadSize * EyePicture.EdgeWider, PadY = -124.0f;
 
@@ -31,14 +37,56 @@ namespace CityX.UI
 
         public const string Hint = "It is on both eyes as you draw.\nA click in the middle is a round pupil.";
 
-        public static PupilPad Build(Transform page, CharacterCreator creator)
+        /// <param name="eyes">The tiles that bring up the white's box.</param>
+        /// <param name="pupils">Those that bring up the pupil's.</param>
+        public static void Build(Transform page, CharacterCreator creator, FacePartTiles eyes, FacePartTiles pupils)
         {
-            CanvasGroup colourCard = MakeCard(page, "PupilColourPanel", "PUPIL COLOUR", ColourHeight);
-            PupilColourControls worn = MakePicker<PupilColourControls>(colourCard.transform, "PupilColour", ColourPickerY);
-            worn.Creator = creator;
-            worn.Card = colourCard;
+            var tabs = page.gameObject.AddComponent<EyeBoxTabs>();
+            (tabs.Creator, tabs.Eyes, tabs.Pupils) = (creator, eyes, pupils);
+            tabs.Tabs = MakeSide(page, "EyeBoxTabs");
+            tabs.WhiteTab = MakeTab(tabs.Tabs.transform, "EyeWhiteTab", "EYE", -1);
+            tabs.PupilTab = MakeTab(tabs.Tabs.transform, "PupilTab", "PUPIL", 1);
+            tabs.White = MakeSide(page, "EyeWhiteSide");
+            tabs.Pupil = MakeSide(page, "PupilSide");
+            CreatorKit.Show(tabs.Tabs, false);
+            CreatorKit.Show(tabs.Pupil, false);
 
-            CanvasGroup card = MakeCard(page, "PupilPanel", "DRAW YOUR PUPIL", Height);
+            MakeColourBox<EyeWhiteControls>(tabs.White.transform, "EyeWhite", "WHITE OF THE EYE", creator);
+            MakeColourBox<PupilColourControls>(tabs.Pupil.transform, "PupilColour", "PUPIL COLOUR", creator);
+            BuildPad(tabs.Pupil.transform, creator);
+        }
+
+        /// <summary>The whole page's size, so that what is on it is put as if it were on the page.</summary>
+        private static CanvasGroup MakeSide(Transform page, string name)
+        {
+            var side = new GameObject(name, typeof(RectTransform));
+            side.transform.SetParent(page, false);
+            UiKit.Stretch((RectTransform)side.transform);
+            return side.AddComponent<CanvasGroup>();
+        }
+
+        private static Image MakeTab(Transform row, string name, string label, int side)
+        {
+            RectTransform place = CreatorKit.MakeSidePanel(row, name, TabsY + FacePage.ChipHeight * 0.5f, FacePage.ChipHeight);
+            place.sizeDelta = new Vector2(TabWidth, FacePage.ChipHeight);
+            place.anchoredPosition += new Vector2(side > 0 ? TabWidth + TabGap : 0.0f, 0.0f);
+            Image face = place.GetComponent<Image>();
+            place.gameObject.AddComponent<Button>().targetGraphic = face;
+            CreatorKit.Caption(place, label, 11, CreatorKit.Paper);
+            return face;
+        }
+
+        private static void MakeColourBox<T>(Transform side, string name, string title, CharacterCreator creator) where T : PartColourControls
+        {
+            CanvasGroup card = MakeCard(side, name + "Panel", title, ColourHeight);
+            T colour = MakePicker<T>(card.transform, name, ColourPickerY);
+            colour.Creator = creator;
+            colour.Card = card;
+        }
+
+        private static void BuildPad(Transform side, CharacterCreator creator)
+        {
+            CanvasGroup card = MakeCard(side, "PupilPanel", "DRAW YOUR PUPIL", Height);
             Transform panel = card.transform;
 
             RawImage edge = CreatorPageKit.MakeRect<RawImage>(panel, "PupilEdge", new Vector2(0.0f, PadY), new Vector2(EdgeSize, EdgeSize));
@@ -74,10 +122,9 @@ namespace CityX.UI
             colours.Refresh();
 
             CreatorKit.MakeLabel(panel, "PupilHint", Hint, 10, CreatorKit.Hint, new Vector2(0.0f, HintY), 28.0f);
-            return pad;
         }
 
-        /// <summary>One of the two boxes, hidden until what is on it has it up.</summary>
+        /// <summary>One of the boxes, hidden until what is on it has it up.</summary>
         private static CanvasGroup MakeCard(Transform page, string name, string title, float height)
         {
             RectTransform panel = CreatorKit.MakeSidePanel(page, name, TopY, height);

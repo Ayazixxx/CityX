@@ -68,7 +68,7 @@ less (docs/MAGIC_WAND.md).
 | Skill | Without it |
 |---|---|
 | Spells and sword techniques | their key does nothing: a number key casts whatever is in its slot of the bar, once learnt |
-| Dash | double-tapping Shift does nothing. **The sword's roll is not gated**: it is the sword fighter's dodge, part of sword combat |
+| Dash | double-tapping Shift does nothing. **The sword's roll is not gated**: it is the sword fighter's dodge, part of sword combat. Learnt, the dash is the same dodge with anything in hand (docs/SOULSLIKE_COMBAT.md) |
 | Climb | no wall is ever grabbed (Space held, or Shift + W into a tall wall): no climbing, no pulling up onto ledges, no climbing in through high windows |
 | Wall Stick | no sticking to walls |
 | Super Jump | Space jumps at once at the base height. **With it**, Space held crouches and charges (up to 1.5 s) and the jump goes on release, up to 15 times as high (a full charge rose 15.6 m against 1.07 m in the test). The charged jump had been kept out of the game for this ("keep it in the vault") |

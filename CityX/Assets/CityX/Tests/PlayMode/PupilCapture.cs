@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace CityX.Tests
 {
     /// <summary>
-    /// Not a test: the pad a pupil is drawn on (docs/FACE_PARTS.md) in the creator, blank and with drawings on it (Logs/CityShots/pupil-creator-*), and
+    /// Not a test: the pad a pupil is drawn on (docs/FACE_PARTS.md) in the creator, blank and with drawings on it (Logs/CityShots/pupil-creator-*), the white of the eye's colour (eyewhite-creator-*), and
     /// detailed and drawn pupils on the species, open and half shut (pupil-*). The drawings are only to look at. Explicit; run by name with -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]
@@ -69,6 +69,8 @@ namespace CityX.Tests
             yield return CreatorShots.Open((title, opened, panel) => (_title, creator, canvas) = (title, opened, panel));
             Object.FindFirstObjectByType<CreatorTabs>().Show(CreatorTabs.Face);
             Object.FindFirstObjectByType<FacePartChips>().Show(0);
+            var box = Object.FindFirstObjectByType<EyeBoxTabs>();
+            box.Show(pupil: true);
             creator.SetMouth(Mouths.Slit);
             foreach ((string name, string eyes, string pupil) in new[]
             {
@@ -88,6 +90,19 @@ namespace CityX.Tests
                 pad.Brush.value = name == "cat" ? 30.0f : PupilPad.UsualBrush;
                 pad.OnPointerMove(new PointerEventData(EventSystem.current) { position = RectTransformUtility.WorldToScreenPoint(null, pointed) });
                 CreatorShots.Shoot("pupil-creator-" + name, creator.Camera, canvas);
+            }
+            box.Show(pupil: false);
+            foreach ((string name, string eyes, string pupil, Color white) in new[]
+            {
+                ("white", Eyes.Round, Pupils.Circle, Eyes.White), ("yellow", Eyes.Round, Pupils.Circle, new Color(0.95f, 0.8f, 0.2f)),
+                ("red", Eyes.Slant, Pupils.Iris, new Color(0.85f, 0.15f, 0.12f)), ("black", Eyes.Slant, Pupils.Drawn, new Color(0.04f, 0.04f, 0.05f)),
+            })
+            {
+                creator.SetEyes(eyes);
+                creator.SetPupil(pupil);
+                creator.SetEyeWhite(white);
+                for (int i = 0; i < 90; i++) yield return null;
+                CreatorShots.Shoot("eyewhite-creator-" + name, creator.Camera, canvas);
             }
             creator.SetSpecies(Species.Cyclops);
             creator.SetPupilColour(Gold);

@@ -164,6 +164,75 @@ namespace CityX.Tests
             yield return null;
             Assert.IsTrue(locomotion.IsDashing, "a double tap of Shift should dash once Dash is learnt");
             Release(_keyboard.leftShiftKey);
+            var vitals = input.GetComponent<PlayerVitals>();
+            Assert.AreEqual(vitals.MaxStamina - PlayerVitals.DodgeStamina, vitals.Stamina, 1.0f, "an empty-handed dodge costs what one with a sword does");
+            Assert.Greater(vitals.InvulnerableRemaining, PlayerLocomotion.DashSeconds + 0.1f, "and keeps the body as safe");
+        }
+
+        /// <summary>
+        /// Owner, 2026-12-16: "make jumping more forgiving". Space a moment after the ground has gone from under the feet still jumps, and Space just before
+        /// landing jumps on landing; with Super Jump, whose jump goes when Space is let go, too.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SpaceJustPastAnEdgeOrJustBeforeLandingStillJumps([Values(false, true)] bool superJump)
+        {
+            PlayerInputReader input = null;
+            yield return Stage(i => input = i);
+            PlayerSkills skills = MakeNew(input, 2);
+            if (superJump)
+            {
+                Assert.AreEqual(SkillBook.Refusal.None, skills.TryLearn(SkillCatalog.DoubleJump));
+                Assert.AreEqual(SkillBook.Refusal.None, skills.TryLearn(SkillCatalog.SuperJump));
+            }
+            var locomotion = input.GetComponent<PlayerLocomotion>();
+            var controller = input.GetComponent<CharacterController>();
+            int doubles = 0;
+            locomotion.DoubleJumped += () => doubles++;
+            const float High = 2.5f;
+
+            IEnumerator StandOnABlockAndTakeItAway()
+            {
+                Vector3 ground = input.transform.position;
+                _wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _wall.transform.position = ground + Vector3.up * (High - 0.5f);
+                _wall.transform.localScale = new Vector3(3.0f, 1.0f, 3.0f);
+                controller.enabled = false;
+                input.transform.position = ground + Vector3.up * (High + 0.05f);
+                controller.enabled = true;
+                Physics.SyncTransforms();
+                yield return Wait(0.4f);
+                Assert.IsTrue(locomotion.IsGrounded, "setup: not standing on the block");
+                Object.Destroy(_wall);
+                yield return null;
+            }
+
+            yield return StandOnABlockAndTakeItAway();
+            for (int i = 0; i < 100 && locomotion.IsGrounded; i++) yield return null;
+            yield return Wait(JumpGrace.LateSeconds * 0.4f);
+            Assert.IsFalse(locomotion.IsGrounded, "setup: still standing");
+            yield return Tap(_keyboard.spaceKey);
+            Assert.Greater(locomotion.VerticalVelocity, 3.0f, "a jump just past the edge is lost");
+            Assert.AreEqual(0, doubles, "it took the jump the body has in the air");
+            for (int i = 0; i < 4000 && !locomotion.IsGrounded; i++) yield return null;
+            yield return Wait(0.3f);
+
+            if (superJump)
+            {
+                yield break;   // (with Double Jump learnt, which comes before it, Space in the air is that at once)
+            }
+            float floor = input.transform.position.y;
+            yield return StandOnABlockAndTakeItAway();
+            for (int i = 0; i < 4000 && input.transform.position.y - floor > -locomotion.VerticalVelocity * JumpGrace.EarlySeconds * 0.6f; i++) yield return null;
+            Assert.IsFalse(locomotion.IsGrounded, "setup: down already");
+            yield return Tap(_keyboard.spaceKey);
+            Assert.Less(locomotion.VerticalVelocity, 0.0f, "setup: it jumped in the air");
+            float rose = 0.0f;
+            for (float waited = 0.0f; waited < 0.4f; waited += Time.deltaTime)
+            {
+                rose = Mathf.Max(rose, locomotion.VerticalVelocity);
+                yield return null;
+            }
+            Assert.Greater(rose, 3.0f, "a jump pressed just before landing is lost");
         }
 
         [UnityTest]

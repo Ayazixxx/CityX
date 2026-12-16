@@ -26,7 +26,7 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
   as well as flip it. whatever you think would be best and most user friendly. also add ability so adjust move mouth up or down and adjust mouth size", then
   "make it so you can adjust eye size too". (The box with its knobs, FLIP and RESET, and how far each goes, are mine.)
 - Teeth are ivory for now. "later we are going to add the ability so select the color of everything you have selected, so eye color, pupil color,
-  teeth color, etc.": so every part's colours are its own on the save and on the wire from the start (`FaceLook.Teeth`). The pupil has a picker (below); the white and the teeth have none yet.
+  teeth color, etc.": so every part's colours are its own on the save and on the wire from the start (`FaceLook.Teeth`). The pupil and the white of the eye have pickers (below); the teeth have none yet.
 
 ## What is where
 
@@ -52,7 +52,7 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 | Choosing them | `CharacterCreator.Face`, `UI/Creator/FacePage`, `FacePartTiles`, `FaceIcons` |
 | Putting the eyes and the mouth by the mouse, on the head | `CharacterCreator.Placing` (what is held), `.Eyes`, `.Mouth` (what that does to each) |
 | The box round them, its knobs, FLIP and RESET | `UI/Creator/FacePlacing`, `FaceBox`, `FaceKnob` |
-| Choosing, colouring and drawing a pupil | `CharacterCreator.Pupils`, `UI/Creator/PupilPanel` (both boxes), `PupilColourControls` (the pupil's colour), `PupilPad` (the round pad), `PupilColours` (the pad's brush) |
+| Choosing, colouring and drawing a pupil | `CharacterCreator.Pupils`, `UI/Creator/PupilPanel` (the boxes), `EyeBoxTabs` (which is up), `EyeWhiteControls` (the white's colour), `PupilColourControls` (the pupil's colour), `PupilPad` (the round pad), `PupilColours` (the pad's brush) |
 | Where the shapes are made | `SourceArt/Mouths` (Blender, headless) |
 
 ## The head with a mouth
@@ -67,6 +67,8 @@ inside.
   instead of cutting through it. Helmets, masks, hair and beards therefore still fit.
 - **At rest the paint lies where it does on the plain head.** So the creator's brush and its click target go by the plain head
   (`FaceMouth.PlainHead`), and a drawing does not shift when a mouth is put on or taken off. As the jaw opens, paint on the chin moves with it.
+- **The slit shut is a line 1 cm thick** (owner, 2026-12-16: "make the flat mouth thinner when closed"; it was 1.6). At 0.6 its middle was thinner than a pixel at
+  the creator's first zoom, and only its two ends were drawn.
 - The rounded lip and everything behind it is dark (a white lip showed as a hair-thin white ring round the open slit).
 
 ### Put elsewhere
@@ -110,7 +112,9 @@ edge outside it, and where the shut lids meet. The slanting one was measured off
   *screen*, and turning and sizing are measured there too: the head is small until it is zoomed in on, and a knob that lay on it covered what it was for.
 - **They blink** every 4 to 12 seconds (the owner's numbers), now and then twice, each body in its own time. Nothing about a blink is sent: which blink a copy makes does
   not matter. The dead shut their eyes and keep them shut. Chosen in the creator, they blink once to show that they do.
-- The white has its own colour on the save and the wire already (`FaceLook.EyeWhite`), for a picker to come.
+- **The white's colour** is picked beside the page (owner, 2026-12-16: "when you are selecting eye shape you can select the color of the white of the eye"):
+  `EyeWhiteControls`, `FaceLook.EyeWhite`. There is no room for its box and the pupil's, so a click on an eye's shape brings up the one and a click on a pupil the
+  other, and two tabs over them either (`EyeBoxTabs`). It is the white round every pupil, and under a drawing.
 - A cyclops has an eye for a head (docs/SPECIES.md): premade ones do not fit it, and the tiles are greyed. The colour of its iris is picked on the same page
   (owner: "yes give the cyclops the color picker too"), and is the detailed pupil's: the same iris (`Iris`, `EyeBall.Colour`).
 
@@ -161,5 +165,5 @@ Tests: `MouthTests`, `MouthPlayTests`, `EyeTests`, `EyePlayTests`, `PupilTests`,
 ## Still to do
 
 - Eyes that look about (the owner asked for a blink first). Brows, noses, extras: the FACE tab has their chips and says they are coming.
-- The other colour pickers (the white, the teeth), when the owner asks.
+- A colour picker for the teeth, when the owner asks.
 - A moustache sits where a small mouth is and lies across the grin's teeth.

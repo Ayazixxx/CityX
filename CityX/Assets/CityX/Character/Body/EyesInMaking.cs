@@ -10,7 +10,7 @@ namespace CityX.Character
     public sealed class EyesInMaking
     {
         private EyePicture _drawn, _iris;
-        private EyeOutline _drawnOn;
+        private (EyeOutline Eye, Color32 White) _drawnOn;
         private (Color32 White, Color32 Iris) _irisIn;
 
         private Texture2D _strip, _ballPicture;
@@ -26,7 +26,7 @@ namespace CityX.Character
             if (look.HasDrawnPupil)
             {
                 _drawn ??= new EyePicture(PupilDrawing.Size, skin);
-                if (_drawnOn != drawing.Eye)
+                if (!_drawnOn.Equals((drawing.Eye, (Color32)look.EyeWhite)))
                 {
                     Show(drawing, look.EyeWhite);
                 }
@@ -75,7 +75,7 @@ namespace CityX.Character
             if (_drawn != null)
             {
                 _drawn.Show(drawing.Pixels, white, drawing.Eye.PixelsPastTheWhite);
-                _drawnOn = drawing.Eye;
+                _drawnOn = (drawing.Eye, white);
             }
         }
 

@@ -68,6 +68,7 @@ namespace CityX.Tests
             Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round }, Species.Cyclops), "eyes its species cannot have");
             Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round, Pupil = new Color(float.NaN, 0.0f, 0.0f) }, Species.Human), "a pupil of a broken colour");
             Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round, PupilShape = Pupils.Iris, Iris = new Color(0.0f, float.NaN, 0.0f, 1.0f) }, Species.Human), "an iris of a broken colour");
+            Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round, EyeWhite = new Color(0.0f, 0.0f, float.NaN, 1.0f) }, Species.Human), "a white of a broken colour");
             Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round, PupilShape = "not a pupil" }, Species.Human), "a pupil the game does not have");
             Assert.IsFalse(WithFace(new FaceLook { Eyes = Eyes.Round, PupilShape = Pupils.Drawn, DrawnPupil = new string('A', Pupils.LongestDrawing + 1) }, Species.Human), "a drawing longer than any is");
         }

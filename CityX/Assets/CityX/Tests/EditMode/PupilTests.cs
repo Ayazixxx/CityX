@@ -282,6 +282,11 @@ namespace CityX.Tests
                     Assert.IsTrue(File.Exists(HairIconBaker.FacePathFor(FacePage.PupilKey, pupil.Key)), $"no picture of {pupil.Key} -- run CityX/Bake Face Icons");
                 }
 
+                var white = page.GetComponentInChildren<EyeWhiteControls>(true);
+                Assert.IsNotNull(white.Hue, "there is no hue to pick for the white of the eye");
+                Assert.AreEqual(0.0f, white.Card.alpha, "its colour is up with no eyes on");
+                Assert.AreEqual(CreatorKit.Palette.Length, page.GetComponentsInChildren<ButtonAction>(true).Count(b => b.Action == ButtonAction.Kind.CreatorSwatch && b.Picker == white));
+
                 var worn = page.GetComponentInChildren<PupilColourControls>(true);
                 Assert.IsNotNull(worn.Hue, "there is no hue to pick");
                 Assert.AreEqual(0.0f, worn.Card.alpha, "the colour is up with no eyes on");

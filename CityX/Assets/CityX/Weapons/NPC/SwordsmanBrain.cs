@@ -698,14 +698,13 @@ namespace CityX.Weapons
             {
                 return;
             }
-            if (!_vitals.TrySpendCombatStamina(_combat.RollStaminaCost, _combat.RollRegenDelaySeconds))
+            if (!_vitals.TryDodge())
             {
                 return;
             }
             _combat.BeginRoll();
             var heading = new LocomotionInput { Move = direction.sqrMagnitude > 0.01f ? direction : new Vector2(0.0f, -1.0f), YawDegrees = yaw };
             _locomotion.StartDash(heading.WorldDirection());
-            _vitals.GrantInvulnerability(_combat.RollInvulnerabilitySeconds);
             _audio?.PlayDash();
             Dashes++;
         }

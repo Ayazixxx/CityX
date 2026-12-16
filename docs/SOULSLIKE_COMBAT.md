@@ -20,7 +20,7 @@ better"), and the spike sword keeps its frame and hold.
 | Left-click | Light attack. Two-handed: chains light 1 -> 2 -> 3 -> back to 1. One-handed: the slash, the backhand, then the diagonal finisher, then back to the slash (owner, 2026-11-04; a knife goes back and forth between the first two). You keep 65% of walking speed while swinging (40% until 2026-10-17). |
 | Left-click (hold) | Heavy attack (since 2026-10-24; it was the wheel's click): slow wind-up, big damage, long stagger, hyper-armour, and it **breaks a held guard**. The light goes out on the press; still held after 0.15 s it becomes the heavy from the pose the light has reached. (F stays unbound: explicit ask.) |
 | Right-click (hold) | Guard. Its **first 0.2 s parries** (tap to parry, hold to block). Slows you to half speed (legs keep walking). Costs stamina per hit absorbed. |
-| Double-tap Shift | Roll (dodge). Legal out of idle or the tail of a swing, never out of a wind-up. 0.42 s of i-frames. |
+| Double-tap Shift | Roll (dodge). Legal out of idle or the tail of a swing, never out of a wind-up. 0.42 s of i-frames, for every way of fighting alike. |
 | 2 | The old spin attack (unchanged). |
 | **Tab** | Lock on (works with or without a sword; not with a gun or the flamethrower in hand). Keep pressing to rotate through the surrounding enemies; the press after the last one releases. |
 
@@ -284,8 +284,10 @@ have one, scaled to this game's 130-point stamina bar.
   chain to (mid-roll) expires after the 0.45s.
 * **Heavy vs light.** The heavy has 2-3x the wind-up, more recovery, 2x the damage,
   a 0.9s stagger and hyper-armour. It is a decision, not an upgrade.
-* **Roll i-frames.** 0.42s of invincibility (Elden Ring's medium roll: 13 frames
-  at 30), 20 stamina.
+* **The dodge.** 0.42s of invincibility (Elden Ring's medium roll: 13 frames
+  at 30), 20 stamina, and stamina comes back at 45 a second after 0.6s. **The same with anything or nothing in hand** since 2026-12-16
+  (`PlayerVitals.TryDodge`, `StaminaRegenPerSecond`): until then that was the sword's alone, and everyone else had the older Godot dash (0.2s, 32.5
+  stamina, 15.6 a second back). Nobody had decided on the difference.
 * **Hit-stop, both sides.** A landed hit freezes the attacker's WHOLE BODY (the
   swing's clock and pose, the Animator, the footwork, the movement) for 0.09s (1.7x
   for a heavy), and the victim's whole body for its own instant (0.07s, 0.12s for a

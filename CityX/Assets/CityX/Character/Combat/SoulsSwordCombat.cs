@@ -418,9 +418,6 @@ namespace CityX.Character
         [Tooltip("Seconds stamina recovery pauses after spending it on a swing.")]
         public float RegenDelaySeconds = 0.6f;
 
-        [Tooltip("Stamina per second once recovery resumes. Dark Souls 3: 45.")]
-        public float StaminaRegenPerSecond = 45.0f;
-
         [Tooltip("Seconds the swing freezes (animation and timing both) the instant its blade connects -- the WHOLE body with it since " +
                  "2026-10-17 (PlayerLocomotion.Impact.cs: the legs used to walk on under a frozen arm), and the victim holds for its own " +
                  "instant (HitImpactEffects). A few frames of stillness is what sells the impact. 0 turns it off.")]
@@ -443,16 +440,6 @@ namespace CityX.Character
 
         [Tooltip("Half the width of the reach volume, in metres.")]
         public float ReachHalfWidth = 0.8f;
-
-        [Header("Roll")]
-        [Tooltip("Stamina a roll costs.")]
-        public float RollStaminaCost = 20.0f;
-
-        [Tooltip("Seconds of invincibility on a roll. Elden Ring's medium roll: 13 frames at 30 = 0.43s.")]
-        public float RollInvulnerabilitySeconds = 0.42f;
-
-        [Tooltip("Seconds stamina recovery pauses after a roll.")]
-        public float RollRegenDelaySeconds = 0.6f;
 
         [Header("Block")]
         [Tooltip("Stamina lost per point of damage a held block absorbs.")]
@@ -845,7 +832,6 @@ namespace CityX.Character
             _equipped = true;
             if (_vitals != null)
             {
-                _vitals.StaminaRegenPerSecondOverride = StaminaRegenPerSecond;
                 _vitals.GuardBreakStunSeconds = GuardBreakStunSeconds;
                 _vitals.BlockStaminaPerDamage = GuardStaminaPerDamage;
                 _vitals.Parried -= OnParried;
@@ -866,7 +852,6 @@ namespace CityX.Character
             ForgetVerdicts();
             if (_vitals != null)
             {
-                _vitals.StaminaRegenPerSecondOverride = 0.0f;
                 _vitals.HyperArmour = false;
                 _vitals.Parried -= OnParried;
             }
@@ -979,7 +964,7 @@ namespace CityX.Character
         /// <summary>
         /// Starts a roll: cancels whatever recovery is left (the one exit a
         /// committed swing has), drops a held block and forgets anything queued.
-        /// The caller pays the stamina and grants the i-frames.
+        /// The caller pays for it (PlayerVitals.TryDodge).
         /// </summary>
         public void BeginRoll()
         {
@@ -1872,7 +1857,6 @@ namespace CityX.Character
             // Re-apply anything the vitals were told at equip time.
             if (_equipped && _vitals != null)
             {
-                _vitals.StaminaRegenPerSecondOverride = StaminaRegenPerSecond;
                 _vitals.GuardBreakStunSeconds = GuardBreakStunSeconds;
                 _vitals.BlockStaminaPerDamage = GuardStaminaPerDamage;
             }

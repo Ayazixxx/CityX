@@ -574,9 +574,6 @@ namespace CityX.Character
         /// </summary>
         public const float DashSeconds = 0.2f;
 
-        /// <summary>Godot's 25% of the FULL bar, not of whatever is left in it.</summary>
-        public const float DashStaminaFraction = 0.25f;
-
         private float _dashRemaining;
         private Vector3 _dashDirection;
 
@@ -1458,6 +1455,7 @@ namespace CityX.Character
             // A STEP UP (PlayerLocomotion.StepUp.cs) is a stride, not a hop: while the body is lifted onto a step it is still on its feet, so
             // it can jump from it.
             bool onFeet = grounded || _steppingUp;
+            bool canJump = onFeet || input.JustOffAnEdge;
 
             // Landing is what "spends" carried momentum -- the moment the
             // body actually touches back down, ordinary ground movement
@@ -1514,12 +1512,12 @@ namespace CityX.Character
             // off an edge mid-charge), purely so the animator has a way back
             // out of the ChargedJump pose -- the same Jump trigger every
             // ordinary jump already uses to leave any other state. Only the
-            // velocity actually pays out on solid ground; a charge that
-            // walked off an edge should not also grant a boost once it is
-            // already falling.
+            // velocity actually pays out on solid ground, or a moment past its
+            // edge (JumpGrace); a charge that walked off one should not also
+            // grant a boost once it is already falling.
             if (input.JumpReleased)
             {
-                if (onFeet && !IsFloating)
+                if (canJump && !IsFloating)
                 {
                     float heightMultiplier = Mathf.Lerp(
                         1.0f, ChargedJumpHeightMultiplier, Mathf.Clamp01(input.JumpChargeFraction));

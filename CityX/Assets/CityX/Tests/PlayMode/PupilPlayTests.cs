@@ -175,6 +175,64 @@ namespace CityX.Tests
             Assert.AreEqual((picked, green), (creator.Face.Iris, creator.Face.PupilColour), "the cyclops's colour went on the plain pupil");
         }
 
+        /// <summary>Choosing an eye's shape brings up the colour of its white, choosing a pupil the pupil's, and the white is on the eyes whatever pupil is.</summary>
+        [UnityTest]
+        public IEnumerator InTheCreatorTheWhiteOfTheEyeIsColouredWhereItsShapeIsChosen()
+        {
+            yield return CharacterCreatorPlayTests.LoadTitle();
+            _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
+            Object.FindFirstObjectByType<TitleScreen>().Show(TitleScreen.Panel.Creator);
+            yield return null;
+            var creator = Object.FindFirstObjectByType<CharacterCreator>();
+            GameObject body = creator.gameObject;
+            var tabs = Object.FindFirstObjectByType<EyeBoxTabs>(FindObjectsInactive.Include);
+            var white = Object.FindFirstObjectByType<EyeWhiteControls>(FindObjectsInactive.Include);
+            var pupil = Object.FindFirstObjectByType<PupilColourControls>(FindObjectsInactive.Include);
+            Button Eye(string eyes) => tabs.Eyes.Frames[System.Array.FindIndex(Eyes.All, e => e.Key == eyes)].GetComponent<Button>();
+            Button Pupil(string shape) => tabs.Pupils.Frames[System.Array.FindIndex(Pupils.All, p => p.Key == shape)].GetComponent<Button>();
+            Object.FindFirstObjectByType<CreatorTabs>().Show(CreatorTabs.Face);
+            Object.FindFirstObjectByType<FacePartChips>().Show(0);
+            yield return null;
+            Assert.IsFalse(tabs.Tabs.interactable || white.Card.interactable, "a face with no eyes is asked the colour of their white");
+
+            Eye(Eyes.Round).onClick.Invoke();
+            yield return null;
+            Assert.IsTrue(tabs.Tabs.interactable);
+            Assert.IsTrue(white.Hue.IsInteractable(), "choosing an eye does not bring up the colour of its white");
+            Assert.IsFalse(pupil.Hue.IsInteractable(), "two boxes are up, one over the other");
+            white.Hue.value = 2.0f / 3.0f;
+            Material plain = EyePlayTests.Drawn(body)[0].GetComponent<MeshRenderer>().sharedMaterial;
+            Color32 blue = ((Texture2D)plain.mainTexture).GetPixel((int)FaceColours.Part.EyeWhite, 0);
+            Assert.Greater(blue.b, blue.r * 2, "the hue is not on the white of the eye");
+            Assert.AreEqual(blue, (Color32)creator.Face.EyeWhite);
+
+            Pupil(Pupils.Iris).onClick.Invoke();
+            yield return null;
+            Assert.IsTrue(pupil.Hue.IsInteractable(), "choosing a pupil does not bring up its colour");
+            Assert.IsFalse(white.Hue.IsInteractable());
+            Assert.AreEqual(blue, OnTheEyes(body, IrisPupil.Size - 6, IrisPupil.Size / 2), "the white is another colour round the detailed pupil");
+
+            Pupil(Pupils.Drawn).onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(blue, OnTheEyes(body, 64, 64), "nor is it under a drawing");
+            tabs.WhiteTab.GetComponent<Button>().onClick.Invoke();
+            white.Adopt(Color.yellow);
+            Assert.AreEqual((Color32)Color.yellow, OnTheEyes(body, 64, 64), "the white under a drawing cannot be coloured");
+            tabs.PupilTab.GetComponent<Button>().onClick.Invoke();
+            Pupil(Pupils.Circle).onClick.Invoke();
+            Eye(Eyes.Slant).onClick.Invoke();
+            white.Adopt(Color.green);
+            Pupil(Pupils.Drawn).onClick.Invoke();
+            yield return null;
+            Assert.AreEqual((Color32)Color.green, OnTheEyes(body, 64, 64), "a drawing put back on has the white it had when it was taken off");
+
+            creator.SetSpecies(Species.Cyclops);
+            tabs.Show(pupil: false);
+            yield return null;
+            Assert.IsFalse(tabs.Tabs.interactable, "a cyclops is offered eyes to colour");
+            Assert.IsTrue(pupil.Hue.IsInteractable(), "a cyclops cannot pick its iris's colour");
+        }
+
         [UnityTest]
         public IEnumerator InTheCreatorThePencilOpensThePadAndWhatIsDrawnIsOnTheHeadAndKept()
         {

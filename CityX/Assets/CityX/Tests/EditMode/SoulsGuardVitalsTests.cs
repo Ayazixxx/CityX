@@ -64,15 +64,16 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void TheRegenOverrideReplacesTheNormalRate()
+        public void ADodgeIsPaidForDownToTheLastDropAndNothingHitsTheBodyThroughIt()
         {
-            _vitals.TrySpendCombatStamina(100.0f, 0.0f);
-            float low = _vitals.Stamina;
-            _vitals.StaminaRegenPerSecondOverride = 45.0f;
-
-            _vitals.TickStamina(false, 1.0f);
-
-            Assert.AreEqual(low + 45.0f, _vitals.Stamina, 0.01f);
+            _vitals.TrySpendCombatStamina(_vitals.Stamina - 1.0f, 0.0f);
+            Assert.IsTrue(_vitals.TryDodge(), "refused with some stamina left");
+            Assert.AreEqual(0.0f, _vitals.Stamina);
+            Assert.AreEqual(PlayerVitals.DodgeSeconds, _vitals.InvulnerableRemaining);
+            float before = _vitals.Health;
+            Assert.AreEqual(HitResponse.Ignored, ((IDamageable)_vitals).ApplyHit(10.0f, _vitals.transform.position + Vector3.forward, 0.1f));
+            Assert.AreEqual(before, _vitals.Health, "a blow got through a dodge");
+            Assert.IsFalse(_vitals.TryDodge(), "dodged on an empty bar");
         }
 
         [Test]
