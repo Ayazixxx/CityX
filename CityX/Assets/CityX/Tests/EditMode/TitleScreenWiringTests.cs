@@ -604,17 +604,19 @@ namespace CityX.Tests
             Assert.That(onScreen, Is.InRange(0.002f, 0.02f), "the frame's lower edge is not on the bottom of the screen: sky under it, or off the screen");
         }
 
-        /// <summary>No heading over the creator's tabs, and the first of them reads DRAW (owner, 2026-11-10: "get rid of the text that says
-        /// create above paint hair and face"; "make the paint tab called "DRAW" instead").</summary>
+        /// <summary>No heading over the creator's tabs (owner, 2026-11-10: "get rid of the text that says create above paint hair and face"), the one for
+        /// drawing reads WAR PAINT (owner, 2026-12-15), and every caption fits its tab.</summary>
         [Test]
-        public void TheCreatorsTabsHaveNoHeadingAndTheFirstIsDraw()
+        public void TheCreatorsTabsHaveNoHeadingAndDrawingIsWarPaint()
         {
             var tabs = Find<CreatorTabs>();
             Assert.IsNotNull(tabs, "the creator has no tabs -- rebuild the title screen");
             Assert.IsNull(Core.TransformSearch.FindDeep(tabs.transform, "Heading"), "there is still a heading over the tabs");
-            Text caption = OnTheCreator("PaintTab").GetComponentInChildren<Text>(true);
-            Assert.IsNotNull(caption, "the first tab has no caption");
-            Assert.AreEqual("DRAW", caption.text);
+            Assert.AreEqual("WAR PAINT", OnTheCreator("PaintTab").GetComponentInChildren<Text>(true).text);
+            foreach (Text caption in tabs.Labels)
+            {
+                Assert.Less(caption.preferredWidth, ((RectTransform)caption.transform.parent).rect.width, $"{caption.text} does not fit its tab");
+            }
         }
 
         /// <summary>The sky behind the belt is a pale grey, no blue (owner, 2026-11-10: "make the background white no blue"; "make it slightly grey background like cloud grey").</summary>

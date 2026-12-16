@@ -40,7 +40,7 @@ namespace CityX.UI
         /// <summary>The eyes' two sliders, under their note.</summary>
         private const float ApartY = -450.0f, HeightY = -474.0f;
 
-        public const string ComingNote = "Premade brows and noses are coming. Until then, paint them on the DRAW tab.";
+        public const string ComingNote = "Premade brows and noses are coming. Until then, paint them on the WAR PAINT tab.";
 
         private const float NoteY = -374.0f;
 

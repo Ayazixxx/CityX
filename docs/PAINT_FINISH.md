@@ -6,7 +6,7 @@ First version, built to be adjusted: the owner had not seen it when this was wri
 
 ## What the player has
 
-On the creator's DRAW tab (title screen and ReDraw, the same panel):
+On the creator's WAR PAINT tab (title screen and ReDraw, the same panel):
 
 - **METAL, PLASTIC, RUBBER, CLOTH sliders** (from the hardest shine to none), 0 to 100 each, in a FINISH box just right of the tools, with a line saying what they do with the tool in hand. They mix, as ModNation's do.
 - **What is painted next takes them.** The brush and the bucket lay the sliders' finish with their colour. The eraser lays plain paint.

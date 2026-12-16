@@ -135,12 +135,13 @@ builder writes came out identical, object for object. See docs/CODE_STYLE.md.
 Five pedestals in the night city from 2026-10-26, the furthest pair dark figures, the next one on the right, a bin on the card. Replaced on
 2026-11-11 by the row on the creator's own conveyor belt (docs/CHARACTER_SELECT.md), which keeps the next one on the right and the bin.
 
-## Tabs: SPECIES, DRAW, HAIR, FACE (2026-11-05; SPECIES 2026-12-15)
+## Tabs: SPECIES, WAR PAINT, HAIR, FACE (2026-11-05; SPECIES 2026-12-15)
 
 **SPECIES** comes first on the title screen's creator and is up when it opens (`SpeciesPage`, `SpeciesRows`, `CreatorTabs.First`): a row for each species, the body
 changing as one is pressed, the ones still to come greyed. ReDraw has not got it. What it does to the body and the paint: `SPECIES.md`.
 
-The first tab was called PAINT until 2026-11-10 (owner: "make the paint tab called "DRAW" instead"); the code still calls it `Paint`. The
+The tab for drawing was PAINT until 2026-11-10, then DRAW, and is WAR PAINT since 2026-12-15, when there were premade eyes and mouths to pick
+instead (owner: "a "war paint" section of the creator where you can just draw whatever you want"); the code calls it `Paint`. The
 title screen's creator has no heading over the tabs since that day (owner: "get rid of the text that says create above paint hair and face");
 ReDraw keeps its REDRAW.
 
@@ -148,7 +149,7 @@ Owner: "try to improve upon the UI of the character creation, I think later im g
 
 - **Three tabs** under the heading of the left column, now 232 units wide (`CreatorTabs`, `ButtonAction.Kind.CreatorTab`). One page shows at a time. A page is hidden by its CanvasGroup, never switched off, so every button on it stays wired. The action bar (ENTER THE CITY / BACK, ReDraw's SAVE / CANCEL) stays under every tab. Both creators get the same tabs, as both are built from `CreatorKit`.
 - **PAINT** holds the paint tools as before, 38 units lower (`CreatorKit.PaintPageDrop`).
-- **The colour pickers** (DRAW's and HAIR's alike; owner, 2026-11-17): a circle on the colour square where the colour is (saturation across,
+- **The colour pickers** (WAR PAINT's and HAIR's alike; owner, 2026-11-17): a circle on the colour square where the colour is (saturation across,
   brightness up), filled with the colour, a white ring with a dark line round it so it shows on the pale corner (`ColourMarker`, its pictures
   drawn on waking). It takes no clicks: a drag on the square, starting on the circle or anywhere, moves the colour and the circle with it
   ("i want it in the box where you select your color so i can drag and down and make it a bit darker"; it was first put on the hue slider,
@@ -159,7 +160,7 @@ Owner: "try to improve upon the UI of the character creation, I think later im g
   `...EachPickersBarShowsTheColourCodeAndTakesOneTypedIn`; picture `CharacterCreatorPlayTests.PickersCapture` (Explicit, -Graphics).
 - **HAIR** shows each hairstyle as a picture of a plain white head wearing it, four to a row in a grid that scrolls past four rows (`HairPage`, `CreatorPageKit`). The worn style's tile is framed in gold (`HairStyleTiles`). The hair colour (square, swatches, hue, preview) sits under the styles and hides while bald. The right-hand hair cards are gone (`HairColourPanel` and `HairButtonRow` deleted).
 - **The pictures** are baked by CityX/Bake Hair Icons (`HairIconBaker`, batch: `CityX.UIEditor.HairIconBaker.RebuildAndBake`) into `UI/Resources/HairIcons/{style}.png`. It uses the creator's own camera, lights and cel lines, one framing for every style fitted to the largest, a 3/4 view from the key light's side, brown hair and 128 px. A new hairstyle needs a rebake and a title rebuild; until then its tile shows its short name.
-- **FACE** is the page of premade parts (`FacePage`, `FacePartChips`; docs/FACE_PARTS.md): chips for EYES, BROWS, MOUTH, NOSE, EXTRAS and BEARD, each with a grid of parts. The eyes and mouths (2026-12-15) and the beards are worn at a click; what the species cannot have is greyed. The eyes are moved by dragging either on the head, or by two sliders under them (`EyePlacing`). The others have none yet, so each grid says so, and a note points to the DRAW tab.
+- **FACE** is the page of premade parts (`FacePage`, `FacePartChips`; docs/FACE_PARTS.md): chips for EYES, BROWS, MOUTH, NOSE, EXTRAS and BEARD, each with a grid of parts. The eyes and mouths (2026-12-15) and the beards are worn at a click; what the species cannot have is greyed. The eyes are moved by dragging either on the head, or by two sliders under them (`EyePlacing`). The others have none yet, so each grid says so, and a note points to the WAR PAINT tab.
 - **Paint only on PAINT** (`CharacterCreator.PaintEnabled`): on the other tabs a drag on the body turns it and no brush ring shows, so looking at a hairstyle from every side never leaves a stray dot.
 - **The wheel over the panel scrolls it** and no longer zooms the body.
 
@@ -179,4 +180,4 @@ Only the T-pose button or T lifts its arms. ReDraw is as it was: holding still, 
 
 ## Paint finish: metal, plastic, rubber, cloth (2026-12-08)
 
-The DRAW tab has a fourth tool, select (the wand), and a FINISH box beside the tool column with METAL, PLASTIC, RUBBER and CLOTH sliders: what the paint is made of, for what is painted next and for a painted patch picked with the select tool. The sliders were first put in the column, where they pushed the buttons under the PROCEED arrow (owner: "the buttons are now covered"); MIRROR, ERASER, UNDO and REDO are now 26 units tall and sit a little higher, clear of the arrow in a window twice as wide as tall. All of it is in `docs/PAINT_FINISH.md`.
+The WAR PAINT tab has a fourth tool, select (the wand), and a FINISH box beside the tool column with METAL, PLASTIC, RUBBER and CLOTH sliders: what the paint is made of, for what is painted next and for a painted patch picked with the select tool. The sliders were first put in the column, where they pushed the buttons under the PROCEED arrow (owner: "the buttons are now covered"); MIRROR, ERASER, UNDO and REDO are now 26 units tall and sit a little higher, clear of the arrow in a window twice as wide as tall. All of it is in `docs/PAINT_FINISH.md`.

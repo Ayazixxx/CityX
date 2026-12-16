@@ -9,7 +9,7 @@ namespace CityX.Character
     public sealed partial class CharacterCreator
     {
         /// <summary>
-        /// How long after a change the brush is got ready for the new body, seconds, unless the DRAW tab is opened first: that is half a second's
+        /// How long after a change the brush is got ready for the new body, seconds, unless the WAR PAINT tab is opened first: that is half a second's
         /// work on another thread, which the next change would have to wait for, and somebody looking through the species makes several.
         /// </summary>
         private const float BrushReadyAfter = 0.8f;

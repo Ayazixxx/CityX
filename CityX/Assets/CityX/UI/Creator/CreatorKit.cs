@@ -188,16 +188,16 @@ namespace CityX.UI
             return go.transform;
         }
 
-        /// <summary>The tabs from left to right: which one, its button's name, its caption and how wide it is. DRAW, not PAINT: the owner's word, 2026-11-10.</summary>
+        /// <summary>The tabs from left to right: which one, its button's name, its caption and how wide it is. WAR PAINT is the owner's word, 2026-12-15.</summary>
         private static readonly (int Tab, string Name, string Caption, float Width)[] PlainTabs =
         {
-            (CreatorTabs.Paint, "PaintTab", "DRAW", 72.0f), (CreatorTabs.Hair, "HairTab", "HAIR", 72.0f), (CreatorTabs.Face, "FaceTab", "FACE", 72.0f),
+            (CreatorTabs.Paint, "PaintTab", "WAR PAINT", 88.0f), (CreatorTabs.Hair, "HairTab", "HAIR", 64.0f), (CreatorTabs.Face, "FaceTab", "FACE", 64.0f),
         };
 
         private static readonly (int Tab, string Name, string Caption, float Width)[] TabsWithSpecies =
         {
-            (CreatorTabs.Species, "SpeciesTab", "SPECIES", 70.0f), (CreatorTabs.Paint, "PaintTab", "DRAW", 48.0f),
-            (CreatorTabs.Hair, "HairTab", "HAIR", 48.0f), (CreatorTabs.Face, "FaceTab", "FACE", 48.0f),
+            (CreatorTabs.Species, "SpeciesTab", "SPECIES", 58.0f), (CreatorTabs.Paint, "PaintTab", "WAR PAINT", 76.0f),
+            (CreatorTabs.Hair, "HairTab", "HAIR", 40.0f), (CreatorTabs.Face, "FaceTab", "FACE", 40.0f),
         };
 
         /// <summary>The tabs in a row under the heading, each with its caption and the gold line under the one that is up.</summary>

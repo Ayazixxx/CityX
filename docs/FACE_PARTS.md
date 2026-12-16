@@ -103,5 +103,4 @@ Tests: `MouthTests`, `MouthPlayTests`, `EyeTests`, `EyePlayTests`, `Dismembermen
 
 - Eyes that look about (the owner asked for a blink first). Brows, noses, extras: the FACE tab has their chips and says they are coming.
 - The colour pickers, when the owner asks.
-- The DRAW tab is to be called WAR PAINT, now that there is a face to choose.
 - A moustache sits where a small mouth is and lies across the grin's teeth.

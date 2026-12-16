@@ -56,7 +56,7 @@ namespace CityX.Tests
             OpenTheDrawing();
         }
 
-        /// <summary>The DRAW tab put up: the creator opens on the species, and its body takes paint only on this one.</summary>
+        /// <summary>The WAR PAINT tab put up: the creator opens on the species, and its body takes paint only on this one.</summary>
         internal static void OpenTheDrawing() => Object.FindFirstObjectByType<CreatorTabs>().Show(CreatorTabs.Paint);
 
         /// <summary>
@@ -289,7 +289,7 @@ namespace CityX.Tests
         }
 
         /// <summary>
-        /// Saves Logs/CityShots/creator-pickers.png: the DRAW tab's colour picker and the HAIR tab's, side by side, each with its hue knob and the
+        /// Saves Logs/CityShots/creator-pickers.png: the WAR PAINT tab's colour picker and the HAIR tab's, side by side, each with its hue knob and the
         /// colour code under it (owner, 2026-11-17). The panel is drawn through the creator's camera for the picture. Needs a graphics device.
         /// </summary>
         [UnityTest, Explicit]
