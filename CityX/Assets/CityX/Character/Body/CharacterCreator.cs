@@ -469,11 +469,20 @@ namespace CityX.Character
         /// </summary>
         public void PressAt(Vector2 screenPosition, bool adding = false)
         {
+            PressOnAPart(screenPosition, adding);
             if (!PaintEnabled)
             {
                 _rotating = !TakeAPart(screenPosition);
-                return;
             }
+            else if (!_strokeWaits)
+            {
+                UseTheTool(screenPosition, adding);
+            }
+        }
+
+        /// <summary>The tool in hand used on the body at a screen point; beside the body the press turns it.</summary>
+        private void UseTheTool(Vector2 screenPosition, bool adding)
+        {
             if (!Raycast(screenPosition, out Vector3 local, out int triangle))
             {
                 _rotating = true;
@@ -550,11 +559,13 @@ namespace CityX.Character
             _painting = false;
             _rotating = false;
             _grip = Grip.None;
+            EndThePress();
         }
 
         /// <summary>Continues whatever PressAt started. Public for the same reason.</summary>
         public void Drag(Vector2 screenPosition, Vector2 delta)
         {
+            MoveThePress(screenPosition);
             if (_painting)
             {
                 PaintAlong(screenPosition);

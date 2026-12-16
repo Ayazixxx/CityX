@@ -220,6 +220,60 @@ namespace CityX.Tests
                 "back on PAINT, a stroke on the body turned it as well");
         }
 
+        /// <summary>
+        /// Owner, 2026-12-16: "if you click the eyes or mouth, then the eye tab would pop up or the mouth tab". From every tab, the drawing too, where
+        /// the click leaves no paint; a press on an eye that moves still turns the body, or paints.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AClickOnTheEyesOrTheMouthBringsUpItsPageAndADragFromThemDoesNot()
+        {
+            yield return Open();
+            _creator.SetEyes(Core.Eyes.Round);
+            _creator.SetMouth(Core.Mouths.Slit);
+            var chips = Object.FindFirstObjectByType<FacePartChips>();
+            CharacterCreator.Part Shown() => chips.Panels[chips.Current].GetComponent<FacePlacing>().Part;
+            Vector2 OnTheFace(Vector3 way) => _creator.Camera.WorldToScreenPoint(_creator.HeadRenderer.transform.TransformPoint(way * FusedBodyShape.HeadRadius));
+            MouthShape lips = MouthShape.Load(Core.Mouths.Slit);
+            Vector2 Eye() => OnTheFace(Core.Eyes.TurnTo(0, 0, 1) * Vector3.forward);
+            Vector2 Mouth() => OnTheFace(Quaternion.AngleAxis(-(lips.Top + lips.Bottom) * 0.5f, Vector3.right) * Vector3.forward);
+            foreach (string tab in TabNames)
+            {
+                yield return Click(tab);
+                yield return DragFrom(Eye(), Vector2.zero);
+                AssertUp(CreatorTabs.Face, $"after a click on an eye from {tab}");
+                Assert.AreEqual(CharacterCreator.Part.Eyes, Shown());
+                yield return DragFrom(Mouth(), Vector2.zero);
+                Assert.AreEqual(CharacterCreator.Part.Mouth, Shown(), "a click on the mouth did not go from the eyes' page to its own");
+                yield return Click(tab);
+                yield return DragFrom(Mouth(), Vector2.zero);
+                AssertUp(CreatorTabs.Face, $"after a click on the mouth from {tab}");
+                Assert.AreEqual(CharacterCreator.Part.Mouth, Shown());
+                Assert.IsFalse(_creator.HasEdits, $"a click on the face painted it, from {tab}");
+            }
+
+            yield return Click("HairTab");
+            Quaternion facing = _creator.RotationPivot.localRotation;
+            Vector2 eye = Eye();
+            _creator.PressAt(eye);
+            _creator.Drag(eye + new Vector2(60.0f, 0.0f), new Vector2(60.0f, 0.0f));
+            _creator.Release();
+            AssertUp(CreatorTabs.Hair, "after a drag from an eye");
+            Assert.Greater(Quaternion.Angle(facing, _creator.RotationPivot.localRotation), 1.0f, "a drag from an eye no longer turns the body");
+            _creator.TurnToFront(1.0f);
+
+            yield return Click("PaintTab");
+            yield return DragFrom(Eye(), new Vector2(0.0f, 40.0f));
+            AssertUp(CreatorTabs.Paint, "after a stroke begun on an eye");
+            Assert.IsTrue(_creator.HasEdits, "a stroke begun on an eye painted nothing");
+
+            _creator.SetSpecies(Core.Species.Cyclops);
+            yield return null;
+            yield return Click("SpeciesTab");
+            yield return DragFrom(OnTheFace(Vector3.forward), Vector2.zero);
+            AssertUp(CreatorTabs.Face, "after a click on a cyclops's iris");
+            Assert.AreEqual(CharacterCreator.Part.Eyes, Shown());
+        }
+
         /// <summary>The brush ring follows the mouse over the body on PAINT, where a press paints, and not on the tabs where a press turns it.</summary>
         [UnityTest]
         public IEnumerator TheBrushRingFollowsTheMouseOnlyOnThePaintTab()

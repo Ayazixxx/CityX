@@ -38,6 +38,23 @@ namespace CityX.UI
             Show(First);
         }
 
+        private void OnEnable()
+        {
+            if (Creator != null) Creator.PartClicked += ShowThePageOf;
+        }
+
+        private void OnDisable()
+        {
+            if (Creator != null) Creator.PartClicked -= ShowThePageOf;
+        }
+
+        /// <summary>A part of the face clicked on the body: the FACE tab with that part's page.</summary>
+        private void ShowThePageOf(CharacterCreator.Part part)
+        {
+            Show(Face);
+            GetComponentInChildren<FacePartChips>(true).ShowThePageOf(part);
+        }
+
         /// <summary>
         /// A tab pressed: put up, and the HAIR tab has the body look itself over (LookAtHands; owner, 2026-11-27: "make it so it plays that
         /// animation when you press the hair tab not the hairstyles"). The look is meant for when the drawing is done; this is where it plays

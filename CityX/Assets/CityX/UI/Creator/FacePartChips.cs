@@ -1,3 +1,4 @@
+using CityX.Character;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -39,6 +40,12 @@ namespace CityX.UI
                 }
             }
             Show(Current);
+        }
+
+        /// <summary>Shows the page on which <paramref name="part"/> is chosen and put where it is wanted.</summary>
+        public void ShowThePageOf(CharacterCreator.Part part)
+        {
+            Show(System.Array.FindIndex(Panels, panel => panel.TryGetComponent(out FacePlacing placing) && placing.Part == part));
         }
 
         /// <summary>Lights the chip of <paramref name="kind"/> and shows its panel. The builder calls it too, so the saved page starts lit.</summary>
