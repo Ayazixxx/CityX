@@ -88,6 +88,11 @@ namespace CityX.Tests
                 creator.Release();
                 yield return null;
                 CreatorShots.Shoot($"belly-{name}-turned", creator.Camera, canvas);
+                creator.PressAt(beside);
+                creator.Drag(beside, new Vector2(120.0f, 140.0f));
+                creator.Release();
+                yield return null;
+                CreatorShots.Shoot($"belly-{name}-below", creator.Camera, canvas);
             }
         }
 

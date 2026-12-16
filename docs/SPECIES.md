@@ -50,7 +50,8 @@ the tail, the shells and the joints.
 scales color", "make the gradient fade distance the same as it is now ..., no longer or shorter"; `BodyPaint.Belly.cs`). The belly and the scales are two patches:
 a fill of one stops at the other, even when both are one colour, and mixes the fade between them again from the two colours there are now.
 `LizardBelly.bytes` (made by `game_data.py` with the paint) says how far each place is belly, which is what the green and the pale were mixed by, so the fade is as wide as
-it was. The finish fades with the colour. The tail's underside is a patch of its own with its own fade. What is drawn over the fade is filled flat, as anywhere.
+it was. The finish fades with the colour. The tail's underside is a patch of its own with its own fade: what is poured on the belly goes on it too (owner: "yes fill the tail strip too"), what
+is poured on it stays there. What is drawn over the fade is filled flat, as anywhere.
 The select tool still picks one colour only, so a picked belly is without its fade. Tests: `BellyBucketTests`,
 `SpeciesPlayTests.TheBucketFillsALizardsBellyAndItsScalesAndMixesTheFadeBetweenThem`; pictures: `SpeciesCapture.RenderTheLizardsBellyPoured`.
 

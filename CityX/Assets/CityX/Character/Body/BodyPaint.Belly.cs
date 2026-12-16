@@ -22,7 +22,7 @@ namespace CityX.Character
             public int Seen;
         }
 
-        // The patches: all the scales, the belly, and the underside of the tail, which has a fade of its own and touches neither the belly nor its colour.
+        // The patches: all the scales, the belly, and the underside of the tail, which the belly does not touch (PourTheTailToo).
         private const int Scales = 0, Patches = 3;
 
         /// <summary>How many places of each patch are looked at for the colours it has, how many colours are told apart, and how many are kept.</summary>
@@ -82,9 +82,29 @@ namespace CityX.Character
             _fillQueue ??= new int[_pixels.Length];
             _reachedBy ??= new int[_pixels.Length];
             _fillNumber++;
+            if (_fillsThePatch && _fillBelly && !tail)
+            {
+                PourTheTailToo(colour, finish, erase);
+            }
             _fillMixes = true;
             Mix(texel);
             return _fillTail > 0;
+        }
+
+        /// <summary>
+        /// What is poured on the belly goes on the underside of the tail after it (owner, 2026-12-16: "yes fill the tail strip too"), whatever colour that
+        /// had. Poured on the tail itself it stays there, so the two can still differ.
+        /// </summary>
+        private void PourTheTailToo(Color32 colour, PaintFinish finish, bool erase)
+        {
+            foreach (int texel in _looks[2])
+            {
+                if (IsMostOf(2, ToneAt(texel)))
+                {
+                    _fillSeeds.Enqueue((texel, colour, finish, erase));
+                    return;
+                }
+            }
         }
 
         /// <summary>
