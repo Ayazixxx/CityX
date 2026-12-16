@@ -245,6 +245,7 @@ namespace CityX.Tests
             _made.Add(akObject);
             var ak = akObject.GetComponent<PistolWeapon>();
             ak.SetAmmo(30, 0);
+            BulletImpacts.Warm();   // as drawing a gun does (this one is never drawn): the first bullet past a broken pane, into a wall, made all of it
             System.GC.Collect();   // what earlier tests left behind is not this test's to pay for
             yield return null;
 

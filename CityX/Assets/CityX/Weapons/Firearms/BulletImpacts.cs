@@ -75,6 +75,10 @@ namespace CityX.Weapons
             if (Application.isPlaying)
             {
                 _ = Instance;
+                _ = GlowShapes.FlatQuad;
+                _ = ShotSounds.Smack;
+                _ = ShotSounds.Sizzle;
+                _ = ShotSounds.Pass;
             }
         }
 
