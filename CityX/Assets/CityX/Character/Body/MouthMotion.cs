@@ -5,7 +5,7 @@ namespace CityX.Character
     /// <summary>
     /// How far open a mouth is from moment to moment, 0 shut to 1 open: at rest as its shape rests, opening and closing with the player's voice
     /// while they talk, and for an instant away from its rest when the body strikes or is struck (a slit shouts; a grin, open already, bites
-    /// shut). Slack on the dead.
+    /// shut). Held open for a drink poured into it; slack on the dead.
     /// </summary>
     public sealed class MouthMotion
     {
@@ -46,6 +46,9 @@ namespace CityX.Character
 
         public float Open { get; private set; }
 
+        /// <summary>A drink is being poured into it: wide open, or left so, whatever else there is to do with it.</summary>
+        public bool Drinks { get; set; }
+
         public MouthMotion(bool restsOpen)
         {
             Open = _rest = restsOpen ? 1.0f : 0.0f;
@@ -73,6 +76,10 @@ namespace CityX.Character
             if (dead)
             {
                 target = Mathf.Max(_rest, Slack);
+            }
+            else if (Drinks)
+            {
+                target = 1.0f;
             }
             else if (_actLeft > 0.0f)
             {

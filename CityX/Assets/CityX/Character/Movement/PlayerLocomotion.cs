@@ -960,6 +960,8 @@ namespace CityX.Character
             ApplyBowPose();
             // The arm's swing of a throw (PlayerLocomotion.Throw.cs).
             ApplyThrowSwing();
+            // A drink's lip over this face's own mouth, poured in (PlayerLocomotion.Drinking.cs).
+            ApplyPour();
             // The fingers close round whatever each hand holds (HandGrip), last: they hang off the posed hands.
             ApplyFingerGrips();
             if (IsSitting)

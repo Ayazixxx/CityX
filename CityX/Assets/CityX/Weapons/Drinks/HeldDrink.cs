@@ -192,8 +192,26 @@ namespace CityX.Weapons
             }
         }
 
-        /// <summary>Its middle, the game's metres up from its base: a thrown drink turns about itself.</summary>
-        protected abstract float MiddleHeight { get; }
+        /// <summary>How tall it stands with its cap off, and how wide its mouth is from the middle to the lip, the game's metres.</summary>
+        protected abstract float Height { get; }
+
+        protected abstract float MouthRadius { get; }
+
+        /// <summary>Its lip where it is poured over, in its own frame: the side the can's hole is on, which is the low one tipped to the mouth (can_drink.py).</summary>
+        public Vector3 Lip => new Vector3(-MouthRadius, Height, 0.0f);
+
+        /// <summary>Where the lip of the drink its clip was made with is, in the hand's frame (PlayerLocomotion.PourInto): its own, but for a bottle of another size.</summary>
+        public virtual Vector3 ClipLip => HoldPosition + HoldRotation * Lip;
+
+        /// <summary>Where what is in it comes into sight, poured: just inside the mouth, by the lip.</summary>
+        public Vector3 PoursFrom => new Vector3(-MouthRadius * 0.6f, Height - 0.01f, 0.0f);
+
+        private PourTube _stream;
+
+        /// <summary>What is poured out of it, in its own colour.</summary>
+        public PourTube Stream => _stream ??= new PourTube(transform, Liquid);
+
+        private void OnDestroy() => _stream?.Destroy();
 
         /// <summary>The throw lets it go: it flies at the crosshair, full, and the next of a stack comes out of the bag.</summary>
         private void LetGoThrown()
@@ -208,7 +226,7 @@ namespace CityX.Weapons
             {
                 return;
             }
-            Vector3 from = transform.TransformPoint(Vector3.up * MiddleHeight);
+            Vector3 from = transform.TransformPoint(Vector3.up * (Height * 0.5f));   // its middle: a thrown drink turns about itself
             Vector3 way = _aimPoint - from;
             way = way.sqrMagnitude > 1e-6f ? way.normalized : player.transform.forward;
             if (_thrower != null)

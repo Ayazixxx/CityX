@@ -7,8 +7,8 @@ namespace CityX.Weapons
     /// <summary>
     /// DRINKING, ON THE BODY (docs/PHIZZ_CAN.md, docs/MULTIPLAYER_STATE.md): plays the drink in the hand (<see cref="HeldDrink"/>: a can of PHIZZ, a full
     /// PHIZZ bottle; one full-body clip each, made in Blender, CityX/SourceArt/Drink/can_drink.py, 3.5 s from the click: the owner's) and times what the
-    /// drink does to it: the left hand opens it, it goes to the mouth and the heal begins (the owner's body only: what the drink heals), the bottle's
-    /// liquid goes down as it is drunk, the hand lets an empty can fall. Other players are told when a drink begins; their copy of the body drinks its
+    /// drink does to it: the left hand opens it, it is held over the mouth and poured in (<see cref="DrinkPour"/>), the heal begins (the owner's body
+    /// only: what the drink heals), the bottle's liquid goes down as it is drunk, the hand lets an empty can fall. Other players are told when a drink begins; their copy of the body drinks its
     /// copy of the drink the same way, healing no one. Standing, the clip
     /// is the whole body's; moving, the legs walk on.
     /// </summary>
@@ -27,13 +27,13 @@ namespace CityX.Weapons
 
         /// <summary>
         /// The moments of the drink, seconds in: keep them in step with can_drink.py's keys. The left fingertip under the tab and flicking it up;
-        /// the lid cracked (the hole shows); the drink at the lips for the first sip (the heal begins); the hand opening on an empty can.
+        /// the lid cracked (the hole shows); the first of it pouring (the heal begins); the hand opening on an empty can.
         /// </summary>
         public const float TabFromSeconds = 0.32f;
         public const float TabToSeconds = 0.44f;
         public const float HealFromSeconds = 0.75f + 30.0f / 30.0f / 1.65f;
 
-        /// <summary>When the drink is all drunk, seconds in: the end of the gulp (the recording's frame 140). The bottle's liquid goes down from the first sip to here.</summary>
+        /// <summary>When the last of the drink has left it, seconds in. The bottle's liquid goes down from the first of the pour to here.</summary>
         public const float DrunkBySeconds = 0.75f + 85.0f / 30.0f / 1.65f;
         public const float DropSeconds = 3.22f;
 
@@ -70,6 +70,7 @@ namespace CityX.Weapons
         private BakedMotion _motion;
         private BakedPose _pose;
         private bool _looked;
+        private readonly DrinkPour _pour = new DrinkPour();
         private HeldDrink _drink;
         private bool _harmless;
         private float _elapsed;
@@ -92,6 +93,7 @@ namespace CityX.Weapons
 
         private void OnDisable()
         {
+            _pour.End();
             LetGoOfTheBody();
         }
 
@@ -134,6 +136,7 @@ namespace CityX.Weapons
             if (drink != null && ReferenceEquals(drink, _drink))
             {
                 _drink = null;
+                _pour.End();
             }
         }
 
@@ -163,12 +166,18 @@ namespace CityX.Weapons
             }
             drink.SetOpened(0.0f);
             drink.SetDrunk(0.0f);
+            _pour.Begin(gameObject, _locomotion, drink);
             enabled = true;
         }
 
         private void Update()
         {
             Step(Time.deltaTime);
+        }
+
+        private void LateUpdate()
+        {
+            _pour.Draw(_elapsed);
         }
 
         /// <summary>Advances by <paramref name="deltaTime"/>: the can's moments, and the body's pose. Public so a test can step it.</summary>
@@ -183,6 +192,7 @@ namespace CityX.Weapons
             HeldDrink drink = _drink;
             drink.SetOpened(Mathf.InverseLerp(TabFromSeconds, TabToSeconds, _elapsed));
             drink.SetDrunk(Mathf.InverseLerp(HealFromSeconds, DrunkBySeconds, _elapsed));
+            _pour.Step(_elapsed);
             float shaped = Mathf.Min(Mathf.InverseLerp(TabHandFromSeconds, TabHandShapedSeconds, _elapsed), 1.0f - Mathf.InverseLerp(TabHandLetGoSeconds, TabHandDoneSeconds, _elapsed));
             if (shaped > 0.0f && _locomotion != null)
             {
@@ -212,6 +222,7 @@ namespace CityX.Weapons
             if (_elapsed >= Seconds)
             {
                 _drink = null;
+                _pour.End();
                 if (_harmless)
                 {
                     drink.FinishedCopy();

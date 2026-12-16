@@ -58,6 +58,17 @@ namespace CityX.Tests
             Assert.That(PourStream.RadiusAt(0.37f, 0.21f), Is.InRange(PourStream.LandingRadius * (1.0f - PourStream.WobbleShare), PourStream.SpoutRadius * (1.0f + PourStream.WobbleShare)));
         }
 
+        /// <summary>The first of a drink on its way down and the last of it: a part of the same fall.</summary>
+        [Test]
+        public void ItCanBeOnlyAsMuchOfTheFallAsThereIsLiquidOn()
+        {
+            var stream = new PourStream();
+            stream.Fill(Spout, Landing, Seconds, 0.0f, 0.25f, 0.6f);
+            float allowed = PourStream.SwayMetres + 0.01f;
+            Assert.Less(Vector3.Distance(RingCentre(stream, 0), PourStream.PointOn(Spout, Landing, Seconds, 0.25f)), allowed, "it does not begin where the last of it is");
+            Assert.Less(Vector3.Distance(RingCentre(stream, PourStream.Rings), PourStream.PointOn(Spout, Landing, Seconds, 0.6f)), allowed, "it does not end where the first of it is");
+        }
+
         private static Vector3 RingCentre(PourStream stream, int ring)
         {
             Vector3 sum = Vector3.zero;

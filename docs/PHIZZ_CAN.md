@@ -52,16 +52,15 @@ seconds", "thumb wrapped around for grip no not clipping into the can, maybe a v
 |---|---|
 | Carried | upright in the right fist, raised as the bottle is (the same carry pose, `IRaisedCarry`), its hole toward the body |
 | The grip | the palm on the can, the fingers bent at the knuckles and hardly at the tips (curled evenly, their tips hit a can this wide a third of the way to a fist), the thumb turned 30 degrees away and closed onto the can's near side: thumb 3 mm off it, fingertips 8 mm in (`CanGripPlayTests`) |
-| Left-click | drinks. 0 to 0.6 s: the can comes in before the chest, the left fingertip gets under the tab and flicks it up (0.32 to 0.44 s), the left hand turned knuckles up over the lid, the index finger and the thumb pinching the tab (owner, with a photo of a can being opened; the fingers are the slingshot's pinch, `Drinker.TabHand` through `PlayerLocomotion.SetLeftFingers`; the clip turns the hand after the solver and puts the index fingertip a fingertip's thickness above the tab, following it as it swings up; nothing more than a millimetre into the can, the fingertip within 5 mm of the tab: `CanDrinkPlayTests`), the hole shows black. Then the owner's Mixamo "Drinking", mirrored to the right hand, 1.65 times as fast: a sip with the head bowed (1.36 s: **the heal begins**, 80 health over 10 s), the can tipped up with the head back (about 2.1 to 2.4 s), down again. 3.22 s: the hand lets the empty can drop. 3.5 s: done, the hand empty |
+| Left-click | drinks. 0 to 0.6 s: the can comes in before the chest, the left fingertip gets under the tab and flicks it up (0.32 to 0.44 s), the left hand turned knuckles up over the lid, the index finger and the thumb pinching the tab (owner, with a photo of a can being opened; the fingers are the slingshot's pinch, `Drinker.TabHand` through `PlayerLocomotion.SetLeftFingers`; the clip turns the hand after the solver and puts the index fingertip a fingertip's thickness above the tab, following it as it swings up; nothing more than a millimetre into the can, the fingertip within 5 mm of the tab: `CanDrinkPlayTests`), the hole shows black. Then it is raised from the right, the head tips back and it is poured into the open mouth (1.36 to 2.47 s: **the heal begins** with the first of it, 80 health over 10 s; "Poured into the mouth" below). 3.22 s: the hand lets the empty can drop. 3.5 s: done, the hand empty |
 | The heal | 80 health on a body with the 100 everyone starts with, the same share of a stronger one's (2026-12-16, as stats became endless), by `PlayerVitals.AddHealShareOverTime`: even over the 10 s, a blow does not pause it (the body's own regeneration waits after a blow; a drink does not), two drinks heal side by side, lost on death (`HealOverTime`) |
 | The sound | your soda-can-open sound (`Weapons/Audio/soda_can_open.mp3`) plays from the can the moment the tab cracks the lid and the hole shows, about 0.38 s in, on every machine |
 | The empty can | falls from the hand, rolls, lies for 30 s and shrinks away (`DroppedCan`); litter, on each machine its own |
 | Moving | the drink is from the waist up and the legs walk on, as the bottle's moves |
 
-**The clip** (`CityX/SourceArt/Drink/can_drink.py`, built by `can_drink_build.py`): key poses on the punches' solver. The can's rim is put to the
-mouth (low on the head's front: faces are painted, so where a drawn mouth sits) at each moment the recording's cup is at its mouth, the hand fitted
-to the can from the head (`wrist_turn.fit_hand` with `bone="head"`; its turn now searched out when the angles read off it miss, as they did for the
-can tipped up). Keep `Drinker`'s moments and `PhizzCan.HoldPosition`/`HoldRotation` in step with it. Rebuild:
+**The clip** (`CityX/SourceArt/Drink/can_drink.py`, built by `can_drink_build.py`): key poses on the punches' solver. The drink's rim is held a
+hand's breadth over the mouth and ahead of it (`POUR_UP`, `POUR_AHEAD`), the hand fitted to the drink from the head (`wrist_turn.fit_hand` with
+`bone="head"`). Keep `Drinker`'s moments and `PhizzCan.HoldPosition`/`HoldRotation` in step with it. Rebuild:
 
     blender --background --factory-startup --python CityX/SourceArt/Drink/can_drink_build.py -- --render <folder> --export CityX/Assets/CityX/Character/Resources/Drink/DrinkMotion.json
 
@@ -73,6 +72,29 @@ Tests: `PhizzCanTests` (the heal's numbers and stacking, the clip's 3.5 s and it
 click to the end: the tab and hole, the heal at the sip, the drop, the hand empty, the copy). `PhizzCanCapture.RenderTheDrink` (Explicit,
 `-Graphics`): `can-drink-front-*.png`, `can-drink-game-*.png`.
 
+### Poured into the mouth (2026-12-16)
+
+Owner: "revamp the drinking animation so that he puts the drink up to wherever the mouth is on the face", "and make the mouth open up and have the liquid
+pour into it", "assuming the mouth isnt open already like the lizard mouth stays open". Until then the rim went to one spot on every face (the owner's
+Mixamo "Drinking", mirrored) and nothing was seen to come out.
+
+- **The clip** is made for one mouth, 22 degrees down the front of the head, and for the small drinks. The bottles come in from the side, 60 degrees round to
+  the right: long as they are, the arm cannot hold one up straight ahead. Drunk, they go out ahead before they come down, or the neck went through the face.
+- **This face's mouth** (`PlayerLocomotion.Drinking`, asked for by `DrinkPour`): the head tips further back for a low mouth and less for a high one (half the
+  difference), and the arm goes by as much as this mouth is elsewhere than the clip's, and this drink's lip elsewhere in the hand than the small one's
+  (`HeldDrink.Lip`, `ClipLip`; so the wide bottles are poured from their own mouths now, not from beside them). It allows for the head set back by
+  `BodyPosture`, which the clip knows nothing of.
+- **Where the mouth is** (`FaceMouth.OpeningOn`): the middle between the lips of a premade mouth, wherever it is slid to and whatever its size; where a painted
+  one is usually put on a head with none; just under the iris of a cyclops, whose head is all eye.
+- **It opens** for the pour and shuts after (`MouthMotion.Drinks`); one that is open already stays as it is, and nothing shuts it on the drink.
+- **What falls in** is the jerry can's stream (`PourTube`, `PourStream`) in the drink's own colour, from its lip to behind the lips of the face: the first of it
+  on its way down, then the whole fall, then the last of it.
+- **Other players** see all of it: their copy knows the face and the drink, so nothing more is sent.
+
+Tests: `DrinkAtTheMouthPlayTests` (every drink, and every kind of mouth at the ends of where it can be: the lip over the mouth, the stream's foot in it, the
+drink clear of the head all the way, the mouth open and then as it was, on the copy too; taken away in the middle of it). Pictures:
+`DrinkAtTheMouthCapture` (`pour-*.png`).
+
 ## The full PHIZZ bottle (`FullBottle`, `phizz_bottle`)
 
 Owner, 2026-11-23: "make the glass bottle full of piss yellow liquid and when you drink its, it visually lowers until empty"; it is the PHIZZ soda bottle;
@@ -82,13 +104,13 @@ Owner, 2026-11-23: "make the glass bottle full of piss yellow liquid and when yo
 - **The drink in it** (`View/Shaders/CityXLiquid.hlsl`, the `_CITYX_LIQUID` keyword on CityX/Lit): the glass is opaque (see-through glass gets no black line),
   so the drink is the glass coloured yellow below a level, a little lighter just under it (its surface). The level is a height in the world, set per
   bottle each frame (`FullBottle.Level`: up from the lowest point inside it toward the fill line, as much as is left), so it stays level as the bottle tips
-  and goes down from the first sip to the end of the gulp (`Drinker.DrunkBySeconds`).
+  and goes down from the first of the pour to the last (`Drinker.DrunkBySeconds`).
 - **Held** like the can, round the straight of its body below the shoulder (higher, the thumb went over the shoulder into the glass), its thumb turned
   round its side (`FullBottle.ThumbTurn`; `CanGripPlayTests` measures both drinks). Carried lower than the can (`can_drink.py`'s `LOW_CARRY`): it is as
   long as an arm, and held at the chest its neck stood before the face. Every carried thing names the clip it is carried in (`IRaisedCarry.CarryClip`).
 - **Drunk** (`bottle_drink`, the same 3.5 s): the left hand pinches the cap and pulls it off (it falls, with your bottle-opening sound,
   `Weapons/Audio/soda_bottle_open.ogg`, its silence before and after cut off: owner, 2026-11-23), the bottle to the mouth, the drink goes down,
-  100 health over 10 s from the first sip. The clip ends in the bottle weapon's carry and the hand then holds the empty **soda bottle**, the weapon.
+  100 health over 10 s from the first of it. The clip ends in the bottle weapon's carry and the hand then holds the empty **soda bottle**, the weapon.
 - **Stacks** (`DrinkStack`, both drinks, `ItemRegistry.EndlessStack`): one in the hand, the rest in a bag slot; when the one in the hand is gone the next
   comes out of the bag (as grenades do). The empty bottle goes in the bag while there are more to drink, stays in the hand after the last (set down at
   the feet if the bag is full). `/spawn` and `/equip` hand out 6.
@@ -197,7 +219,7 @@ and turn into an empty plastic bottle after". `phizz_two_litre` ("PHIZZ 2 Liter"
   three quarters wider), a footed base, a wide lower body, long shoulders to the same neck and screw cap. **Its waist is pinched in
   to the small bottle's width**: the fist that holds a drink is closed round that width and would stand open off a straight
   two-litre's side. The waist stands as much higher than the small bottle's grip as the whole bottle is taller, and the bottle hangs
-  that much lower in the hand (`PhizzTwoLitre.Hold`), so its mouth comes to the lips and its cap to the other hand exactly where
+  that much lower in the hand (`PhizzTwoLitre.Hold`), so its mouth comes to the face and its cap to the other hand exactly where
   the small bottle's do: **the one drinking animation serves both**, untouched.
 - **The drink in it** is `BottledDrink`'s, as in the other bottles: seen through the wall, level as the bottle tips, moving as it is
   moved, going down as it is drunk.
@@ -233,8 +255,8 @@ band round the middle of it, a long round shoulder like a bullet's nose up to th
 - **The hand** cannot close round that, and no longer has a waist to: the bottle stands further off the palm by how much wider it is
   (`PhizzTwoLitre.Wider`, 8 cm), and the fingers and thumb bend less by as much, opened to lie round its side
   (`HeldDrink.FingerKnuckle`, `FingerTip`, the thumb's folds). Measured on the skin by `CanGripPlayTests`, which the two-litre is in
-  now: the palm and thumb on the bottle, the fingertips 6 mm in. Its mouth is that 8 cm to the side of where the small bottle's is
-  at the lips; the drinking animation is still untouched.
+  now: the palm and thumb on the bottle, the fingertips 6 mm in. Its mouth is that 8 cm to the side of where the small bottle's is,
+  which the arm makes up for since 2026-12-16 ("Poured into the mouth").
 
 ### Closer to the picture (2026-12-10, the picture sent again)
 
@@ -243,3 +265,22 @@ fifth of the way up to two thirds (it covered a third, higher up), with the prin
 **stands on five moulded feet**, the base drawn up between them (`TwoLitreBottleShape.CleftAt`: the wall is turned round its
 middle and its foot pressed into feet after, in the builder). 4,168 triangles. The hand's hold follows from the width and still
 measures on the skin (`CanGripPlayTests`).
+
+## The water bottle (2026-12-16)
+
+Owner, with a picture of a litre bottle of water: "make a drinkable water bottle have the liquid move around inside the bottle like the other liquid bottles we
+have made"; "dont worry about the label ... i will do the label later". `water_bottle` ("Water Bottle", a drink, Common) and `empty_water_bottle` (a thing only
+carried; both plastic to a Plastivore). `/give waterbottle`, `/give emptywater` (`/give water` is the water staff).
+
+- **The shape** (`WaterBottleShape`, drawn in code from the picture's measures): a litre bottle beside PHIZZ's, 274 mm to the 20 oz's 222; four grooves round the
+  lower body, a waist for the hand, the label's panel over it, a round shoulder, the neck and cap every plastic bottle has.
+- **The water** is `BottledDrink`'s, as in the others: seen through the wall, level as it tips, moving as it is moved, going down as it is drunk. Pale blue, or
+  it would not be told from the clear plastic.
+- **The label is a placeholder** saying WATER (`Weapons/Cans/WaterLabel.png`, drawn by `SourceArt/WaterBottle/water_label.ps1`): the picture's is another
+  company's. The owner's own goes in its place: about 2.5 times as wide as it is tall, round half of the bottle and repeated behind.
+- **Mine, for the owner to change:** it heals one and a half times a PHIZZ bottle, over as much longer (150 over 15 s), and opens with the bottles' sound.
+
+Every plastic bottle is now built by `PlasticBottleParts` (the wall, what is round it, the cap on and off, the empty) and is a `PlasticDrink` (the hold of the small
+bottle, moved by how much taller and wider this one is; never thrown; what is left of it). A new one is its shape, a builder of a few lines and its item.
+
+Tests: `WaterBottleTests`, `WaterBottlePlayTests`, `CanGripPlayTests`. Pictures: `PhizzCanCapture.RenderTheWaterBottle` (`water-*.png`).

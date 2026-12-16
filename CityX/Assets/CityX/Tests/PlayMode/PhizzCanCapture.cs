@@ -125,7 +125,16 @@ namespace CityX.Tests
         /// front and from the back: two-litre-*.png.
         /// </summary>
         [UnityTest]
-        public IEnumerator RenderTheTwoLitre()
+        public IEnumerator RenderTheTwoLitre() => RenderStanding("phizz_two_litre", "two_litre_bottle", "two-litre");
+
+        /// <summary>The water bottle the same way: water-*.png.</summary>
+        [UnityTest]
+        public IEnumerator RenderTheWaterBottle() => RenderStanding("water_bottle", "empty_water_bottle", "water");
+
+        [UnityTest]
+        public IEnumerator RenderTheWaterDrink() => RenderDrinking("Assets/CityX/Weapons/Cans/water_bottle.prefab", "water-drink");
+
+        private static IEnumerator RenderStanding(string full, string empty, string prefix)
         {
             CaptureGuard.NeedsGraphics();
 #if UNITY_EDITOR
@@ -150,14 +159,14 @@ namespace CityX.Tests
                 return thing;
             }
             Stand("Assets/CityX/Weapons/Cans/phizz_plastic_bottle.prefab", -0.9f);
-            Stand("Assets/CityX/Weapons/Cans/phizz_two_litre.prefab", -0.3f);
-            Stand("Assets/CityX/Weapons/Cans/phizz_two_litre.prefab", 0.3f).GetComponent<HeldDrink>().SetDrunk(0.5f);
-            Stand("Assets/CityX/Weapons/Cans/two_litre_bottle.prefab", 0.9f);
+            Stand($"Assets/CityX/Weapons/Cans/{full}.prefab", -0.3f);
+            Stand($"Assets/CityX/Weapons/Cans/{full}.prefab", 0.3f).GetComponent<HeldDrink>().SetDrunk(0.5f);
+            Stand($"Assets/CityX/Weapons/Cans/{empty}.prefab", 0.9f);
             yield return null;
             yield return null;
             var middle = new Vector3(0.0f, 0.42f, 0.0f);
-            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "two-litre-front", middle + new Vector3(0.0f, 0.2f, 4.6f), middle);
-            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, "two-litre-back", middle + new Vector3(0.0f, 0.2f, -4.6f), middle);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, prefix + "-front", middle + new Vector3(0.0f, 0.2f, 4.6f), middle);
+            BuildingShapeCapture.Shoot(camera, BuildingShapeCapture.ShotsFolder, prefix + "-back", middle + new Vector3(0.0f, 0.2f, -4.6f), middle);
             foreach (GameObject thing in made) Object.Destroy(thing);
 #else
             yield break;

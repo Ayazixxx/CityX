@@ -27,6 +27,30 @@ namespace CityX.Character
         /// <summary>How far open it is drawn, 0 shut to 1 open.</summary>
         public float Open => _motion != null ? _motion.Open : 0.0f;
 
+        /// <summary>A drink is being poured into it (Drinker): it stays wide open until this is put back.</summary>
+        public bool Drinks
+        {
+            set
+            {
+                if (_motion != null) _motion.Drinks = value;
+            }
+        }
+
+        /// <summary>Where a drink goes in on a head with no premade mouth, degrees up from its middle: where a painted one is put, and under a cyclops's iris.</summary>
+        private const float PaintedMouthDegrees = -22.0f, UnderTheIrisDegrees = -Iris.HalfAngle - 13.0f;
+
+        /// <summary>Where a drink goes in on <paramref name="body"/>'s head, in the head's own frame.</summary>
+        public static Vector3 OpeningOn(GameObject body)
+        {
+            FaceMouth worn = On(body);
+            if (worn != null && worn._shape != null)
+            {
+                return worn._shape.Opening;
+            }
+            float up = (SpeciesBody.Of(body) == Species.Cyclops ? UnderTheIrisDegrees : PaintedMouthDegrees) * Mathf.Deg2Rad;
+            return new Vector3(0.0f, Mathf.Sin(up), Mathf.Cos(up)) * FusedBodyShape.HeadRadius;
+        }
+
         /// <summary>The mouth of <paramref name="body"/>; null on one that has only ever had none.</summary>
         public static FaceMouth On(GameObject body)
         {

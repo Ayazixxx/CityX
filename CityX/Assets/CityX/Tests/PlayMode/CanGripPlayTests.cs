@@ -30,6 +30,7 @@ namespace CityX.Tests
         private static readonly string[] Drinks =
         {
             "Assets/CityX/Weapons/Cans/phizz_can.prefab", "Assets/CityX/Weapons/Cans/phizz_bottle.prefab", "Assets/CityX/Weapons/Cans/phizz_two_litre.prefab",
+            "Assets/CityX/Weapons/Cans/water_bottle.prefab",
         };
 
         /// <summary>The drink's radius at a height above its base, the game's metres: the can's outline, or the soda bottle's profile.</summary>
@@ -40,6 +41,11 @@ namespace CityX.Tests
                 // A bottle half as wide again as the others, held with the hand opened round it (PhizzTwoLitre.Hold).
                 float h2 = height / TwoLitreBottleShape.Scale;
                 return h2 < 0.0f || h2 > TwoLitreBottleShape.Height ? 0.0f : BottleMesh.RadiusAt(TwoLitreBottleShape.Profile, h2, 0.006f) * TwoLitreBottleShape.Scale;
+            }
+            if (drink is WaterBottle)
+            {
+                float h3 = height / WaterBottleShape.Scale;
+                return h3 < 0.0f || h3 > WaterBottleShape.Height ? 0.0f : BottleMesh.RadiusAt(WaterBottleShape.Profile, h3, 0.006f) * WaterBottleShape.Scale;
             }
             if (drink is FullBottle)
             {

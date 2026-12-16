@@ -686,6 +686,12 @@ namespace CityX.UI
                 case "empty2l":
                 case "two_litre_bottle":
                     return ItemRegistry.TwoLitreBottle;
+                case "waterbottle":
+                case "water_bottle":
+                    return ItemRegistry.WaterBottle;
+                case "emptywater":
+                case "empty_water_bottle":
+                    return ItemRegistry.EmptyWaterBottle;
                 case "ak":
                 case "ak47":
                 case "ak-47":

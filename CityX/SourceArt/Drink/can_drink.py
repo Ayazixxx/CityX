@@ -6,10 +6,10 @@
 #   * from the carry (the bottle's: the forearm up before the right of the chest, the can standing up out of the fist, its hole toward the body), the can
 #     comes in a little before the chest and the left hand reaches over the top of it; its fingertip gets under the tab's free end and flicks it up
 #     (the game lifts the tab and shows the hole: CanDrinker.TabSeconds), and the left hand goes back down;
-#   * the owner's Mixamo "Drinking" (Downloads/Drinking.fbx, the cup in its LEFT hand: mirrored here), from its frame 55 to 175, 1.65 times as fast: the head
-#     bows down to the can for a sip (its frame 85), the can is tipped up as the head goes back to drink (frames 115 to 140), and comes back down. Its
-#     head and chest turns are the keys' lean and chin; the can's rim is put to OUR mouth at each moment it is at the recording's (fit_hand, from the
-#     head), so the can meets the lips on this body's own proportions;
+#   * the drink is raised to the face from the right, the head tips back, and it is poured into the open mouth from a hand's breadth off, tipped further as it
+#     empties (owner, 2026-12-16: "revamp the drinking animation so that he puts the drink up to wherever the mouth is on the face", "and make the mouth open
+#     up and have the liquid pour into it"). Until then it was the owner's Mixamo "Drinking", the rim at the lips; its moments are kept. The mouth here is
+#     where it is first put; the game moves the arm by how far off this face's own is, opens it and draws the pour (PlayerLocomotion.Drinking, DrinkPour);
 #   * the arm comes down a little and the hand lets the can drop (CanDrinker.DropSeconds), and the arm hangs again.
 #
 # Needs the rig, ../game_frames.py, the solver (OCTASLASH_NO_BAKE), ../planted_feet.py, ../FistCombo/fist_pose.py, ../wrist_turn.py and ../head_carry.py
@@ -27,7 +27,7 @@ SECONDS = 3.5
 # origin, +Y up, the tab's free end along +X, the hole along -X).
 LIFE = 2.4
 CAN_HEIGHT = 0.1222 * LIFE
-RIM_RADIUS = 0.0262 * LIFE
+RIM_RADIUS = 0.0270 * LIFE
 TAB_END = V(0.0160 * LIFE, 0.1205 * LIFE, 0.0)
 
 # The tab lifted (PhizzCan.TabOpenDegrees about its rivet, along the can's Z, at the lid: CanMesh.LidHeight): where its free end has swung to.
@@ -38,6 +38,9 @@ TAB_END_OPEN = TAB_HINGE + Matrix.Rotation(math.radians(TAB_OPEN_DEGREES), 3, "Z
 # The mouth on the head (a sphere of 0.35 m about the head bone; faces are painted by the player, so the mouth is where a drawn one sits): low on its front,
 # a little inside the surface, the lips.
 MOUTH = V(0.0, -0.35 * math.sin(math.radians(22.0)), 0.33 * math.cos(math.radians(22.0)))
+
+# The pour: how far over the mouth the drink's rim is, and ahead of it (PlayerLocomotion.PourUp, PourAhead: keep in step).
+POUR_UP, POUR_AHEAD = 0.11, 0.08
 
 # The head bone at the rig's rest, in the game's frame (its turn the character's own): the frame the mouth is on.
 HEAD_REST = u_trs(tuple(to_unity(HEAD["head"])), Quaternion())
@@ -55,21 +58,20 @@ OPENING_RIGHT = dict(fist=V(0.30, 1.50, 0.56), wrist=V(0.0, -8.0, -4.0), fist_po
 STAND = nodding(dict(READY, wrist=V(0.0, 0.0, 0.0)))
 
 
-def can_in_head(tilt):
-    """The can in the head's frame with its hole's rim at the lips, tipped `tilt` degrees from upright toward the face (its top to the mouth, its base out
-    ahead and up), the hole at the lowest point of the tipped lid, where the drink runs out."""
+def over_mouth(head, tilt, aside, up, ahead):
+    """The drink in the character's frame with the lowest of its rim `up` over the mouth and `ahead` of it, tipped `tilt` degrees from upright toward the face,
+    its base swung `aside` degrees from ahead round to the right. (Its hole is on the rim's low side.)"""
     s, c = math.sin(math.radians(tilt)), math.cos(math.radians(tilt))
-    turn = Matrix(((0.0, 0.0, -1.0), (s, c, 0.0), (c, -s, 0.0)))          # columns: the can's X, Y, Z in the head's axes
-    lip = V(-DRINK["rim"], DRINK["height"], 0.0)
+    turn = Matrix.Rotation(math.radians(aside), 3, "Y") @ Matrix(((0.0, 0.0, -1.0), (s, c, 0.0), (c, -s, 0.0)))
     m = turn.to_4x4()
-    m.translation = MOUTH - turn @ lip
+    m.translation = head @ MOUTH + V(0.0, up, ahead) - turn @ V(-DRINK["rim"], DRINK["height"], 0.0)
     return m
 
 
-def at_mouth(k, tilt, name):
-    """Key `k` with the right hand where it holds the can tipped `tilt` degrees with its rim at the lips."""
+def pouring(k, tilt, aside, up, ahead, name):
+    """Key `k` with the right hand where it holds the drink so over the mouth."""
     hold = DRINK["hold"].inverted()
-    fit_hand(k, lambda head: head @ can_in_head(tilt) @ hold, name, "head", HEAD_REST)
+    fit_hand(k, lambda head: over_mouth(head, tilt, aside, up, ahead) @ hold, name, "head", HEAD_REST)
     return k
 
 
@@ -146,21 +148,23 @@ def build_keys():
     above = pinching(dict(opening), tab + V(-0.04, FINGERTIP_OVER + 0.16, 0.0), "over the can")
     opened = dict(opening, off=V(-0.50, 1.04, 0.06), off_pole=V(-0.4, -0.2, -1.0), chin=6.0)
 
-    # The recording's moments, mirrored (its head and chest turns, as lean and chin; the can's tip at the lips).
-    sip = at_mouth(ikey((0.20, 1.90, 0.55), (-0.50, 1.04, 0.06), lean=18.0, chin=26.0, twist=6.0, hips=2.0, drop=0.08, fist_pole=(0.8, -0.6, -0.3)), 75.0, "the sip")
-    sipped = at_mouth(ikey((0.20, 1.95, 0.55), (-0.50, 1.04, 0.06), lean=10.0, chin=14.0, twist=6.0, hips=2.0, drop=0.08, fist_pole=(0.8, -0.5, -0.3)), 85.0, "after the sip")
-    gulp = at_mouth(ikey((0.20, 2.10, 0.50), (-0.50, 1.04, 0.06), lean=-14.0, chin=-22.0, twist=4.0, hips=2.0, drop=0.06, shift=(0.0, -0.03), fist_pole=(0.5, -0.7, 1.0)),
-                    95.0, "the gulp")
-    gulped = at_mouth(ikey((0.20, 2.10, 0.50), (-0.50, 1.04, 0.06), lean=-16.0, chin=-24.0, twist=4.0, hips=2.0, drop=0.06, shift=(0.0, -0.03), fist_pole=(0.5, -0.7, 1.0)),
-                      100.0, "the last of it")
-    lowering = ikey((0.36, 1.62, 0.56), (-0.50, 1.04, 0.06), wrist=(0.0, -10.0, -10.0), lean=2.0, chin=4.0, fist_pole=(0.5, -1.0, -0.3))
+    # Poured: the head back, its mouth open to the drink. `aside`: the bottle, long as an arm, is in reach only out to the side; the can beside the face would be in it.
+    side = DRINK["aside"]
+    back = dict(lean=-6.0, twist=-6.0, hips=2.0, drop=0.06, fist_pole=(0.9, -0.6, 0.1))
+    raised = pouring(ikey((0.30, 2.00, 0.50), (-0.50, 1.04, 0.06), **dict(back, chin=-24.0, lean=-2.0)), 66.0, side, 0.17, 0.16, "raised")
+    pours = pouring(ikey((0.30, 2.30, 0.40), (-0.50, 1.04, 0.06), chin=-40.0, **back), 100.0, side, POUR_UP, POUR_AHEAD, "it pours")
+    half = pouring(ikey((0.30, 2.30, 0.40), (-0.50, 1.04, 0.06), chin=-42.0, **back), 110.0, side, POUR_UP, POUR_AHEAD, "half of it")
+    last = pouring(ikey((0.30, 2.30, 0.40), (-0.50, 1.04, 0.06), chin=-43.0, **back), 124.0, side, POUR_UP, POUR_AHEAD, "the last of it")
+    # Drunk, it goes out ahead before it comes down: straight down, a bottle's neck went through the face.
+    clear = pouring(ikey((0.30, 2.00, 0.50), (-0.50, 1.04, 0.06), **dict(back, chin=-26.0, lean=-2.0)), 80.0, side, 0.12, 0.22, "off the face")
+    lowering = ikey(tuple(DRINK["lowering_fist"]), (-0.50, 1.04, 0.06), wrist=(0.0, -10.0, -10.0), lean=2.0, chin=4.0, fist_pole=(0.5, -1.0, -0.3))
     carried = dict(DRINK["carry"])
     let_go = ikey((0.50, 1.30, 0.42), (-0.50, 1.04, 0.06), wrist=(0.0, -10.0, -6.0), fist_pole=(0.45, -1.0, -0.4))
 
     def at(seconds):
         return seconds / SECONDS
 
-    # The recording's frames 55 to 175 from 0.75 s, 1.65 times as fast: frame f at 0.75 + (f - 55) / 30 / 1.65 s.
+    # By the frames of the recording it once was, 55 to 175 from 0.75 s, 1.65 times as fast: the game's moments (Drinker) are still these.
     def frame(f):
         return at(0.75 + (f - 55) / 30.0 / 1.65)
 
@@ -171,11 +175,12 @@ def build_keys():
         (at(0.44), flicked, "linear"),
         (at(0.56), dict(above), "smooth"),
         (frame(55), opened, "smooth"),
-        (frame(85), sip, "smooth"),
-        (frame(97), sipped, "smooth"),
-        (frame(122), gulp, "smooth"),
-        (frame(140), gulped, "linear"),
-        (frame(158), lowering, "smooth"),
+        (at(1.10), raised, "smooth"),
+        (frame(85), pours, "smooth"),
+        (frame(112), half, "linear"),
+        (frame(140), last, "linear"),
+        (frame(148), clear, "smooth"),
+        (frame(160), lowering, "smooth"),
         (frame(172), carried, "smooth"),
     ] + ([(1.0, dict(DRINK["end"]), "smooth")] if DRINK["kept"] else [(at(3.28), let_go, "smooth"), (1.0, STAND, "smooth")])
 
@@ -199,10 +204,10 @@ def drink_pose(keys, t01, stats):
 # bottle's crown cap is pulled up off its mouth, and its clip ends in the empty bottle's own carry, which it becomes.
 SODA = 2.4 * 1.1                                    # BottleShape.Scale for the soda bottle
 DRINKS = [
-    dict(name="can_drink", hold=CAN_HOLD, height=CAN_HEIGHT, rim=RIM_RADIUS, opener=TAB_END, opened=TAB_END_OPEN, kept=False, carry=CARRY,
-         opening_fist=OPENING_RIGHT["fist"]),
+    dict(name="can_drink", hold=CAN_HOLD, height=CAN_HEIGHT, rim=RIM_RADIUS, opener=TAB_END, opened=TAB_END_OPEN, kept=False, aside=12.0, carry=CARRY,
+         opening_fist=OPENING_RIGHT["fist"], lowering_fist=V(0.36, 1.62, 0.56)),
     dict(name="bottle_drink", hold=BOTTLE_HOLD, height=0.238 * SODA, rim=0.0128 * SODA, opener=V(0.03, 0.2425 * SODA, 0.0),
-         opened=V(-0.01, 0.2425 * SODA + 0.08, 0.0), kept=True, carry=LOW_CARRY, opening_fist=V(0.30, 1.16, 0.56),
+         opened=V(-0.01, 0.2425 * SODA + 0.08, 0.0), kept=True, aside=60.0, carry=LOW_CARRY, opening_fist=V(0.30, 1.16, 0.56), lowering_fist=V(0.50, 1.34, 0.66),
          end=CARRY),
 ]
 

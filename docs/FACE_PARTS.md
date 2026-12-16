@@ -87,6 +87,8 @@ Everything that moves a mouth is known on every machine already, so only **which
   quiet room does not count as talking;
 - **striking** with fists or a sword, and **being struck** (`PlayerAnimationDriver.Fought`, raised for the owner and for copies). A slit opens, a grin
   bites shut;
+- **a drink** poured into it: held wide open for as long as it pours, whatever else happens, and one open already is left so
+  (`FaceMouth.Drinks`, `OpeningOn`; docs/PHIZZ_CAN.md "Poured into the mouth");
 - **death**: the jaw hangs slack;
 - being **chosen** in the creator: it opens once, or shuts once, to show that it does.
 

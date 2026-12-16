@@ -79,6 +79,10 @@ namespace CityX.Items
         public const string PhizzTwoLitre = "phizz_two_litre";
         public const string TwoLitreBottle = "two_litre_bottle";
 
+        /// <summary>A litre of water, and its bottle emptied (docs/PHIZZ_CAN.md; owner, 2026-12-16).</summary>
+        public const string WaterBottle = "water_bottle";
+        public const string EmptyWaterBottle = "empty_water_bottle";
+
         /// <summary>
         /// Whether a thing is plastic: what a Plastivore takes in trade (owner, 2026-12-09: "bargaining tools when trading with
         /// plastivores"). The cutlery whole and snapped, the plastic bottle full and empty, the plastic bag.
@@ -97,6 +101,8 @@ namespace CityX.Items
                 case PlasticBottle:
                 case PhizzTwoLitre:
                 case TwoLitreBottle:
+                case WaterBottle:
+                case EmptyWaterBottle:
                 case PlasticBag:
                     return true;
                 default:
@@ -313,6 +319,8 @@ namespace CityX.Items
             [PlasticBottle] = new ItemDefinition(PlasticBottle, "Plastic Bottle", JunkCategory, string.Empty, BrokenPlasticStack),
             [PhizzTwoLitre] = new ItemDefinition(PhizzTwoLitre, "PHIZZ 2 Liter", DrinkCategory, EquipSlots.Primary, EndlessStack),
             [TwoLitreBottle] = new ItemDefinition(TwoLitreBottle, "2 Liter Plastic Bottle", JunkCategory, string.Empty, BrokenPlasticStack),
+            [WaterBottle] = new ItemDefinition(WaterBottle, "Water Bottle", DrinkCategory, EquipSlots.Primary, EndlessStack),
+            [EmptyWaterBottle] = new ItemDefinition(EmptyWaterBottle, "Empty Water Bottle", JunkCategory, string.Empty, BrokenPlasticStack),
             // Hats and helmets on the head; the face (the mask slot) is worn beside them.
             [KnightHelmet] = new ItemDefinition(KnightHelmet, "Knight Helmet", ItemDefinition.WearableCategory, EquipSlots.Helmet, 1),
             // A wide straw hat: Meshy's, cut off its figure (Wearables/Headwear/FarmerHat).

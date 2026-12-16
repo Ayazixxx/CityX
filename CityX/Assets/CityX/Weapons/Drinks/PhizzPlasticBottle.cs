@@ -10,7 +10,7 @@ namespace CityX.Weapons
     /// is (the same clip: the left hand pulls its cap off, the drink goes down as it is drunk, it heals). It is never thrown, and what is
     /// left of it is the empty Plastic Bottle, a thing only carried.
     /// </summary>
-    public sealed class PhizzPlasticBottle : BottledDrink
+    public sealed class PhizzPlasticBottle : PlasticDrink
     {
         public const string ItemId = ItemRegistry.PhizzPlasticBottle;
 
@@ -30,28 +30,12 @@ namespace CityX.Weapons
         public static readonly Color CapColour = new Color(0.96f, 0.80f, 0.12f);
 
         public override string DrinkItemId => ItemId;
-        public override string Clip => FullBottle.DrinkClip;
         public override float HealAmount => Heal;
         public override float HealSeconds => Seconds;
+        protected override string LeavesItemId => EmptyItemId;
         protected override Vector3 HoldPosition => FullBottle.Hold;
-
-        protected override float MiddleHeight => PlasticBottleShape.Height * PlasticBottleShape.Scale * 0.5f;
-
+        protected override float Height => PlasticBottleShape.Height * PlasticBottleShape.Scale;
         protected override float InsideRadius => PlasticBottleShape.BodyRadius;
         protected override float FillHeight => PlasticBottleShape.FilledTo;
-        protected override float ModelScale => PlasticBottleShape.Scale;
-
-        /// <summary>No weapon: it is not thrown.</summary>
-        protected override bool Throwable => false;
-
-        public override void Finished()
-        {
-            DrinkStack.Drunk(this, Holder, EmptyItemId);
-        }
-
-        /// <summary>Struck or shot where it lies it splashes and is knocked away: plastic does not shatter, and nothing of it is left.</summary>
-        protected override void Burst(Vector3 point, Vector3 direction)
-        {
-        }
     }
 }

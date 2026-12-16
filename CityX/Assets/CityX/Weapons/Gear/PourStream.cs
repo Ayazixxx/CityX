@@ -7,7 +7,7 @@ namespace CityX.Weapons
     /// tube: "i guess we could do it for the pour of the gasoline"): a thin tube of mesh along the fall from the spout to where the gasoline
     /// lands, the same arc the drops used to be thrown on, thinning as it falls, with a wave of thickening running down it and a slight sway at
     /// its foot, so it reads as liquid on the move rather than a row of dots. Rebuilt in place every frame it shows (fixed arrays, no garbage);
-    /// the maths is here, plain, and JerryCanItem puts it on a mesh.
+    /// the maths is here, plain, and PourTube puts it on a mesh.
     /// </summary>
     public sealed class PourStream
     {
@@ -73,15 +73,18 @@ namespace CityX.Weapons
         public static float RadiusAt(float share, float time) =>
             Mathf.Lerp(SpoutRadius, LandingRadius, share) * (1.0f + WobbleShare * Mathf.Sin(2.0f * Mathf.PI * (WobbleWaves * share - FlowPerSecond * time)));
 
-        /// <summary>The stream from <paramref name="from"/> to <paramref name="landing"/> at <paramref name="time"/>, in the world, into the arrays.</summary>
-        public void Fill(Vector3 from, Vector3 landing, float seconds, float time)
+        /// <summary>
+        /// The stream from <paramref name="from"/> to <paramref name="landing"/> at <paramref name="time"/>, in the world, into the arrays: from
+        /// <paramref name="first"/> of the way along its fall (the last of it on its way down) to <paramref name="last"/> (the first of it, not there yet).
+        /// </summary>
+        public void Fill(Vector3 from, Vector3 landing, float seconds, float time, float first = 0.0f, float last = 1.0f)
         {
             Vector3 launch = LaunchVelocity(from, landing, seconds);
             Vector3 side = Vector3.Cross(Vector3.up, landing - from);
             side = side.sqrMagnitude > 1e-6f ? side.normalized : Vector3.right;
             for (int ring = 0; ring <= Rings; ring++)
             {
-                float share = ring / (float)Rings;
+                float share = Mathf.Lerp(first, last, ring / (float)Rings);
                 float t = share * seconds;
                 Vector3 centre = PointOn(from, landing, seconds, share) + side * (SwayMetres * share * Mathf.Sin(2.0f * Mathf.PI * (1.3f * share - SwayPerSecond * time)));
                 Vector3 tangent = launch + Physics.gravity * t;

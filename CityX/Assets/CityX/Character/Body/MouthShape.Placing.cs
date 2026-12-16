@@ -27,6 +27,12 @@ namespace CityX.Character
         /// <summary>Its lips at rest: half their width, their middle's angle up the head, and half their height, radians.</summary>
         private float _lipsAside, _middle, _lipsHigh;
 
+        /// <summary>Between its lips in the middle of the face (a grin's corners are far over it) when it is as far open as it goes, its angle up the head, radians.</summary>
+        private float _middleOpen;
+
+        /// <summary>The lips no further to a side than this are the middle of the face's, radians.</summary>
+        private const float InTheMiddle = 3.0f * Mathf.Deg2Rad;
+
         private float _up, _scale = 1.0f;
 
         /// <summary>The steps made before it was put where it is.</summary>
@@ -44,10 +50,13 @@ namespace CityX.Character
 
         public float Top => (_middle + _up + _lipsHigh * _scale) * Mathf.Rad2Deg;
 
+        /// <summary>The middle of the open mouth on the head, in the head's frame: where a drink goes in.</summary>
+        public Vector3 Opening => WayTo(0.0f, Raised(_middleOpen)) * FusedBodyShape.HeadRadius;
+
         private void Measure()
         {
             (_low, _high) = (float.MaxValue, float.MinValue);
-            float lipsLow = float.MaxValue, lipsTop = float.MinValue;
+            float lipsLow = float.MaxValue, lipsTop = float.MinValue, openLow = float.MaxValue, openTop = float.MinValue;
             for (int i = _skinPoints; i < _points.Length; i++)
             {
                 Point point = _points[i];
@@ -59,11 +68,18 @@ namespace CityX.Character
                 {
                     lipsLow = Mathf.Min(lipsLow, point.Angle);
                     lipsTop = Mathf.Max(lipsTop, point.Angle);
+                    if (aside < InTheMiddle)
+                    {
+                        float open = RestsOpen ? point.Angle : moved;
+                        openLow = Mathf.Min(openLow, open);
+                        openTop = Mathf.Max(openTop, open);
+                    }
                     _lipsAside = Mathf.Max(_lipsAside, aside);
                 }
             }
             _middle = (lipsLow + lipsTop) * 0.5f;
             _lipsHigh = (lipsTop - lipsLow) * 0.5f;
+            _middleOpen = (openLow + openTop) * 0.5f;
         }
 
         /// <summary>A shape of the same mouth that is somebody's own, to be put elsewhere again and again: on the creator's body.</summary>
@@ -73,6 +89,7 @@ namespace CityX.Character
             {
                 RestsOpen = RestsOpen, _points = _points, _places = _places, _skin = _skin, _parts = _parts, _skinPoints = _skinPoints,
                 _low = _low, _high = _high, _aside = _aside, _lipsAside = _lipsAside, _middle = _middle, _lipsHigh = _lipsHigh,
+                _middleOpen = _middleOpen,
             };
         }
 

@@ -218,6 +218,49 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void ADrinkPouredInHoldsItOpenThroughABlowAndLeavesAnOpenOneAsItIs()
+        {
+            var slit = new MouthMotion(restsOpen: false) { Drinks = true };
+            var grin = new MouthMotion(restsOpen: true) { Drinks = true };
+            Run(slit, 0.5f);
+            Assert.AreEqual(1.0f, slit.Open, 0.01f, "it does not open for a drink");
+            foreach (MouthMotion mouth in new[] { slit, grin })
+            {
+                mouth.Do(MouthMotion.Struck);
+                Run(mouth, 0.2f);
+                Assert.AreEqual(1.0f, mouth.Open, 0.01f, "it shuts on what is poured into it");
+                mouth.Drinks = false;
+            }
+            Run(slit, 1.0f);
+            Run(grin, 1.0f);
+            Assert.AreEqual(0.0f, slit.Open, 0.01f, "the drink gone, it does not shut again");
+            Assert.AreEqual(1.0f, grin.Open, 0.01f, "a grin does not stay open");
+        }
+
+        /// <summary>Where a drink goes in is on the head between the lips, with none of the skin in the way, wherever the mouth is put.</summary>
+        [TestCaseSource(nameof(Placed))]
+        public void ItsOpeningIsBetweenTheLipsInTheMiddleOfTheFace(string mouth, int up, int size)
+        {
+            MouthShape shape = At(mouth, up, size);
+            Vector3 way = shape.Opening.normalized;
+            Assert.AreEqual(FusedBodyShape.HeadRadius, shape.Opening.magnitude, 1e-4f);
+            Mesh open = shape.At(1.0f);
+            Vector3[] points = open.vertices;
+            int[] skin = open.GetTriangles(0);
+            for (int i = 0; i < skin.Length; i += 3)
+            {
+                Assert.IsFalse(Crosses(way, points[skin[i]], points[skin[i + 1]], points[skin[i + 2]]), "the skin of the face is where a drink is to go in");
+            }
+        }
+
+        /// <summary>Whether a line out from the middle of the head goes through the triangle.</summary>
+        private static bool Crosses(Vector3 way, Vector3 a, Vector3 b, Vector3 c)
+        {
+            float ab = Vector3.Dot(way, Vector3.Cross(a, b)), bc = Vector3.Dot(way, Vector3.Cross(b, c)), ca = Vector3.Dot(way, Vector3.Cross(c, a));
+            return Vector3.Dot(way, a) > 0.0f && ((ab > 0.0f && bc > 0.0f && ca > 0.0f) || (ab < 0.0f && bc < 0.0f && ca < 0.0f));
+        }
+
+        [Test]
         public void TheDeadGapeAndStopTalking()
         {
             var slit = new MouthMotion(restsOpen: false);

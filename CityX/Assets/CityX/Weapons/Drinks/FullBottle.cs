@@ -45,7 +45,9 @@ namespace CityX.Weapons
         public override float HealSeconds => Seconds;
         protected override Vector3 HoldPosition => Hold;
 
-        protected override float MiddleHeight => Shape != null ? Shape.Height * Shape.Scale * 0.5f : 0.3f;
+        protected override float Height => Shape != null ? Shape.Height * Shape.Scale : 0.6f;
+
+        protected override float MouthRadius => Shape != null ? Shape.NeckRadius * Shape.Scale : 0.03f;
 
         /// <summary>Its shape: the soda bottle's, at the soda bottle's size.</summary>
         private static BottleShape Shape => BottleShape.For(GlassBottleKinds.Soda);

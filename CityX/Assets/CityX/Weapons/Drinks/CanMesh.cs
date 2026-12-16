@@ -21,6 +21,9 @@ namespace CityX.Weapons
         public const float LidHeight = 0.1185f;
         public const float LidRadius = 0.0256f;
 
+        /// <summary>The top of the rim, which a drink is poured over.</summary>
+        public const float RimRadius = 0.0270f;
+
         /// <summary>The foot: the domed base out to the ring it stands on, then up the taper to the body.</summary>
         public static readonly Vector2[] Foot =
         {
@@ -39,7 +42,7 @@ namespace CityX.Weapons
         public static readonly Vector2[] Top =
         {
             new Vector2(Radius, BodyTo), new Vector2(Radius, BodyTo + 0.0015f), new Vector2(0.0312f, 0.1115f), new Vector2(0.0285f, 0.1165f),
-            new Vector2(0.0274f, 0.1195f), new Vector2(0.0276f, 0.1212f), new Vector2(0.0270f, Height), new Vector2(0.0261f, 0.1216f),
+            new Vector2(0.0274f, 0.1195f), new Vector2(0.0276f, 0.1212f), new Vector2(RimRadius, Height), new Vector2(0.0261f, 0.1216f),
             new Vector2(LidRadius, 0.1196f), new Vector2(0.0248f, LidHeight), new Vector2(0.0200f, LidHeight), new Vector2(0.000f, LidHeight),
         };
 

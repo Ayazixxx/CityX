@@ -15,7 +15,7 @@ namespace CityX.Weapons
     /// its foot at the origin, drawn as much bigger than life as the small bottles are (their Scale).
     ///
     /// THE HAND holds it as much higher than the small bottle's grip as the whole bottle is taller (<see cref="Taller"/>), so its mouth
-    /// comes to the lips and its cap to the other hand where the small bottle's do; and, the bottle being about twice as wide, further
+    /// comes to the mouth and its cap to the other hand where the small bottle's do; and, the bottle being about twice as wide, further
     /// off the palm by the difference, with the fingers opened to lie round it (PhizzTwoLitre).
     /// </summary>
     public static class TwoLitreBottleShape
@@ -77,7 +77,7 @@ namespace CityX.Weapons
         public static readonly Vector2[] Profile = BuildProfile();
 
         /// <summary>The cap on it: the small bottle's, as much higher as this one is taller.</summary>
-        public static readonly Vector2[] Cap = Raised(PlasticBottleShape.Cap);
+        public static readonly Vector2[] Cap = PlasticBottleShape.CapRaised(Taller);
 
         private static Vector2[] BuildProfile()
         {
@@ -96,23 +96,8 @@ namespace CityX.Weapons
                 float turn = i / (float)steps * Mathf.PI * 0.5f;
                 profile.Add(new Vector2(0.0170f + (r - 0.0170f) * Mathf.Cos(turn), ShoulderFrom + (neckFoot - 0.002f - ShoulderFrom) * Mathf.Sin(turn)));
             }
-            // The neck's ring and the lip: the small bottle's, as much higher as this one is taller.
-            profile.AddRange(new[]
-            {
-                new Vector2(0.0140f, neckFoot), new Vector2(0.0172f, 0.2140f + Taller), new Vector2(0.0172f, 0.2170f + Taller),
-                new Vector2(NeckRadius, 0.2190f + Taller), new Vector2(NeckRadius, 0.2360f + Taller), new Vector2(0.0120f, Height), new Vector2(0.0105f, Height),
-            });
+            profile.AddRange(PlasticBottleShape.NeckRaised(Taller));
             return profile.ToArray();
-        }
-
-        private static Vector2[] Raised(Vector2[] profile)
-        {
-            var raised = new Vector2[profile.Length];
-            for (int i = 0; i < profile.Length; i++)
-            {
-                raised[i] = new Vector2(profile[i].x, profile[i].y + Taller);
-            }
-            return raised;
         }
     }
 }

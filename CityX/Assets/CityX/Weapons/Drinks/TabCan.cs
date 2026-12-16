@@ -36,7 +36,9 @@ namespace CityX.Weapons
         public override string Clip => DrinkClip;
         protected override Vector3 HoldPosition => Hold;
 
-        protected override float MiddleHeight => CanMesh.Height * BottleShape.LifeScale * 0.5f;
+        protected override float Height => CanMesh.Height * BottleShape.LifeScale;
+
+        protected override float MouthRadius => CanMesh.RimRadius * BottleShape.LifeScale;
 
         /// <summary>The tab lifted, and the hole shown (with the owner's sound) once it has cracked the lid.</summary>
         protected override void ShowOpened(float was, float now)

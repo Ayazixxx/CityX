@@ -31,7 +31,7 @@ namespace CityX.Weapons
         /// <summary>How long a copy's stream shows after the last word of its owner's pour.</summary>
         public const float ShowSeconds = 0.3f;
 
-        /// <summary>The stream falls this long from the spout to the ground (PourStream draws it as one tube along that fall).</summary>
+        /// <summary>The stream falls this long from the spout to the ground (PourTube draws it as one tube along that fall).</summary>
         public const float DropSeconds = 0.4f;
 
         /// <summary>The splash where it lands: this many small drops a second, thrown out and up this fast, living this long.</summary>
@@ -52,10 +52,8 @@ namespace CityX.Weapons
         [Tooltip("Litres left in the can.")]
         public float Litres = FireRules.CanLitres;
 
-        private readonly PourStream _tube = new PourStream();
+        private PourTube _tube;
         private ParticleSystem _splash;
-        private Mesh _tubeMesh;
-        private MeshRenderer _tubeRenderer;
         private Transform _wearer;
         private Vector3 _landing;
         private bool _hasLanding;
@@ -71,16 +69,16 @@ namespace CityX.Weapons
         public float Poured { get; private set; }
 
         /// <summary>The stream is drawn right now, and its mesh (for tests).</summary>
-        public bool StreamShown => _tubeRenderer != null && _tubeRenderer.enabled;
+        public bool StreamShown => _tube != null && _tube.Shown;
 
-        public Mesh StreamMesh => _tubeMesh;
+        public Mesh StreamMesh => _tube?.Mesh;
 
-        public Transform StreamTransform => _tubeRenderer != null ? _tubeRenderer.transform : null;
+        public Transform StreamTransform => _tube?.Transform;
 
         private void Awake()
         {
             _splash = BuildSplash();
-            BuildTube();
+            _tube = new PourTube(transform, StreamColour);
         }
 
         public void OnEquip(GameObject player, ItemInstanceData instanceData)
@@ -140,6 +138,8 @@ namespace CityX.Weapons
         }
 
         public ItemInstanceData GetInstanceData() => new ItemInstanceData { HasContents = true, Contents = Litres };
+
+        private void OnDestroy() => _tube?.Destroy();
 
         /// <summary>One frame held: pours while the trigger is down and there is gasoline left, onto the ground ahead of the spout.</summary>
         public void Tick(bool triggerHeld, Vector3 origin, Vector3 direction, GameObject wielder, float deltaTime)
@@ -212,34 +212,18 @@ namespace CityX.Weapons
             transform.localRotation = Quaternion.AngleAxis(_tilt, Vector3.up) * Quaternion.Euler(GripHandRotationEuler);
         }
 
-        /// <summary>The stream: one tube from the spout along the fall to where the gasoline lands (PourStream), and a splash of drops at its foot.</summary>
+        /// <summary>The stream: one tube from the spout along the fall to where the gasoline lands (PourTube), and a splash of drops at its foot.</summary>
         private void Stream(float deltaTime)
         {
-            if (_tubeMesh == null || Spout == null)
+            if (_tube == null || Spout == null)
             {
                 return;
             }
-            _tube.Fill(Spout.position, _landing, DropSeconds, Time.time);
-            Transform tube = _tubeRenderer.transform;
-            for (int i = 0; i < PourStream.VertexCount; i++)
-            {
-                _tube.Vertices[i] = tube.InverseTransformPoint(_tube.Vertices[i]);
-                _tube.Normals[i] = tube.InverseTransformDirection(_tube.Normals[i]);
-            }
-            _tubeMesh.vertices = _tube.Vertices;
-            _tubeMesh.normals = _tube.Normals;
-            _tubeMesh.RecalculateBounds();
-            _tubeRenderer.enabled = true;
+            _tube.Show(Spout.position, _landing, DropSeconds);
             Splash(deltaTime);
         }
 
-        private void HideStream()
-        {
-            if (_tubeRenderer != null)
-            {
-                _tubeRenderer.enabled = false;
-            }
-        }
+        private void HideStream() => _tube?.Hide();
 
         /// <summary>Small drops thrown out and up from where the stream lands, falling back under gravity.</summary>
         private void Splash(float deltaTime)
@@ -260,27 +244,6 @@ namespace CityX.Weapons
                 emit.startSize = Random.Range(0.02f, 0.035f);
                 _splash.Emit(emit, 1);
             }
-        }
-
-        /// <summary>The tube's mesh and its solid amber material, on a child of the can; hidden until something pours.</summary>
-        private void BuildTube()
-        {
-            var go = new GameObject("Stream");
-            go.transform.SetParent(transform, false);
-            _tubeMesh = new Mesh { name = "PourStream" };
-            _tubeMesh.MarkDynamic();
-            _tubeMesh.vertices = _tube.Vertices;
-            _tubeMesh.normals = _tube.Normals;
-            _tubeMesh.uv = _tube.Uvs;
-            _tubeMesh.triangles = _tube.Triangles;
-            go.AddComponent<MeshFilter>().sharedMesh = _tubeMesh;
-            _tubeRenderer = go.AddComponent<MeshRenderer>();
-            var material = new Material(LitShader.Find()) { color = StreamColour };
-            material.SetFloat("_Smoothness", 0.7f);
-            _tubeRenderer.sharedMaterial = material;
-            _tubeRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            _tubeRenderer.receiveShadows = false;
-            _tubeRenderer.enabled = false;
         }
 
         /// <summary>The splash's particles: small amber drops stretched along their flight, in the world, under gravity.</summary>

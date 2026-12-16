@@ -27,6 +27,13 @@ namespace CityX.Weapons
         public const int Ribs = 4;
         public const float RibsFrom = 0.022f, RibsTo = 0.086f, RibDepth = 0.0024f;
 
+        /// <summary>The neck, its ring and the lip: every plastic bottle's, whatever its size. (Before Profile, which is made of it.)</summary>
+        private static readonly Vector2[] Neck =
+        {
+            new Vector2(0.0140f, 0.2120f), new Vector2(0.0172f, 0.2140f), new Vector2(0.0172f, 0.2170f), new Vector2(NeckRadius, 0.2190f),
+            new Vector2(NeckRadius, 0.2360f), new Vector2(0.0120f, Height), new Vector2(0.0105f, Height),
+        };
+
         /// <summary>The bottle's wall: (radius, height) from the middle of its foot up to its lip.</summary>
         public static readonly Vector2[] Profile = BuildProfile();
 
@@ -60,12 +67,18 @@ namespace CityX.Weapons
                 // The waist, and the label's panel over it.
                 new Vector2(0.0285f, 0.0960f), new Vector2(0.0268f, 0.1040f), new Vector2(0.0300f, 0.1100f),
                 new Vector2(LabelRadius, LabelFrom), new Vector2(LabelRadius, LabelTo),
-                // The shoulders up to the neck, its ring, and the lip.
-                new Vector2(0.0296f, 0.1760f), new Vector2(0.0240f, 0.1900f), new Vector2(0.0172f, 0.2040f), new Vector2(0.0140f, 0.2120f),
-                new Vector2(0.0172f, 0.2140f), new Vector2(0.0172f, 0.2170f), new Vector2(NeckRadius, 0.2190f),
-                new Vector2(NeckRadius, 0.2360f), new Vector2(0.0120f, Height), new Vector2(0.0105f, Height),
+                // The shoulders up to the neck.
+                new Vector2(0.0296f, 0.1760f), new Vector2(0.0240f, 0.1900f), new Vector2(0.0172f, 0.2040f),
             });
+            profile.AddRange(Neck);
             return profile.ToArray();
         }
+
+        /// <summary>The neck and the cap for a bottle <paramref name="taller"/> than this one: the bigger sizes take the same cap.</summary>
+        public static Vector2[] NeckRaised(float taller) => Raised(Neck, taller);
+
+        public static Vector2[] CapRaised(float taller) => Raised(Cap, taller);
+
+        private static Vector2[] Raised(Vector2[] profile, float taller) => System.Array.ConvertAll(profile, point => new Vector2(point.x, point.y + taller));
     }
 }
