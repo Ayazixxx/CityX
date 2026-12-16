@@ -46,6 +46,14 @@ A cyclops's head is all eye: no mouth and no other eyes fit it. None of the othe
 colours (`BodyPaint.StandOn`), in the undo history too. The eraser brings the species' own colours back. The brush, bucket and select tool work on
 the tail, the shells and the joints.
 
+**The lizard's belly and the bucket** (owner, 2026-12-16: "have whatever color you put as the tummy gradient blend into whatever color you select as the outer
+scales color", "make the gradient fade distance the same as it is now ..., no longer or shorter"; `BodyPaint.Belly.cs`). The belly and the scales are two patches:
+a fill of one stops at the other, even when both are one colour, and mixes the fade between them again from the two colours there are now.
+`LizardBelly.bytes` (made by `game_data.py` with the paint) says how far each place is belly, which is what the green and the pale were mixed by, so the fade is as wide as
+it was. The finish fades with the colour. The tail's underside is a patch of its own with its own fade. What is drawn over the fade is filled flat, as anywhere.
+The select tool still picks one colour only, so a picked belly is without its fade. Tests: `BellyBucketTests`,
+`SpeciesPlayTests.TheBucketFillsALizardsBellyAndItsScalesAndMixesTheFadeBetweenThem`; pictures: `SpeciesCapture.RenderTheLizardsBellyPoured`.
+
 ReDraw has no SPECIES page: what somebody is was settled when they were made (my choice; the owner has not been asked).
 
 ## Not done

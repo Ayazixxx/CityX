@@ -55,6 +55,42 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>A lizard with its belly and scales poured other colours (belly-*.png), from the front and turned: the fade between them.</summary>
+        [UnityTest]
+        public IEnumerator RenderTheLizardsBellyPoured()
+        {
+            CaptureGuard.NeedsGraphics();
+            Time.captureFramerate = 60;
+            CharacterCreator creator = null;
+            Canvas canvas = null;
+            yield return CreatorShots.Open((title, opened, panel) => (_title, creator, canvas) = (title, opened, panel));
+            CharacterCreatorPlayTests.OpenTheDrawing();
+            creator.SetSpecies(Species.Lizard);
+            creator.Current = CharacterCreator.Tool.Bucket;
+            creator.HoldingStill = true;
+            var gold = new Color(0.95f, 0.75f, 0.2f);
+            foreach ((string name, Color? belly, Color? scales) in new (string, Color?, Color?)[]
+            {
+                ("own", null, null), ("gold", gold, null), ("red-black", new Color(0.8f, 0.1f, 0.08f), new Color(0.08f, 0.08f, 0.1f)),
+                ("white-blue", new Color(0.95f, 0.95f, 0.95f), new Color(0.1f, 0.3f, 0.8f)), ("purple-orange", new Color(0.4f, 0.15f, 0.6f), new Color(0.95f, 0.45f, 0.08f)),
+            })
+            {
+                creator.TurnToFront(1.0f);
+                yield return null;
+                if (belly != null) yield return SpeciesPlayTests.PourAt(creator, belly.Value, CharacterCreatorPlayTests.ChestOnScreen(creator));
+                if (scales != null) yield return SpeciesPlayTests.PourAt(creator, scales.Value, SpeciesPlayTests.OnTheHead(creator));
+                for (int notch = 0; notch < 7; notch++) creator.ZoomAt(CharacterCreatorPlayTests.ChestOnScreen(creator), closer: true);
+                for (int i = 0; i < 10; i++) yield return null;
+                CreatorShots.Shoot($"belly-{name}", creator.Camera, canvas);
+                var beside = new Vector2(Screen.width - 4.0f, Screen.height * 0.5f);
+                creator.PressAt(beside);
+                creator.Drag(beside, new Vector2(150.0f, 0.0f));
+                creator.Release();
+                yield return null;
+                CreatorShots.Shoot($"belly-{name}-turned", creator.Camera, canvas);
+            }
+        }
+
         [UnityTest]
         public IEnumerator RenderTheSpeciesPlayed()
         {

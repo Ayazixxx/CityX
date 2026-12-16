@@ -5,9 +5,11 @@ args: <work folder> <Assets/CityX/Character/Resources/Species>
   LizardScales.png   the scales of the whole figure on one picture: red and green how the skin slopes, blue how light it is (0.5: as the paint).
                      The paint goes on top of it in the shader, so a lizard painted any colour still has its scales.
   LizardPaint.bytes  the colours it starts with, as the creator saves paint: green, a pale belly, the tail in a strip no other skin uses.
+  LizardBelly.bytes  how far each place of that paint is belly and how far scales, for the bucket to blend two other colours by (BodyPaint.Belly.cs):
+                     15 bits of how far, 1 that says it is the tail's, gzipped.
   LizardBody.bytes   the fingertips moved, the hands' own places on the scales picture, and the tail with its spikes and bones.
 """
-import bpy, os, sys, numpy as np
+import bpy, gzip, os, sys, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "SpeciesTools"))
 import species_file
 S, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
@@ -54,10 +56,13 @@ im = np.ones((SIZE, SIZE, 4), np.float32); im[..., :3] = atlas; i = bpy.data.ima
 def on(box, u, v): return np.stack([(box[0] + u * box[2]) / SIZE, (box[1] + v * box[3]) / SIZE], -1)
 
 # ---- the paint it starts with
-paint = flat(halved(np.where(R["tri"] >= 0, belly(R["pos"]), 0.0)))
+drawn = R["tri"] >= 0; pale = halved(np.where(drawn, belly(R["pos"]), 0.0)); paint = flat(pale)
 rows = np.arange(STRIP[0] - 3, STRIP[1] + 3); around = np.clip((rows + .5 - STRIP[0]) / (STRIP[1] - STRIP[0]), 0, 1); along = (np.arange(768) + .5) / 768
-paint[rows] = flat(under_tail(around[:, None], s0 + along[None, :] * (LEN - s0)))
+below = under_tail(around[:, None], s0 + along[None, :] * (LEN - s0)); paint[rows] = flat(below)
 species_file.write_paint(OUT + "/LizardPaint.bytes", srgb(paint))
+covered = halved(drawn.astype(float)); pale, _ = spread(pale / np.maximum(covered, .25), covered > 0, True, False, 3)       # the edges of what is drawn whole: two bright colours would show a seam there
+far = np.round(np.clip(pale, 0, 1) * 32767).astype("<u2"); far[rows] = np.round(below * 32767).astype("<u2") | 0x8000
+open(OUT + "/LizardBelly.bytes", "wb").write(gzip.compress(far.tobytes(), 9, mtime=0))
 
 # ---- our body: what is moved, and the hands' places on the scales
 B, F, M = np.load(S + "/body.npz"), np.load(S + "/tips.npz"), np.load(S + "/handmesh.npz"); nb = len(B["co"]); tri = B["tri"]

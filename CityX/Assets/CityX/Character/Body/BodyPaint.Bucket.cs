@@ -145,9 +145,18 @@ namespace CityX.Character
         {
             SettleErased();
             _fillHead = _fillTail = 0;
+            _fillMixes = false;
             while (_fillSeeds.Count > 0)
             {
                 (int texel, Color32 colour, PaintFinish finish, bool erase) = _fillSeeds.Dequeue();
+                if (Ground.Belly != null)
+                {
+                    if (StartMixingFill(texel, colour, finish, erase))
+                    {
+                        return true;
+                    }
+                    continue;
+                }
                 if (erase)
                 {
                     if (IsBare(texel))
@@ -193,6 +202,11 @@ namespace CityX.Character
             if (_selecting)
             {
                 Select(texel);
+                return;
+            }
+            if (_fillMixes)
+            {
+                Mix(texel);
                 return;
             }
             if (!Same32(_pixels[texel], _fillFrom))

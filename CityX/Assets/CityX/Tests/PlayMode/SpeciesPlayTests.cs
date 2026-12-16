@@ -214,6 +214,50 @@ namespace CityX.Tests
             return creator.Paint.Atlas.GetPixels32().Count(t => t.r == 255 && t.g == 0 && t.b == 0);
         }
 
+        /// <summary>
+        /// Owner, 2026-12-16: "have whatever color you put as the tummy gradient blend into whatever color you select as the outer scales color". With the
+        /// creator's own clicks, the tail on the body: its underside is a patch of its own, which fades into the new scales and keeps its colour.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheBucketFillsALizardsBellyAndItsScalesAndMixesTheFadeBetweenThem()
+        {
+            CharacterCreator creator = null;
+            yield return OpenTheCreator(c => creator = c);
+            CharacterCreatorPlayTests.OpenTheDrawing();
+            creator.SetSpecies(Species.Lizard);
+            creator.HoldingStill = true;
+            yield return null;
+            creator.Current = CharacterCreator.Tool.Bucket;
+            Color32 red = Color.red, blue = Color.blue;
+            yield return PourAt(creator, red, CharacterCreatorPlayTests.ChestOnScreen(creator));
+            yield return PourAt(creator, blue, OnTheHead(creator));
+
+            SpeciesPaint lizard = SpeciesPaint.Of(Species.Lizard);
+            Color32[] texels = creator.Paint.Atlas.GetPixels32();
+            int fade = 0, wrong = 0;
+            for (int i = 0; i < texels.Length; i++)
+            {
+                float belly = lizard.BellyAt(i, out bool tail);
+                if (belly <= 0.0f) continue;
+                fade++;
+                Color32 mixed = SpeciesPaint.Mix(blue, tail ? lizard.BellyColour : red, belly);
+                if (Mathf.Abs(mixed.r - texels[i].r) + Mathf.Abs(mixed.g - texels[i].g) + Mathf.Abs(mixed.b - texels[i].b) > 6) wrong++;
+            }
+            Assert.Greater(fade, 10000, "the lizard has no belly");
+            Assert.Less(wrong, fade / 100, $"{wrong} of the {fade} places on the belly and its fade are not the two colours mixed");
+        }
+
+        /// <summary>The bone of the head, on the screen: the face is all scales.</summary>
+        internal static Vector2 OnTheHead(CharacterCreator creator) => creator.Camera.WorldToScreenPoint(creator.HeadRenderer.bounds.center);
+
+        internal static IEnumerator PourAt(CharacterCreator creator, Color colour, Vector2 screen)
+        {
+            creator.Colour = colour;
+            creator.PressAt(screen);
+            creator.Release();
+            while (creator.Paint.BucketFilling) yield return null;
+        }
+
         [UnityTest]
         public IEnumerator TheBrushPaintsALizardsTailAndARobotsShells()
         {
