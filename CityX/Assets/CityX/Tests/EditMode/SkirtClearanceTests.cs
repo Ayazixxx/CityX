@@ -44,6 +44,24 @@ namespace CityX.Tests
             Assert.Greater(Quaternion.Angle(pose.Back, Quaternion.identity), 1.0f, "the back bone did not turn");
         }
 
+        /// <summary>The pose is fed back in frame after frame: its rotations stay rotations, however long the coat is worn.</summary>
+        [Test]
+        public void PushedForAnHourTheBonesStillHoldRotations()
+        {
+            SkirtClearance.Panel panel = PanelOf(new Vector3(0.2f, -0.15f, 0.0f),
+                new BoneWeight { boneIndex0 = Front, weight0 = 0.5f, boneIndex1 = Back, weight1 = 0.5f });
+            SkirtClearance.Pose pose = Rest;
+            Quaternion sway = Quaternion.AngleAxis(-3.0f, new Vector3(0.3f, 0.2f, 0.9f).normalized);
+            for (int frame = 0; frame < 20000; frame++)
+            {
+                pose.Front = sway * pose.Front;
+                pose.Back = sway * pose.Back;
+                pose = SkirtClearance.Clear(Vector3.zero, pose, 1.0f, panel, Bones(), SideThigh, Clearance, 0.2f, 0.15f, 10, out _);
+            }
+            Assert.AreEqual(1.0f, Quaternion.Dot(pose.Front, pose.Front), 5e-6f);
+            Assert.AreEqual(1.0f, Quaternion.Dot(pose.Back, pose.Back), 5e-6f);
+        }
+
         [Test]
         public void APointNearTheJointIsShiftedOutAsFarAsTheMostAllowed()
         {

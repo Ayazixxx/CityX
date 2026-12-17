@@ -106,6 +106,10 @@ namespace CityX.Character
             {
                 Cancel();
             }
+            // What the gun before left easing out is not in this one's motion: asked for there, it threw every frame until the next reload.
+            _segment = null;
+            _weight = 0.0f;
+            _fadingOut = false;
             _motion = motion;
             _pose = motion != null ? motion.NewPose() : null;
         }

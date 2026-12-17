@@ -37,6 +37,9 @@ namespace CityX.Character
         /// <summary>How often the list of renderers to wet is rebuilt: garments come and go.</summary>
         public const float RefreshSeconds = 2.0f;
 
+        /// <summary>The least change of wetness worth painting.</summary>
+        private const float SmallestStep = 0.002f;
+
         private static readonly int BaseColourId = Shader.PropertyToID("_BaseColor");
         private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
 
@@ -243,7 +246,8 @@ namespace CityX.Character
 
         private void Apply()
         {
-            if (Mathf.Approximately(Wetness, _appliedWetness))
+            // A step nobody can see waits for the next: rain soaks for minutes, and every piece of the body was painted afresh each frame of it.
+            if (Mathf.Approximately(Wetness, _appliedWetness) || (Wetness > 0.0f && Mathf.Abs(Wetness - _appliedWetness) < SmallestStep))
             {
                 return;
             }
@@ -261,7 +265,7 @@ namespace CityX.Character
             for (int i = 0; i < _targets.Count; i++)
             {
                 Target target = _targets[i];
-                if (target.Renderer == null)
+                if (!IsThere(target))
                 {
                     continue;
                 }
@@ -294,9 +298,22 @@ namespace CityX.Character
             }
         }
 
-        private void Restore(Target target)
+        private static readonly List<Material> _worn = new List<Material>();
+
+        /// <summary>Whether the renderer still has that material: one piece of the clothes fewer (a top taken off in the rain) and it has not.</summary>
+        private static bool IsThere(Target target)
         {
             if (target.Renderer == null)
+            {
+                return false;
+            }
+            target.Renderer.GetSharedMaterials(_worn);
+            return target.MaterialIndex < _worn.Count;
+        }
+
+        private void Restore(Target target)
+        {
+            if (!IsThere(target))
             {
                 return;
             }

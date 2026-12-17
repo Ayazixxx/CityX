@@ -1273,6 +1273,10 @@ namespace CityX.Character
             // deltaTime, the same class of mismatch this file's own history
             // already warns about elsewhere.
             _lastTickDeltaTime = deltaTime;
+            if (_controller != null && !_controller.enabled)
+            {
+                return;   // taken over earlier this very frame: knocked down, sat down, on a ladder
+            }
             if (_gunFireHold > 0.0f)
             {
                 _gunFireHold = Mathf.Max(0.0f, _gunFireHold - deltaTime);

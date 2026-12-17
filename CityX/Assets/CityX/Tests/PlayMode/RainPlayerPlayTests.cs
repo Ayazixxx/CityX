@@ -52,6 +52,29 @@ namespace CityX.Tests
             if (_shared != null) Object.DestroyImmediate(_shared);
         }
 
+        /// <summary>Clothes are one renderer with a material a piece: taken off in the rain, the wet look wrote to a material no longer there.</summary>
+        [UnityTest]
+        public IEnumerator ATopTakenOffInTheRainLeavesNothingToWet()
+        {
+            var clothes = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            clothes.transform.SetParent(_player.transform, false);
+            var renderer = clothes.GetComponent<MeshRenderer>();
+            _shared = new Material(renderer.sharedMaterial);
+            renderer.sharedMaterials = new[] { _shared, _shared };
+            var wetness = _player.AddComponent<PlayerWetness>();
+            wetness.SetWetness(0.5f);
+            yield return null;
+            yield return null;
+            renderer.sharedMaterials = new[] { _shared };
+            wetness.SetWetness(0.9f);
+            yield return null;
+            wetness.Invalidate();
+            yield return null;
+            wetness.SetWetness(0.0f);
+            yield return null;   // (an error logged fails the test)
+            Assert.AreEqual(1, renderer.sharedMaterials.Length);
+        }
+
         private IEnumerator Drive(LocomotionInput input, int steps)
         {
             for (int i = 0; i < steps; i++)

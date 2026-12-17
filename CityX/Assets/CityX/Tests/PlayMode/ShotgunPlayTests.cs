@@ -100,6 +100,28 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>The AK put away in the middle of its reload for the shotgun, which has no piece of that name: the arms let go of it and nothing throws.</summary>
+        [UnityTest]
+        public IEnumerator AnotherGunTakenUpInTheMiddleOfAReloadDropsIt()
+        {
+#if UNITY_EDITOR
+            GameObject player = Player(new Vector3(0, 0.05f, 0));
+            yield return null;
+            GunReloadDriver reloader = player.GetComponent<PlayerAnimationDriver>().GunReloader;
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            reloader.SetMotion(BakedMotion.Load("AK47/AK47Reload"));
+            Assert.IsTrue(reloader.Begin(new GunReload.Stage(GunReload.SegmentFor(true), true, true, true)), "setup: the AK has no empty reload");
+            yield return Frames(locomotion, 0.5f);
+            Assert.Greater(reloader.Weight, 0.5f, "setup: the reload does not hold the arms");
+            reloader.SetMotion(BakedMotion.Load("Shotgun/ShotgunReload"));
+            yield return Frames(locomotion, 0.5f);   // (an error logged fails the test)
+            Assert.IsFalse(reloader.IsPlaying);
+            Assert.AreEqual(0.0f, reloader.Weight, "the arms still hold the other gun's reload");
+#else
+            yield break;
+#endif
+        }
+
         /// <summary>Where the camera would be: behind the body, looking past it.</summary>
         private static Vector3 Eye(GameObject player) => player.transform.position + Vector3.up * 1.8f - Vector3.forward * 2.0f;
 #endif

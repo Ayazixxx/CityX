@@ -168,7 +168,7 @@ namespace CityX.Wearables
             {
                 _trail[helper] = Quaternion.Slerp(_trail[helper], local, ease);
             }
-            return hips.rotation * _trail[helper];
+            return (hips.rotation * _trail[helper]).normalized;
         }
 
         /// <summary>Both legs as they stand now: each thigh from a little below its hip joint to the knee, each shin from the knee to the ankle.</summary>

@@ -240,6 +240,10 @@ namespace CityX.Wearables
                     pose.Shift = Vector3.ClampMagnitude(pose.Shift + outward * depth / Mathf.Max(onFront + onBack, 0.25f), maxShift * scale);
                 }
             }
+            // Made whole again: the next frame's pose starts from this one for as long as the coat is worn, and the error of every product stayed in
+            // it till Unity refused the rotation, every frame from then on.
+            pose.Front = pose.Front.normalized;
+            pose.Back = pose.Back.normalized;
             Vector3 settled = joint + pose.Shift;
             bones[panel.Front] = Matrix4x4.TRS(settled, pose.Front, size);
             bones[panel.Back] = Matrix4x4.TRS(settled, pose.Back, size);
