@@ -78,3 +78,18 @@ pattern), the AK-47's round 34 -> 50 (`FirearmProfile.ShotgunPelletDamage`, `AK4
 None of these enemies had his guard up. A swordsman holds it up close in about half his fights (`DuelistMind.GuardStanceChance` 0.45), and a
 bullet through a held guard is a quarter of itself (the owner's rule of 2026-10-27, made for the player's sword): a whole blast into it is 45,
 three blasts; an AK round 12.5, eight rounds.
+
+## Random keys (2026-12-17)
+
+`RandomKeysSoak` (Explicit, PlayMode, no graphics needed, two minutes) presses random keys in the real city for five minutes of game time, with a console
+command every four seconds: enemies, any item in the game, weather, water, far places. `NetworkedPlayerStateSyncPlayTests.RandomKeysThrowNothingAndBothScreensAgree`
+does it with two players joined together, and every twenty seconds compares each with what the other's screen shows of them. Both fail with the errors
+heard, each once with what had just been done. The same seed presses the same keys.
+
+```
+$env:CITYX_SOAK_SEED = "12"
+powershell -ExecutionPolicy Bypass -File tools/unity_tests.ps1 -Platform PlayMode -Filter "CityX.Tests.RandomKeysSoak" -TimeoutMinutes 15
+```
+
+On its first day it found a long coat whose bones stopped being rotations, a reload asked of the wrong gun, a top taken off while wet and a body walked
+in the frame it was knocked down. Worth a few seeds before a build goes out to anybody.
