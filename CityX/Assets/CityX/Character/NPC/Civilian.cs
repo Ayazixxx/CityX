@@ -21,7 +21,7 @@ namespace CityX.Character
     /// far longer and give a worse answer to that question.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
-    public sealed class Civilian : MonoBehaviour, IDamageable, IXpReward, ILaunchable, IHealthBar
+    public sealed class Civilian : MonoBehaviour, IHasBlood, IXpReward, ILaunchable, IHealthBar
     {
         public const float MaxHealth = 100.0f;
 
@@ -222,6 +222,13 @@ namespace CityX.Character
             _launchHorizontal = new Vector3(velocity.x, 0.0f, velocity.z);
         }
 
+        bool IHasBlood.Bleeds => true;
+
+        void IHasBlood.LoseBlood(float amount)
+        {
+            _health -= Mathf.Clamp(amount, 0.0f, Mathf.Max(0.0f, _health - 1.0f));
+        }
+
         HitResponse IDamageable.ApplyHit(float amount, Vector3 fromPosition, float hitstunSeconds)
         {
             if (IsDead)
@@ -243,6 +250,7 @@ namespace CityX.Character
                 {
                     chill.Add(DamageContext.Chill);   // a frost blow (docs/FROST.md)
                 }
+                Bleeding.Open(this, DamageContext.Bleed);
                 return HitResponse.Landed;
             }
 

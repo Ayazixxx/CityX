@@ -87,8 +87,10 @@ namespace CityX.Character
             {
                 return;
             }
-            _crouch.Step(_animator.GetBool(CrouchingParameter), _animator.GetBool(GroundedParameter), true, deltaTime);
+            bool held = _animator.GetBool(CrouchingParameter);
+            _crouch.Step(held, _animator.GetBool(GroundedParameter), true, deltaTime);
             ApplyHull();
+            IsCrouching = held || _crouch.Ducked;
         }
 
         /// <summary>The crouch pose at the duck's eased weight (both kinds of body), after the Animator has been told everything else.</summary>

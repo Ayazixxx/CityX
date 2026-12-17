@@ -161,6 +161,10 @@ namespace CityX.Character
             {
                 vitals.BecameSpecies(species);
             }
+            if (body.TryGetComponent(out TailShield shield))
+            {
+                shield.BecameSpecies(species);
+            }
 
             LoseParts();
             foreach (Renderer surface in BodySurface.Renderers(body))

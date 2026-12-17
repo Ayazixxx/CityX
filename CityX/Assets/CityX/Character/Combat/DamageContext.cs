@@ -169,6 +169,31 @@ namespace CityX.Character
         }
 
         /// <summary>
+        /// How much health a second the body goes on losing after the blow (a lizard's claws; Bleeding), where it got through. Separate from
+        /// <see cref="Scope"/> as <see cref="BreaksGuard"/> is.
+        /// </summary>
+        public static float Bleed { get; private set; }
+
+        /// <summary>Opens a scope in which blows leave a wound that loses <paramref name="perSecond"/> health a second.</summary>
+        public static BleedScope OpeningWounds(float perSecond) => new BleedScope(perSecond);
+
+        public readonly struct BleedScope : IDisposable
+        {
+            private readonly float _before;
+
+            public BleedScope(float perSecond)
+            {
+                _before = Bleed;
+                Bleed = perSecond;
+            }
+
+            public void Dispose()
+            {
+                Bleed = _before;
+            }
+        }
+
+        /// <summary>
         /// Who struck a blow forwarded from another player's machine (NetworkedDamage): their body's copy on this machine. Not the blow's striker
         /// (nothing is paid or shown for it here), only the body it came from: what the struck body remembers (PlayerVitals.LastStruckBy: an
         /// enemy turns on whoever hit it) and what a bullet the guard turns aside may fly back at (BulletRicochet).

@@ -19,8 +19,8 @@ namespace CityX.Core
     }
 
     /// <summary>
-    /// WHAT A SPECIES IS GOOD AND BAD AT (docs/SPECIES.md "What each can do"; the owner's, 2026-12-14 to 16). One species at a time: the robot and
-    /// the plastivore have theirs. Every rule about a species is asked here, so nothing else names one.
+    /// WHAT A SPECIES IS GOOD AND BAD AT (docs/SPECIES.md "What each can do"; the owner's, 2026-12-14 to 16). One species at a time: the robot,
+    /// the plastivore and the lizard have theirs. Every rule about a species is asked here, so nothing else names one.
     /// </summary>
     public static class SpeciesTraits
     {
@@ -33,11 +33,14 @@ namespace CityX.Core
         /// <summary>A plastivore's health beside everybody's, for how thin it is. Mine: the owner has not been asked.</summary>
         public const float PlastivoreHealthTimes = 0.9f;
 
+        /// <summary>The health a second that a blow of a lizard's claws goes on drawing (Bleeding). That they bleed is the owner's; how much, small and the same at every level, is mine.</summary>
+        public const float LizardClawBleed = 1.0f;
+
         private static readonly string[] None = Array.Empty<string>();
 
         private static readonly string[] RobotLines =
         {
-            "+ Cannot be poisoned or set on fire",
+            "+ Cannot be poisoned, set on fire or made to bleed",
             "- Water and electricity hurt 25% more",
             "- Only oil and healing spells heal you",
         };
@@ -47,6 +50,12 @@ namespace CityX.Core
             "+ Plastic weapons do double damage",
             "- 10% less health",
             "- Only eating plastic and healing spells heal you",
+        };
+
+        private static readonly string[] LizardLines =
+        {
+            "+ What your bare claws hit goes on bleeding",
+            "+ Crouch, and your tail is a shield in front of you",
         };
 
         /// <summary>How many times over a blow of <paramref name="element"/> hurts <paramref name="species"/>.</summary>
@@ -60,6 +69,15 @@ namespace CityX.Core
 
         /// <summary>Whether it catches fire, or burns standing in one. A fireball itself still hurts.</summary>
         public static bool CatchesFire(string species) => species != Species.Robot;
+
+        /// <summary>Whether it has blood to lose: a wound on it goes on bleeding.</summary>
+        public static bool Bleeds(string species) => species != Species.Robot;
+
+        /// <summary>The health a second that what its bare hands hit goes on losing.</summary>
+        public static float ClawBleed(string species) => species == Species.Lizard ? LizardClawBleed : 0.0f;
+
+        /// <summary>Whether it holds its tail before it as a shield when it crouches (TailShield).</summary>
+        public static bool ShieldsWithItsTail(string species) => species == Species.Lizard;
 
         /// <summary>Whether swallowing <paramref name="nourishment"/> heals it.</summary>
         public static bool IsHealedBy(string species, Nourishment nourishment)
@@ -80,6 +98,15 @@ namespace CityX.Core
         public static float PlasticWeaponTimes(string species) => species == Species.Plastivore ? PlastivorePlasticTimes : 1.0f;
 
         /// <summary>What the creator says of it, a line each: + what it is good at, - what it is bad at. None for a species with nothing of its own yet.</summary>
-        public static string[] Lines(string species) => species == Species.Robot ? RobotLines : species == Species.Plastivore ? PlastivoreLines : None;
+        public static string[] Lines(string species)
+        {
+            switch (species)
+            {
+                case Species.Robot: return RobotLines;
+                case Species.Plastivore: return PlastivoreLines;
+                case Species.Lizard: return LizardLines;
+                default: return None;
+            }
+        }
     }
 }

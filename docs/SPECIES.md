@@ -1,7 +1,7 @@
 # Species
 
 What a character is: chosen on the creator's SPECIES page, kept in its save, shown to every other player. It changes the body, and what that
-body is good and bad at: one species at a time (owner, 2026-12-16: "yes start on the abilities"), the robot and the plastivore so far. The plan for the rest and
+body is good and bad at: one species at a time (owner, 2026-12-16: "yes start on the abilities"), the robot, the plastivore and the lizard so far. The plan for the rest and
 for starter factions is in `GAME_DESIGN.md`.
 
 Owner, 2026-12-15: "make the species select in the creator with the lizard people, humans, and plastivores. leave the rest as coming soon", and the
@@ -64,8 +64,26 @@ yet). Healing spells and the slow healing everybody has work on every species.
   street too. They snap as soon as in anybody's hand.
 - **It has a tenth less health** (mine, for how thin it is; the owner has not been asked), its Max Health stat's share too (`PlayerVitals.BecameSpecies`).
 
-Tests: `SpeciesTraitsTests`, `RobotPlayTests`, `EaterPlayTests`, `EdiblesTests`, `NetworkedPlayerStateSyncPlayTests.WaterThroughTheRelayHurtsAnotherPlayersRobotMore`.
-Pictures: `PhizzCanCapture.RenderTheOilCanDrink`, `EatCapture.RenderAPlastivoreEating`, `SpeciesCapture.RenderTheSpeciesInTheCreator`.
+**The lizard** (owner, 2026-12-14 to 16: claws that bleed, the tail as a shield, healed by insects alone; no weakness to frost):
+
+- **What its bare claws hit goes on bleeding** (`Bleeding`): 1 health a second for 4 seconds after the last blow (mine: small, and the same at every level). Another
+  blow begins the 4 seconds again; it does not bleed faster. Only a blow that got through opens one, with nothing in the hand. No armour stops it, nobody flinches
+  from it, and **it never takes the last of the health** (mine), so that a kill is always somebody's blow. Players, everybody who fights as one, and civilians bleed; a
+  robot, a Wraith and the Crimson Claw do not. A wound drips, and the drips are seen by everybody: the wound goes along with a forwarded hit (`NetworkedDamage.Flags`), the
+  struck player's own machine runs it, and says so with its health.
+- **Crouched, its tail is a shield** (owner: "they can be shooting an ak47 and if they hold ctrl the tail comes in front", "they would have to crouch i guess thats
+  the idea"; `TailShield`): it comes round the left side in a quarter of a second and lies across the front, under a gun, both hands free,
+  swelling as it comes (each bone 8% bigger than the last, `TailSway.SwellsByBone`, mine: as it hangs it is too short to reach across, and thin there). It stops **everything from
+  the front** (75 degrees to either side, as a guard does), whole: bullets, blows and spells, and a blade bounces off it. It takes 60% of the lizard's own health, sagging as it is
+  worn down; then it **gives out**, goes back behind, and cannot be raised for 8 seconds. Left alone for 3 it mends, whole again in 8. A raised shield or a block goes
+  before it, so it is not worn down by what they stop. The walk is the crouch's. (That it blocks everything and only from the front, and every number, is mine.)
+- How it lies is `TailCoil` (plain, tested), which `TailSway` lays the bones along in place of its swing. Other players' machines know that the body is crouched already; what
+  the tail took, and that it gave out, is sent (`IReplicatedAbility`, "tail-shield").
+- **Ordinary food still heals it**: there are no insects in the game to eat yet. Which ones, and where they are found, is the owner's to say.
+
+Tests: `SpeciesTraitsTests`, `RobotPlayTests`, `EaterPlayTests`, `EdiblesTests`, `LizardPlayTests`, `TailCoilTests`, `NetworkedPlayerStateSyncPlayTests.WaterThroughTheRelayHurtsAnotherPlayersRobotMore` and
+`.Lizard`.
+Pictures: `PhizzCanCapture.RenderTheOilCanDrink`, `EatCapture.RenderAPlastivoreEating`, `TailShieldCapture`, `SpeciesCapture.RenderTheSpeciesInTheCreator`.
 
 ## Eating
 
@@ -102,12 +120,11 @@ ReDraw has no SPECIES page: what somebody is was settled when they were made (my
 
 ## Not done
 
-- A robot shows blood like everybody else when it is hit. Bleeding on after a blow is not in the game for anybody yet; it comes with the lizard's claws,
-  and a robot is to be immune to it.
+- A robot shows blood like everybody else when it is hit; it only does not go on bleeding.
 - The gas can cannot be drunk from: only the oil can heals a robot (the owner's words are "fuel and oil").
 - Nothing in the city carries or holds an oil can yet.
 - Rain does nothing more to a robot than to anybody.
-- The lizard, the cyclops and the human have only their looks.
+- The cyclops and the human have only their looks. The lizard eats what everybody eats until there are insects.
 - The Plastivores in the street do not eat.
 - Nobody in the city is a lizard person, a robot or a cyclops.
 - A cyclops's iris is blue until its player picks another colour on the FACE tab's EYES page (PUPIL COLOUR, `FACE_PARTS.md`).

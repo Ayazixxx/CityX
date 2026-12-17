@@ -17,7 +17,7 @@ namespace CityX.Character
     /// with their stat point, so a levelled character is genuinely tougher
     /// rather than just hitting harder.
     /// </summary>
-    public sealed class PlayerVitals : MonoBehaviour, IDamageable, IOpponent, IPoisonable, IXpReward, IHealthBar
+    public sealed class PlayerVitals : MonoBehaviour, IHasBlood, IOpponent, IPoisonable, IXpReward, IHealthBar
     {
         /// <summary>
         /// XP for killing this body: none for a player's, set on an NPC that wears the player's body (the Shoota, 2026-10-15). Paid by whatever
@@ -43,6 +43,14 @@ namespace CityX.Character
             }
             // Poison is a spell's (the gas, the acid): magic resistance stops its share.
             TakeDamage(amount * (1.0f - ResistanceTo(DamageKind.Magic, 0.0f)), false);
+        }
+
+        bool IHasBlood.Bleeds => SpeciesTraits.Bleeds(SpeciesBody.Of(gameObject));
+
+        /// <summary>What an open wound loses: quiet, stopped by nothing worn, and never the last of it.</summary>
+        public void LoseBlood(float amount)
+        {
+            TakeDamage(Mathf.Min(amount, _health - 1.0f), false);
         }
 
         // --- tuning, ported from player.gd ---
@@ -483,6 +491,23 @@ namespace CityX.Character
         /// </summary>
         public IBarrier Barrier { get; set; }
 
+        /// <summary>A lizard's tail, held before it as a shield when it crouches (TailShield, which sets it); null on a body without one.</summary>
+        public IBarrier Tail { get; set; }
+
+        /// <summary>
+        /// What stands before the body and takes a blow from <paramref name="fromPosition"/> whole: its barrier, or its tail, which is spared what the body stops
+        /// itself with a raised shield or a block. Null for nothing.
+        /// </summary>
+        private IBarrier WallAgainst(Vector3 fromPosition)
+        {
+            Vector3 cameFrom = DamageContext.CameFrom(fromPosition, transform.position);
+            if (Barrier != null && Barrier.Covers(cameFrom))
+            {
+                return Barrier;
+            }
+            return Tail != null && Tail.Covers(cameFrom) && !BlockCovers(fromPosition) && !ShieldCovers(fromPosition) ? Tail : null;
+        }
+
         /// <summary>
         /// How far either side of straight ahead a guard covers, degrees: a raised shield's, and since 2026-12-16 every other block's too (a
         /// suggestion of mine the owner said go to: with block chance able to reach 99%, going round it has to be a way through).
@@ -532,8 +557,8 @@ namespace CityX.Character
         /// <summary>Whether a block, held or timed, is up and between this body and something coming from <paramref name="fromPosition"/>.</summary>
         private bool BlockCovers(Vector3 fromPosition) => IsBlocking && IsInFront(fromPosition);
 
-        /// <summary>Whether a blow from <paramref name="fromPosition"/> would meet a guard: a block or a raised shield in front, or an Arcane Barrier.</summary>
-        public bool GuardsAgainst(Vector3 fromPosition) => (Barrier != null && Barrier.Covers(fromPosition)) || BlockCovers(fromPosition) || ShieldCovers(fromPosition);
+        /// <summary>Whether a blow from <paramref name="fromPosition"/> would meet a guard: a block or a raised shield in front, an Arcane Barrier, or a lizard's tail.</summary>
+        public bool GuardsAgainst(Vector3 fromPosition) => WallAgainst(fromPosition) != null || BlockCovers(fromPosition) || ShieldCovers(fromPosition);
 
         /// <summary>Throws a block. Re-throwing mid-block restarts the window.</summary>
         public void StartBlock()
@@ -734,10 +759,11 @@ namespace CityX.Character
             float poiseDamage = _pendingPoise;
             _pendingPoise = -1.0f;
 
-            // ARCANE BARRIER (docs/ARCANE_BARRIER.md): a wall of aura before the body takes what comes at its face, whole, and the blow bounces
-            // off it as off a held guard. On another player's copy the blow still goes to its owner, whose wall takes it off its health; here the
+            // ARCANE BARRIER (docs/ARCANE_BARRIER.md) OR A LIZARD'S TAIL (TailShield): what stands before the body takes what comes at it, whole, and
+            // the blow bounces off it as off a held guard. On another player's copy the blow still goes to its owner, whose wall takes it off its health; here the
             // attacker's blade bounces off the copy's wall.
-            if (Barrier != null && Barrier.Covers(DamageContext.CameFrom(fromPosition, transform.position)))
+            IBarrier wall = WallAgainst(fromPosition);
+            if (wall != null)
             {
                 if (Relay != null && Relay.TryRelayHit(amount, fromPosition, hitstunSeconds, poiseDamage))
                 {
@@ -747,7 +773,7 @@ namespace CityX.Character
                 {
                     return HitResponse.Ignored;
                 }
-                Barrier.Absorb(amount, fromPosition);
+                wall.Absorb(amount, fromPosition);
                 return HitResponse.Guarded;
             }
 
@@ -844,6 +870,10 @@ namespace CityX.Character
             if (DamageContext.Chill > 0.0f && !IsDead && TryGetComponent(out Chill chill))
             {
                 chill.Add(DamageContext.Chill);
+            }
+            if (DamageContext.Bleed > 0.0f && !blocked)
+            {
+                Bleeding.Open(this, DamageContext.Bleed);
             }
 
             if (breaksGuard)

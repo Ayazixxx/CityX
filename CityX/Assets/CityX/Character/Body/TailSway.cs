@@ -5,7 +5,7 @@ namespace CityX.Character
 {
     /// <summary>
     /// Swings a lizard person's tail (TailSwing) on its bones, after everything else has posed the body, and keeps it off the floor: standing,
-    /// crouched, sat down or lying where it fell. Nothing of it is sent: every machine swings the tails it draws by how it sees the bodies move.
+    /// crouched, sat down or lying where it fell. Held before a crouched body as a shield (TailShield), it lies along TailCoil instead. Nothing of it is sent: every machine swings the tails it draws by how it sees the bodies move.
     /// </summary>
     [DefaultExecutionOrder(10000)]
     public sealed class TailSway : MonoBehaviour, ICrowdDetailed
@@ -43,6 +43,26 @@ namespace CityX.Character
         private float _floor = float.NegativeInfinity;
         private float _floorLookedFor;
         private static RaycastHit[] s_under = new RaycastHit[16];
+
+        /// <summary>How much bigger than the one before it each bone of a tail held before the body is: as it hangs it is too short to come across the front, and thin there.</summary>
+        public const float SwellsByBone = 1.08f;
+
+        /// <summary>How fast the tail comes back out after a blow has knocked it in, a second.</summary>
+        private const float KnockFades = 9.0f;
+
+        private float _shield, _shieldLeft = 1.0f, _knocked;
+
+        /// <summary>Held before the body: how far round it has come, and how much of it is left, 0 to 1 both.</summary>
+        public void Shield(float raised, float left)
+        {
+            (_shield, _shieldLeft) = (raised, left);
+        }
+
+        /// <summary>A blow on it, held before the body: knocked in, and out again.</summary>
+        public void Knock()
+        {
+            _knocked = 1.0f;
+        }
 
         /// <summary>The first of its bones, under the hips.</summary>
         public Transform Root => _chain.Length > 0 ? _chain[0] : null;
@@ -106,19 +126,40 @@ namespace CityX.Character
                 return;   // worked out, so it comes on the screen mid-swing, but not posed
             }
             LookForTheFloor(dt);
+            _knocked *= Mathf.Exp(-KnockFades * dt);
             Pose();
         }
 
-        private void Pose()
+        /// <summary>Lays the bones as the tail now hangs or is held. Public for tests that run without graphics, where nothing is ever seen.</summary>
+        public void Pose()
         {
+            float size = _body.lossyScale.y;
+            var middle = new Vector3(_anchor.position.x, _body.position.y, _anchor.position.z);
+            Quaternion facing = Quaternion.Euler(0.0f, _body.eulerAngles.y, 0.0f), back = Quaternion.Inverse(facing);
+            float round = 0.0f, rootHeight = 0.0f;
+            Vector3 heading = Vector3.zero;
             for (int k = 0; k < _chain.Length; k++)
             {
                 Transform bone = _chain[k];
                 (float side, float up) = _swing.Bend(k, _chain.Length);
                 bone.localRotation = Quaternion.AngleAxis(side, _up) * Quaternion.AngleAxis(up, _right);
+                bone.localScale = Vector3.one * Mathf.Lerp(1.0f, SwellsByBone, _shield);
 
                 Vector3 from = bone.position;
-                Vector3 along = bone.TransformPoint(k + 1 < _chain.Length ? _chain[k + 1].localPosition : _tip) - from;
+                Vector3 end = k + 1 < _chain.Length ? _chain[k + 1].localPosition : _tip;
+                Vector3 along = bone.TransformPoint(end) - from;
+                if (_shield > 0.0f)
+                {
+                    Vector3 at = back * (from - middle) / size;
+                    rootHeight = k == 0 ? at.y : rootHeight;
+                    round = TailCoil.Next(at, round, along.magnitude / size, rootHeight, _shieldLeft, _knocked);
+                    if (round < TailCoil.MostRound - 1.0f || k == 0)   // (past the end of its way it goes on as it was going)
+                    {
+                        heading = facing * (TailCoil.At(round, rootHeight, _shieldLeft, _knocked) - at);
+                    }
+                    bone.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(along, heading), _shield) * bone.rotation;
+                    along = bone.TransformPoint(end) - from;
+                }
                 float clearance = Mathf.Lerp(ClearanceAtRoot, ClearanceAtTip, (k + 1) / (float)_chain.Length);
                 Vector3 kept = TailSwing.KeptAbove(from, along, _floor + clearance);
                 if (kept != along)

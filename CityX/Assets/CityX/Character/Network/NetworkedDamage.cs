@@ -56,6 +56,7 @@ namespace CityX.Character
         private float _sinceHealth;
         private float _lastSentHealth = -1.0f;
         private float _lastSentMaxHealth = -1.0f;
+        private bool _lastSentBleeding;
         private int _nextHitId;
 
         // Server-side rate limit, per sender.
@@ -110,7 +111,7 @@ namespace CityX.Character
             Vector3? contact = DamageContext.ContactPoint;
             SendHitToServer(amount, fromPosition, hitstunSeconds, poiseDamage, LastRelayedHitId, (int)DamageContext.Kind, DamageContext.Penetration, DamageContext.BreaksGuard,
                 Flags(DamageContext.Edged, DamageContext.Bloodless, contact.HasValue, DamageContext.Chill, DamageContext.HeavyBlow, DamageContext.Crushing,
-                    DamageContext.FromBeyond, DamageContext.Element),
+                    DamageContext.FromBeyond, DamageContext.Element, DamageContext.Bleed),
                 contact ?? Vector3.zero);
             return true;
         }
@@ -310,21 +311,29 @@ namespace CityX.Character
         private const int ElementShift = 12;
         private const int ElementMask = 3;
 
+        /// <summary>How much health a second it goes on drawing (DamageContext.Bleed) rides above that, in quarters (five bits: up to 7.75).</summary>
+        private const int BleedShift = 14;
+        private const int BleedMask = 31;
+        private const float BleedSteps = 4.0f;
+
         /// <summary>
         /// What a forwarded hit says about itself beyond its numbers: struck with an edge, drawing no blood, whether it says where it landed,
         /// how much it chills (a frost blow, DamageContext.Chill, in eighths: a spray's tick, a Glacier Spike's half, docs/FROST.md), whether it
         /// lands as a heavy blow (DamageContext.HeavyBlow), whether it has a hammer's weight (DamageContext.Crushing: armour stops less of it,
-        /// docs/ARMOUR.md), whether it comes from beyond the body (DamageContext.FromBeyond: round a guard), and what it is made of
-        /// (DamageContext.Element: water and electricity do more to a robot, docs/SPECIES.md).
+        /// docs/ARMOUR.md), whether it comes from beyond the body (DamageContext.FromBeyond: round a guard), what it is made of
+        /// (DamageContext.Element: water and electricity do more to a robot, docs/SPECIES.md), and how it bleeds (DamageContext.Bleed: a lizard's claws).
         /// </summary>
         public static int Flags(bool edged, bool bloodless, bool hasContact, float chill = 0.0f, bool heavyBlow = false, bool crushing = false,
-            bool fromBeyond = false, BlowElement element = BlowElement.None)
+            bool fromBeyond = false, BlowElement element = BlowElement.None, float bleed = 0.0f)
         {
             int eighths = chill > 0.0f ? Mathf.Clamp(Mathf.RoundToInt(chill * 8.0f), 1, 8) : 0;
             return (edged ? EdgedFlag : 0) | (bloodless ? BloodlessFlag : 0) | (hasContact ? ContactFlag : 0) | (eighths > 0 ? ChillFlag : 0)
                 | (heavyBlow ? HeavyBlowFlag : 0) | (crushing ? CrushingFlag : 0) | (fromBeyond ? FromBeyondFlag : 0) | (eighths << ChillEighthsShift)
-                | ((int)element << ElementShift);
+                | ((int)element << ElementShift) | (Mathf.Clamp(Mathf.RoundToInt(bleed * BleedSteps), 0, BleedMask) << BleedShift);
         }
+
+        /// <summary>How much health a second a forwarded hit goes on drawing, from its <paramref name="flags"/>.</summary>
+        public static float BleedOf(int flags) => ((flags >> BleedShift) & BleedMask) / BleedSteps;
 
         /// <summary>What a forwarded hit is made of, from its <paramref name="flags"/>: nothing in particular for a number nobody knows.</summary>
         public static BlowElement ElementOf(int flags)
@@ -399,7 +408,7 @@ namespace CityX.Character
             {
                 response = ApplyHitHere(amount, fromPosition, hitstunSeconds, poiseDamage, (DamageKind)kind, penetration, breaksGuard,
                 (flags & EdgedFlag) != 0, (flags & BloodlessFlag) != 0, SaneContact(flags, contact, transform.position), ChillOf(flags), (flags & HeavyBlowFlag) != 0,
-                (flags & CrushingFlag) != 0, (flags & FromBeyondFlag) != 0, ElementOf(flags));
+                (flags & CrushingFlag) != 0, (flags & FromBeyondFlag) != 0, ElementOf(flags), BleedOf(flags));
             }
             if (_vitals != null)
             {
@@ -432,7 +441,7 @@ namespace CityX.Character
         public HitResponse ApplyHitHere(float amount, Vector3 fromPosition, float hitstunSeconds, float poiseDamage = -1.0f,
             DamageKind kind = DamageKind.Physical, float penetration = 0.0f, bool breaksGuard = false, bool edged = false, bool bloodless = false,
             Vector3? contact = null, float chill = 0.0f, bool heavyBlow = false, bool crushing = false, bool fromBeyond = false,
-            BlowElement element = BlowElement.None)
+            BlowElement element = BlowElement.None, float bleed = 0.0f)
         {
             if (_vitals == null)
             {
@@ -450,6 +459,7 @@ namespace CityX.Character
             using (DamageContext.WithWeight(crushing))
             using (DamageContext.ComingFromBeyond(fromBeyond))
             using (DamageContext.MadeOf(element))
+            using (DamageContext.OpeningWounds(bleed))
             {
                 return DamageContext.Strike(_vitals, amount, fromPosition, hitstunSeconds, kind, penetration, contact);
             }
@@ -547,7 +557,7 @@ namespace CityX.Character
             return amount > 0.0f && amount <= HitLimits.Absurd;
         }
 
-        // ---- the owner shares their health ---------------------------------------------------------------------------------------------------
+        // ---- the owner shares their health, and whether they bleed ---------------------------------------------------------------------------------------------------
 
         private void Update()
         {
@@ -563,27 +573,29 @@ namespace CityX.Character
             _sinceHealth = 0.0f;
             float health = _vitals.Health;
             float maxHealth = _vitals.MaxHealth;
-            if (Mathf.Approximately(health, _lastSentHealth) && Mathf.Approximately(maxHealth, _lastSentMaxHealth))
+            bool bleeding = Bleeding.IsOn(gameObject);
+            if (Mathf.Approximately(health, _lastSentHealth) && Mathf.Approximately(maxHealth, _lastSentMaxHealth) && bleeding == _lastSentBleeding)
             {
                 return;
             }
             _lastSentHealth = health;
             _lastSentMaxHealth = maxHealth;
-            SendHealthToServer(health, maxHealth);
+            _lastSentBleeding = bleeding;
+            SendHealthToServer(health, maxHealth, bleeding);
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendHealthToServer(float health, float maxHealth)
+        private void SendHealthToServer(float health, float maxHealth, bool bleeding)
         {
             if (float.IsNaN(health) || float.IsInfinity(health) || float.IsNaN(maxHealth) || float.IsInfinity(maxHealth) || maxHealth <= 0.0f)
             {
                 return;
             }
-            BroadcastHealth(health, maxHealth);
+            BroadcastHealth(health, maxHealth, bleeding);
         }
 
         [ObserversRpc(ExcludeOwner = true, BufferLast = true)]
-        private void BroadcastHealth(float health, float maxHealth)
+        private void BroadcastHealth(float health, float maxHealth, bool bleeding)
         {
             if (_vitals != null)
             {
@@ -592,6 +604,7 @@ namespace CityX.Character
                     motion.ShowRest();   // a swing still waiting to be shown must not be swung by a corpse
                 }
                 _vitals.SetHealthFromNetwork(health, maxHealth);
+                Bleeding.Show(_vitals, bleeding);
             }
         }
     }

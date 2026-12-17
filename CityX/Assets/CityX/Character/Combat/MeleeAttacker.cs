@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Character
@@ -789,11 +790,12 @@ namespace CityX.Character
         /// <summary>The weapon in hand has an edge: its blows cut (docs/DISMEMBERMENT.md). The bat and the crowbar hold like a sword but do not.</summary>
         public bool WieldsEdge => EquippedWeapon != null && EquippedWeapon.IsEdged;
 
-        /// <summary>One blow of this body's on <paramref name="target"/>: physical, with its penetration, where it landed, and its weapon's edge or weight.</summary>
+        /// <summary>One blow of this body's on <paramref name="target"/>: physical, with its penetration, where it landed, and its weapon's edge or weight, or its claws.</summary>
         private HitResponse Strike(IDamageable target, float damage, float hitstunSeconds, Vector3 contactPoint)
         {
             using (DamageContext.Cutting(WieldsEdge))
             using (DamageContext.WithWeight(ArmourRules.Crushes(EquippedWeapon)))
+            using (DamageContext.OpeningWounds(EquippedWeapon == null ? SpeciesTraits.ClawBleed(SpeciesBody.Of(gameObject)) : 0.0f))
             {
                 return DamageContext.Strike(target, damage, transform.position, hitstunSeconds, DamageKind.Physical, Penetration, contactPoint, gameObject);
             }

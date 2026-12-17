@@ -95,6 +95,16 @@ namespace CityX.Character
         void TakePoison(float amount);
     }
 
+    /// <summary>A body a wound goes on bleeding from (Bleeding): a player, anyone who fights as one, a civilian.</summary>
+    public interface IHasBlood : IDamageable
+    {
+        /// <summary>Whether there is any in it: a robot has none.</summary>
+        bool Bleeds { get; }
+
+        /// <summary>Loses <paramref name="amount"/> of health, but never the last of it.</summary>
+        void LoseBlood(float amount);
+    }
+
     /// <summary>
     /// Optional marker for something IDamageable that does not bleed: no blood bursts from a blow on it. A ghost (the Wraith) is smoke, and
     /// red blood spraying from it would break its look. Anything else bleeds, as it always has.

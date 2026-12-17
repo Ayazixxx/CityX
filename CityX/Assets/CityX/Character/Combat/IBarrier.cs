@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CityX.Character
 {
     /// <summary>
-    /// Something standing between a body and what comes at it that takes the blow instead (Arcane Barrier, docs/ARCANE_BARRIER.md). The body's
+    /// Something standing between a body and what comes at it that takes the blow instead (Arcane Barrier, docs/ARCANE_BARRIER.md; a lizard's tail, TailShield). The body's
     /// PlayerVitals asks it first, on the machine that decides the body's hits, so a bullet, a spell or a blade at its face hurts the wall.
     /// </summary>
     public interface IBarrier
