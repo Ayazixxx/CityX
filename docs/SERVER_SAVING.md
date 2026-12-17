@@ -176,6 +176,52 @@ Not yet: rounds are judged only against what any gun can hold (there is no ammo 
 where they came from); the tutorial house's drawers and weapons are this machine's own, let in by the mark above: before the admin list is set, the
 server must count the house's short list as handed once to a character whose tutorial is not done; a player whose things were taken out keeps playing with them until they next load the character, as with refused progress.
 
+Two more ways round 3b (found 2026-12-17, NOT FIXED; each needs a changed copy of the game): a **trade with a hobo**
+(`NetworkedCorpseLoot.SendTradeToServer`) takes the player's word for what they give, so a thing from nowhere given to him can be traded
+back and is then handed, counted as theirs; and **taking from a body** (`SendTakeToServer`) checks reach and what he holds but not that he
+has fallen, so a living hobo's things can be taken. The first wants what a player gives counted against their kept bag plus what was
+handed (as `BagRules` does); the second the server's own word that he is dead (a server that is no player's machine is not told his health yet).
+Dropping an item and putting one in a home have the same hole as the first (`HomesNetwork`, docs/HOMES.md).
+
+**The plan for both (step 4, not started):**
+
+- *A fallen body only.* `NetworkedEnemy.SendDeathToServer` is where the server hears an enemy die (from the machine that runs it):
+  it marks the body fallen there (`FallenAtServer`; an enemy is never stood up again), and `NetworkedCorpseLoot.SendTakeToServer` refuses
+  a take from one not marked. Test: a take from a living hobo over the relay is refused, one from the same hobo dead is handed.
+- *Only what you have.* Beside `ItemsHanded`, an `ItemsGiven` ledger (Core, pure, same shape): what each character gave away since its last
+  save. `LocalServer.MayGive(clientId, itemId)`: yes for this machine's own player and an admin's edit (as `BagRules`), otherwise only if
+  the kept bag's count plus what was handed, minus what was given, is above nought (an empty bottle counts against its whole one,
+  `ItemRegistry.WholeOf`). The trade's gives, a drop (`DroppedItemsNetwork.OnDropAtServer`) and a thing put in a home (`HomesNetwork`)
+  ask it first and record what they took; `BagRules` then keeps of each item no more than kept + handed - given, and a save clears
+  the given ledger as it does the handed one. Tests in `BagRulesTests` (the ledger, a thing given twice) and `CharacterServerPlayTests`
+  (over real sockets: a far player trading away an AK-47 they never had is refused, one handed to them is let through once).
+- To settle when building it: a character with no bag kept yet (new, or from before the bag) until its first save; count what it is
+  dressed in (`Wearing`, `PrimaryWeapon`) as kept, or the honest player cannot drop or trade for their first 30 s.
+- *How players pick and prove* (owner, 2026-12-17: "what if they dont know the username? and how will we even see what they are talking
+  about do they have to take a screenshot ... i think most games do it another way"): nobody types a name or sends their own picture.
+  The cheating list is the players this machine met lately, newest first, with "here now, 12 m" / "seen 4 min ago" / "hit you", the one
+  in front at the top; the picture list is THUMBNAILS of the printed shirts and graffiti met lately, clicked as pictures. Opening
+  REPORT takes the game's own screenshot (shown small: it goes with the report). The server keeps each report as a folder beside its
+  saves (`reports/<number>/`: the screenshot, the reported picture, `report.txt`). An admin screen and TAKE DOWN come after.
+- *Report a cheater* (owner, 2026-12-17: "there should be report for cheating only"; no mute, no block, no other reports). My plan, not
+  the owner's: the pause menu gets REPORT A CHEATER: the players in the session by name, then what they did (moving too fast or
+  flying, hitting from too far or too hard, things from nowhere, something else), sent. Works with a pad, no typing. The server
+  writes it to `reports.txt` beside its saves: when, who reported whom (character and player key), where both stood, the choice,
+  and the server's own warnings about that player in the last ten minutes (refused progress, things taken out of the bag, forged
+  hits refused), so a report comes with evidence; an admin playing sees a line. One report per reporter per player per ten minutes.
+  There is no player list, kick or ban yet: what an admin does with a report is for later.
+- *Report a picture* (owner, 2026-12-17: "there should be report for illegal t shirts/graffitis and stuff where you can upload an image
+  off your computer"). My plan: REPORT also offers a player's printed shirt (by the player's name: its front and back) and the graffiti
+  you look at. The server keeps a copy with the report (a design is already on its disk by its id; a graffiti piece is saved as a
+  PNG), so an admin sees what was reported. An admin's TAKE DOWN deletes it from the server, puts its id on a refused list (the same
+  picture cannot be uploaded again: a design is named by its own content), and tells every machine to delete its own copy too (every
+  machine keeps the designs it met as files, `<data>/server/designs`) and show the shirt plain, the wall bare. Important for the law,
+  not only for taste: whoever runs a server holds what players upload until it is taken down.
+  Reasons, in this order on screen (owner, 2026-12-17): PORNOGRAPHY, REAL GORE (photos of real hurt or dead people; the game's
+  own gore is not it), DOXXING, and ILLEGAL PORNOGRAPHY at the bottom ("that factors in like beastiality and stuff too which deserves
+  harsher punishment"); no catch-all (owner: "no 5"). Illegal pornography is the gravest: hidden from everyone as soon as it is
+  reported until an admin has looked, listed first for admins, and a harsher punishment once there are punishments.
+
 Tests: `BagRulesTests` (the ledger, the rules, what is left of things, the server: a far player's AK-47 from nowhere taken out and a handed one kept once, an admin's
 edit, this machine's own player), `CharacterServerPlayTests` (over real sockets: an AK-47 the server never handed is taken out, one it handed is
 kept).

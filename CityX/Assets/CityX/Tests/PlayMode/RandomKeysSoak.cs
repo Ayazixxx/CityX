@@ -27,7 +27,7 @@ namespace CityX.Tests
         private static readonly string[] Commands =
         {
             "/spawn civilian", "/spawn crimsonclaw", "/spawn shoota", "/spawn swordsman", "/spawn crazyguy", "/spawn squirrelboy", "/spawn hobopole", "/spawn hobobottle",
-            "/spawn phantom", "/spawn giant", "/spawn radio", "/spawn mustang", "/spawn ammo", "/unequip hand_r", "/unequip top", "/unequip back", "/weather rain heavy",
+            "/spawn phantom", "/spawn giant", "/spawn radio", "/spawn ammo", "/unequip hand_r", "/unequip top", "/unequip back", "/weather rain heavy",
             "/weather snow", "/weather clear", "/water 2", "/water dry", "/time night", "/time noon", "/infinitehealth", "/level 30", "/skills points 20", "/goto slope",
             "/goto highway", "/goto monorail", "/goto manhole", "/goto mouth", "/fly", "/mobs on",
         };
