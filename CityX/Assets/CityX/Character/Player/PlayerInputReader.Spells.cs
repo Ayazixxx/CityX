@@ -33,6 +33,20 @@ namespace CityX.Character
 
         private BodySizeAbility _bodySize;
         private HealingAuraAbility _healingAura;
+        private IKeyedAbility[] _ownAbilities;
+
+        /// <summary>What the body's species does by itself (docs/SPECIES.md "By level"), each told of its key on the bar.</summary>
+        private void TickOwnAbilities(GameControls controls)
+        {
+            _ownAbilities ??= GetComponents<IKeyedAbility>();
+            foreach (IKeyedAbility ability in _ownAbilities)
+            {
+                ability.Key(_skills.Pressed(ability.Id, controls), _skills.Held(ability.Id, controls));
+            }
+        }
+
+        private bool AnOwnAbilityFacesTheCrosshair => _ownAbilities != null && System.Array.Exists(_ownAbilities, ability => ability.FacesTheCrosshair);
+
         private FireEnhancementAbility _fireEnhancement;
 
         private OctaslashAbility _octaslash;

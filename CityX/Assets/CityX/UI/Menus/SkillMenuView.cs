@@ -115,7 +115,10 @@ namespace CityX.UI
 
         public float Zoom { get; private set; } = StartZoom;
 
-        public SkillMapLayout Layout { get; } = new SkillMapLayout();
+        public SkillMapLayout Layout { get; private set; } = new SkillMapLayout();
+
+        /// <summary>The trees on the map: everybody's, and the constellation of whoever's skills they are.</summary>
+        private IReadOnlyList<SkillTree> _trees = SkillCatalog.Trees;
 
         public bool IsOpen => _root != null && _root.activeSelf;
 
@@ -190,6 +193,7 @@ namespace CityX.UI
         public void Open(PlayerSkills skills, PlayerInputReader input, ThirdPersonCamera camera)
         {
             Watch(skills);
+            ShowTreesOf(skills != null ? skills.SpeciesKey : null);
             _input = input;
             _camera = camera;
             if (!IsOpen)
@@ -203,7 +207,7 @@ namespace CityX.UI
             if (!_placedOnce)
             {
                 _placedOnce = true;
-                Scroll = Layout.TreeCentre(Layout.TreeOrder[0]) + SkillCatalog.TreeWidth;
+                Scroll = Layout.TreeCentre(_trees[0].Id) + SkillCatalog.TreeWidth;
                 PanY = 0.0f;
                 Zoom = StartZoom;
             }
@@ -242,6 +246,33 @@ namespace CityX.UI
                 Skills.Changed += MarkDirty;
             }
             _dirty = true;
+        }
+
+        /// <summary>The map drawn again for somebody of another species, which has a constellation of its own, or none.</summary>
+        private void ShowTreesOf(string species)
+        {
+            IReadOnlyList<SkillTree> trees = SkillCatalog.TreesFor(species);
+            if (trees.Count == _trees.Count && trees[0] == _trees[0])
+            {
+                return;
+            }
+            _trees = trees;
+            Layout = new SkillMapLayout(trees);
+            _stars.Clear();
+            _lines.Clear();
+            _treeNames.Clear();
+            Selected = null;
+            _placedOnce = false;
+            foreach (RectTransform row in _copies)
+            {
+                for (int i = row.childCount - 1; i >= 0; i--)
+                {
+                    GameObject drawn = row.GetChild(i).gameObject;
+                    drawn.SetActive(false);   // (gone only when the frame ends)
+                    Destroy(drawn);
+                }
+                BuildRow(row);
+            }
         }
 
         private void MarkDirty() => _dirty = true;
@@ -390,8 +421,9 @@ namespace CityX.UI
             string best = null;
             float bestDistance = radius;
             Vector2 mapPoint = new Vector2(Scroll, PanY) + viewPoint / Zoom;
-            foreach (SkillNode node in SkillCatalog.Nodes)
+            foreach (StarGraphics drawn in _stars)
             {
+                SkillNode node = drawn.Node;
                 Vector2 star = Layout.StarPosition(node) + new Vector2(0.0f, BaseY);
                 float across = Layout.Across(mapPoint.x, star.x);
                 float distance = new Vector2(across, star.y - mapPoint.y).magnitude * Zoom;
@@ -628,7 +660,7 @@ namespace CityX.UI
             {
                 return StarState.Learnt;
             }
-            return Skills != null && Skills.Book.PrerequisitesMet(node) ? StarState.Ready : StarState.Locked;
+            return Skills != null && node.Level == 0 && Skills.Book.PrerequisitesMet(node) ? StarState.Ready : StarState.Locked;
         }
 
         /// <summary>Brings every star, line, slot and the card up to date when anything has changed.</summary>
@@ -817,6 +849,9 @@ namespace CityX.UI
                 case SkillBook.Refusal.NoPoints:
                     body.Append("Ready to learn, but you have no skill points. Every second level brings one.");
                     break;
+                case SkillBook.Refusal.ComesByLevel:
+                    body.Append($"It comes by itself at level {node.Level}.");
+                    break;
                 case SkillBook.Refusal.NeedsPrerequisite:
                     body.Append("Learn ").Append(MissingNames(node)).Append(" first.");
                     break;
@@ -839,6 +874,10 @@ namespace CityX.UI
 
         private static string KindName(SkillNode node)
         {
+            if (node.Level > 0)
+            {
+                return "Level " + node.Level;
+            }
             switch (node.Kind)
             {
                 case SkillKind.Movement: return "Movement";
@@ -918,7 +957,7 @@ namespace CityX.UI
                 dot.raycastTarget = false;
             }
 
-            foreach (SkillTree tree in SkillCatalog.Trees)
+            foreach (SkillTree tree in _trees)
             {
                 RectTransform group = Origin(NewChild(tree.Name, row));
                 if (!tree.InGame)
@@ -997,13 +1036,14 @@ namespace CityX.UI
                     star.Mark.color = LockedIcon;
                     star.Mark.enabled = true;
                 }
-                star.Label = MakeText(star.Root, node.Name, 13, LabelInk, TextAnchor.UpperCenter);
+                string words = node.Level > 0 ? $"{node.Name}\nLevel {node.Level}" : node.Name;
+                star.Label = MakeText(star.Root, words, 13, LabelInk, TextAnchor.UpperCenter);
                 RectTransform label = star.Label.rectTransform;
                 label.anchorMin = label.anchorMax = new Vector2(0.5f, 0.0f);
                 label.pivot = new Vector2(0.5f, 1.0f);
                 // Below the white ring a chosen star wears.
                 label.anchoredPosition = new Vector2(0.0f, -size * 0.2f - 2.0f);
-                label.sizeDelta = new Vector2(140.0f, 18.0f);
+                label.sizeDelta = new Vector2(140.0f, node.Level > 0 ? 34.0f : 18.0f);
                 var shadow = star.Label.gameObject.AddComponent<Outline>();
                 shadow.effectColor = new Color(0.0f, 0.0f, 0.0f, 0.75f);
             }

@@ -658,7 +658,7 @@ namespace CityX.Weapons
             Vector3 chest = TargetAimPoint();
             Vector3 toTarget = chest - eye;
             float distance = toTarget.magnitude;
-            if (distance > ShootaMind.SightRange)
+            if (distance > ShootaMind.SightRange || PlayerVitals.IsHiddenFrom(target, transform.position))
             {
                 return false;
             }

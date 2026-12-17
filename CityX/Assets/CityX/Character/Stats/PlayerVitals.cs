@@ -175,6 +175,9 @@ namespace CityX.Character
             set => Stats[StatId.MeleeDamage] = value;
         }
 
+        /// <summary>Raised when the level has changed while playing (XP, the console): not for the level a save brings.</summary>
+        public event Action Levelled;
+
         /// <summary>Earned but not yet spent on the stats.</summary>
         public int StatPoints;
 
@@ -209,9 +212,12 @@ namespace CityX.Character
         /// <summary>How much health its species has beside everybody's (SpeciesTraits.HealthTimes).</summary>
         private float _healthTimes = 1.0f;
 
+        private string _species = Species.Human;
+
         /// <summary>The body has become <paramref name="species"/> (SpeciesBody.Wear): the health that has, as hurt as it was.</summary>
         public void BecameSpecies(string species)
         {
+            _species = species;
             float share = _health / MaxHealth;
             _healthTimes = SpeciesTraits.HealthTimes(species);
             _health = share * MaxHealth;
@@ -224,6 +230,16 @@ namespace CityX.Character
         public float MaxMana => BaseMaxMana + Stats.Effect(StatId.MaxMana);
         public float Mana => _mana;
         public bool IsDead => _health <= 0.0f;
+
+        /// <summary>Hidden (CamouflageAbility): nobody finds it from further than <see cref="FoundWithin"/> metres.</summary>
+        public bool IsHidden { get; set; }
+
+        public const float FoundWithin = 3.5f;
+
+        public bool IsHiddenFrom(Vector3 eye) => IsHidden && (transform.position - eye).sqrMagnitude > FoundWithin * FoundWithin;
+
+        /// <summary>The same of anything that can be hit: only a body with vitals can be hidden.</summary>
+        public static bool IsHiddenFrom(object body, Vector3 eye) => body is PlayerVitals vitals && vitals != null && vitals.IsHiddenFrom(eye);
 
         /// <summary>
         /// True while stamina has bottomed out and has not recovered enough to
@@ -329,12 +345,12 @@ namespace CityX.Character
         public static float SpellPowerOf(PlayerVitals vitals) => vitals != null ? vitals.SpellPower : 0.0f;
 
         /// <summary>
-        /// The share of a blow of this kind that armour (physical, bullets: the Armor stat and the worn gear) or magic resistance (spells) stops
+        /// The share of a blow of this kind that armour (physical, bullets: the Armor stat, the worn gear and a hide of its own) or magic resistance (spells) stops
         /// against the attacker's penetration (ArmourRules; a hammer's weight, DamageContext.Crushing, goes through more).
         /// </summary>
         public float ResistanceTo(DamageKind kind, float penetration)
         {
-            float rating = kind == DamageKind.Magic ? Stats.Effect(StatId.MagicResistance) : Stats.Effect(StatId.Armor) + GearArmour;
+            float rating = kind == DamageKind.Magic ? Stats.Effect(StatId.MagicResistance) : Stats.Effect(StatId.Armor) + GearArmour + SpeciesSkills.ArmourOf(_species, Level);
             return ArmourRules.Stopped(rating, penetration, DamageContext.Crushing);
         }
 
@@ -1185,6 +1201,7 @@ namespace CityX.Character
                 return;
             }
             Experience += amount;
+            int before = Level;
             while (Experience >= ExperienceToNextLevel)
             {
                 Experience -= ExperienceToNextLevel;
@@ -1194,6 +1211,10 @@ namespace CityX.Character
                 {
                     SkillPoints += 1;
                 }
+            }
+            if (Level != before)
+            {
+                Levelled?.Invoke();
             }
         }
 
@@ -1227,6 +1248,7 @@ namespace CityX.Character
             SkillPoints = Mathf.Max(0, SkillPoints + skill);
             Level = level;
             Experience = 0;
+            Levelled?.Invoke();
             return (StatPoints - statBefore, SkillPoints - skillBefore);
         }
 

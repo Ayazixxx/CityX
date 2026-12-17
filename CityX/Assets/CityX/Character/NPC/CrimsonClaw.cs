@@ -577,7 +577,7 @@ namespace CityX.Character
             {
                 player = Object.FindFirstObjectByType<PlayerVitals>();
             }
-            if (player == null || !player.IsAlive)
+            if (player == null || !player.IsAlive || player.IsHiddenFrom(transform.position))
             {
                 return null;
             }

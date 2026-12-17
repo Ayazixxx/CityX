@@ -139,6 +139,19 @@ namespace CityX.Tests
             Shoot(shotCamera, target, directory, "skills-hud", new RectInt(0, 0, 560, 110));
             Object.Destroy(hudObject);
 
+            // --- a lizard person's own stars, at level 12 ---
+            CharacterSave lizard = CharacterSave.Create("Lizard", Color.white);
+            lizard.Species = Species.Lizard;
+            skills.Load(lizard);
+            vitals.SetLevel(12);
+            menu = SkillMenuView.Show(skills, null, null);
+            shotCamera.cullingMask = 1 << canvas.gameObject.layer;
+            menu.Select(SpeciesSkills.Camouflage);
+            yield return null;
+            yield return null;
+            Shoot(shotCamera, target, directory, "skills-menu-lizard", null);
+            menu.Close();
+
             Object.Destroy(shotCamera.gameObject);
             Object.Destroy(body);
             target.Release();

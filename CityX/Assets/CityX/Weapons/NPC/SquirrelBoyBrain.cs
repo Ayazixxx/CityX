@@ -309,7 +309,8 @@ namespace CityX.Weapons
                 return;
             }
             _nextFoeSearch = Time.time + FoeSearchSeconds;
-            if (_grudge && Opponents.Alive(_foe) && Vector3.Distance(transform.position, _foe.transform.position) <= NoticeMetres)
+            if (_grudge && Opponents.Alive(_foe) && Vector3.Distance(transform.position, _foe.transform.position) <= NoticeMetres
+                && !PlayerVitals.IsHiddenFrom(_foe, transform.position))
             {
                 return;
             }

@@ -195,9 +195,10 @@ namespace CityX.UI
                     continue;
                 }
                 IDamageable hittable = hit.GetComponentInParent<IDamageable>();
-                if (!(hittable is Component body) || !hittable.IsAlive || !_seen.Add(body) || !(hittable is IHealthBar || hittable is UniqueNpc))
+                if (!(hittable is Component body) || !hittable.IsAlive || !_seen.Add(body) || !(hittable is IHealthBar || hittable is UniqueNpc)
+                    || PlayerVitals.IsHiddenFrom(hittable, player.position))
                 {
-                    continue;   // someone: a body with a health bar, or a story character (a name and no bar)
+                    continue;   // someone to be seen: a body with a health bar, or a story character (a name and no bar)
                 }
                 IHealthBar health = hittable as IHealthBar;
                 if (!_plates.TryGetValue(body, out Plate plate))

@@ -1062,6 +1062,7 @@ namespace CityX.Character
             {
                 _healingAura.TryCast();
             }
+            TickOwnAbilities(controls);
             // FIRE ENHANCEMENT (Pyromancer): the next swing, bullet or arrow burns (docs/FIRE_ENHANCEMENT.md).
             if (_skills.Pressed(SkillCatalog.FireEnhancement, controls)
                 && (_fireEnhancement != null || (_fireEnhancement = GetComponent<FireEnhancementAbility>()) != null))

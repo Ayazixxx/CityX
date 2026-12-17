@@ -775,9 +775,10 @@ namespace CityX.Character
                 {
                     continue;
                 }
-                if (damageable is Civilian || damageable is UniqueNpc || (damageable is Component body && Opponents.IsSummon(body.gameObject)))
+                if (damageable is Civilian || damageable is UniqueNpc || (damageable is Component body && Opponents.IsSummon(body.gameObject))
+                    || PlayerVitals.IsHiddenFrom(damageable, Target.position))
                 {
-                    continue;   // not someone to fight: a passer-by, or a summon on the players' side
+                    continue;   // not someone to fight: a passer-by, or a summon on the players' side; or nobody to be seen
                 }
                 found.Add(damageable);
             }
@@ -814,7 +815,7 @@ namespace CityX.Character
                 : float.MaxValue;
 
             if (Target == null || LockedTarget == null || playerDead
-                || damageable == null || !damageable.IsAlive
+                || damageable == null || !damageable.IsAlive || PlayerVitals.IsHiddenFrom(damageable, Target.position)
                 || distance > LockOn.Range * LockOn.ReleaseSlack)
             {
                 ReleaseLock();

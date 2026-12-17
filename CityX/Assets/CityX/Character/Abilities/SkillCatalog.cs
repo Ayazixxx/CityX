@@ -64,6 +64,9 @@ namespace CityX.Character
         /// <summary>Everyone has it from the start (vaulting: the tutorial teaches it, owner 2026-10-14).</summary>
         public readonly bool KnownFromStart;
 
+        /// <summary>The level it comes at by itself, to the species whose own it is (SpeciesSkills); 0 for one learnt with a point.</summary>
+        public readonly int Level;
+
         /// <summary>Only with a sword in hand (the sword's spin, wave, Octaslash and stab dash).</summary>
         public readonly bool NeedsSword;
 
@@ -76,7 +79,7 @@ namespace CityX.Character
         public const int EndlessRanks = int.MaxValue;
 
         public SkillNode(string id, string name, string treeId, SkillKind kind, Vector2 position, string description,
-            string[] requires = null, bool knownFromStart = false, bool needsSword = false, int maxRank = 1)
+            string[] requires = null, bool knownFromStart = false, bool needsSword = false, int maxRank = 1, int level = 0)
         {
             Id = id;
             Name = name;
@@ -88,6 +91,7 @@ namespace CityX.Character
             KnownFromStart = knownFromStart;
             NeedsSword = needsSword;
             MaxRank = Mathf.Max(1, maxRank);
+            Level = level;
         }
 
         public bool IsPlaceholder => Kind == SkillKind.Placeholder;
@@ -187,9 +191,24 @@ namespace CityX.Character
         /// <summary>The trees in the order they stand along the row, left to right; the row wraps round.</summary>
         public static IReadOnlyList<SkillTree> Trees => TreeList;
 
+        /// <summary>The trees as somebody of <paramref name="species"/> sees them: its own constellation, if it has one, before the rest.</summary>
+        public static IReadOnlyList<SkillTree> TreesFor(string species)
+        {
+            SkillTree own = SpeciesSkills.TreeOf(species);
+            if (own == null)
+            {
+                return TreeList;
+            }
+            var trees = new List<SkillTree> { own };
+            trees.AddRange(TreeList);
+            return trees;
+        }
+
+        /// <summary>The stars of the trees everybody has.</summary>
         public static IReadOnlyList<SkillNode> Nodes => NodeList;
 
-        public static SkillNode Find(string id) => id != null && ById.TryGetValue(id, out SkillNode node) ? node : null;
+        /// <summary>The star of that id, a species' own too.</summary>
+        public static SkillNode Find(string id) => id == null ? null : ById.TryGetValue(id, out SkillNode node) ? node : SpeciesSkills.Find(id);
 
         public static SkillTree FindTree(string id)
         {
@@ -200,7 +219,7 @@ namespace CityX.Character
                     return tree;
                 }
             }
-            return null;
+            return SpeciesSkills.FindTree(id);
         }
 
         public static IEnumerable<SkillNode> InTree(string treeId)
@@ -212,9 +231,13 @@ namespace CityX.Character
                     yield return node;
                 }
             }
+            foreach (SkillNode node in SpeciesSkills.InTree(treeId))
+            {
+                yield return node;
+            }
         }
 
-        /// <summary>Every star that is a real skill (not a placeholder, in a tree that is in the game).</summary>
+        /// <summary>Every star that is a real skill to be learnt (not a placeholder, in a tree that is in the game, no species' own).</summary>
         public static IEnumerable<SkillNode> RealSkills()
         {
             foreach (SkillNode node in NodeList)

@@ -34,6 +34,9 @@ namespace CityX.Weapons
             /// <summary>The arcane barrier's hum is played at this pitch: higher is a beam's whine, lower a soft drone.</summary>
             public float HumPitch;
 
+            /// <summary>How big its two flares are against a staff's.</summary>
+            public float FlareScale = 1.0f;
+
             internal Material GlowMaterial;
             internal Material CoreMaterial;
             internal Material FlareMaterial;
@@ -105,10 +108,10 @@ namespace CityX.Weapons
             Materials(style);
             _glow = Line("Glow", style.GlowMaterial, style.GlowWidth);
             _core = Line("Core", style.CoreMaterial, style.CoreWidth);
-            _headFlare = ArcaneVisuals.Sprite(transform, style.FlareMaterial, HeadFlareSize, "HeadFlare");
+            _headFlare = ArcaneVisuals.Sprite(transform, style.FlareMaterial, HeadFlareSize * style.FlareScale, "HeadFlare");
             _end = new GameObject("End").transform;
             _end.SetParent(transform, false);
-            _endFlare = ArcaneVisuals.Sprite(_end, style.FlareMaterial, EndFlareSize, "EndFlare");
+            _endFlare = ArcaneVisuals.Sprite(_end, style.FlareMaterial, EndFlareSize * style.FlareScale, "EndFlare");
             _motes = ArcaneVisuals.Motes(_end, 0.0f, 0.08f, 4.0f, 0.09f, 0.35f);
             ParticleSystem.MainModule main = _motes.main;
             main.startColor = new ParticleSystem.MinMaxGradient(style.Glow, style.Core);

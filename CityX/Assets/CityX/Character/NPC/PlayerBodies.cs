@@ -64,7 +64,7 @@ namespace CityX.Character
             return false;
         }
 
-        /// <summary>The nearest living player's body within <paramref name="reach"/> metres of <paramref name="from"/>, or null.</summary>
+        /// <summary>The nearest living player's body within <paramref name="reach"/> metres of <paramref name="from"/> that is not hidden from there, or null.</summary>
         public static PlayerVitals NearestAlive(Vector3 from, float reach)
         {
             Searches++;
@@ -77,7 +77,7 @@ namespace CityX.Character
                     continue;
                 }
                 var vitals = reader.GetComponent<PlayerVitals>();
-                if (vitals == null || !vitals.IsAlive)
+                if (vitals == null || !vitals.IsAlive || vitals.IsHiddenFrom(from))
                 {
                     continue;
                 }

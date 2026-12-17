@@ -31,6 +31,9 @@ namespace CityX.Character
         private PlayerVitals _vitals;
         private MeleeAttacker _melee;
 
+        /// <summary>What its character is: whose own skills come to it by themselves (SpeciesSkills).</summary>
+        public string SpeciesKey { get; private set; } = Species.Human;
+
         public SkillBook Book { get; private set; } = SkillBook.AsBeforeTheTree();
 
         public Hotbar Bar { get; } = Hotbar.WithDefaults();
@@ -63,14 +66,29 @@ namespace CityX.Character
         {
             _melee = GetComponent<MeleeAttacker>();
             Bar.Changed += RaiseChanged;
+            Bind();
             if (Local == null)
             {
                 Local = this;
             }
         }
 
+        /// <summary>Hears of the body's new levels. Public and idempotent, for tests where Awake never runs.</summary>
+        public void Bind()
+        {
+            if (Vitals != null)
+            {
+                Vitals.Levelled -= TakeWhatTheLevelGives;
+                Vitals.Levelled += TakeWhatTheLevelGives;
+            }
+        }
+
         private void OnDestroy()
         {
+            if (Vitals != null)
+            {
+                Vitals.Levelled -= TakeWhatTheLevelGives;
+            }
             if (_local == this)
             {
                 _local = null;
@@ -147,13 +165,7 @@ namespace CityX.Character
             {
                 Vitals.SkillPoints += refunded;
             }
-            for (int slot = 0; slot < Hotbar.SlotCount; slot++)
-            {
-                if (Bar[slot] != null && !Book.Knows(Bar[slot]))
-                {
-                    Bar.Clear(slot);
-                }
-            }
+            ClearWhatIsNotKnown();
             RaiseChanged();
             return refunded;
         }
@@ -235,6 +247,39 @@ namespace CityX.Character
             return true;
         }
 
+        // --- what comes with the level ---
+
+        /// <summary>A species' own skills at the level there is now: a new one is said, and goes in the first empty slot of the bar if it is one to cast.</summary>
+        private void TakeWhatTheLevelGives()
+        {
+            var had = new HashSet<string>(Book.Learnt);
+            Book.SetGiven(SpeciesSkills.At(SpeciesKey, Vitals.Level));
+            foreach (SpeciesSkills.Gift gift in SpeciesSkills.Of(SpeciesKey))
+            {
+                if (had.Contains(gift.Skill) || !Book.Knows(gift.Skill))
+                {
+                    continue;
+                }
+                int slot = Bar.PlaceInFirstEmpty(gift.Skill);
+                string name = SkillCatalog.Find(gift.Skill).Name;
+                Homes.Say(slot >= 0 ? $"Level {gift.Level}: you have learnt {name}. It is on key {Hotbar.KeyLabel(slot)}." : $"Level {gift.Level}: you have learnt {name}.");
+            }
+            ClearWhatIsNotKnown();
+            RaiseChanged();
+        }
+
+        /// <summary>Takes skills that are not known off the bar (never a drink or food on it).</summary>
+        private void ClearWhatIsNotKnown()
+        {
+            for (int slot = 0; slot < Hotbar.SlotCount; slot++)
+            {
+                if (Bar[slot] != null && !Book.Knows(Bar[slot]) && !Hotbar.IsBarItem(Bar[slot]))
+                {
+                    Bar.Clear(slot);
+                }
+            }
+        }
+
         // --- the save ---
 
         /// <summary>
@@ -266,6 +311,7 @@ namespace CityX.Character
             {
                 return;
             }
+            SpeciesKey = Species.OrHuman(save.Species);
             if (save.SkillsVersion < CharacterSave.CurrentSkillsVersion)
             {
                 Book = SkillBook.AsBeforeTheTree();
@@ -273,7 +319,7 @@ namespace CityX.Character
             }
             else
             {
-                var book = new SkillBook(SpeciesSkills.At(save.Species, save.Level));
+                var book = new SkillBook(SpeciesSkills.At(SpeciesKey, save.Level));
                 book.SetLearnt(save.LearnedSkills);
                 var ranks = new List<KeyValuePair<string, int>>();
                 if (save.SkillRanks != null)
@@ -287,13 +333,7 @@ namespace CityX.Character
                 Book = book;
                 RefundTheUnneeded(save.LearnedSkills);
                 Bar.Load(save.Hotbar);
-                for (int slot = 0; slot < Hotbar.SlotCount; slot++)
-                {
-                    if (Bar[slot] != null && !Book.Knows(Bar[slot]))
-                    {
-                        Bar.Clear(slot);
-                    }
-                }
+                ClearWhatIsNotKnown();
             }
             RaiseChanged();
         }

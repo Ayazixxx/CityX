@@ -39,7 +39,7 @@ my layout, as are the trees' order and the two not in the game.
 - **Skill points** are their own pool (PlayerVitals.SkillPoints, beside the stat points): one every second level, as Godot's
   `SKILL_POINT_EVERY_N_LEVELS`. A brand new character starts with vaulting and **1 point**, so the first path can be picked at once
   (`CharacterSave.StartingSkillPoints`; my number).
-- **A species may know a skill by itself** (2026-12-16: lizard people climb from the start), without a point: docs/SPECIES.md "By level".
+- **A species may know a skill by itself** (2026-12-16: lizard people climb from the start, and every tenth level brings a species something of its own), without a point and in a constellation only that species sees: docs/SPECIES.md "By level".
 - **Reset** (two clicks) forgets everything but vaulting and what the species knows by itself, and gives every point back. Free for now; GAME_DESIGN.md wants respecs to cost more later.
 - **A body with no character knows what the game had before the tree**, with the old number keys: pressing play on the city scene in the
   editor, and every test, plays as before. **A character made before the skill tree** (`SkillsVersion` 0) keeps the same, and its keys; a reset

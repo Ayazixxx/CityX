@@ -6,7 +6,7 @@ namespace CityX.UI
 {
     /// <summary>
     /// Where everything sits on the skill map, in map units (design pixels at zoom 1): the trees stand side by side along one row in
-    /// SkillCatalog's order, each as wide as its Width, and the row wraps round like Skyrim's sky, so scrolling past the last tree brings back the
+    /// SkillCatalog's order (a species' own constellation first), each as wide as its Width, and the row wraps round like Skyrim's sky, so scrolling past the last tree brings back the
     /// first. A position along the row is "scroll": the row's x at the middle of the view. The menu draws the row twice, side by side, and slides
     /// the two copies so that between them they always cover the view (<see cref="CopyOffsets"/>); the view is never wider than the row (the
     /// furthest zoom out, <see cref="ZoomToShowAll"/>, fits the row exactly). Plain class, tested without a scene.

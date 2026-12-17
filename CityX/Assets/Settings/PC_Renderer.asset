@@ -54,6 +54,20 @@ MonoBehaviour:
   passIndex: 0
   bindDepthStencilAttachment: 0
   m_Version: 1
+--- !u!114 &-671515788203808813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd373fc6e00571d448b415ccf229c8b9, type: 3}
+  m_Name: CityXSeenThroughWalls
+  m_EditorClassIdentifier: CityX.View::CityX.View.SeenThroughWallsFeature
+  m_Active: 1
+  Material: {fileID: 2100000, guid: 35bc1001d80ff4d43b6e6f5d81232438, type: 2}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -84,7 +98,8 @@ MonoBehaviour:
   - {fileID: -8338708140924727510}
   - {fileID: 1071977666742245417}
   - {fileID: -6024049552631060400}
-  m_RendererFeatureMap: ad6b866f10d7b46cdc5c717182edbbb22a0f864e20f5468c29d85221026ee00e50281342d94666ac
+  - {fileID: -671515788203808813}
+  m_RendererFeatureMap: ad6b866f10d7b46cdc5c717182edbbb22a0f864e20f5468c29d85221026ee00e50281342d94666acd3a70bcff24baef6
   m_UseNativeRenderPass: 1
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3

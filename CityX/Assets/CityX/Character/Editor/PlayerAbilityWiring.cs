@@ -37,6 +37,7 @@ namespace CityX.CharacterEditor
         private const string ThrownGiantBoomerangPrefabPath = "Assets/CityX/Weapons/ThrownGiantBoomerang.prefab";
         private const string ThrownIronSpikedPrefabPath = "Assets/CityX/Weapons/ThrownIronSpikedGiantBoomerang.prefab";
         private const string WraithPrefabPath = "Assets/CityX/Character/Wraith.prefab";
+        private const string BoosterClipPath = "Assets/CityX/Weapons/Audio/jetpack_thrust_loop.wav";
         private const string ThunderStrikeClipPath = "Assets/CityX/UI/Audio/thunder_strike.ogg";
         private const string SelfSmiteLightMaterialPath = "Assets/CityX/Character/SelfSmiteLight.mat";
 
@@ -154,6 +155,11 @@ namespace CityX.CharacterEditor
             // --- and a drink from the hotbar: its key takes one out of the bag and drinks it (the player's own input; others see the drinking above).
             GetOrAdd<QuickDrink>(player);
             GetOrAdd<Eater>(player);   // eating (a Plastivore's plastic), seen by other players (docs/SPECIES.md)
+            GetOrAdd<GlowingEyeAbility>(player);   // the cyclops's: its eye burning, on every screen (docs/SPECIES.md "By level")
+            GetOrAdd<CamouflageAbility>(player);   // the lizard's: hidden on every screen, its material in Resources
+            GetOrAdd<LaserEyes>(player);   // the robot's, drawn in code; and its boosters, with the jetpack's roar
+            var boosters = GetOrAdd<RocketBoosters>(player);
+            boosters.Sound = AssetDatabase.LoadAssetAtPath<AudioClip>(BoosterClipPath) ?? boosters.Sound;
             GetOrAdd<TailShield>(player);   // a lizard's tail held before it, crouched: what it takes and when it gives out, on every screen
 
             // --- the RPG's rockets as other players see them (2026-11-19, docs/RPG.md): a copy fires the same rocket, and it bursts where it did.

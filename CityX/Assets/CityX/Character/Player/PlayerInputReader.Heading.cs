@@ -18,7 +18,7 @@ namespace CityX.Character
             {
                 return false;
             }
-            if (_isAimingGun || IsCastingSpell || (_vitals != null && _vitals.ShieldRaised))
+            if (_isAimingGun || IsCastingSpell || AnOwnAbilityFacesTheCrosshair || (_vitals != null && _vitals.ShieldRaised))
             {
                 return false;
             }

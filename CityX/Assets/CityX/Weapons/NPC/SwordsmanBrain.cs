@@ -789,7 +789,8 @@ namespace CityX.Weapons
             {
                 return;   // he minds his own business until somebody hurts him
             }
-            if (_grudge && Opponents.Alive(_target) && Vector3.Distance(transform.position, _target.transform.position) <= NoticeMetres)
+            if (_grudge && Opponents.Alive(_target) && Vector3.Distance(transform.position, _target.transform.position) <= NoticeMetres
+                && !PlayerVitals.IsHiddenFrom(_target, transform.position))
             {
                 return;   // the one who hit him, while they are still about
             }

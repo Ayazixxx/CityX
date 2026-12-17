@@ -89,10 +89,33 @@ Pictures: `PhizzCanCapture.RenderTheOilCanDrink`, `EatCapture.RenderAPlastivoreE
 ## By level
 
 Owner, 2026-12-16: "instead of it being a point you spend, every 10 levels or whatever, it just unlocks but itself and is available in you skillbook and if its a
-hotbar spell you can set it that way". `SpeciesSkills` lists what each species learns by itself and at what level (1: from birth); so far only the lizard's Climb.
-No point is paid, a reset neither pays it back nor takes it away, and it is not in the save: species and level say it (`SkillBook.IsGiven`). Somebody who had paid a
+hotbar spell you can set it that way". `SpeciesSkills` lists what each species learns by itself and at what level (1: from birth). Every tenth level brings one.
+Its stars stand in a constellation of the species' own on the skill map, seen by nobody else, the level written under each. When one comes the game says so, and one
+that is cast goes on the first empty place of the bar. No point is paid, a reset neither pays it back nor takes it away, and it is not in the save: species and level say it (`SkillBook.IsGiven`). Somebody who had paid a
 point for it before has the point back. What stands above it in the skill tree (Wall Stick over Climb) can be learnt at once, and the server knows (`ProgressRules`).
-Tests: `SpeciesSkillsTests`.
+Tests: `SpeciesSkillsTests`, `SpeciesUnlockTests`, `SkillMenuPlayTests.ASpeciesSeesItsOwnStarsAndNobodyElseDoes`, `SpeciesAbilityPlayTests`; pictures: `SpeciesAbilityCapture`.
+
+| Level | Cyclops | Lizard | Robot |
+|---|---|---|---|
+| 1 | | Climb | |
+| 10 | Glowing Eye | Thick Scales | Rocket Boosters |
+| 20 | | Camouflage | Laser Eyes |
+
+What they are is the owner's; how each works, every number and the levels are mine. Those that are cast hear of their key through `IKeyedAbility`; those on for some
+seconds and then waiting are a `TimedAbility`, told to other players again every 3 seconds, so that somebody who has just joined sees it too.
+
+- **Glowing Eye** (owner: "his pupil gets like a red flame aura and people through walls and hidden individuals are visible with a red aura outline"): for 8 seconds, every
+  40, the pupil burns red (`EyeFlame`, the game's own fire), which everybody sees, and the cyclops's player sees everyone alive within 40 m through anything, outlined in red, the
+  camouflaged and the Phantoms too (`SeenThroughWalls`, drawn by `SeenThroughWallsFeature` before post-processing; nothing of it is drawn while it is off).
+- **Thick Scales** (owner: "the lizard tree being able to have defense upgrades"): 25 armour of its own, against blows and bullets and not magic, and half a point more every level after.
+  It adds to worn armour's rating, so it stops a smaller share the more there is of both (`ArmourRules`).
+- **Camouflage** (owner: "some type of camouflage invisible mode type thing"): for 12 seconds, every 45, the body with what it wears and holds is drawn in what stands behind
+  it (`CamouflageLook`, `CityXCamouflage.shader`), with no shadow and no black lines; its own player sees it a little better. Nobody finds it from further than 3.5 m: enemies lose it and
+  look for somebody else, and it can be neither locked onto nor read a name over (`PlayerVitals.IsHiddenFrom`). Landing a blow or being hurt ends it.
+- **Rocket Boosters** (owner: "rocket boosters and robotlike upgrades laser eyes or some shit"): held, fire from the feet lifts it at 8 m/s for 1.2 seconds, some 12 m, off the ground or out
+  of a fall; three seconds of standing fill them again. Its own height does not hurt the landing. A jetpack is still what flies.
+- **Laser Eyes**: for 2.5 seconds, every 20, a red beam from each eye to what the crosshair is on, up to 24 m, 24 damage a second between them, more with Spell Power. The body faces there and the
+  head turns to it; the hands stay free.
 
 ## Eating
 
@@ -133,7 +156,7 @@ ReDraw has no SPECIES page: what somebody is was settled when they were made (my
 - The gas can cannot be drunk from: only the oil can heals a robot (the owner's words are "fuel and oil").
 - Nothing in the city carries or holds an oil can yet.
 - Rain does nothing more to a robot than to anybody.
-- The cyclops and the human have only their looks. The lizard eats what everybody eats until there are insects.
+- The human has only its looks, and the plastivore learns nothing by level. The lizard eats what everybody eats until there are insects.
 - The Plastivores in the street do not eat.
 - Nobody in the city is a lizard person, a robot or a cyclops.
 - A cyclops's iris is blue until its player picks another colour on the FACE tab's EYES page (PUPIL COLOUR, `FACE_PARTS.md`).

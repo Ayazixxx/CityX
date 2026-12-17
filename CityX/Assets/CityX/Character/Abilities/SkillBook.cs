@@ -21,6 +21,8 @@ namespace CityX.Character
             /// <summary>Something below it is not learnt yet.</summary>
             NeedsPrerequisite,
             NoPoints,
+            /// <summary>A species' own: it comes by itself at its level (SkillNode.Level).</summary>
+            ComesByLevel,
             /// <summary>A rank asked of a skill not learnt yet.</summary>
             NotLearnt,
             /// <summary>At its highest rank already, or a skill with no ranks.</summary>
@@ -36,13 +38,22 @@ namespace CityX.Character
         private readonly Dictionary<string, int> _ranks = new Dictionary<string, int>();
 
         /// <summary>What its species knows by itself (SpeciesSkills): never paid for, never forgotten, never saved.</summary>
-        private readonly HashSet<string> _given;
+        private readonly HashSet<string> _given = new HashSet<string>();
 
         /// <summary>A brand new character's: only what everyone knows from the start (vaulting), and what its species knows by itself.</summary>
         public SkillBook(IEnumerable<string> given = null)
         {
-            _given = new HashSet<string>(given ?? new string[0]);
+            SetGiven(given ?? new string[0]);
             AddKnownFromStart();
+        }
+
+        /// <summary>What its species knows by itself is <paramref name="given"/> from now on (a level came, or went).</summary>
+        public void SetGiven(IEnumerable<string> given)
+        {
+            _learnt.ExceptWith(_given);
+            _given.Clear();
+            _given.UnionWith(given);
+            _learnt.UnionWith(_given);
         }
 
         /// <summary>Every skill the game has (the console's /skills all).</summary>
@@ -168,6 +179,10 @@ namespace CityX.Character
             {
                 return Refusal.AlreadyLearnt;
             }
+            if (node.Level > 0)
+            {
+                return Refusal.ComesByLevel;
+            }
             if (!PrerequisitesMet(node))
             {
                 return Refusal.NeedsPrerequisite;
@@ -233,7 +248,7 @@ namespace CityX.Character
                 foreach (string id in ids)
                 {
                     SkillNode node = SkillCatalog.Find(id);
-                    if (node != null && !node.IsPlaceholder && SkillCatalog.FindTree(node.TreeId).InGame)
+                    if (node != null && !node.IsPlaceholder && node.Level == 0 && SkillCatalog.FindTree(node.TreeId).InGame)
                     {
                         _learnt.Add(id);
                     }
@@ -257,11 +272,12 @@ namespace CityX.Character
         {
             foreach (SkillNode node in SkillCatalog.Nodes)
             {
-                if (node.KnownFromStart || IsGiven(node.Id))
+                if (node.KnownFromStart)
                 {
                     _learnt.Add(node.Id);
                 }
             }
+            _learnt.UnionWith(_given);
         }
     }
 }

@@ -71,6 +71,38 @@ namespace CityX.Tests
             Assert.AreEqual(SkillBook.Refusal.NeedsPrerequisite, skills.WhyNot(SkillCatalog.WallStick), "Wall Stick sits above Climb");
         }
 
+        /// <summary>What a species learns by itself (SpeciesSkills) stands before the trees on its own map, its level under it, and on nobody else's.</summary>
+        [UnityTest]
+        public IEnumerator ASpeciesSeesItsOwnStarsAndNobodyElseDoes()
+        {
+            PlayerSkills skills = NewCharacter(5);
+            SkillMenuView menu = SkillMenuView.Show(skills, null, null);
+            yield return null;
+            Assert.IsFalse(Drawn(menu, "Thick Scales"), "a human has the lizard's stars");
+            menu.Close();
+
+            CharacterSave save = CharacterSave.Create("Lizard", Color.white);
+            save.Species = Species.Lizard;
+            skills.Load(save);
+            menu = SkillMenuView.Show(skills, null, null);
+            yield return null;
+            Assert.IsTrue(Drawn(menu, "Thick Scales"), "the lizard has no stars of its own");
+            Assert.IsTrue(Drawn(menu, "Fireball"), "the trees are gone");
+            menu.Select(SpeciesSkills.ThickScales);
+            Assert.AreEqual(SkillBook.Refusal.ComesByLevel, menu.LearnSelected());
+            Assert.AreEqual(5, skills.Points, "a point went into it");
+            Assert.IsTrue(Drawn(menu, "by itself at level 10"), "the card does not say when it comes");
+            Assert.AreEqual(SpeciesSkills.ThickScales, menu.StarNear(menu.OnScreen(SpeciesSkills.ThickScales), 10.0f));
+            menu.Close();
+
+            skills.Load(CharacterSave.Create("Human", Color.white));
+            menu = SkillMenuView.Show(skills, null, null);
+            yield return null;
+            Assert.IsFalse(Drawn(menu, "Thick Scales"), "the lizard's stars stayed for a human");
+        }
+
+        private static bool Drawn(SkillMenuView menu, string words) => menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains(words));
+
         [UnityTest]
         public IEnumerator ALearntSpellGoesOnTheBarAndMovesFromSlotToSlot()
         {
