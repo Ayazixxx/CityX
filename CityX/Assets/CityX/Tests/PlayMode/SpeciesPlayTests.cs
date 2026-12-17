@@ -76,8 +76,26 @@ namespace CityX.Tests
             SpeciesBody.Wear(_player, Species.Human);
             yield return null;
             Assert.AreSame(built, skin.sharedMesh, "going back to human did not give the body back");
-            Assert.IsFalse(skin.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), "a human with scales");
+            Assert.AreEqual("HumanSkin", skin.material.GetTexture(SpeciesBody.ScalesProperty).name, "a human kept what another species has under its paint");
+            Assert.IsTrue(skin.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), "going back to human lost the lines of a human's skin");
             Assert.AreEqual(bones, _player.GetComponentsInChildren<Transform>(true).Length, "something of another species was left hanging on the body");
+        }
+
+        /// <summary>The soft lines of a human's chest, belly and limbs (SourceArt/HumanSkin) are on a body that was never anything else, which needs no component for them.</summary>
+        [UnityTest]
+        public IEnumerator AHumanWhoWasNeverAnotherSpeciesShowsTheLinesOfTheirSkin()
+        {
+            SkinnedMeshRenderer skin = SpawnThePlayer();
+            Mesh built = skin.sharedMesh;
+            SpeciesBody.Wear(_player, Species.Human);
+            yield return null;
+            Assert.IsNull(SpeciesBody.On(_player), "a human needs no species component");
+            Assert.AreSame(built, skin.sharedMesh, "the lines are a picture: no point of the body moves, so clothes fit as they did");
+            foreach (Renderer surface in BodySurface.Renderers(_player.transform))
+            {
+                Assert.IsTrue(surface.sharedMaterial.IsKeywordEnabled(SpeciesBody.ScalesKeyword), $"{surface.name} shows no lines");
+                Assert.AreEqual("HumanSkin", surface.sharedMaterial.GetTexture(SpeciesBody.ScalesProperty).name, surface.name);
+            }
         }
 
         [UnityTest]

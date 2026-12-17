@@ -34,6 +34,7 @@ namespace CityX.Character
         private const string ScalesResource = "Species/LizardScales";
         private const string FleshResource = "Species/CyclopsFlesh";
         private const string BonesResource = "Species/PlastivoreBones";
+        private const string HumanResource = "Species/HumanSkin";
         private const string TailAnchor = "hips";
 
         /// <summary>How far round the hips a species' parts can reach, metres: they are never left out for being off the screen while an end is on it.</summary>
@@ -85,7 +86,8 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>The picture of what a species has under its paint (CityXScales.hlsl): scales, slimy flesh, the bones showing through; null for bare skin.</summary>
+        /// <summary>The picture of what a species has under its paint (CityXScales.hlsl): scales, slimy flesh, the bones showing through, a human's
+        /// soft lines of chest, belly and back (SourceArt/HumanSkin); null for a robot's bare core.</summary>
         private static Texture2D ScalesOf(string species)
         {
             switch (species)
@@ -93,6 +95,7 @@ namespace CityX.Character
                 case Species.Lizard: return Resources.Load<Texture2D>(ScalesResource);
                 case Species.Cyclops: return Resources.Load<Texture2D>(FleshResource);
                 case Species.Plastivore: return Resources.Load<Texture2D>(BonesResource);
+                case Species.Human: return Resources.Load<Texture2D>(HumanResource);
                 default: return null;
             }
         }
@@ -130,6 +133,7 @@ namespace CityX.Character
             {
                 if (species == Species.Human)
                 {
+                    ShowScalesOn(body.transform, species);   // (a body that was never anything else has no need of this component)
                     return;
                 }
                 worn = skin.gameObject.AddComponent<SpeciesBody>();
@@ -167,13 +171,7 @@ namespace CityX.Character
             }
 
             LoseParts();
-            foreach (Renderer surface in BodySurface.Renderers(body))
-            {
-                if (!ShowsScales(surface.sharedMaterial, species))   // (an enemy's own skin is made with them, and stays the one all of its kind share)
-                {
-                    ShowScales(surface.material, species);
-                }
-            }
+            ShowScalesOn(body, species);
             if (species != Species.Human && Data.HasParts)
             {
                 GrowParts();
@@ -217,6 +215,17 @@ namespace CityX.Character
                 Skins[(_built, species)] = skin = Data.BodyFrom(_built);
             }
             return skin;
+        }
+
+        private static void ShowScalesOn(Transform body, string species)
+        {
+            foreach (Renderer surface in BodySurface.Renderers(body))
+            {
+                if (surface.sharedMaterial != null && !ShowsScales(surface.sharedMaterial, species))   // (an enemy's own skin is made with them, and stays the one all of its kind share)
+                {
+                    ShowScales(surface.material, species);
+                }
+            }
         }
 
         private static bool ShowsScales(Material material, string species)

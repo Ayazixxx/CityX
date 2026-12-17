@@ -2,43 +2,19 @@
 
 args: <work folder> [hand: the hands' own unwrap]. Reads what SpeciesTools make of our body (tips.npz, raster.npz); writes flesh.npz, or flesh_hand.npz"""
 import bpy, math, os, sys, time, numpy as np
-from mathutils import Vector, kdtree
-from mathutils.bvhtree import BVHTree
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import muscles as M
+from mathutils import kdtree
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..", "SpeciesTools")]
+import muscles as M, places
 a = sys.argv[sys.argv.index("--") + 1:]; W = a[0]; HAND = "hand" in a; t0 = time.time()
 BODY = np.load(W + "/body.npz"); Q = np.load(W + "/tips.npz"); P0, N0, TRI = Q["P"], Q["N"], BODY["tri"].astype(np.int64)[:, [0, 2, 1]]
-bvh = BVHTree.FromPolygons(P0.tolist(), TRI.tolist())
+surface = places.Body(P0, TRI); place, spline = surface.place, places.spline
 def ss(p, q, x): x = np.clip((x - p) / (q - p), 0, 1); return x * x * (3 - 2 * x)
 
-# ---- the table's places, on the body
-def ray(o, d):
-    hit = bvh.ray_cast(Vector(o), Vector(d).normalized(), 2.0)[0]
-    return np.array(hit if hit is not None else bvh.find_nearest(Vector(o))[0])
-def limb(j0, j1, deg, t):
-    j0, j1 = np.array(j0, float), np.array(j1, float); ax = (j1 - j0) / np.linalg.norm(j1 - j0); out = np.array([1., 0, 0]); out -= ax * (out @ ax); out /= np.linalg.norm(out); r = math.radians(deg)
-    return ray(j0 + (j1 - j0) * t, out * math.sin(r) + np.array([0, -1., 0]) * math.cos(r))
-def place(c):
-    k, p, q = c; r = math.radians(p)
-    if k == "T": return ray((0, 0, q), (math.sin(r), -math.cos(r), 0))
-    if k in "UFLS": return limb(*dict(U=(M.ARM, M.ELBOW), F=(M.ELBOW, M.WRIST), L=(M.HIP, M.KNEE), S=(M.KNEE, M.ANKLE))[k], p, q)
-    if k == "V": e = math.radians(q); return ray((.35, 0, 1.86), (math.sin(r) * math.cos(e), -math.cos(r) * math.cos(e), math.sin(e)))
-    if k == "Z": return ray((p, q, 1.80), (0, 0, 1))
-    if k in "BI": return ray((.56, p, q), (1 if k == "B" else -1, 0, 0))
-    if k == "G": return ray((p, q, .02), (0, 0, 1))
-def spline(pts, n):
-    """Through the points, evenly along it."""
-    p = np.array(pts); p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]]); out = []
-    for i in range(1, len(p) - 2):
-        t = np.linspace(0, 1, 24, endpoint=False)[:, None]; p0, p1, p2, p3 = p[i - 1:i + 3]
-        out.append(.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
-    c = np.vstack(out + [p[-2:-1]]); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; s = np.linspace(0, d[-1], n)
-    return np.stack([np.interp(s, d, c[:, k]) for k in range(3)], 1)
 NS, NU = 72, 25; built = []
 for m in M.MUSCLES:
     rails = np.stack([spline([place(c) for c in r], NS) for r in m["rails"]]); u = np.linspace(0, 1, NU); g = np.empty((NU, NS, 3)); k = np.linspace(0, 1, len(rails))
     for s in range(NS): g[:, s] = np.stack([np.interp(u, k, rails[:, s, j]) for j in range(3)], 1) if len(rails) == 2 else spline(rails[:, s], NU)
-    g = np.array([bvh.find_nearest(Vector(p))[0] for p in g.reshape(-1, 3)]).reshape(NU, NS, 3)
+    g = np.array([surface.nearest(p) for p in g.reshape(-1, 3)]).reshape(NU, NS, 3)
     for _ in range(8):       # the creases of the armpit and the hip would crumple it
         g[:, 1:-1] = (g[:, :-2] + 2 * g[:, 1:-1] + g[:, 2:]) / 4; g[1:-1] = (g[:-2] + 2 * g[1:-1] + g[2:]) / 4
     gu, gs = np.gradient(g, u, axis=0), np.gradient(g, np.linspace(0, 1, NS), axis=1); wide = np.linalg.norm(gu, axis=2).mean(0); long = np.linalg.norm(gs, axis=2).mean()

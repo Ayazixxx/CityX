@@ -1,24 +1,9 @@
 """The cyclops's muscles, laid on our own body: each a ribbon between its two ends, given by the lines its sides (and middle) run along. Few and big,
 as a cartoon draws them (owner, 2026-12-15: "the meat skin looks too realistic make it less detailed more cartoony").
 
-A place on the body is (which limb, round it, along it). Round: 0 the front, 90 outward, 180 the back, -90 inward. Only the left half is written;
-the right is its mirror. Blender's axes: the body faces -Y, its left is +X.
-    T(round, height)   the trunk             U, F, L, S(round, 0 to 1)   upper arm, forearm, thigh, shin, from joint to joint
-    V(round, up)       the shoulder's cap    Z(x, y)  the shoulders from inside upward     B, I(y, height)  the hand's back, its palm
+Where a place on the body is, and how one is written: ../SpeciesTools/places.py.
 """
-ARM, ELBOW, WRIST = (.35, 0, 1.90), (.465, 0, 1.39), (.545, 0, 1.033)
-HIP, KNEE, ANKLE = (.17, 0, .90), (.17, 0, .518), (.17, 0, .135)
-
-
-def T(a, z): return ("T", a, z)
-def U(a, t): return ("U", a, t)
-def F(a, t): return ("F", a, t)
-def L(a, t): return ("L", a, t)
-def S(a, t): return ("S", a, t)
-def V(a, e): return ("V", a, e)
-def Z(x, y): return ("Z", x, y)
-def B(y, z): return ("B", y, z)
-def I(y, z): return ("I", y, z)
+from places import T, U, F, L, S, V, Z, B, I
 
 
 MUSCLES = []

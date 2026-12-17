@@ -160,3 +160,6 @@ hovering, idk if thats apart of the idle animation".
   the few centimetres); walking and running keep the clips' heel-to-toe roll (fades in below 1 m/s). Now heel and toe both within 0.4 cm
   of the ground. See FOOT_IK.md.
 - Pictures: `FlatFeetPlayTests.RenderTheFeet` (feet-*.png, with -Graphics).
+
+**2026-12-17, the skin:** the body is no longer bare of detail: a human has soft lines of chest, belly, collarbones, back and limbs, a picture
+under the paint (`CityX/SourceArt/HumanSkin/README.md`, the owner asked). The shape, the binding and the clips above are untouched.

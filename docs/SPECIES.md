@@ -31,6 +31,8 @@ A cyclops's head is all eye: no mouth and no other eyes fit it. None of the othe
   are fitted to the human shape on a robot (`SpeciesBody.ShapeOf`): its own skin is only the core.
 - **The files** are `Character/Resources/Species`, made by `SourceArt/LizardPerson`, `RobotPerson` and `CyclopsPerson` (their READMEs). They name our body's points and
   triangles by number: after a change to `FusedBody.asset` all three have to be made again, or the game says so and shows a human.
+- **A human** has no file of points: only a picture under the paint, the soft lines of chest, belly, collarbones, back and limbs (`SourceArt/HumanSkin`,
+  owner 2026-12-17), put on by `SpeciesBody.Wear` without the component. No point moves, so clothes fit as they did.
 - **Scales, and a cyclops's slimy meat,** are in the body's shader (`CityXScales.hlsl`, keyword `_CITYX_SCALES`), over any paint: one picture each, whose
   alpha says how dry it is. Where it is wet the shader lays two glints on as paint before the light, so they are dark in the dark. `LizardScales.mat` keeps that version of the shader in
   the built game; its other keywords must stay `PlayerSkin.mat`'s.

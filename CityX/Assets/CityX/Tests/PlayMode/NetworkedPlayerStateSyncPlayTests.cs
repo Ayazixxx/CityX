@@ -561,6 +561,27 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>The lines of a human's skin (SourceArt/HumanSkin) are on the copy another player sees, as on the player's own body.</summary>
+        [UnityTest]
+        public IEnumerator AHumansSkinLinesShowOnAnotherPlayersCopy()
+        {
+#if UNITY_EDITOR
+            PlaySession.Begin(new CharacterSave { Name = "Tester", Species = Species.Human }, false);
+            yield return StartTwoPlayers();
+            System.Func<Component, bool> lined = body =>
+            {
+                Material skin = BodySurface.Skin(body.transform).sharedMaterial;
+                Texture picture = skin.GetTexture(SpeciesBody.ScalesProperty);
+                return skin.IsKeywordEnabled(SpeciesBody.ScalesKeyword) && picture != null && picture.name == "HumanSkin";
+            };
+            yield return WaitUntil(() => lined(_aOnB), "the lines of player A's skin to show on B's copy of them");
+            Assert.IsTrue(lined(_aOnA), "the player's own body shows none");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator TheColourOfACyclopssEyeShowsOnAnotherPlayersCopy()
         {
