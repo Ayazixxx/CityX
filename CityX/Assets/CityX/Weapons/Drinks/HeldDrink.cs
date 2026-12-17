@@ -32,6 +32,11 @@ namespace CityX.Weapons
 
         public string HandBack { get; set; }
 
+        /// <summary>
+        /// It has healed whoever drank of it (Drinker): put away before it was finished, it is an emptied one that is drawn again, and heals nobody twice.
+        /// </summary>
+        public bool DrunkFrom { get; set; }
+
         /// <summary>The body holding it (its owner's, or another player's copy of it); null on the ground.</summary>
         protected GameObject Holder { get; private set; }
 
@@ -247,6 +252,8 @@ namespace CityX.Weapons
         {
             Hold(player);
             Holder = player;
+            DrunkFrom = instanceData.HasContents;
+            SetDrunk(DrunkFrom ? 1.0f : 0.0f);
             _equipped = true;
             _thrower = player.GetComponent<BottleThrower>();
             var input = player.GetComponent<PlayerInputReader>();
@@ -322,7 +329,8 @@ namespace CityX.Weapons
         {
         }
 
-        public ItemInstanceData GetInstanceData() => ItemInstanceData.None;
+        /// <summary>A drink drunk from says so by its contents, none; a full one is as any other of its stack.</summary>
+        public ItemInstanceData GetInstanceData() => new ItemInstanceData { HasContents = DrunkFrom };
 
         // ---- the fingers (IHandGripStyle) ----
 

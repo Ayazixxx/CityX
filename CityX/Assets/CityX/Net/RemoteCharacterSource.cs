@@ -48,17 +48,20 @@ namespace CityX.Net
         public void Play(string characterId, Action<CharacterSave, bool> done) =>
             Ask(CharacterRequest.Play, characterId, reply => done(reply.Ok ? CharacterServer.Parse(reply.Payload) : null, reply.IsAdmin));
 
-        public void Save(CharacterSave character, bool adminEdited) => Ask(CharacterRequest.Save, JsonUtility.ToJson(character), null, adminEdited);
+        public void Save(CharacterSave character, bool adminEdited)
+        {
+            SavesOnTheWay++;
+            Ask(CharacterRequest.Save, JsonUtility.ToJson(character), reply => SavesOnTheWay--, adminEdited);
+        }
 
-        private int Ask(string kind, string payload, Action<CharacterReply> answered, bool adminEdited = false)
+        /// <summary>Saves sent that the server has not said it has.</summary>
+        public int SavesOnTheWay { get; private set; }
+
+        private void Ask(string kind, string payload, Action<CharacterReply> answered, bool adminEdited = false)
         {
             int ticket = _nextTicket++;
-            if (answered != null)
-            {
-                _waiting[ticket] = answered;
-            }
+            _waiting[ticket] = answered;
             _manager.ClientManager.Broadcast(new CharacterRequest { Ticket = ticket, Kind = kind, PlayerKey = PlayerKey.Local, Payload = payload, AdminEdited = adminEdited });
-            return ticket;
         }
 
         private void OnReply(CharacterReply reply, Channel channel)

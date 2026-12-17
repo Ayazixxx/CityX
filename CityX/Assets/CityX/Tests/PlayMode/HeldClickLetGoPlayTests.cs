@@ -62,6 +62,35 @@ namespace CityX.Tests
             bow.OnEquip(player, ItemInstanceData.None);
             return bow;
         }
+
+        /// <summary>The bow is drawn, then <paramref name="take"/> gives the body to something else: it is let down, and looses nothing once the click is let go.</summary>
+        private IEnumerator TakenWithTheBowDrawn(System.Action<GameObject> take)
+        {
+            BowWeapon bow = Archer(0.0f, out GameObject player);
+            int shots = 0;
+            bow.ShotResolved += shot => shots++;
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+            }
+            Press(_mouse.leftButton);
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+            }
+            Assert.IsTrue(bow.IsDrawing, "setup: holding the click does not draw the bow");
+
+            take(player);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(bow.IsDrawing, "the bow is still drawn");
+            Release(_mouse.leftButton);
+            for (int i = 0; i < 5; i++)
+            {
+                yield return null;
+            }
+            Assert.AreEqual(0, shots, "the bow loosed");
+        }
 #endif
 
         [UnityTest]
@@ -95,6 +124,39 @@ namespace CityX.Tests
             Assert.AreEqual(1, loosed, "letting go of the click did not loose");
             Assert.IsTrue(bow.Raised, "the bow came down the moment it loosed");
             Assert.Greater(Vector3.Dot(player.transform.forward, Vector3.forward), 0.95f, "the archer turned away while fetching the next arrow");
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
+        public IEnumerator ABowDrawnWhenItsArcherSitsDownIsLetDown()
+        {
+#if UNITY_EDITOR
+            yield return TakenWithTheBowDrawn(player =>
+            {
+                var sitting = player.AddComponent<PlayerSitting>();   // (PlayerAbilityWiring gives the game's bodies theirs)
+                Assert.IsTrue(sitting.Sit(new Vector3(0.0f, 0.6f, 0.6f), Vector3.back), "setup: there was no sitting down");
+            });
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>A vault, and by the same way a climb, a mantle and a ladder (PlayerInputReader.BodyIsTaken).</summary>
+        [UnityTest]
+        public IEnumerator ABowDrawnWhenItsArcherVaultsIsLetDown()
+        {
+#if UNITY_EDITOR
+            yield return TakenWithTheBowDrawn(player =>
+            {
+                var fence = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                fence.transform.position = new Vector3(0.0f, 0.7f, 1.0f);
+                fence.transform.localScale = new Vector3(10.0f, 1.4f, 0.4f);
+                _made.Add(fence);
+                Physics.SyncTransforms();
+                Assert.IsTrue(player.GetComponent<PlayerVaulting>().TryStart(true, true, true, 5.0f, 1.0f / 60.0f), "setup: the fence was not vaultable");
+            });
 #else
             yield break;
 #endif

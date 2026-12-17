@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using CityX.Character;
 using CityX.Core;
 using CityX.Items;
+using CityX.Weapons;
 using NUnit.Framework;
 
 namespace CityX.Tests
@@ -108,6 +110,59 @@ namespace CityX.Tests
             CollectionAssert.AreEquivalent(new[] { $"{EquipSlots.Secondary} {ItemRegistry.Pistol}", $"{EquipSlots.Helmet} {ItemRegistry.KnightHelmet}" },
                 kept.Select(e => $"{e.Slot} {e.ItemId}").ToArray(), string.Join(", ", takenOut));
             Assert.AreEqual(7, takenOut.Count);
+        }
+
+        /// <summary>The place under a coat (TopLayers) was no slot the rules knew: a far player's shirt was gone after every save.</summary>
+        [Test]
+        public void AShirtUnderACoatIsKeptAndACoatUnderACoatIsNot()
+        {
+            var bag = new List<BagEntry> { Worn(TopLayers.Top, ItemRegistry.BrownCoat), Worn(TopLayers.Under, ItemRegistry.TShirt), Stored(0, ItemRegistry.BlackCoat) };
+            var takenOut = new List<string>();
+            Assert.AreEqual(3, Keep(bag, bag, null, takenOut).Count, string.Join(", ", takenOut));
+            var twoCoats = new List<BagEntry> { Worn(TopLayers.Top, ItemRegistry.BrownCoat), Worn(TopLayers.Under, ItemRegistry.BlackCoat) };
+            Assert.AreEqual(ItemRegistry.BrownCoat, Keep(bag, twoCoats, null).Single().ItemId, "a coat was kept under a coat");
+        }
+
+        /// <summary>A bottle drunk empty and a fork snapped are made on the player's own machine, out of the whole one: the server sees that one gone.</summary>
+        [Test]
+        public void WhatIsLeftOfAThingIsKeptButNoMoreOfItThanAreGone()
+        {
+            var before = new List<BagEntry> { Stored(0, ItemRegistry.WaterBottle, 2), Stored(1, ItemRegistry.PlasticFork, 3) };
+            var after = new List<BagEntry>
+            {
+                Stored(0, ItemRegistry.WaterBottle), Stored(2, ItemRegistry.EmptyWaterBottle),
+                Stored(1, ItemRegistry.PlasticFork), Stored(3, ItemRegistry.BrokenPlasticFork, 2),
+            };
+            var takenOut = new List<string>();
+            Assert.AreEqual(4, Keep(before, after, null, takenOut).Count);
+            Assert.IsEmpty(takenOut, string.Join(", ", takenOut));
+
+            after[1].Count = 2;
+            after[3].Count = 5;
+            List<BagEntry> kept = Keep(before, after, null);
+            Assert.AreEqual(1, kept.Single(e => e.ItemId == ItemRegistry.EmptyWaterBottle).Count, "more empty bottles than were drunk");
+            Assert.AreEqual(2, kept.Single(e => e.ItemId == ItemRegistry.BrokenPlasticFork).Count, "more snapped forks than are gone");
+        }
+
+        /// <summary>A new drink whose empty the rules do not know would lose it at every save on a friend's server.</summary>
+        [Test]
+        public void EveryEmptyBottleAndSnappedThingIsKnownByWhatItWas()
+        {
+            int drinks = 0;
+            foreach (Type type in typeof(FullBottle).Assembly.GetTypes())
+            {
+                if (type.GetField("EmptyItemId") == null)
+                {
+                    continue;
+                }
+                drinks++;
+                Assert.AreEqual(type.GetField("ItemId").GetValue(null), ItemRegistry.WholeOf((string)type.GetField("EmptyItemId").GetValue(null)), type.Name);
+            }
+            Assert.GreaterOrEqual(drinks, 4, "setup: the drinks that leave a bottle were not found");
+            foreach (string whole in ItemRegistry.PlasticCutlery)
+            {
+                Assert.AreEqual(whole, ItemRegistry.WholeOf(ItemRegistry.BrokenOf(whole)));
+            }
         }
 
         // ---- the server ----

@@ -124,7 +124,7 @@ namespace CityX.Weapons
             }
             FindTarget();
             bool has = Opponents.Alive(_target);
-            float distance = has ? Flat(_target.transform.position - transform.position).magnitude : float.MaxValue;
+            float distance = has ? Opponents.FightingDistance(_target.transform.position - transform.position) : float.MaxValue;
             GiantMind.Intent intent = Mind.Tick(new GiantMind.Senses
             {
                 HasTarget = has,

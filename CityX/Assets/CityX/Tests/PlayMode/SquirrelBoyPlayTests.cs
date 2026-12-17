@@ -177,6 +177,32 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator HisClawsDoNotCutThroughAWall()
+        {
+            (SquirrelBoyBrain squirrel, PlayerLocomotion player) = Stage();
+            squirrel.enabled = false;   // the swipe alone
+            player.transform.position = new Vector3(0.0f, 0.05f, -1.5f);
+            var between = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            between.transform.position = new Vector3(0.0f, 1.5f, -0.75f);
+            between.transform.localScale = new Vector3(4.0f, 3.0f, 0.1f);
+            _made.Add(between);
+            Physics.SyncTransforms();
+            var claw = squirrel.GetComponent<ClawSwipe>();
+            int swipeFrames = Mathf.CeilToInt(claw.TotalSeconds / Dt) + 5;
+            yield return Run(player, 5);
+
+            Assert.IsTrue(claw.TryStart(), "setup: he would not swipe");
+            yield return Run(player, swipeFrames);
+            Assert.AreEqual(0, claw.Cuts, "his claws cut a player the other side of a wall");
+
+            Object.DestroyImmediate(between);
+            Physics.SyncTransforms();
+            Assert.IsTrue(claw.TryStart(), "setup: he would not swipe again");
+            yield return Run(player, swipeFrames);
+            Assert.AreEqual(1, claw.Cuts, "with the wall gone his claws still cut nobody");
+        }
+
+        [UnityTest]
         public IEnumerator BadlyHurtHeRunsToTheWallAndClimbsIt()
         {
             (SquirrelBoyBrain squirrel, PlayerLocomotion player) = Stage();

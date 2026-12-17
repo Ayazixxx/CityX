@@ -276,7 +276,7 @@ namespace CityX.Weapons
                     boomerang.SpinFrom(GiantHeldModel.rotation);
                 }
                 GiantMoves.Out = true;
-                boomerang.ComingIn += GiantMoves.Catch;   // the hand goes out for it a moment before it is home
+                boomerang.ComingIn += ReachForIt;
             }
             if (!giant)
             {
@@ -284,6 +284,15 @@ namespace CityX.Weapons
             }
             OutChanged?.Invoke();
             return boomerang;
+        }
+
+        /// <summary>The hand goes out for the giant one a moment before it is home, if it is the thing held: with another weapon drawn it goes to its back.</summary>
+        private void ReachForIt()
+        {
+            if (GiantHeldModel != null)
+            {
+                GiantMoves.Catch();
+            }
         }
 
         private void Landed(ThrownBoomerang boomerang)
@@ -295,7 +304,7 @@ namespace CityX.Weapons
             _flying = null;
             if (boomerang.Profile.Heavy)
             {
-                if (boomerang.Caught)
+                if (boomerang.Caught && GiantHeldModel != null)
                 {
                     // Where it was, spinning, as the hand took it: the item glides from there into the grip.
                     Transform model = boomerang.Spinner != null ? boomerang.Spinner : boomerang.transform;
@@ -306,7 +315,7 @@ namespace CityX.Weapons
                 }
                 else
                 {
-                    GiantMoves.Stop();   // lost: it is back on the back
+                    GiantMoves.Stop();   // lost, or home to a hand with something else in it: it is back on the back
                 }
                 GiantMoves.Out = false;
             }

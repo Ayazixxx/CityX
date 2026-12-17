@@ -22,11 +22,16 @@ namespace CityX.Character
         /// <summary>The levels from one of a species' own abilities to the next (the owner's "every 10 levels or whatever").</summary>
         public const int EveryLevels = 10;
 
+        private const int BirthLevel = 1;
+
         /// <summary>One skill, and the level it comes at: 1 is from birth.</summary>
         public readonly struct Gift
         {
             public readonly string Skill;
             public readonly int Level;
+
+            /// <summary>What every one of the species can do from the start: nothing it learns.</summary>
+            public bool FromBirth => Level <= BirthLevel;
 
             public Gift(string skill, int level)
             {
@@ -49,7 +54,7 @@ namespace CityX.Character
                 var gifts = new List<Gift>();
                 if (fromBirth != null)
                 {
-                    gifts.Add(new Gift(fromBirth, 1));
+                    gifts.Add(new Gift(fromBirth, BirthLevel));
                 }
                 foreach (SkillNode node in nodes)
                 {

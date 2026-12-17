@@ -83,6 +83,20 @@ namespace CityX.Tests
             Assert.IsFalse(NetworkedAbilitySync.IsPlausible(caster + new Vector3(500.0f, 0, 0), Vector3.forward, 1, 1, 0, caster), "spawned across the map from the caster");
         }
 
+        /// <summary>
+        /// A fire is lit where a fireball lands, a street away from its caster: told no further than other events, a player burned in a fire they
+        /// could not see. And a player is hit from as far as they are seen: a rifle's hit from further than the server believed did nothing.
+        /// </summary>
+        [Test]
+        public void AFireDownTheStreetIsShownAndAHitFromAsFarAsAPlayerIsSeenIsBelieved()
+        {
+            Vector3 downTheStreet = new Vector3(100.0f, 0.0f, 0.0f);
+            Assert.IsTrue(NetworkedAbilitySync.IsPlausible(downTheStreet, Vector3.up, 1, 0, 0, Vector3.zero, FireSync.ReachMetres));
+            Assert.IsFalse(NetworkedAbilitySync.IsPlausible(downTheStreet, Vector3.up, 1, 0, 0, Vector3.zero), "another ability's event a street from its caster was believed");
+            Assert.IsFalse(NetworkedAbilitySync.IsPlausible(downTheStreet * 5.0f, Vector3.up, 1, 0, 0, Vector3.zero, FireSync.ReachMetres), "a fire across the city from who lit it");
+            Assert.GreaterOrEqual(NetworkedDamage.MaxRelayMetres, NetworkedPlayerIdentity.ViewRadius);
+        }
+
         // ---- the owner announces what it does ----
 
         [Test]

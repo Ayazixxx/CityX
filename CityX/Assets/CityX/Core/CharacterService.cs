@@ -108,9 +108,9 @@ namespace CityX.Core
 
         /// <summary>
         /// Saves a character being played over its stored copy. Its look (the in-game redraw changes it), clothes, weapon in hand and hotbar are always
-        /// taken. Its progress (level, XP, points, stats, skills) is taken when it adds up against the last save accepted (<see cref="Rules"/>),
-        /// or when <paramref name="adminEdited"/> and the player is an admin (the console sets levels and points outright). Its id, name and
-        /// when it was made stay the server's. Its bag is taken as sent from this machine's own player; from a player on this server from
+        /// taken. Its progress (level, XP, points, stats, skills) and its bag are taken as sent from this machine's own player. A far player's
+        /// progress is taken when it adds up against the last save accepted (<see cref="Rules"/>), or when <paramref name="adminEdited"/> and
+        /// they are an admin (the console sets levels and points outright). Its id, name and when it was made stay the server's. From a player on this server from
         /// another machine (<paramref name="fromAfar"/>) only what it held before and what this server has handed it since (<see cref="BagRules"/>,
         /// step 3b), unless it is an admin's console edit. True when everything was taken; false when it is not the player's or its progress was
         /// refused.
@@ -126,9 +126,11 @@ namespace CityX.Core
             double now = _clock();
             double played = _lastAccepted.TryGetValue(stored.Id, out double since) ? now - since : UnseenSeconds;
             bool trusted = adminEdited && _database.LoadAdmins().Includes(playerKey);
-            string refusal = trusted || Rules == null ? null : Rules.Refusal(stored, reported, played);
+            // This machine's own player writes a file of their own: a rule there guards nothing, and one that was wrong only lost them what they had earned.
+            string refusal = trusted || !fromAfar || Rules == null ? null : Rules.Refusal(stored, reported, played);
 
             stored.Hotbar = reported.Hotbar;
+            stored.SpeciesSkillsToldOf = reported.SpeciesSkillsToldOf;
             stored.Wearing = reported.Wearing;
             stored.PrimaryWeapon = reported.PrimaryWeapon;
             if (reported.BagVersion >= CharacterSave.CurrentBagVersion)

@@ -100,8 +100,9 @@ namespace CityX.Net
                     break;
                 case CharacterRequest.Save:
                     // From another machine: its bag holds only what it had and what this server handed it (step 3b).
-                    characters.Save(request.PlayerKey, Parse(request.Payload), request.AdminEdited, fromAfar: !connection.IsLocalClient);
-                    return;   // saving needs no answer
+                    // Answered, so somebody leaving knows it has arrived (LastSave).
+                    reply.Ok = characters.Save(request.PlayerKey, Parse(request.Payload), request.AdminEdited, fromAfar: !connection.IsLocalClient);
+                    break;
                 default:
                     return;
             }

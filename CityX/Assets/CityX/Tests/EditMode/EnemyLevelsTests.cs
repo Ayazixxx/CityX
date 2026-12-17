@@ -1,7 +1,11 @@
+using System.Collections.Generic;
 using CityX.Character;
+using CityX.Weapons;
 using CityX.World;
 using CityX.World.Plan;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 
 namespace CityX.Tests
 {
@@ -68,6 +72,29 @@ namespace CityX.Tests
             Assert.AreEqual(0.0f, EnemyLevels.Penetration(1));
             Assert.AreEqual(9.0f * EnemyLevels.PenetrationPerLevel, EnemyLevels.Penetration(10), 1e-5f);
             Assert.AreEqual(600, EnemyLevels.XpFor(60, 10), "a kill pays its XP times the level");
+        }
+
+        /// <summary>The server lets no more through than the dearest kill there is, at the highest level the world gives: an enemy that paid more would not be paid, or saved.</summary>
+        [Test]
+        public void NoEnemyPaysMoreThanTheDearestKillTheServerLetsThrough()
+        {
+            var pays = new Dictionary<string, int> { ["the wraith"] = Wraith.XpForKill, ["a civilian"] = Civilian.XpRewardAmount };
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/CityX/Character" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab.TryGetComponent(out SwordsmanBrain swordsman)) pays[path] = swordsman.XpReward;
+                if (prefab.TryGetComponent(out ShootaBrain shoota)) pays[path] = shoota.XpReward;
+                if (prefab.TryGetComponent(out SquirrelBoyBrain squirrel)) pays[path] = squirrel.XpReward;
+            }
+            Assert.Greater(pays.Count, 10, "setup: the enemies' prefabs were not found");
+            foreach (KeyValuePair<string, int> enemy in pays)
+            {
+                Assert.LessOrEqual(enemy.Value, EnemyLevels.DearestXp, enemy.Key);
+            }
+            Assert.AreEqual(GiantRules.XpReward, EnemyLevels.DearestXp, "the giant is the dearest");
+            Assert.AreEqual(AreaLevels.SurfaceTop + AreaLevels.Spread, EnemyLevels.HighestInTheWorld);
+            Assert.GreaterOrEqual(EnemyNetwork.MaxKillXp, EnemyLevels.XpFor(GiantRules.XpReward, EnemyLevels.HighestInTheWorld));
         }
 
         [Test]

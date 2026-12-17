@@ -19,6 +19,9 @@ namespace CityX.Items
         public int Magazine;
         public int Reserve;
 
+        /// <summary>When a gun put away may be shot again (Time.time): its wait between shots goes on in the holster. Good for this session only, so it is never saved nor compared.</summary>
+        public float ReadyAt;
+
         /// <summary>What is left in a thing that is used up, in its own measure (a jerry can's litres), as it was put away or let go of.</summary>
         public bool HasContents;
 

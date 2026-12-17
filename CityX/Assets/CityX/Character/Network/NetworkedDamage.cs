@@ -40,8 +40,8 @@ namespace CityX.Character
         /// </summary>
         public const float MaxHitDamage = 320.0f;
 
-        /// <summary>The farthest the attacker's body may be from the victim's, in metres: a bullet's range plus slack.</summary>
-        public const float MaxRelayMetres = 90.0f;
+        /// <summary>The farthest the attacker's body may be from the victim's, in metres: as far as another player is seen at all (and a little, the two moving), since a rifle reaches further.</summary>
+        public const float MaxRelayMetres = NetworkedPlayerIdentity.ViewRadius + 25.0f;
 
         /// <summary>The most hits one attacker may send per second (flames and poison tick often; nothing real exceeds this).</summary>
         public const int MaxHitsPerSecond = 40;

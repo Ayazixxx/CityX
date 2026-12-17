@@ -310,7 +310,9 @@ namespace CityX.Weapons
         private void Update()
         {
             float deltaTime = Time.deltaTime;
-            _fireCooldownRemaining = Mathf.Max(0.0f, _fireCooldownRemaining - deltaTime);
+            // Ready part of the way through a frame, the part left over goes to that frame's shot: rounded up to whole frames, an automatic gun
+            // fired slower the lower the frame rate, and Fire Rate changed little.
+            _fireCooldownRemaining = _fireCooldownRemaining > 0.0f ? _fireCooldownRemaining - deltaTime : 0.0f;
             _sinceShot += deltaTime;
             if (_sinceShot > Profile.RecoilResetSeconds)
             {
@@ -553,6 +555,7 @@ namespace CityX.Weapons
             if (instanceData.HasAmmo)
             {
                 SetAmmo(instanceData.Magazine, instanceData.Reserve);   // the rounds it was put away with: a gun drawn again is not a gun reloaded
+                _fireCooldownRemaining = Mathf.Max(0.0f, instanceData.ReadyAt - Time.time);   // nor is its wait between shots over for being put away
             }
 
             _equipped = true;
@@ -921,7 +924,8 @@ namespace CityX.Weapons
         {
         }
 
-        public ItemInstanceData GetInstanceData() => new ItemInstanceData { HasAmmo = true, Magazine = MagazineAmmo, Reserve = ReserveAmmo };
+        public ItemInstanceData GetInstanceData() =>
+            new ItemInstanceData { HasAmmo = true, Magazine = MagazineAmmo, Reserve = ReserveAmmo, ReadyAt = Time.time + FireCooldownRemaining };
 
         // ---- the reload ----
 
@@ -1323,7 +1327,7 @@ namespace CityX.Weapons
             }
 
             // Fire Rate shortens the gap between shots (2026-10-14).
-            _fireCooldownRemaining = Profile.FireCooldownSeconds / PlayerVitals.SpeedOf(wielder != null ? wielder.GetComponent<PlayerVitals>() : null, StatId.FireRate);
+            _fireCooldownRemaining += Profile.FireCooldownSeconds / PlayerVitals.SpeedOf(wielder != null ? wielder.GetComponent<PlayerVitals>() : null, StatId.FireRate);
             MagazineAmmo--;
             bool burning = FireEnhancementAbility.TakeShot(wielder);   // the Fire Enhancement: this round burns what it hits
             int shotInBurst = _sinceShot <= Profile.RecoilResetSeconds ? _burstIndex : 0;
@@ -1505,7 +1509,7 @@ namespace CityX.Weapons
         }
 
         /// <summary>Seconds before the next shot can go (Fire Rate shortens the wait).</summary>
-        public float FireCooldownRemaining => _fireCooldownRemaining;
+        public float FireCooldownRemaining => Mathf.Max(0.0f, _fireCooldownRemaining);
 
         /// <summary>What one shot does to one body: where its first pellet landed, and how many pellets' worth of damage (each thinned by distance and glass).</summary>
         private struct BlastHit
@@ -1608,7 +1612,8 @@ namespace CityX.Weapons
         {
             var result = new ShotTrace();
             float range = Profile.Range;
-            result.Hit = TraceIgnoringWielder(origin, direction, range, wielder, out RaycastHit camera);
+            float past = AimLine.PastTheBody(origin, direction, wielder != null ? wielder.transform : null);
+            result.Hit = TraceIgnoringWielder(origin + direction * past, direction, range - past, wielder, out RaycastHit camera);
             result.HitInfo = camera;
 
             if (wielder == null || MuzzleFlashObject == null)
@@ -1619,13 +1624,7 @@ namespace CityX.Weapons
             Vector3 muzzle = MuzzleFlashObject.transform.position;
             Vector3 aimPoint = result.Hit ? camera.point : origin + direction * range;
 
-            var locomotion = wielder.GetComponent<PlayerLocomotion>();
-            float bodyHeight = (locomotion != null ? locomotion.StandingHeight : 1.8f) * 0.6f;
-            Vector3 body = wielder.transform.position + Vector3.up * bodyHeight;
-            Vector3 toMuzzle = muzzle - body;
-            float toMuzzleDistance = toMuzzle.magnitude;
-            if (toMuzzleDistance > 0.01f
-                && TraceIgnoringWielder(body, toMuzzle / toMuzzleDistance, toMuzzleDistance, wielder, out RaycastHit hand))
+            if (IsHeldThrough(muzzle, wielder, out RaycastHit hand))
             {
                 result.Hit = true;
                 result.HitInfo = hand;
@@ -1645,6 +1644,22 @@ namespace CityX.Weapons
                 result.BarrelBlocked = true;
             }
             return result;
+        }
+
+        /// <summary>Something stands between <paramref name="wielder"/>'s chest and <paramref name="at"/> (the muzzle, the round in it): the barrel is inside a wall.</summary>
+        private bool IsHeldThrough(Vector3 at, GameObject wielder, out RaycastHit first)
+        {
+            first = default;
+            if (wielder == null)
+            {
+                return false;
+            }
+            var locomotion = wielder.GetComponent<PlayerLocomotion>();
+            float bodyHeight = (locomotion != null ? locomotion.StandingHeight : 1.8f) * 0.6f;
+            Vector3 body = wielder.transform.position + Vector3.up * bodyHeight;
+            Vector3 way = at - body;
+            float distance = way.magnitude;
+            return distance > 0.01f && TraceIgnoringWielder(body, way / distance, distance, wielder, out first);
         }
 
         public bool IsBarrelBlocked(Vector3 origin, Vector3 direction, GameObject wielder)

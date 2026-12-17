@@ -148,7 +148,7 @@ namespace CityX.UI
         private string _carrying;
         private PlayerInputReader _input;
         private ThirdPersonCamera _camera;
-        private readonly FreedCursor _cursor = new FreedCursor();
+        private readonly MenuFocus _focus = new MenuFocus();
         private bool _dirty = true;
         private bool _placedOnce;
 
@@ -198,9 +198,7 @@ namespace CityX.UI
             _camera = camera;
             if (!IsOpen)
             {
-                _cursor.Free();
-                if (_input != null) _input.enabled = false;
-                if (_camera != null) _camera.enabled = false;
+                _focus.Take(this, _input, _camera);
             }
             EnsureEventSystem();
             _root.SetActive(true);
@@ -225,9 +223,7 @@ namespace CityX.UI
             EndCarry(null);
             _root.SetActive(false);
             ClosedOnFrame = Time.frameCount;
-            if (_input != null) _input.enabled = true;
-            if (_camera != null) _camera.enabled = true;
-            _cursor.Restore();
+            _focus.GiveBack(this, _input, _camera);
         }
 
         private void Watch(PlayerSkills skills)

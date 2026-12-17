@@ -408,6 +408,50 @@ namespace CityX.Tests
             Assert.IsFalse(_attacker.TryAttack(), "a corpse threw a punch");
         }
 
+        /// <summary>What the other player's own machine says of a punch (RelayVerdicts): only a parry staggers whoever threw it, as offline.</summary>
+        [Test]
+        public void AnotherPlayersVerdictOfParriedStaggersWhoPunched()
+        {
+            var vitals = _attackerObject.AddComponent<PlayerVitals>();
+            vitals.Revive();
+            Object.DestroyImmediate(_attacker);
+            _attacker = _attackerObject.AddComponent<MeleeAttacker>();
+            Assert.IsTrue(_attacker.TryAttack());
+
+            _attacker.OnRemoteVerdict(HitResponse.Guarded);
+            Assert.IsFalse(vitals.IsStunned, "a guard that only soaked the punch staggered whoever threw it");
+            _attacker.OnRemoteVerdict(HitResponse.Blocked);
+            Assert.AreEqual(CombatTuning.BlockStunSeconds, vitals.HitstunRemaining, 0.001f);
+            Assert.IsFalse(_attacker.IsSwinging, "parried, the punch goes on");
+        }
+
+        private sealed class Ghost : MonoBehaviour, IDamageable, IBloodless
+        {
+            public bool IsAlive => true;
+            public int Hits;
+
+            public HitResponse ApplyHit(float amount, Vector3 fromPosition, float hitstunSeconds)
+            {
+                Hits++;
+                return HitResponse.Landed;
+            }
+        }
+
+        /// <summary>A ghost is smoke: the spin drew red blood from one, as no other blow does.</summary>
+        [Test]
+        public void TheSpinDrawsNoBloodFromAGhost()
+        {
+            Object.DestroyImmediate(_dummy);
+            var ghost = _dummyObject.AddComponent<Ghost>();
+            _attacker.EquippedWeapon = new FakeSwordWeapon();
+            int blood = BloodBurst.Spawned;
+            Assert.IsTrue(_attacker.TrySpinAttack());
+            Step(_attacker.SpinAttackSeconds + 0.05f);
+
+            Assert.Greater(ghost.Hits, 0, "setup: the spin never reached it");
+            Assert.AreEqual(blood, BloodBurst.Spawned, "the spin drew blood from a ghost");
+        }
+
         /// <summary>Bare-minimum sword: MovesetId routes TrySpinAttack's own gate to accept it.</summary>
         private sealed class FakeSwordWeapon : IEquippableWeapon
         {

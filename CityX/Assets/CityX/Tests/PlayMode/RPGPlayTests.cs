@@ -170,6 +170,41 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator FiredWithItsNoseThroughAWallTheRocketBurstsOnThisSideOfIt()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            (GameObject body, PistolWeapon rpg) = Armed(new Vector3(0, 0.05f, 0));
+            body.GetComponent<PlayerVitals>().InfiniteHealth = true;
+            var events = new List<AbilityEvent>();
+            ((IReplicatedAbility)body.GetComponent<RocketLauncher>()).Fired += e => events.Add(e);
+            Vector3 eye = body.transform.position + Vector3.up * 2.4f - Vector3.forward * 4.0f;
+            yield return Frames(body.GetComponent<PlayerLocomotion>(), 1.0f, new LocomotionInput
+            {
+                GunEquipped = true, Aiming = true, AimCameraPosition = eye, AimCameraForward = Vector3.forward,
+            });
+
+            float face = rpg.MagazinePart.position.z - 0.1f;
+            Assert.Greater(face, 0.3f, "setup: the round is not out before the body");
+            const float thickness = 0.05f;
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = new Vector3(0.0f, 3.0f, face + thickness * 0.5f);
+            wall.transform.localScale = new Vector3(20.0f, 6.0f, thickness);
+            _spawned.Add(wall);
+            Physics.SyncTransforms();
+            Assert.IsTrue(rpg.Fire(eye, Vector3.forward, true, body), "setup: it did not fire");
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+            }
+            Assert.IsTrue(events.Exists(e => e.Kind == RocketLauncher.Exploded), "it did not burst at the wall: it began on the far side and flew on");
+            Assert.Less(events.Find(e => e.Kind == RocketLauncher.Exploded).Origin.z, face + thickness, "it burst on the far side of the wall");
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
         public IEnumerator TheBackBlastHurtsWhoStandsCloseBehindNotBeside()
         {
 #if UNITY_EDITOR

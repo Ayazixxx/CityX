@@ -141,6 +141,9 @@ namespace CityX.Core
         /// <summary>The ranks bought past the first, by skill id (a learnt skill missing here is at rank 1).</summary>
         public List<SkillRankEntry> SkillRanks = new List<SkillRankEntry>();
 
+        /// <summary>The skills of its species' own (they come with the level, and are nowhere else in the save) that it has been told of and had put on its bar.</summary>
+        public List<string> SpeciesSkillsToldOf = new List<string>();
+
         /// <summary>The bar, keys 1 to 0: a skill id per slot, an empty string for an empty slot.</summary>
         public List<string> Hotbar = new List<string>();
 
@@ -309,6 +312,12 @@ namespace CityX.Core
             if (SkillRanks == null)
             {
                 SkillRanks = new List<SkillRankEntry>();
+                changed = true;
+            }
+
+            if (SpeciesSkillsToldOf == null)
+            {
+                SpeciesSkillsToldOf = new List<string>();
                 changed = true;
             }
 

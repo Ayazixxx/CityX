@@ -111,6 +111,30 @@ namespace CityX.Tests
                 "the corrupt file was destroyed instead of being left for inspection");
         }
 
+        /// <summary>
+        /// A computer that goes out as the file is written can leave it unreadable. The list then came up empty, and the first character made
+        /// wrote over every one before it.
+        /// </summary>
+        [Test]
+        public void AnUnreadableFileIsKeptAsideAndTheOneBeforeItRead()
+        {
+            CharacterStore.Add(CharacterSave.Create("First", Color.white));
+            CharacterStore.Add(CharacterSave.Create("Second", Color.white));
+            File.WriteAllText(CharacterStore.Path_, "{ cut sh");
+
+            LogAssert.ignoreFailingMessages = true;
+            List<CharacterSave> loaded = CharacterStore.Load();
+            CharacterStore.Add(CharacterSave.Create("Third", Color.white));
+            LogAssert.ignoreFailingMessages = false;
+
+            Assert.AreEqual(1, loaded.Count, "the characters of the save before are not there");
+            Assert.AreEqual("First", loaded[0].Name);
+            Assert.AreEqual(2, CharacterStore.Load().Count, "a new character wrote over the ones that were got back");
+            string[] aside = Directory.GetFiles(_directory, CharacterFile.FileName + ".unreadable-*");
+            Assert.AreEqual(1, aside.Length, "the unreadable file was not kept");
+            Assert.AreEqual("{ cut sh", File.ReadAllText(aside[0]));
+        }
+
         [Test]
         public void SavingRepeatedlyOverwritesRatherThanFailingAfterTheFirst()
         {

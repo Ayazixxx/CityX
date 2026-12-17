@@ -187,7 +187,10 @@ namespace CityX.UI
             // the LIVE player, which carries PlayerRedrawStarter itself, and
             // that component's own [RequireComponent(CharacterIdentity)]
             // blocks CharacterIdentity's own removal below until this is gone.
-            Strip<PlayerRedrawStarter>(body);
+            // These two at once: the stage wakes this frame, and an identity still waiting to go woke as the character being played
+            // (CharacterIdentity.Ours) and took that with it, so nothing more was saved on quitting or at a chest for the rest of the session.
+            StripAtOnce<PlayerRedrawStarter>(body);
+            StripAtOnce<CharacterIdentity>(body);
             // A figure from the character list (CharacterSelect's pencil) idles and plants its feet on the belt.
             Strip<LineupFigure>(body);
             Strip<PlayerInputReader>(body);
@@ -200,7 +203,6 @@ namespace CityX.UI
             Strip<PlayerAnimationDriver>(body);
             Strip<MeleeAttacker>(body);
             Strip<Ragdoll>(body);
-            Strip<CharacterIdentity>(body);
             Strip<PlayerVitals>(body);
             Strip<Inventory>(body);
             // The clone already wears one, cloned from the live player --
@@ -208,10 +210,7 @@ namespace CityX.UI
             // the same body, and AddHair below builds a fresh one anyway.
             // At once, not at the end of the frame: the stage comes up this frame, and a copied CharacterHair still waiting to go wakes then
             // and grows a second hair of its own.
-            foreach (CharacterHair copied in body.GetComponentsInChildren<CharacterHair>(includeInactive: true))
-            {
-                Object.DestroyImmediate(copied);
-            }
+            StripAtOnce<CharacterHair>(body);
             // ...and the hair it wore is a plain object under the head, copied too: left there, the fresh hair sat inside the old and the two
             // showed through each other in speckles (owner, 2026-11-15: "make sure there isnt a new hair overlapping with the old one").
             foreach (Transform part in body.GetComponentsInChildren<Transform>(includeInactive: true))
@@ -327,6 +326,15 @@ namespace CityX.UI
             hair.StyleMeshes = hairMeshes ?? new Mesh[0];
             hair.HairMaterial = hairMaterial;
             return hair;
+        }
+
+        /// <summary>Gone now, not at the end of the frame, so it never wakes with the stage.</summary>
+        private static void StripAtOnce<T>(GameObject root) where T : Component
+        {
+            foreach (T found in root.GetComponentsInChildren<T>(includeInactive: true))
+            {
+                Object.DestroyImmediate(found);
+            }
         }
 
         /// <summary>RUNTIME-SAFE: Destroy(), not DestroyImmediate() -- this always runs during play.</summary>

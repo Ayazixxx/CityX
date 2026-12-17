@@ -169,6 +169,21 @@ namespace CityX.Tests
             Assert.Less(_vitals.Health, _vitals.MaxHealth, "damage taken before spending should still show");
         }
 
+        /// <summary>A raised ceiling raises the bar with it: health given to a corpse left it neither dead nor alive.</summary>
+        [Test]
+        public void TheDeadSpendNothingAndStayDead()
+        {
+            _vitals.AddXp(PlayerVitals.XpPerLevelBase);
+            _vitals.TakeDamage(_vitals.MaxHealth * 2.0f, false);
+            Assert.IsTrue(_vitals.IsDead, "setup: the body should be dead");
+            int points = _vitals.StatPoints;
+
+            Assert.IsFalse(_vitals.SpendStatPoint("vitality"));
+
+            Assert.AreEqual(0.0f, _vitals.Health, "a corpse was given health");
+            Assert.AreEqual(points, _vitals.StatPoints, "the point was taken for nothing");
+        }
+
         [Test]
         public void SpendingOnStrengthConsumesThePointButTouchesNoHealthOrStamina()
         {

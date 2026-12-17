@@ -32,6 +32,7 @@ namespace CityX.Weapons
 
         private readonly StaffBeam[] _beams = new StaffBeam[2];
         private PlayerInputReader _reader;
+        private Ragdoll _ragdoll;
         private Transform _face;
         private Vector3 _direction;
         private float _sinceTick, _untilSent, _turned;
@@ -51,7 +52,10 @@ namespace CityX.Weapons
         {
             base.Bind();
             _reader = GetComponent<PlayerInputReader>();
+            _ragdoll = GetComponent<Ragdoll>();
         }
+
+        private bool IsLimp => _ragdoll != null && _ragdoll.IsLimp;
 
         protected override void OnStarted()
         {
@@ -84,6 +88,11 @@ namespace CityX.Weapons
         {
             if (IsShownOnly || _face == null)
             {
+                return;
+            }
+            if (IsLimp)
+            {
+                End();   // knocked down: the eyes go where the body is thrown
                 return;
             }
             if (_reader != null && _reader.OrbitCamera != null)
@@ -130,7 +139,7 @@ namespace CityX.Weapons
         private void LateUpdate()
         {
             _turned = Mathf.MoveTowards(_turned, IsActive ? 1.0f : 0.0f, Time.deltaTime / NeckSeconds);
-            if (_face == null || _turned <= 0.0f)
+            if (_face == null || _turned <= 0.0f || IsLimp)
             {
                 return;
             }

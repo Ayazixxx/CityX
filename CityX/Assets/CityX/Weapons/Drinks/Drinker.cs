@@ -94,6 +94,12 @@ namespace CityX.Weapons
             {
                 return false;
             }
+            if (drink.DrunkFrom)
+            {
+                Homes.Say("There is nothing left in it.");
+                drink.Finished();
+                return true;
+            }
             Play(drink, false);
             Fired?.Invoke(new AbilityEvent(Began, transform.position, Vector3.zero));
             return true;
@@ -169,6 +175,7 @@ namespace CityX.Weapons
                 _healed = true;
                 if (!_harmless)
                 {
+                    drink.DrunkFrom = true;
                     string species = SpeciesBody.Of(gameObject);
                     if (SpeciesTraits.IsHealedBy(species, drink.Nourishes))
                     {

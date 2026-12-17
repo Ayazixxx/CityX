@@ -21,6 +21,10 @@ namespace CityX.Weapons
             ShotTrace trace = ResolveTrace(origin, direction, wielder);
             Vector3 aimPoint = trace.Hit ? trace.HitInfo.point : origin + direction * Profile.Range;
             Vector3 from = MagazinePart != null ? MagazinePart.position : MuzzlePoint;
+            if (IsHeldThrough(from, wielder, out RaycastHit wall))
+            {
+                from = wall.point - direction * RocketRules.ClearOfAWallMetres;   // it bursts on this side of the wall its nose is in
+            }
             Vector3 way = aimPoint - from;
             if (way.sqrMagnitude < 1.0f || Vector3.Dot(way, direction) <= 0.0f)
             {

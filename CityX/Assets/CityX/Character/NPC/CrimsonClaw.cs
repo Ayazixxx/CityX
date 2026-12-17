@@ -565,15 +565,10 @@ namespace CityX.Character
         /// </summary>
         private PlayerVitals FindNearestPlayer()
         {
-            // The player's body is the one with a working input reader: since the Shoota (2026-10-15) wears the player's body too, the first
-            // PlayerVitals found could be him.
-            PlayerVitals player = null;
-            PlayerInputReader reader = Object.FindFirstObjectByType<PlayerInputReader>();
-            if (reader != null && reader.isActiveAndEnabled)
-            {
-                player = reader.GetComponent<PlayerVitals>();
-            }
-            if (player == null)
+            // (Not the first body found: a street's bystanders wear the player's body too. Only with no player's body here at all is it
+            // whoever there is: a test's bare one.)
+            PlayerVitals player = LocalPlayerBody.Find<PlayerVitals>();
+            if (player == null && PlayerBodies.Everyone().Count == 0)
             {
                 player = Object.FindFirstObjectByType<PlayerVitals>();
             }
@@ -835,7 +830,8 @@ namespace CityX.Character
             }
             Vector3 toTarget = _target.transform.position - transform.position;
             toTarget.y = 0.0f;
-            if (InFront(toTarget, ClawHitRadius, ClawHitHalfAngleDegrees) && WithinHeight(transform.position.y, _target.transform.position.y))
+            if (InFront(toTarget, ClawHitRadius, ClawHitHalfAngleDegrees) && WithinHeight(transform.position.y, _target.transform.position.y)
+                && !IsWalledOff(_target.transform))
             {
                 _attackHitLanded = true;
                 Hurt(_target, AttackDamage, CombatTuning.HitstunSeconds);
@@ -858,6 +854,9 @@ namespace CityX.Character
             float edge = distance > TargetBodyRadius ? Mathf.Asin(TargetBodyRadius / distance) * Mathf.Rad2Deg : 90.0f;
             return Vector3.Angle(facing, toTarget) <= halfAngle + edge;
         }
+
+        /// <summary>A wall, a shut door or a car stands between its middle and <paramref name="target"/>'s chest: its claws do not go through.</summary>
+        private bool IsWalledOff(Transform target) => BlowPath.IsWalled(transform.position, target.position + Vector3.up * BlowPath.ChestMetres, transform);
 
         // --- IDamageable ---
 

@@ -65,6 +65,16 @@ namespace CityX.Character
             return summon != null && summon.IsSummoned ? summon.Master : null;
         }
 
+        /// <summary>More than this above or below, metres, an opponent is on another floor (a jump is not).</summary>
+        private const float AnotherFloorMetres = 2.0f;
+
+        /// <summary>
+        /// How far off, for a fight on foot, an opponent <paramref name="apart"/> away is: over the ground, but straight through the air to one on
+        /// another floor, or somebody on the roof overhead is at arm's length and is swung at.
+        /// </summary>
+        public static float FightingDistance(Vector3 apart) =>
+            Mathf.Abs(apart.y) > AnotherFloorMetres ? apart.magnitude : new Vector2(apart.x, apart.z).magnitude;
+
         /// <summary>The nearest living opponent within <paramref name="reach"/> metres of <paramref name="from"/>: a player's body or a summon; null for none.</summary>
         public static IOpponent NearestAlive(Vector3 from, float reach)
         {

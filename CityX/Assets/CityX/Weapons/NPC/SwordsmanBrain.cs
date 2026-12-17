@@ -566,8 +566,8 @@ namespace CityX.Weapons
                 return senses;
             }
             Vector3 apart = _target.transform.position - transform.position;
+            senses.Distance = Opponents.FightingDistance(apart);
             apart.y = 0.0f;
-            senses.Distance = apart.magnitude;
             senses.TargetAttacking = (_targetCombat != null && _targetCombat.IsEquipped
                                          && (_targetCombat.Phase == SoulsPhase.Startup || _targetCombat.Phase == SoulsPhase.Active))
                                      || (_targetMelee != null && _targetMelee.IsSwinging);

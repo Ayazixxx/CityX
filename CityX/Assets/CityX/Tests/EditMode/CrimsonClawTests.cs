@@ -196,6 +196,39 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void ASwipeDoesNotCutThroughAWall()
+        {
+            CrimsonClaw claw = CreateCrimsonClaw(out _, out _);
+            PlayerVitals player = CreatePlayer(new Vector3(0.0f, 0.0f, 1.5f));
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _spawned.Add(wall);
+            wall.transform.position = new Vector3(0.0f, 1.5f, 0.7f);
+            wall.transform.localScale = new Vector3(4.0f, 3.0f, 0.2f);
+            Physics.SyncTransforms();
+
+            claw.Tick(0.02f);
+            Assert.IsTrue(claw.IsAttacking, "setup: it never swiped");
+            TickSeconds(claw, CrimsonClaw.AttackSeconds);
+
+            Assert.AreEqual(PlayerVitals.BaseMaxHealth, player.Health, 0.001f, "it cut a player the other side of a wall");
+        }
+
+        /// <summary>A street's bystanders wear the player's body too: while the player's controls were off it went for whichever was found first.</summary>
+        [Test]
+        public void ItGoesForThePlayerNotForABystanderInThePlayersBody()
+        {
+            CrimsonClaw claw = CreateCrimsonClaw(out _, out _);
+            CreatePlayer(new Vector3(0.0f, 0.0f, -8.0f));   // one made before the player and one after: whichever way round they are found
+            PlayerVitals player = CreatePlayer(new Vector3(0.0f, 0.0f, 8.0f));
+            player.gameObject.AddComponent<PlayerInputReader>().enabled = false;
+            CreatePlayer(new Vector3(0.0f, 0.0f, -8.0f));
+
+            TickSeconds(claw, 0.5f);
+
+            Assert.Greater(claw.transform.position.z, 1.0f, "it did not go for the player");
+        }
+
+        [Test]
         public void AttackCooldownBlocksAnImmediateSecondSwing()
         {
             CrimsonClaw claw = CreateCrimsonClaw(out _, out _);

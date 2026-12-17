@@ -153,6 +153,10 @@ namespace CityX.UI
             {
                 return;   // (over the press screen, a shirt swapped in the bag left the press offering one no longer there)
             }
+            if (!IsOpen && PlayerInputReader.AnyHeld)
+            {
+                return;   // another page has the keys (the stats, the skills, the loadout): the two closed in the wrong order left the pointer captured
+            }
 
             if (GameControls.Now.Inventory.Pressed)
             {

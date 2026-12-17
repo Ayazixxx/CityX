@@ -125,6 +125,22 @@ namespace CityX.Items
             }
         }
 
+        /// <summary>What a thing that is only left of another was whole (a snapped fork, a bottle drunk empty); null for anything else.</summary>
+        public static string WholeOf(string itemId)
+        {
+            switch (itemId)
+            {
+                case BrokenPlasticFork: return PlasticFork;
+                case BrokenPlasticSpoon: return PlasticSpoon;
+                case BrokenPlasticKnife: return PlasticKnife;
+                case PlasticBottle: return PhizzPlasticBottle;
+                case TwoLitreBottle: return PhizzTwoLitre;
+                case EmptyWaterBottle: return WaterBottle;
+                case GlassBottleKinds.Soda: return PhizzBottle;
+                default: return null;
+            }
+        }
+
         /// <summary>How many plastic forks (spoons, knives) a bag slot takes whole, and snapped.</summary>
         public const int PlasticStack = 10, BrokenPlasticStack = 20;
         public const string Flamethrower = "flamethrower";

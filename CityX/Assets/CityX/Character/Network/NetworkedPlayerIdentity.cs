@@ -181,12 +181,35 @@ namespace CityX.Character
                 LocalPlayerBody.Claim(gameObject);
             }
 
-            CharacterSave character = PlaySession.Character;
+            TellMyLook(PlaySession.Character);
+            CharacterIdentity.LookApplied += OnLookApplied;   // redrawn, the others see the new one too
+        }
+
+        public override void OnStopClient()
+        {
+            base.OnStopClient();
+            CharacterIdentity.LookApplied -= OnLookApplied;
+        }
+
+        private void OnDestroy()
+        {
+            CharacterIdentity.LookApplied -= OnLookApplied;
+        }
+
+        private void OnLookApplied(CharacterIdentity identity)
+        {
+            if (identity == _identity && IsSpawned && IsOwner)
+            {
+                TellMyLook(identity.Character);
+            }
+        }
+
+        private void TellMyLook(CharacterSave character)
+        {
             if (character == null)
             {
                 return;
             }
-
             byte[] paint = character.GetPaint() ?? System.Array.Empty<byte>();
             SendAppearanceToServer(character.Name, character.Skin, character.HairStyle, character.HairColour, character.Beard, character.Species, character.Face.AsSeen, paint);
         }

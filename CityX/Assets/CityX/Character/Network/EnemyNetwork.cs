@@ -93,8 +93,8 @@ namespace CityX.Character
         /// <summary>The most networked enemies alive at once in a session.</summary>
         public const int MaxAlive = 120;
 
-        /// <summary>The most XP one kill may claim.</summary>
-        public const int MaxKillXp = 1000;
+        /// <summary>The most XP one kill may claim: what the strongest enemy of the world pays, so a friend's kill is worth what one's own is.</summary>
+        public const int MaxKillXp = EnemyLevels.MostXpAKill;
 
         public const int MaxKillsPerSecond = 20;
 

@@ -8,7 +8,7 @@ namespace CityX.Character
     /// from other players as cosmetic fire -- the same gasoline, the same flames, burning nobody here (their machine deals the damage, which
     /// reaches this player through their copy of them, as every hit does). A copy's jerry can is shown pouring with its owner's.
     /// </summary>
-    public sealed class FireSync : MonoBehaviour, IReplicatedAbility
+    public sealed class FireSync : MonoBehaviour, IReplicatedAbility, IFarAbility
     {
         public const string Id = "fire";
 
@@ -23,7 +23,12 @@ namespace CityX.Character
 
         public const float MaxRadius = 6.0f;
 
+        /// <summary>As far as a fireball flies. Refused past a nearer limit, a pool lit from down the street burned a player who could see no fire.</summary>
+        public const float ReachMetres = 250.0f;
+
         string IReplicatedAbility.AbilityId => Id;
+
+        float IFarAbility.ReachMetres => ReachMetres;
 
         public event System.Action<AbilityEvent> Fired;
 

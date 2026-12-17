@@ -36,6 +36,14 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void HowFarOffSomebodyIsCountsAnotherFloorButNotAJump()
+        {
+            Assert.AreEqual(1.5f, Opponents.FightingDistance(new Vector3(1.5f, 1.2f, 0.0f)), 1e-4f, "a jump took them out of reach");
+            Assert.AreEqual(5.0f, Opponents.FightingDistance(new Vector3(3.0f, 4.0f, 0.0f)), 1e-4f, "somebody on the roof is measured over the ground");
+            Assert.AreEqual(5.0f, Opponents.FightingDistance(new Vector3(0.0f, -4.0f, 3.0f)), 1e-4f, "somebody on the floor below is measured over the ground");
+        }
+
+        [Test]
         public void FarOffHeComesInAndRunsWhenItIsFar()
         {
             var mind = new DuelistMind(1);

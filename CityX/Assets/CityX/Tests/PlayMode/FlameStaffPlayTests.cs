@@ -226,6 +226,24 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator WhoStandsRightBehindAWallIsNotBurnedThroughIt()
+        {
+            GameObject player = Body(Vector3.zero);
+            StaffItem staff = Staff();
+            staff.OnEquip(player, ItemInstanceData.None);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = new Vector3(0.0f, 3.0f, 5.2f);
+            wall.transform.localScale = new Vector3(8.0f, 6.0f, 0.4f);
+            _made.Add(wall);
+            Dummy behind = Target(new Vector3(0.0f, 2.4f, 6.0f));
+            Physics.SyncTransforms();
+            yield return Hold(player, staff, false, 0.3f);
+            yield return Hold(player, staff, true, 1.0f);
+            Assert.IsTrue(player.GetComponent<FlameStreamCaster>().IsBurning, "setup: the staff does not burn");
+            Assert.AreEqual(0, behind.Hits, "burned through the wall");
+        }
+
+        [UnityTest]
         public IEnumerator AnotherPlayersCopyShowsTheFireOnItsStaffPointedWhereTheWearerPointsIt()
         {
             GameObject wearer = Body(Vector3.zero);

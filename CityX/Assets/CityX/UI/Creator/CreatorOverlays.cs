@@ -160,6 +160,10 @@ namespace CityX.UI
             HideAll();
             if (Title != null)
             {
+                if (Creator != null)
+                {
+                    Creator.StartOver();   // whatever was chosen: hair or a species is no edit to ask about, but it goes too
+                }
                 Title.Show(TitleScreen.Panel.CharacterSelect);
             }
             else

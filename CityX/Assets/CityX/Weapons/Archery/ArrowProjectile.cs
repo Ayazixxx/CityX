@@ -109,6 +109,9 @@ namespace CityX.Weapons
             bool burning = false, bool liftToCrosshair = false)
         {
             direction = direction.sqrMagnitude > 1e-6f ? direction.normalized : Vector3.forward;
+            float past = Mathf.Min(flatRange, AimLine.PastTheBody(traceFrom, direction, striker != null ? striker.transform : null));
+            traceFrom += direction * past;
+            flatRange -= past;
             // A pebble: what the line is on past the flat range is lobbed onto (ShotLift).
             if (liftToCrosshair && Sweep(traceFrom, direction, ShotLift.LookReach, ignore, out RaycastHit beyond) && beyond.distance > flatRange
                 && ShotLift.Solve(traceFrom, direction, flatRange, fallSpeed, beyond.point, out Vector3 lifted))
@@ -328,6 +331,11 @@ namespace CityX.Weapons
                 best = hits[i].distance;
                 nearest = hits[i];
                 found = true;
+            }
+            if (found && best <= 0.0f)
+            {
+                nearest.point = from;   // touching it from the start: Unity says the world's origin for where
+                nearest.normal = -direction;
             }
             return found;
         }

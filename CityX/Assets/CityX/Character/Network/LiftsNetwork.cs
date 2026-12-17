@@ -16,6 +16,9 @@ namespace CityX.Character
         public int Building;
         public int Floor;
         public byte Ask;
+
+        /// <summary>From the server: where its own lift goes now that this has been done, and after that (Lifts.ErrandOf).</summary>
+        public int Target, Waiting;
     }
 
     /// <summary>A joining player asking where the lifts are.</summary>
@@ -102,6 +105,7 @@ namespace CityX.Character
             }
             // (A host's own press has been done here already: doing it again changes nothing, and the others still have to hear of it.)
             Lifts.Shared.Do(lift, message.Floor, (LiftAsk)message.Ask, Time.time);
+            (message.Target, message.Waiting) = Lifts.Shared.ErrandOf(lift);
             Session.ServerManager.Broadcast(message);
         }
 
@@ -132,9 +136,9 @@ namespace CityX.Character
         private void OnUseAtClient(LiftMessage message, Channel channel)
         {
             UsesHeard++;
-            if (Acceptable(message, out LiftPlan lift))
+            if (Acceptable(message, out LiftPlan lift) && (Session == null || !Session.IsServerStarted))   // a host's lifts are the server's own
             {
-                Lifts.Shared.Do(lift, message.Floor, (LiftAsk)message.Ask, Time.time);
+                Lifts.Shared.Hear(lift, message.Floor, (LiftAsk)message.Ask, message.Target, message.Waiting, Time.time);
             }
         }
 

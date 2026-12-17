@@ -135,6 +135,34 @@ namespace CityX.Tests
             Assert.Greater(reloadsAnnounced, 0, "his reload was not announced: other players would see the magazine fill by itself");
         }
 
+        /// <summary>His magazine change stood still while he was staggered or ran for cover: begun with rounds left in it, it was never finished and he never shot again.</summary>
+        [UnityTest]
+        public IEnumerator HitAndDrivenToCoverWhileHeReloadsHeFinishesItOnTheWay()
+        {
+            (ShootaBrain shoota, PlayerVitals player) = Stage(18.0f);
+            for (int i = 0; i < 60 * 20 && shoota.State != ShootaState.Reload; i++)
+            {
+                yield return null;
+            }
+            Assert.AreEqual(ShootaState.Reload, shoota.State, "setup: with nothing to hide behind he never reloaded where he stood");
+
+            Box(new Vector3(-4.0f, 1.0f, 3.0f), new Vector3(3.0f, 2.0f, 1.0f));
+            Physics.SyncTransforms();
+            float longest = shoota.GetComponentInChildren<PistolWeapon>().Profile.EmptyReloadSeconds + 0.5f;
+            bool ran = false;
+            for (int i = 0; i < longest * 60.0f && shoota.Magazine < 30; i++)
+            {
+                if (!ran && i % 30 == 0)
+                {
+                    ((IDamageable)shoota.GetComponent<PlayerVitals>()).ApplyHit(1.0f, player.transform.position, 0.2f);
+                }
+                yield return null;
+                ran |= shoota.State == ShootaState.TakeCover;
+            }
+            Assert.IsTrue(ran, "setup: hit in the open, he did not run for the crate");
+            Assert.AreEqual(30, shoota.Magazine, "his magazine change did not go on");
+        }
+
         /// <summary>
         /// The real player with the Combat Sword, driven as the input reader drives it: facing the Shoota, running at him when he is out of
         /// reach, and within it clicking for a light every frame <paramref name="clicking"/> says so.

@@ -272,6 +272,42 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>BACK from the character list of a game joined or hosted went to the menu still in it: SINGLEPLAYER then listed the friend's characters, not this PC's.</summary>
+        [UnityTest]
+        public IEnumerator BackFromASharedGamesCharacterListLeavesItAndGoesBackToThisPcsCharacters()
+        {
+            _bootstrap.Begin(GameMode.HostedWorld, ArgsOnFreshPort());
+            yield return WaitUntil(() => _networkManager.IsHostStarted, "the hosted world to come up");
+
+            bool firstStartWas = TitleScreen.BeltOnFirstStart;
+            TitleScreen.BeltOnFirstStart = false;
+            var title = new GameObject("Title");
+            var panel = new GameObject("Multiplayer");
+            try
+            {
+                panel.SetActive(false);
+                panel.transform.SetParent(title.transform, false);
+                var screen = title.AddComponent<TitleScreen>();
+                var friends = panel.AddComponent<TitleMultiplayerView>();
+                friends.Bootstrap = _bootstrap;
+                friends.Title = screen;
+                screen.MultiplayerPanel = panel;
+                CharacterSources.Current = new RemoteCharacterSource(_networkManager);   // as a game joined has it
+                screen.Show(TitleScreen.Panel.CharacterSelect);
+
+                screen.Back();
+                Assert.AreEqual(TitleScreen.Panel.Menu, screen.Showing);
+                Assert.AreSame(CharacterSources.ThisPc, CharacterSources.Current, "the characters are still those of the game that was left");
+                yield return WaitUntil(() => _networkManager.IsOffline, "the game that was left to end");
+            }
+            finally
+            {
+                TitleScreen.BeltOnFirstStart = firstStartWas;
+                CharacterSources.Current = null;
+                Object.DestroyImmediate(title);
+            }
+        }
+
         // --- helpers ---
 
         private static LaunchArgs ArgsOnFreshPort()

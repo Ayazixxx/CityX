@@ -96,12 +96,13 @@ namespace CityX.Tests
 
         private static Vector3 Origin(GameObject player) => player.transform.position + Vector3.up * 1.6f + player.transform.forward * 0.3f;
 
-        private static IEnumerator Hold(GameObject player, BowWeapon sling, bool held, bool aiming, float seconds)
+        /// <summary>The click held (or not) for a while; <paramref name="back"/>: aimed from that far behind the body, as from the camera, metres.</summary>
+        private static IEnumerator Hold(GameObject player, BowWeapon sling, bool held, bool aiming, float seconds, float back = 0.0f)
         {
             var locomotion = player.GetComponent<PlayerLocomotion>();
             for (float t = 0.0f; t < seconds; t += Step)
             {
-                sling.Draw(held, Origin(player), player.transform.forward, aiming, player, Step);
+                sling.Draw(held, Origin(player) - player.transform.forward * back, player.transform.forward, aiming, player, Step);
                 locomotion.Tick(new LocomotionInput { YawDegrees = player.transform.eulerAngles.y, Aiming = aiming }, Step);
                 yield return null;
             }
@@ -280,6 +281,36 @@ namespace CityX.Tests
             Assert.IsNull(pebble.StuckTo, "a pebble stuck in the body like an arrow");
             yield return Hold(player, sling, false, false, SlingshotRules.LieSeconds + 0.2f);
             Assert.IsTrue(pebble == null, "the pebble lay there for ever");
+        }
+
+        [UnityTest]
+        public IEnumerator WhoStandsBetweenTheCameraAndTheShooterIsNotHit()
+        {
+            const float back = 4.0f;
+            GameObject player = Body(Vector3.zero);
+            BowWeapon sling = Slingshot();
+            sling.OnEquip(player, ItemInstanceData.None);
+            Dummy behind = Target(new Vector3(0.0f, 1.6f, -2.0f));
+            Dummy ahead = Target(new Vector3(0.0f, 1.6f, 10.0f));
+            yield return Hold(player, sling, false, true, 0.3f, back);
+            yield return Hold(player, sling, true, true, SlingshotRules.FullDrawSeconds + 0.1f, back);
+            yield return Hold(player, sling, false, true, Step, back);
+            Assert.AreEqual(0, behind.Hits, "the one at the shooter's back was hit");
+            Assert.AreEqual(1, ahead.Hits, "the one aimed at was not");
+        }
+
+        /// <summary>A sweep that begins touching something says it met it at the world's origin: the shot and its mark were shown there.</summary>
+        [UnityTest]
+        public IEnumerator LoosedAlreadyTouchingSomeoneItHitsThemWhereItBegan()
+        {
+            GameObject player = Body(Vector3.zero);
+            Dummy touching = Target(new Vector3(20.0f, 1.6f, 20.0f));
+            Vector3 from = touching.transform.position;
+            ArrowProjectile.Loose(player.GetComponent<Archery>().PebblePrefab, from, from, Vector3.forward, 10.0f, 30.0f, 5.0f, 0.0f, player,
+                player.GetComponentsInChildren<Collider>(), false, out bool hit, out Vector3 point);
+            Assert.IsTrue(hit && touching.Hits == 1, "it went through who it was touching");
+            Assert.Less(Vector3.Distance(from, point), 0.1f, $"it hit them at {point}, not where it was loosed");
+            yield return null;
         }
 
         [UnityTest]

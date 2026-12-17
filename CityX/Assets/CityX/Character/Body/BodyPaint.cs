@@ -150,6 +150,16 @@ namespace CityX.Character
             return true;
         }
 
+        /// <summary>Nothing painted, and nothing to undo.</summary>
+        public void StartOver(Color fill)
+        {
+            FinishBucketFill();
+            ClearSelection();
+            _undo.Clear();
+            _redo.Clear();
+            Clear(fill);
+        }
+
         public void Clear(Color fill)
         {
             Color32 texel = fill;

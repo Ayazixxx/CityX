@@ -357,6 +357,10 @@ namespace CityX.UI
                 _row.SetParent(transform, false);
             }
             GameObject body = Instantiate(BodyPrefab, _row);
+            if (body.TryGetComponent(out CharacterIdentity identity))
+            {
+                identity.StandBy();   // only looked at: left the character last played, it saved that one as it was over whatever the pencil had changed
+            }
             body.name = $"Figure_{slot}_{character.Name}";
             body.transform.localPosition = new Vector3(-Along(slot), 0.0f, 0.0f);
             body.transform.localRotation = Quaternion.identity;

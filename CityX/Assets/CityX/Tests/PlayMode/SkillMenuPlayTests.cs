@@ -259,9 +259,10 @@ namespace CityX.Tests
             yield return null;
 
             SkillMenuView menu = SkillMenuView.Show(bodySkills, playerInput, null);
-            Assert.IsFalse(playerInput.enabled, "the player stands still while the menu is open");
+            Assert.IsTrue(playerInput.IsHeld, "the keys move the player while the menu is open");
+            Assert.IsTrue(playerInput.enabled, "switched off, the body hangs in the air and no enemy sees a player in it");
             menu.Close();
-            Assert.IsTrue(playerInput.enabled);
+            Assert.IsTrue(playerInput.TakesKeys);
             Assert.IsFalse(SkillMenuView.IsAnyOpen);
             Assert.AreEqual(Time.frameCount, SkillMenuView.ClosedOnFrame);
         }

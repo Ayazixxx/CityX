@@ -101,9 +101,11 @@ namespace CityX.Character
         /// <summary>As it was; whatever has been given another look meanwhile keeps that.</summary>
         private void Uncover()
         {
-            foreach (Covered covered in _covered)
+            // Newest first: a piece given another look meanwhile was covered a second time, and the last of its looks is the one it has now.
+            for (int i = _covered.Count - 1; i >= 0; i--)
             {
-                if (covered.Renderer != null && covered.Renderer.sharedMaterial == _material)
+                Covered covered = _covered[i];
+                if (covered.Renderer != null && covered.Renderer.sharedMaterial != null && covered.Renderer.sharedMaterial.shader == _material.shader)   // (or a copy of it, its colour set meanwhile)
                 {
                     covered.Renderer.sharedMaterials = covered.Was;
                 }

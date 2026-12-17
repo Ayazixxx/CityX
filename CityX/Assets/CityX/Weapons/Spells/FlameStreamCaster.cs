@@ -137,6 +137,7 @@ namespace CityX.Weapons
             float tick = CombatTuning.DamageFor(FlameStreamRules.DamagePerTick, spellPower) * flame;
 
             _inStream.Clear();
+            Vector3 chest = HealingBeamCaster.ChestOf(this);   // (not the staff's head: that goes through a wall its bearer stands at)
             Vector3 centre = from + direction * (reach * 0.5f);
             foreach (Collider collider in Physics.OverlapSphere(centre, reach * 0.5f, ~0, QueryTriggerInteraction.Ignore))
             {
@@ -145,7 +146,7 @@ namespace CityX.Weapons
                 {
                     continue;
                 }
-                if (!FlameStreamRules.InStream(from, direction, collider.bounds.center, reach))
+                if (!FlameStreamRules.InStream(from, direction, collider.bounds.center, reach) || BlowPath.IsWalled(chest, collider.bounds.center, transform))
                 {
                     continue;
                 }

@@ -394,6 +394,7 @@ namespace CityX.Character
         public void Tick(float deltaTime)
         {
             TickGuard();
+            _verdicts?.Tick(deltaTime);
             if (_heavyFollowUpRemaining > 0.0f)
             {
                 _heavyFollowUpRemaining = Mathf.Max(0.0f, _heavyFollowUpRemaining - deltaTime);
@@ -691,6 +692,7 @@ namespace CityX.Character
                 {
                     continue;
                 }
+                (_verdicts ??= new RelayVerdicts(OnRemoteVerdict)).Watch(contact.Target, response);
 
                 Landed?.Invoke(contact.Target, damage);
                 connected = true;
@@ -721,16 +723,9 @@ namespace CityX.Character
                 }
             }
 
-            // THE PUNISH. Whoever threw a punch into a timed block is locked out
-            // for a second -- which is the actual reward for blocking. Without
-            // it a block would just be a worse dodge, still eating a quarter of
-            // the damage and giving nothing back.
-            if (blocked && _vitals != null)
+            if (blocked)
             {
-                _vitals.Stun(CombatTuning.BlockStunSeconds);
-                _swingRemaining = 0.0f;
-                _windowRemaining = 0.0f;
-                _nextStage = 0;
+                PunishedForABlock();
             }
 
             // ONLY BARE FISTS BREAK WINDOWS -- the ground truth's own bottle-
@@ -746,6 +741,33 @@ namespace CityX.Character
             {
                 PlayImpact();
                 EquippedWeapon?.RegisterLandedMeleeHit();
+            }
+        }
+
+        /// <summary>
+        /// THE PUNISH. Whoever threw a punch into a timed block is locked out for a second, which is the actual reward for blocking: without it
+        /// a block would just be a worse dodge, still eating a quarter of the damage and giving nothing back.
+        /// </summary>
+        private void PunishedForABlock()
+        {
+            if (_vitals == null)
+            {
+                return;
+            }
+            _vitals.Stun(CombatTuning.BlockStunSeconds);
+            _swingRemaining = 0.0f;
+            _windowRemaining = 0.0f;
+            _nextStage = 0;
+        }
+
+        private RelayVerdicts _verdicts;
+
+        /// <summary>What another player's own body made of a punch that landed on their copy here. Public so a test can hand one in without a network.</summary>
+        public void OnRemoteVerdict(HitResponse response)
+        {
+            if (response == HitResponse.Blocked)
+            {
+                PunishedForABlock();
             }
         }
 

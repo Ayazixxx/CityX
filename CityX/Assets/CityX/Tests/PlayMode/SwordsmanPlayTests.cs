@@ -258,6 +258,24 @@ namespace CityX.Tests
             Assert.AreEqual(SoulsPhase.Idle, his.Phase, "lying limp, his cut is still under way: it goes on when he is back on his feet");
         }
 
+        /// <summary>Somebody on the roof over his head is out of his reach: over the ground alone they were at arm's length, and he cut the air under them.</summary>
+        [UnityTest]
+        public IEnumerator HeDoesNotSwingAtSomebodyOnTheRoofOverhead()
+        {
+            SwordsmanBrain brain = Build(seed: 424242);
+            _player.transform.position = new Vector3(0.0f, 5.0f, 4.5f);   // (nothing steps this body: it stays up there)
+            Physics.SyncTransforms();
+            Assert.IsNotNull(brain.Combat, "the swordsman's sword did not equip");
+            int cuts = 0;
+            brain.Combat.AttackStarted += attack => cuts++;
+            for (float clock = 0.0f; clock < 8.0f; clock += Dt)
+            {
+                yield return null;
+            }
+            Assert.AreNotEqual(DuelistState.Idle, brain.State, "setup: he is not after anybody");
+            Assert.AreEqual(0, cuts, "he swung at somebody five metres over his head");
+        }
+
         [UnityTest]
         public IEnumerator HeCanBeBeatenAndPaysXp()
         {

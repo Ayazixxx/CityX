@@ -283,6 +283,47 @@ namespace CityX.World
             return true;
         }
 
+        /// <summary>What a lift is about: where it is going (or stands), and where it is asked for after that (-1: nowhere).</summary>
+        public (int Target, int Waiting) ErrandOf(LiftPlan plan) =>
+            _cars.TryGetValue(plan.Id, out Car car) ? (car.Target, car.Waiting) : (plan.HomeFloor, -1);
+
+        /// <summary>
+        /// What the server says was done at a lift, and where its own goes now (<see cref="ErrandOf"/>): done here too, and the lift here goes where the
+        /// server's goes. Two players who call one to two storeys in the same moment each have their own done first, and the cabin was at one storey for
+        /// the one and at another for the other from then on.
+        /// </summary>
+        public void Hear(LiftPlan plan, int floor, LiftAsk ask, int target, int waiting, float now)
+        {
+            // Gone on already to the storey the server's still waits with: a moment ahead, not astray.
+            bool ahead = plan != null && FloorOf(plan) == target && TargetOf(plan) == waiting;
+            Do(plan, floor, ask, now);
+            if (plan == null || ahead || target < 0 || target >= plan.Floors || waiting < -1 || waiting >= plan.Floors || !plan.Powered)
+            {
+                return;
+            }
+            Car car = CarOf(plan);
+            car.Waiting = waiting;
+            if (car.Target == target)
+            {
+                return;
+            }
+            if (car.Phase == LiftPhase.Moving)
+            {
+                car.Target = target;
+                car.Arrived = false;
+                Begin(car, car.Floor == target ? LiftPhase.Opening : LiftPhase.Moving, now);
+            }
+            else
+            {
+                Send(car, target, now);
+            }
+            if (!_busy.Contains(car))
+            {
+                _busy.Add(car);
+            }
+            Changed?.Invoke(plan.Id);
+        }
+
         /// <summary>Does it on this machine (a player here, or heard from another machine). False: it cannot be done, or changes nothing.</summary>
         public bool Do(LiftPlan plan, int floor, LiftAsk ask, float now)
         {

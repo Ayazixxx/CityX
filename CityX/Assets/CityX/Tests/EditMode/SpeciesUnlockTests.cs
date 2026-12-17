@@ -32,7 +32,7 @@ namespace CityX.Tests
             _made.Clear();
         }
 
-        private PlayerSkills Somebody(string species, int level = 1)
+        private PlayerSkills Somebody(string species, int level = 1, params string[] toldOf)
         {
             var go = new GameObject(species);
             _made.Add(go);
@@ -42,7 +42,7 @@ namespace CityX.Tests
             PlayerSkills skills = PlayerSkills.On(go);
             skills.Bind();
             CharacterSave save = CharacterSave.Create("Somebody", Color.white);
-            (save.Species, save.Level) = (species, level);
+            (save.Species, save.Level, save.SpeciesSkillsToldOf) = (species, level, toldOf.ToList());
             skills.Load(save);
             return skills;
         }
@@ -88,7 +88,7 @@ namespace CityX.Tests
         [Test]
         public void ItIsThereWhenTheCharacterIsLoadedAndNeverSaved()
         {
-            PlayerSkills lizard = Somebody(Species.Lizard, level: 12);
+            PlayerSkills lizard = Somebody(Species.Lizard, 12, SpeciesSkills.ThickScales);
             Assert.IsTrue(lizard.Knows(SpeciesSkills.ThickScales));
             Assert.IsEmpty(_said, "nothing is new to somebody who had it");
             CharacterSave save = CharacterSave.Create("Somebody", Color.white);
@@ -96,6 +96,25 @@ namespace CityX.Tests
             CollectionAssert.DoesNotContain(save.LearnedSkills, SpeciesSkills.ThickScales);
             lizard.ResetAll();
             Assert.IsTrue(lizard.Knows(SpeciesSkills.ThickScales), "a reset took it away");
+        }
+
+        /// <summary>A character past the level before there was such a skill had it and was never told, nor was it on any key.</summary>
+        [Test]
+        public void SomebodyPastTheLevelIsToldOnceAndHasItOnAKey()
+        {
+            PlayerSkills lizard = Somebody(Species.Lizard, 25);
+            Assert.AreEqual(1, _said.Count(s => s.Contains("Camouflage")), "not told");
+            int slot = lizard.Bar.SlotOf(SpeciesSkills.Camouflage);
+            Assert.GreaterOrEqual(slot, 0, "it is on no key");
+
+            CharacterSave save = CharacterSave.Create("Somebody", Color.white);
+            (save.Species, save.Level) = (Species.Lizard, 25);
+            lizard.ClearSlot(slot);
+            lizard.Save(save);
+            _said.Clear();
+            lizard.Load(save);
+            Assert.IsEmpty(_said, "told again every time it is played");
+            Assert.Less(lizard.Bar.SlotOf(SpeciesSkills.Camouflage), 0, "taken off the bar, it was put back");
         }
 
         [Test]

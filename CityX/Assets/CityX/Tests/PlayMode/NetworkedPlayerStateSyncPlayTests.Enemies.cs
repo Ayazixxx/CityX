@@ -376,6 +376,7 @@ namespace CityX.Tests
                 "B's blow landed on A's summon");
             yield return null;
             Assert.AreEqual(Wraith.SummonedMaxHealth, real.Health, "B's blow hurt A's summon");
+            yield return WaitUntil(() => Mathf.Approximately(copy.Health, real.Health), "B's copy of the summon to be as healthy as A's (a wild Wraith's 18 was the most it was told)");
 #else
             Assert.Ignore("needs the editor to load the networked prefabs.");
             yield break;
@@ -581,6 +582,12 @@ namespace CityX.Tests
             EnemyLevel.Give(clawA.gameObject, 4);
             yield return WaitUntil(() => EnemyLevel.Of(clawB) == 4, "B's copy of the Claw to be told its level");
             Assert.AreEqual(((IHealthBar)clawA).MaxHealth, ((IHealthBar)clawB).MaxHealth, 0.01f, "B's copy of the Claw has a different health bar");
+
+            // Hurt, and still over what a level 1 Claw has in all, which was the most the copy was told: its bar stood near half.
+            ((IDamageable)clawA).ApplyHit(20.0f, clawA.transform.position + Vector3.forward, 0.0f);
+            Assert.Greater(clawA.Health, CrimsonClaw.MaxHealth, "setup: the Claw has no more health than one of level 1");
+            Assert.Less(clawA.Health, ((IHealthBar)clawA).MaxHealth, "setup: the blow did not hurt it");
+            yield return WaitUntil(() => Mathf.Abs(clawB.Health - clawA.Health) < 0.1f, "B's copy of the Claw to be as hurt as A's");
 #else
             Assert.Ignore("needs the editor to load the networked prefabs.");
             yield break;

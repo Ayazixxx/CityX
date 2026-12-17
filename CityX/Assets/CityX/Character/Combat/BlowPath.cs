@@ -11,6 +11,9 @@ namespace CityX.Character
         /// <summary>The last of the way to the target is not looked at, metres: its own surface is where the way ends.</summary>
         public const float EndSkinMetres = 0.05f;
 
+        /// <summary>How high a standing body's chest is above its feet, metres: where a blow is looked at from, and to.</summary>
+        public const float ChestMetres = 1.6f;
+
         /// <summary>
         /// Whether something solid stands between <paramref name="from"/> (the chest of the body striking) and <paramref name="to"/> (the
         /// point on the body struck). Bodies do not count, nor do loose things (BloodSplats.Surface's rule), nor anything of

@@ -16,6 +16,7 @@ namespace CityX.Tests
     {
         private GameObject _ground;
         private GameObject _player;
+        private GameObject _wall;
         private CrimsonClaw _claw;
 
         [SetUp]
@@ -41,7 +42,7 @@ namespace CityX.Tests
         [TearDown]
         public void TearDown()
         {
-            foreach (GameObject go in new[] { _ground, _player, _claw != null ? _claw.gameObject : null })
+            foreach (GameObject go in new[] { _ground, _player, _wall, _claw != null ? _claw.gameObject : null })
             {
                 if (go != null)
                 {
@@ -130,6 +131,28 @@ namespace CityX.Tests
             Assert.IsFalse(caught, "it caught a player who was guarding");
             Assert.IsFalse(ragdoll.IsLimp, "a player who guarded was thrown down");
             Assert.Greater(vitals.Health, PlayerVitals.BaseMaxHealth - CrimsonClaw.AttackDamage, "the guard stopped none of the blow");
+        }
+
+        [UnityTest]
+        public IEnumerator AWallBetweenThemStopsTheGrabAndTheSwipeAfterIt()
+        {
+            _wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _wall.transform.position = new Vector3(0.0f, 1.5f, 1.2f);
+            _wall.transform.localScale = new Vector3(4.0f, 3.0f, 0.2f);
+            Physics.SyncTransforms();
+            bool caught = false;
+            bool attacking = false;
+            int attacks = 0;
+            yield return Frames(2.0f * (CrimsonClaw.GrabSeconds + CrimsonClaw.AttackCooldownSeconds), () =>
+            {
+                caught |= _claw.IsHolding;
+                attacks += attacking && !_claw.IsAttacking ? 1 : 0;
+                attacking = _claw.IsAttacking;
+                return attacks >= 2;
+            });
+            Assert.AreEqual(2, attacks, "setup: it did not go for the player twice");
+            Assert.IsFalse(caught, "it caught a player through a wall");
+            Assert.AreEqual(PlayerVitals.BaseMaxHealth, _player.GetComponent<PlayerVitals>().Health, 0.001f, "it cut a player through a wall");
         }
 
         [UnityTest]

@@ -45,11 +45,9 @@ namespace CityX.Core
         /// <summary>
         /// Every saved character, newest-played first.
         ///
-        /// NEVER THROWS AND NEVER RETURNS NULL. A missing file is a new player,
-        /// and a corrupt one is a bad day that should still let them into the
-        /// game -- so both come back as an empty list with the corrupt case
-        /// logged loudly and the file left alone for inspection rather than
-        /// overwritten.
+        /// NEVER THROWS AND NEVER RETURNS NULL. A missing file is a new player.
+        /// One that cannot be read is kept aside (the next save writes over it)
+        /// and the one before it is read in its place (<see cref="BeforePath"/>).
         /// </summary>
         public List<CharacterSave> Load()
         {
@@ -59,21 +57,16 @@ namespace CityX.Core
                 return new List<CharacterSave>();
             }
 
-            Payload payload;
-            try
+            if (!TryRead(path, out Payload payload))
             {
-                payload = JsonUtility.FromJson<Payload>(File.ReadAllText(path));
-            }
-            catch (Exception error)
-            {
-                Debug.LogError($"CityX: could not read {path} -- {error.Message}. Starting with " +
-                               "no characters; the file has been left where it is.");
-                return new List<CharacterSave>();
-            }
-
-            if (payload?.Characters == null)
-            {
-                return new List<CharacterSave>();
+                KeepAside(path);
+                bool before = TryRead(BeforePath, out payload);
+                Debug.LogError($"CityX: could not read {path}. " +
+                               (before ? "The characters are as they were one save earlier." : "Starting with no characters."));
+                if (!before)
+                {
+                    return new List<CharacterSave>();
+                }
             }
 
             var characters = new List<CharacterSave>();
@@ -89,6 +82,37 @@ namespace CityX.Core
 
             characters.Sort((a, b) => b.LastPlayedUnixSeconds.CompareTo(a.LastPlayedUnixSeconds));
             return characters;
+        }
+
+        /// <summary>The file as it was one save earlier, which a save leaves behind.</summary>
+        public string BeforePath => Path + ".before";
+
+        /// <summary>False for a file that is not there, or is not one of these (cut short, or left empty by a computer that went out as it was written).</summary>
+        private static bool TryRead(string path, out Payload payload)
+        {
+            payload = null;
+            try
+            {
+                payload = File.Exists(path) ? JsonUtility.FromJson<Payload>(File.ReadAllText(path)) : null;
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning($"CityX: {path} -- {error.Message}");
+            }
+            return payload?.Characters != null;
+        }
+
+        /// <summary>A copy of a file that cannot be read, named after when it was written, so that the same one is kept once.</summary>
+        private static void KeepAside(string path)
+        {
+            try
+            {
+                File.Copy(path, $"{path}.unreadable-{File.GetLastWriteTimeUtc(path):yyyyMMdd-HHmmss}", overwrite: true);
+            }
+            catch (Exception error)
+            {
+                Debug.LogError($"CityX: could not keep a copy of {path} -- {error.Message}");
+            }
         }
 
         /// <summary>Writes the whole list. Returns whether it got to disk.</summary>
@@ -113,7 +137,7 @@ namespace CityX.Core
                 // silently fail with the temporary file left behind.
                 if (File.Exists(path))
                 {
-                    File.Replace(temporary, path, destinationBackupFileName: null);
+                    File.Replace(temporary, path, BeforePath);
                 }
                 else
                 {

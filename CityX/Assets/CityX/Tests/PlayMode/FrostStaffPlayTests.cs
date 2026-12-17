@@ -152,6 +152,27 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator WhoStandsRightBehindAWallIsNeitherHurtNorChilledThroughIt()
+        {
+            GameObject caster = Caster();
+            StaffItem staff = Staff();
+            staff.OnEquip(caster, ItemInstanceData.None);
+            GameObject behind = Spawn("Assets/CityX/Character/Player.prefab", new Vector3(0.0f, 0.0f, 6.0f), 180.0f);
+            behind.GetComponent<PlayerInputReader>().enabled = false;
+            float before = behind.GetComponent<PlayerVitals>().Health;
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = new Vector3(0.0f, 3.0f, 5.2f);
+            wall.transform.localScale = new Vector3(8.0f, 6.0f, 0.4f);
+            _made.Add(wall);
+            Physics.SyncTransforms();
+            yield return Hold(caster, staff, false, 0.2f);
+            yield return Hold(caster, staff, true, 1.0f);
+            Assert.IsTrue(caster.GetComponent<FrostSprayCaster>().IsSpraying, "setup: the staff does not spray");
+            Assert.AreEqual(before, behind.GetComponent<PlayerVitals>().Health, 0.01f, "hurt through the wall");
+            Assert.AreEqual(0.0f, behind.GetComponent<Chill>().Level, 1e-4f, "chilled through the wall");
+        }
+
+        [UnityTest]
         public IEnumerator TheSprayDoesALittleDamageAndStopsWhenLetGo()
         {
             GameObject caster = Caster();

@@ -480,6 +480,79 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>The crosshair's line begins at the camera, metres behind the body: whoever stood between the two took the shot meant for what was ahead.</summary>
+        [UnityTest]
+        public IEnumerator WhoStandsBetweenTheCameraAndTheShooterIsNotShot()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            GameObject player = Player(new Vector3(0, 0.05f, 0));
+            var behind = Player(new Vector3(0, 0.05f, -1.8f)).GetComponent<PlayerVitals>();
+            var ahead = Player(new Vector3(0, 0.05f, 6.0f)).GetComponent<PlayerVitals>();
+            float behindBefore = behind.Health, aheadBefore = ahead.Health;
+            PistolWeapon gun = Gun("Assets/CityX/Weapons/Pistol.prefab");
+            gun.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            yield return Frames(player.GetComponent<PlayerLocomotion>(), 0.5f, new LocomotionInput { GunEquipped = true });
+            Assert.IsTrue(gun.Fire(new Vector3(0.0f, 1.6f, -4.0f), Vector3.forward, true, player), "setup: it did not fire");
+            Assert.AreEqual(behindBefore, behind.Health, 0.01f, "the one at the shooter's back was shot");
+            Assert.Less(ahead.Health, aheadBefore, "the one aimed at was not");
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
+        public IEnumerator PutAwayAndTakenOutAgainAShotgunStillWaitsForItsNextShot()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            GameObject player = Player(new Vector3(0, 0.05f, 0));
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            Vector3 eye = player.transform.position + Vector3.up * 2.0f;
+            PistolWeapon gun = Gun("Assets/CityX/Weapons/Shotgun.prefab");
+            gun.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            yield return Frames(locomotion, 0.2f, new LocomotionInput { GunEquipped = true });
+            Assert.IsTrue(gun.Fire(eye, Vector3.forward, false, player), "setup: it did not fire");
+            CityX.Items.ItemInstanceData putAway = gun.GetInstanceData();
+            gun.OnUnequip(player);
+
+            PistolWeapon again = Gun("Assets/CityX/Weapons/Shotgun.prefab");
+            again.OnEquip(player, putAway);
+            Assert.IsFalse(again.Fire(eye, Vector3.forward, false, player), "taken out again, it fired at once: swapping weapons beat the wait between its shots");
+            yield return Frames(locomotion, again.Profile.FireCooldownSeconds + 2.0f * Dt, new LocomotionInput { GunEquipped = true });
+            Assert.IsTrue(again.Fire(eye, Vector3.forward, false, player), "its wait never ended");
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>The wait between shots was rounded up to whole frames: at 25 of them a second an AK fired 8 times a second, not 10.</summary>
+        [UnityTest]
+        public IEnumerator AnAutomaticGunKeepsItsRateAtALowFrameRate()
+        {
+#if UNITY_EDITOR
+            yield return World();
+            GameObject player = Player(new Vector3(0, 0.05f, 0));
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            Vector3 eye = player.transform.position + Vector3.up * 2.0f;
+            PistolWeapon gun = Gun("Assets/CityX/Weapons/AK47.prefab");
+            gun.OnEquip(player, CityX.Items.ItemInstanceData.None);
+            Time.captureFramerate = 25;
+            yield return null;
+            yield return null;
+            int shots = 0;
+            for (int frame = 0; frame < 50; frame++)
+            {
+                shots += gun.Fire(eye, Vector3.forward, false, player) ? 1 : 0;
+                locomotion.Tick(new LocomotionInput { GunEquipped = true }, Time.deltaTime);
+                yield return null;
+            }
+            Assert.AreEqual(2.0f / gun.Profile.FireCooldownSeconds, shots, 1.0f, "shots in two seconds of 25 frames each");
+#else
+            yield break;
+#endif
+        }
+
         /// <summary>
         /// BULLET TRAILS IN THE SAME SPOTS ON EVERY SCREEN (owner, 2026-11-27: "make sure bullet trails are visible and synced up in the same spots
         /// in multiplayer"): the shot goes out with how far its bullet went before it stopped, here on a board 12 m off.

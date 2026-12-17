@@ -80,6 +80,26 @@ namespace CityX.Character
             IsCrouching = held || _crouch.Ducked;
         }
 
+        /// <summary>
+        /// One step out of the crouch for a body something else has (a ladder, a wall, a vault), where nothing steps it: gone to crouched, it
+        /// stayed so all the way up, the lizard's tail before it as a shield.
+        /// </summary>
+        public void ComeOutOfTheCrouch(float deltaTime)
+        {
+            if (!IsCrouching && _crouch.Shown <= 0.0f)
+            {
+                return;
+            }
+            _crouch.Step(false, true, true, deltaTime);
+            ApplyHull();
+            IsCrouching = _crouch.Ducked;
+            if (_animator != null && _animator.runtimeAnimatorController != null)
+            {
+                _animator.SetBool(CrouchingParameter, IsCrouching);
+            }
+            ShowCrouch();
+        }
+
         /// <summary>A copy of another player's body: the same rules from the synced parameters, no room checks and no lifting (the owner's position comes over the network).</summary>
         private void FollowRemoteCrouch(float deltaTime)
         {

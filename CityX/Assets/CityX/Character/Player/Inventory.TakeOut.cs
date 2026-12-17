@@ -19,16 +19,17 @@ namespace CityX.Character
                 {
                     return false;
                 }
-                // Off into storage the usual way (the coat over it, the layers, what others see), then out of the slot it went into.
-                var emptyBefore = new bool[Storage.Length];
-                for (int i = 0; i < Storage.Length; i++) emptyBefore[i] = Storage[i].IsEmpty;
+                // Off into storage the usual way (the coat over it, the layers, what others see), then out of the slot it went into, on top of
+                // the others of its kind there or not.
+                var before = new int[Storage.Length];
+                for (int i = 0; i < Storage.Length; i++) before[i] = Storage[i].IsEmpty ? 0 : Storage[i].Count;
                 if (!UnequipToSlot(wornSlot, player))
                 {
                     return false;
                 }
                 for (int i = 0; i < Storage.Length; i++)
                 {
-                    if (emptyBefore[i] && Storage[i].ItemId == itemId)
+                    if (Storage[i].ItemId == itemId && Storage[i].Count > before[i])
                     {
                         storageIndex = i;
                         break;

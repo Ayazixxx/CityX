@@ -99,6 +99,33 @@ namespace CityX.Tests
                 "the clone still has ragdoll joints");
         }
 
+        /// <summary>The copy made to be painted woke as the character being played and, stripped, took that with it: nothing was saved on quitting from then on.</summary>
+        [UnityTest]
+        public IEnumerator ThePlayersOwnBodyIsStillTheOneThatSavesDuringARedrawAndAfter()
+        {
+            PlaySession.Begin(CharacterSave.Create("Redraw Test", Color.white), isNew: false);
+            try
+            {
+                PlayerRedrawStarter starter = MakeStarter();
+                var own = _playerObject.GetComponent<CharacterIdentity>();
+                Assert.AreSame(own, CharacterIdentity.Ours, "setup: the body is not the character being played");
+                yield return null;
+                starter.Begin();
+                yield return null;
+                yield return null;
+                Assert.AreSame(own, CharacterIdentity.Ours, "opening the redraw took the character from the body that is played");
+
+                Object.FindFirstObjectByType<CreatorOverlays>().TryGoBack();
+                yield return null;
+                Assert.IsFalse(starter.IsActive, "setup: the redraw did not close");
+                Assert.AreSame(own, CharacterIdentity.Ours);
+            }
+            finally
+            {
+                PlaySession.Clear();
+            }
+        }
+
         [UnityTest]
         public IEnumerator APaintedStrokeSurvivesSaveAndReachesCharacterSave()
         {

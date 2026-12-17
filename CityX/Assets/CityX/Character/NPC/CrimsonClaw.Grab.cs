@@ -76,7 +76,8 @@ namespace CityX.Character
             }
             Vector3 toTarget = _target.transform.position - transform.position;
             toTarget.y = 0.0f;
-            if (!InFront(toTarget, ClawHitRadius, ClawHitHalfAngleDegrees) || !WithinHeight(transform.position.y, _target.transform.position.y))
+            if (!InFront(toTarget, ClawHitRadius, ClawHitHalfAngleDegrees) || !WithinHeight(transform.position.y, _target.transform.position.y)
+                || IsWalledOff(_target.transform))
             {
                 return;
             }

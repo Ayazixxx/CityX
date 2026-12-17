@@ -114,7 +114,7 @@ namespace CityX.Character
         [ServerRpc(RequireOwnership = true)]
         private void SendAbilityToServer(double time, int abilityHash, int kind, Vector3 origin, Vector3 direction, float a, float b, int n)
         {
-            if (!IsPlausible(origin, direction, a, b, n, transform.position))
+            if (!IsPlausible(origin, direction, a, b, n, transform.position, ReachOf(abilityHash)))
             {
                 return;
             }
@@ -125,7 +125,7 @@ namespace CityX.Character
         private void BroadcastAbility(double time, int abilityHash, int kind, Vector3 origin, Vector3 direction, float a, float b, int n)
         {
             // Checked again here: a client does not trust the server's relay any further than the server trusted the sender.
-            if (!IsPlausible(origin, direction, a, b, n, transform.position))
+            if (!IsPlausible(origin, direction, a, b, n, transform.position, ReachOf(abilityHash)))
             {
                 return;
             }
@@ -153,7 +153,7 @@ namespace CityX.Character
         /// Whether an event off the wire is fit to show: every number finite and in range, the direction a direction (or nothing), and the origin
         /// near the caster's own position. Static so it can be tested without a network.
         /// </summary>
-        public static bool IsPlausible(Vector3 origin, Vector3 direction, float a, float b, int n, Vector3 casterPosition)
+        public static bool IsPlausible(Vector3 origin, Vector3 direction, float a, float b, int n, Vector3 casterPosition, float reach = MaxOriginDistanceMetres)
         {
             if (!IsFinite(origin) || !IsFinite(direction) || !IsFinite(a) || !IsFinite(b))
             {
@@ -168,8 +168,12 @@ namespace CityX.Character
             {
                 return false;
             }
-            return Vector3.Distance(origin, casterPosition) <= MaxOriginDistanceMetres;
+            return Vector3.Distance(origin, casterPosition) <= reach;
         }
+
+        /// <summary>How far from the body an event of an ability may happen.</summary>
+        private float ReachOf(int abilityHash) =>
+            _byHash.TryGetValue(abilityHash, out IReplicatedAbility ability) && ability is IFarAbility far ? far.ReachMetres : MaxOriginDistanceMetres;
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 

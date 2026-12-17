@@ -400,7 +400,7 @@ namespace CityX.Character
             {
                 WeaponAimInput.Action action = _weaponAim.Tick(
                     controls.Aim.Pressed,
-                    controls.Aim.Released,
+                    controls.Aim.Released || (_weaponAim.IsAiming && !controls.Aim.Held),   // (let go of while staggered or in a menu)
                     controls.Attack.Pressed);
                 if (_orbitCamera != null)
                 {
@@ -430,9 +430,7 @@ namespace CityX.Character
                     if (yawSource != null)
                     {
                         Vector3 direction = ThrowDirection(yawSource);
-                        Vector3 origin = transform.position + Vector3.up * (_melee.OriginHeightFraction *
-                            (_locomotion != null ? _locomotion.WorldHeight : 1.8f)) + direction * 0.5f;
-                        weapon.Throw(gameObject, origin, direction);
+                        weapon.Throw(gameObject, ThrownFrom(direction), direction);
                     }
                 }
                 // A weapon with its own aim draws itself into it and puts itself away (after the throw: a click from the aim throws from it).
@@ -536,6 +534,19 @@ namespace CityX.Character
             return busy;
         }
 
+        /// <summary>How far before the shoulder a thrown thing starts, and how far it is kept off a wall nearer than that, metres.</summary>
+        private const float ThrownReachMetres = 0.5f, ThrownClearanceMetres = 0.2f;
+
+        /// <summary>Where a thing thrown along <paramref name="direction"/> leaves the body: before the shoulder, on this side of a wall it stands at.</summary>
+        private Vector3 ThrownFrom(Vector3 direction)
+        {
+            Vector3 shoulder = transform.position + Vector3.up * (_melee.OriginHeightFraction * (_locomotion != null ? _locomotion.WorldHeight : 1.8f));
+            float reach = BloodSplats.Surface(shoulder, direction, ThrownReachMetres + ThrownClearanceMetres, transform, out RaycastHit wall)
+                ? Mathf.Max(0.0f, wall.distance - ThrownClearanceMetres)
+                : ThrownReachMetres;
+            return shoulder + direction * reach;
+        }
+
         /// <summary>
         /// Right-click held raises a thing to throw and a click from there throws it, at the crosshair (a swung weapon that can be thrown, a drink):
         /// <paramref name="mayRaise"/>, it can be raised now; <paramref name="mayKeep"/>, it can still be thrown. True while it is raised or going.
@@ -553,8 +564,7 @@ namespace CityX.Character
                 if (yawSource != null)
                 {
                     Vector3 direction = ThrowDirection(yawSource);
-                    Vector3 origin = transform.position + Vector3.up * (_melee.OriginHeightFraction *
-                        (_locomotion != null ? _locomotion.WorldHeight : 1.8f)) + direction * 0.5f;
+                    Vector3 origin = ThrownFrom(direction);
                     if (weapon != null)
                     {
                         weapon.Throw(gameObject, origin, direction);

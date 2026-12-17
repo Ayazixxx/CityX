@@ -1293,6 +1293,10 @@ namespace CityX.Character
         /// </summary>
         public int SpendStatPoints(StatId id, int count)
         {
+            if (IsDead)
+            {
+                return 0;   // a raised ceiling raises the bar: a corpse given health again was neither dead nor alive
+            }
             int spend = Mathf.Min(Mathf.Min(count, StatPoints), StatCatalog.Get(id).EndsAt - Stats[id]);   // never into a stat with no more use for them
             if (spend <= 0)
             {
@@ -1561,6 +1565,9 @@ namespace CityX.Character
             _fallForgiven = true;
             _fallForgivenAboveY = takeOffY;
         }
+
+        /// <summary>A fall stopped in the air at <paramref name="y"/> (the Rocket Boosters): the next landing counts from there, or from lower if that is already promised.</summary>
+        public void FallBrokenAt(float y) => ForgiveFallAbove(_fallForgiven ? Mathf.Min(_fallForgivenAboveY, y) : y);
 
         /// <summary>
         /// A giant's falls are measured in its own lengths (Grow, BodySizeAbility sets this to its size; 1 otherwise, and never below 1: a tiny

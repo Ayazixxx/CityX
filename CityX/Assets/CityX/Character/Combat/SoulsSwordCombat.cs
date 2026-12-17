@@ -478,9 +478,6 @@ namespace CityX.Character
         [Tooltip("Seconds from the guard coming up during which a blow is parried outright: no damage, no stamina, the attacker staggered. Tap to parry, hold to block.")]
         public float PerfectGuardSeconds = 0.2f;
 
-        [Tooltip("Seconds a hit on another player's copy waits for the owner's verdict (parried, rolled) before it is taken as landed for good.")]
-        public float VerdictTimeoutSeconds = 2.0f;
-
         public LayerMask TargetLayers = ~0;
 
         /// <summary>
@@ -849,7 +846,7 @@ namespace CityX.Character
             SetBlockHeld(false);
             _equipped = false;
             _sword = null;
-            ForgetVerdicts();
+            _verdicts?.Forget();
             if (_vitals != null)
             {
                 _vitals.HyperArmour = false;
@@ -995,16 +992,17 @@ namespace CityX.Character
                         _bufferRemaining = 0.0f;
                     }
                     _blocking = true;
-                    _vitals.BlockDrainsStamina = true;
-                    _vitals.BlockStaminaPerDamage = GuardStaminaPerDamage;
-                    _vitals.GuardBreakStunSeconds = GuardBreakStunSeconds;
                     // The guard's first instant parries: a blow caught now costs nothing and leaves the attacker open.
                     _vitals.BeginPerfectGuard(PerfectGuardSeconds);
                     PlayBlockPose();
                 }
                 // Re-raised every frame, so the block lasts exactly as long as
-                // the button does rather than timing out after 0.7s.
+                // the button does rather than timing out after 0.7s. What it costs is said every frame too: the bare-handed guard, coming
+                // down a frame after a sword was drawn out of it, took the cost away and left a guard that nothing wore down.
                 _vitals.StartBlock();
+                _vitals.BlockDrainsStamina = true;
+                _vitals.BlockStaminaPerDamage = GuardStaminaPerDamage;
+                _vitals.GuardBreakStunSeconds = GuardBreakStunSeconds;
                 HoldBlockPose();
             }
             else if (_blocking)
@@ -1050,7 +1048,7 @@ namespace CityX.Character
                 return;
             }
             CarryOn(deltaTime);
-            TickVerdicts(deltaTime);
+            _verdicts?.Tick(deltaTime);
 
             // HYPER-ARMOUR: through a heavy's wind-up and active frames, blows only stagger this body once its poise is spent (PlayerVitals).
             if (_vitals != null)
@@ -1571,11 +1569,7 @@ namespace CityX.Character
                 // SOAKED BY A HELD GUARD: the defender pays stamina for it, and the blade still bounces -- you are open, a little less long.
                 Rebound(GuardReboundSeconds);
             }
-            else if (response == HitResponse.Landed && victim != null && victim.Relay is NetworkedDamage relay && relay.LastRelayWasSent)
-            {
-                // Another player's copy: "landed" is only what THIS machine saw. Their own body decides (a parry, a roll), and says so.
-                WatchVerdict(relay, relay.LastRelayedHitId);
-            }
+            (_verdicts ??= new RelayVerdicts(ApplyRemoteVerdict)).Watch(target, response);
 
             if (response == HitResponse.Landed && _current.KnocksDown && target.IsAlive)
             {
@@ -1588,31 +1582,7 @@ namespace CityX.Character
 
         // ---- verdicts from other players' bodies (PvP) ---------------------------------------------------------------------------------------
 
-        private readonly List<(NetworkedDamage relay, int hitId, float expires)> _pendingVerdicts = new List<(NetworkedDamage, int, float)>();
-        private readonly HashSet<NetworkedDamage> _watchedRelays = new HashSet<NetworkedDamage>();
-        private float _verdictClock;
-
-        private void WatchVerdict(NetworkedDamage relay, int hitId)
-        {
-            if (_watchedRelays.Add(relay))
-            {
-                relay.Verdict += OnRelayVerdict;
-            }
-            _pendingVerdicts.Add((relay, hitId, _verdictClock + VerdictTimeoutSeconds));
-        }
-
-        private void OnRelayVerdict(int hitId, HitResponse response)
-        {
-            for (int i = 0; i < _pendingVerdicts.Count; i++)
-            {
-                if (_pendingVerdicts[i].hitId == hitId)
-                {
-                    _pendingVerdicts.RemoveAt(i);
-                    ApplyRemoteVerdict(response);
-                    return;
-                }
-            }
-        }
+        private RelayVerdicts _verdicts;
 
         /// <summary>
         /// What the other player's own body did with a swing this machine saw land: PARRIED (Blocked) or soaked by a held guard (Guarded)
@@ -1640,31 +1610,6 @@ namespace CityX.Character
         {
             _vitals.Stun(seconds);
             _reboundPending = true;
-        }
-
-        private void TickVerdicts(float deltaTime)
-        {
-            _verdictClock += deltaTime;
-            for (int i = _pendingVerdicts.Count - 1; i >= 0; i--)
-            {
-                if (_pendingVerdicts[i].expires <= _verdictClock || _pendingVerdicts[i].relay == null)
-                {
-                    _pendingVerdicts.RemoveAt(i);
-                }
-            }
-        }
-
-        private void ForgetVerdicts()
-        {
-            foreach (NetworkedDamage relay in _watchedRelays)
-            {
-                if (relay != null)
-                {
-                    relay.Verdict -= OnRelayVerdict;
-                }
-            }
-            _watchedRelays.Clear();
-            _pendingVerdicts.Clear();
         }
 
         private void BeginHitStop(float multiplier = 1.0f)
@@ -1772,7 +1717,7 @@ namespace CityX.Character
         {
             Interrupt();
             SetBlockHeld(false);
-            ForgetVerdicts();
+            _verdicts?.Forget();
             if (_vitals != null)
             {
                 _vitals.HyperArmour = false;

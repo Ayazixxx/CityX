@@ -74,8 +74,17 @@ namespace CityX.Tests
         public void MoreXpThanTheTimeAllowsIsRefused()
         {
             CharacterSave before = Fresh();
-            CharacterSave after = Earn(before, 50000);
+            CharacterSave after = Earn(before, 500000);
             StringAssert.Contains("XP in", _rules.Refusal(before, after, 30.0));
+        }
+
+        /// <summary>Two of the dearest kills there are, five seconds after a save: refused when the limit was measured on level 1 enemies, and the kills were lost.</summary>
+        [Test]
+        public void KillsOfTheStrongestEnemiesJustAfterASavePass()
+        {
+            CharacterSave before = Fresh();
+            CharacterSave after = Earn(before, 2 * EnemyLevels.MostXpAKill);
+            Assert.IsNull(_rules.Refusal(before, after, 5.0));
         }
 
         [Test]
@@ -83,7 +92,7 @@ namespace CityX.Tests
         {
             CharacterSave before = Fresh();
             CharacterSave after = Copy(before);
-            after.Level = 50;
+            after.Level = 500;
             Assert.IsNotNull(_rules.Refusal(before, after, 30.0));
         }
 
@@ -193,16 +202,22 @@ namespace CityX.Tests
                 cheat.Level = 99;
                 cheat.Wearing = new List<string> { "t_shirt" };
                 cheat.HairStyle = "hyde";
-                Assert.IsFalse(service.Save(Player, cheat), "a made-up level was taken");
+                Assert.IsFalse(service.Save(Player, cheat, fromAfar: true), "a made-up level was taken");
                 CharacterSave stored = service.Play(Player, made.Id);
                 Assert.AreEqual(1, stored.Level);
                 CollectionAssert.AreEqual(new[] { "t_shirt" }, stored.Wearing, "the clothes were refused with the progress");
                 Assert.AreEqual("hyde", stored.HairStyle);
 
-                Assert.IsFalse(service.Save(Player, cheat, adminEdited: true), "a console edit passed for a player who is not an admin");
+                Assert.IsFalse(service.Save(Player, cheat, adminEdited: true, fromAfar: true), "a console edit passed for a player who is not an admin");
                 File.WriteAllText(Path.Combine(directory, CharacterDatabase.AdminsFileName), $"{{\"EveryoneIsAdmin\":false,\"Keys\":[\"{Player}\"]}}");
-                Assert.IsTrue(service.Save(Player, cheat, adminEdited: true), "an admin's console edit was refused");
+                Assert.IsTrue(service.Save(Player, cheat, adminEdited: true, fromAfar: true), "an admin's console edit was refused");
                 Assert.AreEqual(99, service.Play(Player, made.Id).Level);
+
+                // This machine's own player: the file is theirs, and nobody is cheated by it.
+                File.WriteAllText(Path.Combine(directory, CharacterDatabase.AdminsFileName), "{\"EveryoneIsAdmin\":false,\"Keys\":[]}");
+                cheat.Level = 999;
+                Assert.IsTrue(service.Save(Player, cheat), "this machine's own player's progress was judged");
+                Assert.AreEqual(999, service.Play(Player, made.Id).Level);
             }
             finally
             {

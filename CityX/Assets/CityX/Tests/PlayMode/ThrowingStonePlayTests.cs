@@ -207,6 +207,46 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator LetGoOfByAHandThatReachesThroughAWallItStaysOnThisSideOfIt()
+        {
+#if UNITY_EDITOR
+            Hold(ThrowingStoneKinds.Brick);
+            yield return Frames(30);
+            _stone.SetAiming(_body, true);
+            yield return Frames(30, aiming: true);
+
+            // Put there as the hand opens (heard before the brick hears it), its face 10 cm short of the brick: however the arm swings, it is through it.
+            const float thickness = 0.05f;
+            float face = float.NaN;
+            _body.GetComponent<BottleThrower>().Driver.Released += () =>
+            {
+                face = _stone.transform.TransformPoint(StoneShape.For(ThrowingStoneKinds.Brick).Centre).z - 0.1f;
+                var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                wall.transform.position = new Vector3(0.0f, 4.0f, face + thickness * 0.5f);
+                wall.transform.localScale = new Vector3(20.0f, 8.0f, thickness);
+                _made.Add(wall);
+                Physics.SyncTransforms();
+            };
+            _stone.Throw(_body, _body.transform.position + Vector3.up * 1.7f, Vector3.forward);
+            float farthest = float.MinValue;
+            for (int i = 0; i < 40; i++)
+            {
+                yield return Frames(1);
+                foreach (ThrownBottle thrown in Object.FindObjectsByType<ThrownBottle>(FindObjectsSortMode.None))
+                {
+                    farthest = Mathf.Max(farthest, thrown.transform.position.z);
+                }
+            }
+            Assert.Greater(face, 0.2f, "setup: the hand is not out before the body when it lets go");
+            Assert.Greater(farthest, float.MinValue, "setup: it never left the hand");
+            Assert.Less(farthest, face + thickness, "it began on the far side of the wall and flew on");
+#else
+            Assert.Ignore("needs the editor to load the prefabs.");
+            yield break;
+#endif
+        }
+
+        [UnityTest]
         public IEnumerator AnotherPlayersCopyThrowsTheSameOneAndLeavesNothingBehind()
         {
 #if UNITY_EDITOR

@@ -158,7 +158,7 @@ namespace CityX.Tests
             var identity = body.GetComponent<CharacterIdentity>();
             Assert.IsTrue(identity.Write());   // an autosave has been
             body.GetComponent<PlayerVitals>().AddXp(50);
-            CityX.UI.PauseMenuView.SaveTheCharacter();   // the first thing Quit To Title does
+            yield return LastSave.Sent();   // the first thing Quit To Title does
             Assert.AreEqual(50, LocalServer.Characters.List(PlayerKey.Local)[0].Experience, "what was earned since the last autosave was not saved");
         }
 

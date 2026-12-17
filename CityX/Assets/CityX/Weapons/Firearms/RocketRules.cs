@@ -36,6 +36,9 @@ namespace CityX.Weapons
         /// <summary>The round's girth for what it strikes, metres (the warhead's).</summary>
         public const float Radius = 0.09f;
 
+        /// <summary>Fired with the nose through a wall, the round starts this far on the near side of it, metres.</summary>
+        public const float ClearOfAWallMetres = 0.2f;
+
         /// <summary>The back-blast: how far behind the launcher it reaches, the half-angle of its cone, the most it hurts and how hard it throws.</summary>
         public const float BackblastMetres = 5.0f;
 

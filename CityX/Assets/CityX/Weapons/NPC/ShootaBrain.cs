@@ -303,6 +303,10 @@ namespace CityX.Weapons
                 return;
             }
             LocomotionInput input = stunned ? Stand() : Act(state, sees, reloading, deltaTime);
+            if (_reloadStarted && (stunned || state != ShootaState.Reload))
+            {
+                TickReload();   // a magazine change goes on while he is hit or runs for cover: left standing, he never shot again
+            }
             _sinceShot += deltaTime;
             _locomotion.Tick(input, deltaTime);
         }

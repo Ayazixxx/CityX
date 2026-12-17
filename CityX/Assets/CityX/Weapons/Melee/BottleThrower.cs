@@ -215,6 +215,7 @@ namespace CityX.Weapons
         public ThrownBottle Throw(GameObject prefab, string itemId, BottleWeapon.DurabilityState stage, Vector3 from, Quaternion rotation, Vector3 velocity,
             float damage)
         {
+            from = OnThisSideOfAWall(from);
             var vitals = GetComponent<PlayerVitals>();
             ThrownBottle thrown = ThrownBottle.Spawn(prefab, from, rotation, velocity, vitals != null ? vitals.MeleePower : 0,
                 GetComponentsInChildren<Collider>(), vitals != null ? vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f, gameObject, false,
@@ -225,6 +226,20 @@ namespace CityX.Weapons
                 Fired?.Invoke(new AbilityEvent(Thrown, from, velocity.normalized, velocity.magnitude, (float)stage, Mathf.Max(0, System.Array.IndexOf(Throwables, itemId))));
             }
             return thrown;
+        }
+
+        /// <summary>How far before a wall a thing starts that is thrown by a hand reaching through it, metres.</summary>
+        private const float ClearOfAWallMetres = 0.2f;
+
+        /// <summary>Where a thing let go of at <paramref name="hand"/> starts: an arm stretched out at a wall has its hand on the wall's far side.</summary>
+        private Vector3 OnThisSideOfAWall(Vector3 hand)
+        {
+            Vector3 chest = HealingBeamCaster.ChestOf(this);
+            Vector3 way = hand - chest;
+            float reach = way.magnitude;
+            return reach > 0.01f && BloodSplats.Surface(chest, way / reach, reach, transform, out RaycastHit wall)
+                ? chest + way * (Mathf.Max(0.0f, wall.distance - ClearOfAWallMetres) / reach)
+                : hand;
         }
 
         /// <summary>What <paramref name="itemId"/> is in the air, or null.</summary>

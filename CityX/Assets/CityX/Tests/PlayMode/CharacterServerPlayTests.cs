@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using CityX.Character;
 using CityX.Core;
 using CityX.Net;
 using FishNet.Managing;
@@ -28,6 +29,7 @@ namespace CityX.Tests
         public IEnumerator TearDown()
         {
             LogAssert.ignoreFailingMessages = true;
+            CharacterSources.Current = null;
             _remote?.Dispose();
             foreach (NetworkManager m in _managers)
             {
@@ -117,16 +119,17 @@ namespace CityX.Tests
             served.Experience = 60;
             served.Wearing = new List<string> { "t_shirt" };
             _remote.Save(served, adminEdited: false);
-            yield return WaitUntil(() => LocalServer.Characters.List(PlayerKey.Local).Exists(c => c.Id == made.Id && c.Experience == 60),
-                "the save to reach the server's storage");
+            Assert.AreEqual(1, _remote.SavesOnTheWay, "a save just sent does not count as on its way");
+            yield return WaitUntil(() => _remote.SavesOnTheWay == 0, "the server to say it has the save");
+            Assert.AreEqual(60, LocalServer.Characters.Play(PlayerKey.Local, made.Id).Experience, "the server said it had a save it has not");
             CollectionAssert.AreEqual(new[] { "t_shirt" }, LocalServer.Characters.Play(PlayerKey.Local, made.Id).Wearing);
 
-            // Making it up: level 50 from nowhere, over the network. The server keeps level 1 (step 2), but takes the new look.
+            // Making it up: level 500 from nowhere, over the network. The server keeps level 1 (step 2), but takes the new look.
             Assert.IsNotNull(CharacterService.Rules, "the server's progress rules were not installed as the game loaded");
-            served.Level = 50;
-            served.HairStyle = "hyde";
+            served.Level = 500;
+            served.HairStyle = "dreads";
             _remote.Save(served, adminEdited: false);
-            yield return WaitUntil(() => LocalServer.Characters.Play(PlayerKey.Local, made.Id).HairStyle == "hyde", "the second save to arrive");
+            yield return WaitUntil(() => LocalServer.Characters.Play(PlayerKey.Local, made.Id).HairStyle == "dreads", "the second save to arrive");
             Assert.AreEqual(1, LocalServer.Characters.Play(PlayerKey.Local, made.Id).Level, "the server took a made-up level");
 
             // The bag (step 3b): an AK-47 from nowhere is taken out; once the server hands this player one (a dropped item picked up), it is kept.
@@ -144,12 +147,29 @@ namespace CityX.Tests
             yield return WaitUntil(() => LocalServer.Characters.Play(PlayerKey.Local, made.Id).HairStyle == "hyde", "the bag's second save to arrive");
             Assert.AreEqual(1, LocalServer.Characters.Play(PlayerKey.Local, made.Id).Bag.Count, "the AK-47 the server handed this player was taken out");
 
+            // Leaving the game waits for the last save to have arrived.
+            yield return WaitUntil(() => _remote.SavesOnTheWay == 0, "the bag's saves to be answered");
+            CharacterSources.Current = _remote;
+            served.HairStyle = "none";
+            _remote.Save(served, adminEdited: false);
+            yield return LastSave.Sent();
+            Assert.AreEqual(0, _remote.SavesOnTheWay, "leaving did not wait for the last save");
+            Assert.AreEqual("none", LocalServer.Characters.Play(PlayerKey.Local, made.Id).HairStyle);
+
             bool deleted = false;
             answered = false;
             _remote.Delete(made.Id, ok => { deleted = ok; answered = true; });
             yield return WaitUntil(() => answered, "the server to delete the character");
             Assert.IsTrue(deleted);
             Assert.IsEmpty(LocalServer.Characters.List(PlayerKey.Local));
+
+            // And not for ever: the friend may have gone first.
+            server.ServerManager.StopConnection(true);
+            _remote.Save(served, adminEdited: false);
+            float leaving = Time.realtimeSinceStartup;
+            yield return LastSave.Sent();
+            Assert.Less(Time.realtimeSinceStartup - leaving, TimeoutSeconds, "leaving a game that has ended takes far too long");
+            Assert.AreEqual(1, _remote.SavesOnTheWay, "setup: somebody answered a save after the server had gone");
         }
     }
 }

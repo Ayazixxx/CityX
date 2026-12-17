@@ -35,6 +35,14 @@ namespace CityX.Character
         /// <summary>The most an enemy can be (what the network accepts).</summary>
         public const int Highest = 999;
 
+        /// <summary>The highest the world itself gives one (AreaLevels), and the most XP the dearest of them pays at level 1 (the giant).</summary>
+        public const int HighestInTheWorld = CityX.World.AreaLevels.SurfaceTop + CityX.World.AreaLevels.Spread;
+
+        public const int DearestXp = 400;
+
+        /// <summary>The most one kill can pay, which the checks on what a kill is said to have paid must let by.</summary>
+        public const int MostXpAKill = DearestXp * HighestInTheWorld;
+
         public static int LevelsAbove(int level) => System.Math.Max(0, level - 1);
 
         public static int HealthPoints(int level) => LevelsAbove(level) * HealthPointsPerLevel;

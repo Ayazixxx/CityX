@@ -469,6 +469,32 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>
+        /// Gasoline a street from who spilled it is on the other player's ground too, as a fire lit there by a fireball is. (The machines share
+        /// one scene and its ground here: what B is shown is poured on top of A's.)
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FireDownTheStreetFromAPlayerIsShownToTheOther()
+        {
+#if UNITY_EDITOR
+            yield return BringUpTwoPlayers();
+            Vector3 downTheStreet = new Vector3(0.0f, 0.0f, NetworkedAbilitySync.MaxOriginDistanceMetres + 30.0f);
+            try
+            {
+                Assert.IsTrue(FireScene.Pour(downTheStreet, 0.2f), "setup: no ground there");
+                yield return WaitUntil(() => FireScene.Instance.Field.LitresUnder(downTheStreet) > 0.3f, "B to be shown the gasoline");
+            }
+            finally
+            {
+                FireScene.Clear();
+                Object.DestroyImmediate(FireScene.Instance.gameObject);
+            }
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         // --- helpers ---
 
         private static IEnumerator WaitUntil(System.Func<bool> condition, string what)

@@ -60,6 +60,24 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>On a ladder or a wall nothing steps the crouch: gone to crouched, the tail stayed before the body, and stopped every blow, all the way up.</summary>
+        [UnityTest]
+        public IEnumerator SomethingElseHavingTheBodyTheTailGoesBack()
+        {
+            PlayerVitals lizard = Body(Species.Lizard, Vector3.zero);
+            yield return Hold(lizard, true, 1.0f);
+            var tail = lizard.GetComponent<TailShield>();
+            Assert.Greater(tail.Raised, 0.9f, "setup: crouched, it is not raised");
+            var locomotion = lizard.GetComponent<PlayerLocomotion>();
+            for (float t = 0.0f; t < 1.0f; t += Frame)
+            {
+                locomotion.ComeOutOfTheCrouch(Frame);   // what PlayerInputReader does on a ladder
+                yield return null;
+            }
+            Assert.IsFalse(locomotion.IsCrouching, "it is still crouched");
+            Assert.Less(tail.Raised, 0.1f, "the tail is still before it");
+        }
+
         private static HitResponse Shoot(PlayerVitals body, float amount, Vector3 toward)
         {
             return DamageContext.Strike(body, amount, body.transform.position + toward * 8.0f + Vector3.up * 1.5f, 0.0f, DamageKind.Bullet, 0.0f);

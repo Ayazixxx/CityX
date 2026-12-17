@@ -128,24 +128,24 @@ namespace CityX.Character
                 return;
             }
             _lastSentHealth = _claw.Health;
-            SendHealthToServer(_claw.Health);
+            SendHealthToServer(_claw.Health / ((IHealthBar)_claw).MaxHealth);
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SendHealthToServer(float health)
+        private void SendHealthToServer(float share)
         {
-            if (!float.IsNaN(health) && !float.IsInfinity(health))
+            if (!float.IsNaN(share) && !float.IsInfinity(share))
             {
-                BroadcastHealth(Mathf.Clamp(health, 0.0f, CrimsonClaw.MaxHealth));
+                BroadcastHealth(Mathf.Clamp01(share));
             }
         }
 
         [ObserversRpc(ExcludeOwner = true, BufferLast = true)]
-        private void BroadcastHealth(float health)
+        private void BroadcastHealth(float share)
         {
             if (_claw != null)
             {
-                _claw.SetHealthFromNetwork(health);
+                _claw.SetHealthFromNetwork(share * ((IHealthBar)_claw).MaxHealth);
             }
         }
     }

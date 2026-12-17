@@ -866,6 +866,22 @@ namespace CityX.Character
         /// </summary>
         public bool HasEdits => (_paint != null && _paint.CanUndo) || _pupil.CanUndo;
 
+        /// <summary>A bare body again: what was thrown away is not on the next one begun.</summary>
+        public void StartOver()
+        {
+            if (_paint == null)
+            {
+                return;
+            }
+            Release();
+            SetSpecies(Core.Species.Human);
+            _paint.StartOver(EraseColour);
+            SetFace(Core.FaceLook.None);
+            SetHairStyle(CharacterHair.None);
+            SetBeard(CharacterHair.None);
+            SetHairColour(CharacterHair.HairColour);
+        }
+
         public bool CanUndo => _paint != null && _paint.CanUndo;
 
         public bool CanRedo => _paint != null && _paint.CanRedo;

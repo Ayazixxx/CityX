@@ -163,6 +163,27 @@ namespace CityX.Tests
             Assert.AreNotEqual(CamouflageLook.ShaderName, BodySurface.Skin(copy.transform).sharedMaterial.shader.name);
         }
 
+        /// <summary>Given another look meanwhile (something dyed, a coat put on), it has that one after, not the one it had when it hid, and is not left see-through.</summary>
+        [UnityTest]
+        public IEnumerator WhatWasGivenAnotherLookMeanwhileKeepsIt()
+        {
+            GameObject lizard = Body(Species.Lizard, Vector3.zero);
+            yield return null;
+            Renderer skin = BodySurface.Skin(lizard.transform), head = BodySurface.Head(lizard.transform);
+            Material[] hadBefore = head.sharedMaterials;
+            var camouflage = Its<CamouflageAbility>(lizard);
+            Assert.IsTrue(camouflage.TryCast());
+            var dyed = new Material(LitShader.Find());
+            skin.sharedMaterial = dyed;
+            head.material.color = Color.red;   // (its own copy of what it is hidden in)
+            for (float t = 0.0f; t < 0.4f; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(CamouflageLook.ShaderName, skin.sharedMaterial.shader.name, "dyed, it is in plain sight");
+            camouflage.Tick(CamouflageAbility.DurationSeconds);
+            Assert.AreSame(dyed, skin.sharedMaterial, "the dye is gone");
+            Assert.AreEqual(hadBefore, head.sharedMaterials, "its head stayed see-through");
+            Object.Destroy(dyed);
+        }
+
         // --- the rocket boosters ---
 
         [UnityTest]
@@ -202,6 +223,31 @@ namespace CityX.Tests
             }
             Assert.AreEqual(RocketBoosters.FuelSeconds, boosters.Fuel, 0.02f, "standing did not fill it again");
             Assert.IsFalse(boosters.IsBurning, "a key held since before lit it again");
+        }
+
+        /// <summary>A fall stopped with the boosters was charged in full on landing: from the roof, not from where they had stopped it.</summary>
+        [UnityTest]
+        public IEnumerator AFallTheyStopIsCountedFromWhereTheyStoppedIt()
+        {
+            GameObject robot = Body(Species.Robot, new Vector3(0.0f, 60.0f, 0.0f));
+            var boosters = Its<RocketBoosters>(robot);
+            var body = robot.GetComponent<PlayerLocomotion>();
+            var vitals = robot.GetComponent<PlayerVitals>();
+            yield return null;
+            float health = vitals.Health, stoppedAt = -1.0f;
+            for (int i = 0; i < 900; i++)
+            {
+                bool burn = robot.transform.position.y < 30.0f && stoppedAt < 0.0f;
+                boosters.Tick(burn && !boosters.IsBurning, burn, Step);
+                body.Tick(default, Step);
+                vitals.TickFallDamage(body.IsGrounded, robot.transform.position.y);
+                if (burn && body.VerticalVelocity >= 0.0f) stoppedAt = robot.transform.position.y;
+                if (body.IsGrounded) break;
+            }
+            Assert.Greater(stoppedAt, 1.0f, "setup: the fall was not stopped in the air");
+            Assert.IsTrue(body.IsGrounded, "setup: it never landed");
+            float charged = Mathf.Max(0.0f, stoppedAt - PlayerVitals.SafeFallDistance) * PlayerVitals.BaseMaxHealth * PlayerVitals.FallDamagePerMetreFraction;
+            Assert.AreEqual(charged, health - vitals.Health, PlayerVitals.BaseMaxHealth * 0.03f, $"the fall was stopped {stoppedAt:0.0} m up");
         }
 
         [Test]
@@ -277,6 +323,22 @@ namespace CityX.Tests
             StaffBeam beam = copy.GetComponentsInChildren<StaffBeam>().First(b => b.IsRunning);
             Assert.IsTrue(beam.Lands && beam.End.x > 3.0f, "its beam does not go where its player points it");
             Assert.AreEqual(0.0f, target.Taken, "a copy's eyes hurt somebody");
+        }
+
+        /// <summary>Knocked down they went on burning, and the neck of a body lying there was turned.</summary>
+        [UnityTest]
+        public IEnumerator KnockedDownItsLaserEyesGoOut()
+        {
+            GameObject robot = Body(Species.Robot, new Vector3(0.0f, 0.05f, 0.0f));
+            yield return null;
+            var eyes = Its<LaserEyes>(robot);
+            Assert.IsTrue(eyes.TryCast());
+            yield return null;
+            Assert.IsTrue(eyes.IsActive, "setup");
+            robot.GetComponent<Ragdoll>().Activate(Vector3.back);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(eyes.IsActive, "they burn on while it lies there");
         }
 
         private Dummy Target(Vector3 at)

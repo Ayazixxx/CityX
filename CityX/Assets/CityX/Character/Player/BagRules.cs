@@ -14,7 +14,8 @@ namespace CityX.Character
     /// slot it can be in (a weapon in a weapon slot, a pistol beside a pistol, clothes where they are worn), and a state that can be (rounds,
     /// cracks, litres no more than any item holds);</item>
     /// <item>of each item, no more than the bag the server kept held and what the server has handed the player since (a dropped item picked up,
-    /// a fallen enemy's gear: ItemsHanded). A thing from nowhere is taken out, and a stack grown from nowhere cut back.</item>
+    /// a fallen enemy's gear: ItemsHanded), one more for each thing it is what is left of that is gone (a bottle drunk empty, a fork snapped).
+    /// A thing from nowhere is taken out, and a stack grown from nowhere cut back.</item>
     /// </list>
     /// Fewer things is always fine: things are thrown, broken, dropped and used up.
     /// </summary>
@@ -37,6 +38,16 @@ namespace CityX.Character
                     Add(had, entry.ItemId, Mathf.Max(1, entry.Count));
                 }
             }
+            var said = new Dictionary<string, int>();
+            foreach (BagEntry entry in reported)
+            {
+                if (entry != null && !string.IsNullOrEmpty(entry.ItemId))
+                {
+                    Add(said, entry.ItemId, Mathf.Max(1, entry.Count));
+                }
+            }
+            int Got(string itemId) => Count(had, itemId) + handed(itemId);
+            int UsedUp(string itemId) => itemId != null ? Mathf.Max(0, Got(itemId) - Count(said, itemId)) : 0;
             var kept = new List<BagEntry>();
             var counted = new Dictionary<string, int>();
             var storageUsed = new HashSet<int>();
@@ -49,7 +60,7 @@ namespace CityX.Character
                     takenOut?.Add($"{entry?.ItemId} ({problem})");
                     continue;
                 }
-                int may = Count(had, entry.ItemId) + handed(entry.ItemId) - Count(counted, entry.ItemId);
+                int may = Got(entry.ItemId) + UsedUp(ItemRegistry.WholeOf(entry.ItemId)) - Count(counted, entry.ItemId);
                 if (may <= 0)
                 {
                     takenOut?.Add($"{entry.ItemId} (never got)");
@@ -113,7 +124,7 @@ namespace CityX.Character
             return null;
         }
 
-        /// <summary>The equipped slot can hold it: a weapon in a weapon slot, a pistol beside a pistol, anything else where it is worn.</summary>
+        /// <summary>The equipped slot can hold it: a weapon in a weapon slot, a pistol beside a pistol, a shirt under a coat, anything else where it is worn.</summary>
         private static bool Fits(BagEntry entry, ItemDefinition definition, List<BagEntry> bag)
         {
             if (Inventory.IsWeaponSlot(entry.Slot))
@@ -125,6 +136,10 @@ namespace CityX.Character
                 string main = PistolPairs.SlotOfPair(entry.Slot);
                 BagEntry beside = bag.Find(e => e != null && e.Slot == main);
                 return ItemRegistry.IsHandgun(entry.ItemId) && beside != null && ItemRegistry.IsHandgun(beside.ItemId);
+            }
+            if (entry.Slot == TopLayers.Under)
+            {
+                return definition.EquipSlot == TopLayers.Top && !ItemRegistry.IsCoat(entry.ItemId);
             }
             return entry.Slot == definition.EquipSlot;
         }

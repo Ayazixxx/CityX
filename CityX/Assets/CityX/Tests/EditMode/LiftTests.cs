@@ -374,6 +374,64 @@ namespace CityX.Tests
 
         // ---- over the wire ----
 
+        /// <summary>Each machine does its own player's call first: one player's cabin ended at one storey and the other's at another, for good.</summary>
+        [Test]
+        public void TwoCallsInTheSameMomentEndTheSameOnEveryMachine()
+        {
+            LiftPlan lift = ALift(powered: true);
+            var server = new Lifts();
+            var one = new Lifts();
+            var other = new Lifts();
+            one.Do(lift, 3, LiftAsk.Call, 0.0f);
+            other.Do(lift, 4, LiftAsk.Call, 0.0f);
+            foreach (int called in new[] { 3, 4 })   // as they reach the server, whose word goes to both
+            {
+                server.Do(lift, called, LiftAsk.Call, 0.1f);
+                (int target, int waiting) = server.ErrandOf(lift);
+                one.Hear(lift, called, LiftAsk.Call, target, waiting, 0.2f);
+                other.Hear(lift, called, LiftAsk.Call, target, waiting, 0.2f);
+            }
+            Assert.AreEqual((3, 4), server.ErrandOf(lift), "setup: the first call to reach the server is not the one done first");
+            Assert.AreEqual((3, 4), one.ErrandOf(lift));
+            Assert.AreEqual((3, 4), other.ErrandOf(lift), "a lift sent elsewhere by its own player's call did not go where the server's went");
+            for (float now = 0.2f; now < 60.0f; now += 0.1f)
+            {
+                server.Tick(now);
+                one.Tick(now);
+                other.Tick(now);
+            }
+            Assert.AreEqual(4, server.FloorOf(lift));
+            Assert.AreEqual(4, one.FloorOf(lift));
+            Assert.AreEqual(4, other.FloorOf(lift));
+            Assert.AreEqual(LiftPhase.Shut, other.PhaseOf(lift));
+        }
+
+        /// <summary>The server's word is a moment old when it is heard: a copy that has gone on to the next storey since is not called back, one still behind goes on.</summary>
+        [Test]
+        public void ACopyAMomentAheadOfTheServersWordIsLeftAloneAndOneBehindCatchesUp()
+        {
+            LiftPlan lift = ALift(powered: true);
+            var early = new Lifts();
+            var late = new Lifts();
+            foreach (Lifts lifts in new[] { early, late })
+            {
+                lifts.Do(lift, 3, LiftAsk.Call, 0.0f);
+                lifts.Do(lift, 4, LiftAsk.Call, 0.0f);
+            }
+            float leaves = Lifts.RideSeconds(3) + Lifts.DoorSeconds + Lifts.OpenSeconds + Lifts.DoorSeconds;
+            early.Tick(leaves + 0.2f);
+            late.Tick(leaves - 0.2f);
+            Assert.AreEqual((4, -1), early.ErrandOf(lift), "setup: not gone on yet");
+            Assert.AreEqual((3, 4), late.ErrandOf(lift), "setup: gone on already");
+
+            early.Hear(lift, 4, LiftAsk.Call, 3, 4, leaves + 0.2f);
+            Assert.AreEqual((4, -1), early.ErrandOf(lift), "a cabin on its way was called back to where the server's had been");
+            late.Hear(lift, 4, LiftAsk.Call, 4, -1, leaves - 0.2f);
+            Assert.AreEqual((4, -1), late.ErrandOf(lift));
+            late.Tick(60.0f);
+            Assert.AreEqual(4, late.FloorOf(lift));
+        }
+
         [Test]
         public void TheServerRefusesALiftThatCannotExist()
         {

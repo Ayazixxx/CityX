@@ -318,6 +318,20 @@ namespace CityX.Tests
             Assert.AreEqual(string.Empty, _inventory.EquippedItemId("hand_r"));
         }
 
+        /// <summary>Taken off, the held fork goes on top of the others in the bag, not into a slot of its own: the drop then found none to take, and nothing was dropped.</summary>
+        [Test]
+        public void AHeldThingOfWhichMoreAreInTheBagCanBeTakenOut()
+        {
+            _inventory.ItemPrefabs = new[] { new Inventory.ItemPrefabEntry { ItemId = ItemRegistry.PlasticFork, Prefab = _bottlePrefab } };
+            _inventory.AddItem(ItemRegistry.PlasticFork, 3);
+            Assert.IsTrue(_inventory.EquipItemId(ItemRegistry.PlasticFork, _playerObject));
+
+            Assert.IsTrue(_inventory.TakeOut(ItemRegistry.PlasticFork, Inventory.PrimarySlot, -1, _playerObject, out _), "the held fork would not be dropped");
+            Assert.AreEqual(string.Empty, _inventory.EquippedItemId(Inventory.PrimarySlot));
+            Assert.AreEqual(3, _inventory.Storage[0].Count, "the forks in the bag are not the ones that were there");
+            Assert.IsTrue(_inventory.Storage[1].IsEmpty);
+        }
+
         [Test]
         public void UnequipToSlotWithStorageFullLeavesTheItemEquippedAndUnchanged()
         {

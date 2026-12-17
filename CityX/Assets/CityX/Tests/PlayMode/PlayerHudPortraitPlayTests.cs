@@ -316,6 +316,26 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>A coat put on while camouflaged retook it, of next to nothing, and that stayed in the corner after.</summary>
+        [UnityTest]
+        public IEnumerator HiddenItIsNotRetakenUntilThereIsSomethingToSee()
+        {
+#if UNITY_EDITOR
+            Build("none");
+            for (int i = 0; i < 4; i++) yield return null;
+            int taken = _hud.PortraitsTaken;
+            _player.GetComponent<PlayerVitals>().IsHidden = true;
+            _hud.RefreshPortrait();
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.AreEqual(taken, _hud.PortraitsTaken, "it was taken of somebody who cannot be seen");
+            _player.GetComponent<PlayerVitals>().IsHidden = false;
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.AreEqual(taken + 1, _hud.PortraitsTaken, "it was never taken after");
+#else
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator ChangingTheLookRetakesThePortrait()
         {

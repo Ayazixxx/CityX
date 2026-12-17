@@ -184,6 +184,30 @@ namespace CityX.Tests
             Assert.AreEqual(Bone(player, HumanBodyBones.Spine), item.transform.parent, "after the catch, it is not back on the back");
         }
 
+        /// <summary>With another weapon drawn while it flew, the hand still went out for it, and the body was posed for a boomerang it did not hold.</summary>
+        [UnityTest]
+        public IEnumerator PutAwayWhileItFliesItComesHomeWithoutTheHandGoingOutForIt()
+        {
+            GameObject player = Body(Vector3.zero);
+            GiantBoomerangItem item = Equip(player);
+            var thrower = player.GetComponent<BoomerangThrower>();
+            yield return null;
+            item.Throw(player, player.transform.position + Vector3.up * 1.8f, Vector3.forward);
+            yield return Wait(1.0f, () => thrower.IsOut);
+            Assert.IsTrue(thrower.IsOut, "setup: it was never thrown");
+
+            item.OnUnequip(player);
+            bool reachedOut = false;
+            yield return Wait(8.0f, () =>
+            {
+                reachedOut |= thrower.GiantMoves.IsCatching;
+                return !thrower.IsOut;
+            });
+            Assert.IsFalse(thrower.IsOut, "it never came home");
+            Assert.IsFalse(reachedOut || thrower.GiantMoves.IsCatching, "the hand went out for it");
+            Assert.AreEqual(GiantBoomerangPoseDriver.Move.None, thrower.GiantMoves.Current);
+        }
+
         /// <summary>Right-click held as it comes home (pressed while it was still out): caught, it is held in the aim, ready to throw again.</summary>
         [UnityTest]
         public IEnumerator CaughtWithRightClickHeldItIsHeldInTheAim()

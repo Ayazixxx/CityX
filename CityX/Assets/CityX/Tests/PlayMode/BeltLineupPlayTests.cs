@@ -94,6 +94,34 @@ namespace CityX.Tests
             Assert.IsNull(figure.GetComponentInChildren<CharacterIdentity>(true), "a figure could count play time or save");
         }
 
+        /// <summary>
+        /// Back at the title with the last game's character still about: a figure woke as that character and, taken apart, saved it as it had been
+        /// played, over what the list's pencil had changed since.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AFigureDoesNotSaveTheCharacterLastPlayed()
+        {
+            CharacterSave played = Character("Ayaz");
+            CharacterFile stored = LocalServer.Database.For(PlayerKey.Local);
+            stored.Add(played);
+            PlaySession.Begin(played, isNew: false);
+            try
+            {
+                CharacterSave redrawn = JsonUtility.FromJson<CharacterSave>(JsonUtility.ToJson(played));
+                redrawn.HairStyle = CharacterHair.Hyde;
+                stored.Update(redrawn);
+                _lineup.Show(new List<CharacterSave> { redrawn });
+                Assert.IsNull(CharacterIdentity.Ours, "a figure in the list is the character being played");
+                yield return Frames(3);
+                Assert.AreEqual(CharacterHair.Hyde, stored.Load().Find(c => c.Id == played.Id).HairStyle, "the redrawn look was written over");
+            }
+            finally
+            {
+                PlaySession.Clear();
+                stored.Delete(played.Id);
+            }
+        }
+
         /// <summary>A saved character's clothes are on their figure (not a weapon), on the stage's layer.</summary>
         [UnityTest]
         public IEnumerator ACharactersClothesAreOnTheirFigure()

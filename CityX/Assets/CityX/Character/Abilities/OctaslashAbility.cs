@@ -75,6 +75,7 @@ namespace CityX.Character
         private MeleeAttacker _melee;
         private PlayerLocomotion _locomotion;
         private PlayerVitals _vitals;
+        private Ragdoll _ragdoll;
         private BakedMotion _motion;
         private BakedPose _pose;
         private float _poseWeight;
@@ -89,6 +90,7 @@ namespace CityX.Character
             _melee = GetComponent<MeleeAttacker>();
             _locomotion = GetComponent<PlayerLocomotion>();
             _vitals = GetComponent<PlayerVitals>();
+            _ragdoll = GetComponent<Ragdoll>();
             _motion = BakedMotion.Load(OctaslashMove.MotionResource);
             _pose = _motion != null ? new BakedPose(_motion.Bones) : null;
             if (_pose != null)
@@ -199,9 +201,9 @@ namespace CityX.Character
                 return;
             }
             PhaseTime += deltaTime;
-            if (!_remote && (_melee == null || !_melee.HoldsSword || (_vitals != null && _vitals.IsDead)))
+            if (!_remote && (_melee == null || !_melee.HoldsSword || (_vitals != null && _vitals.IsDead) || (_ragdoll != null && _ragdoll.IsLimp)))
             {
-                End();   // the sword left the hand, or the body died: the move is over
+                End();   // the sword left the hand, or the body died or was thrown down: the move is over
                 return;
             }
 

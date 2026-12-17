@@ -1,6 +1,8 @@
+using System.Collections;
 using CityX.Character;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace CityX.Tests
 {
@@ -757,6 +759,30 @@ namespace CityX.Tests
 
             _combat.SetBlockHeld(false);
             Assert.IsFalse(_vitals.IsBlocking, "releasing the button did not drop the guard");
+        }
+
+        /// <summary>
+        /// The guard held on while a sword is drawn: the bare hands' guard comes down a frame or two later, and it took the sword guard's cost away
+        /// as it went, leaving one that nothing wore down and no blow broke.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AGuardHeldFromBareHandsOnIntoASwordStillCostsStamina()
+        {
+            var fists = _player.AddComponent<MeleeAttacker>();
+            fists.SetGuardHeld(true);
+            Assert.IsTrue(fists.IsGuarding, "setup: the fists' guard did not come up");
+            for (int i = 0; i < 40; i++)   // past the parry
+            {
+                yield return null;
+                fists.Tick(1.0f / 60.0f);
+                _combat.SetBlockHeld(true);
+                _vitals.TickHitstun(1.0f / 60.0f);
+            }
+            Assert.IsFalse(fists.IsGuarding, "setup: the fists' guard never came down");
+            float stamina = _vitals.Stamina;
+
+            Assert.AreEqual(HitResponse.Guarded, ((IDamageable)_vitals).ApplyHit(10.0f, Vector3.forward * 2.0f, 0.4f), "it does not soak a blow as a held guard");
+            Assert.Less(_vitals.Stamina, stamina, "the blow on the guard cost nothing");
         }
 
         [Test]

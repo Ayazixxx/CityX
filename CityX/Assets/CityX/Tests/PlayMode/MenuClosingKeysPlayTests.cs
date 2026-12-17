@@ -75,10 +75,8 @@ namespace CityX.Tests
             return root;
         }
 
-        [UnityTest]
-        public IEnumerator TheBagClosesWithEscapeAsWellAsI()
+        private InventoryPanelView Bag(PlayerInputReader reader, ThirdPersonCamera camera)
         {
-            PlayerInputReader reader = BareBody(out ThirdPersonCamera camera);
             var inventory = reader.gameObject.AddComponent<Inventory>();
             inventory.Storage = new Inventory.StorageSlot[Inventory.StorageSlotCount];
             GameObject panelObject = Made(new GameObject("InventoryPanel"));
@@ -90,6 +88,24 @@ namespace CityX.Tests
             panel.Inventory = inventory;
             panel.Player = reader.gameObject;
             panelObject.SetActive(true);
+            return panel;
+        }
+
+        private PlaceholderPanelView Page(PlayerInputReader reader, ThirdPersonCamera camera)
+        {
+            GameObject pageObject = Made(new GameObject("Page"));
+            var page = pageObject.AddComponent<PlaceholderPanelView>();
+            page.Root = HiddenRoot(pageObject);
+            page.InputReader = reader;
+            page.OrbitCamera = camera;
+            return page;
+        }
+
+        [UnityTest]
+        public IEnumerator TheBagClosesWithEscapeAsWellAsI()
+        {
+            PlayerInputReader reader = BareBody(out ThirdPersonCamera camera);
+            InventoryPanelView panel = Bag(reader, camera);
             yield return null;
 
             yield return Tap(_keyboard.iKey);
@@ -100,6 +116,25 @@ namespace CityX.Tests
             Assert.IsTrue(panel.IsOpen, "I no longer opens the bag");
             yield return Tap(_keyboard.iKey);
             Assert.IsFalse(panel.IsOpen, "I no longer closes the bag");
+        }
+
+        /// <summary>I pressed on another page (the stats) opened the bag over it, and the pointer was captured when the first of the two closed.</summary>
+        [UnityTest]
+        public IEnumerator IDoesNotOpenTheBagOverAnotherPage()
+        {
+            PlayerInputReader reader = BareBody(out ThirdPersonCamera camera);
+            InventoryPanelView bag = Bag(reader, camera);
+            PlaceholderPanelView page = Page(reader, camera);
+            yield return null;
+
+            page.Show("Quests", "Nothing here yet.");
+            yield return Tap(_keyboard.iKey);
+            Assert.IsFalse(bag.IsOpen, "I opened the bag over the page");
+            Assert.IsTrue(page.IsOpen);
+            yield return Tap(_keyboard.escapeKey);
+            Assert.IsFalse(page.IsOpen, "setup: the page did not close");
+            yield return Tap(_keyboard.iKey);
+            Assert.IsTrue(bag.IsOpen, "with the page closed, I does not open the bag");
         }
 
         [UnityTest]
@@ -125,11 +160,7 @@ namespace CityX.Tests
         public IEnumerator APageOfTheCMenuClosesWithCAndTheCMenuDoesNotOpen()
         {
             PlayerInputReader reader = BareBody(out ThirdPersonCamera camera);
-            GameObject pageObject = Made(new GameObject("Page"));
-            var page = pageObject.AddComponent<PlaceholderPanelView>();
-            page.Root = HiddenRoot(pageObject);
-            page.InputReader = reader;
-            page.OrbitCamera = camera;
+            PlaceholderPanelView page = Page(reader, camera);
             GameObject menuObject = Made(new GameObject("CMenu"));
             var menu = menuObject.AddComponent<PlayerMenuView>();
             menu.Root = HiddenRoot(menuObject);

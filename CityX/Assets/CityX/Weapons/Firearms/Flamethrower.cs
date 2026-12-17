@@ -169,6 +169,13 @@ namespace CityX.Weapons
         public void Tick(bool triggerHeld, Vector3 origin, Vector3 direction, GameObject wielder, float deltaTime)
         {
             IsFiring = triggerHeld;
+            if (Flame != null && wielder != null)
+            {
+                // Out of the nozzle at what the crosshair is on: from the camera, metres behind, it burned whoever stood at the wielder's back.
+                Vector3 nozzle = Flame.transform.position;
+                direction = PlayerInputReader.CrosshairDirection(nozzle, origin, direction, wielder.transform);
+                origin = nozzle;
+            }
 
             if (Flame != null)
             {
@@ -271,6 +278,7 @@ namespace CityX.Weapons
             float penetration = wielderVitals != null ? wielderVitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;
             float damageThisTick = CombatTuning.DamageFor(DamagePerSecond * deltaTime, firearmDamage) * flame;
 
+            Vector3 chest = wielder != null ? HealingBeamCaster.ChestOf(wielder.transform) : origin;
             _hitThisTick.Clear();
             foreach (Collider collider in hits)
             {
@@ -290,6 +298,10 @@ namespace CityX.Weapons
                     Vector3.Dot(toTarget.normalized, direction) < cosLimit)
                 {
                     continue;   // outside the stream's own cone
+                }
+                if (wielder != null && BlowPath.IsWalled(chest, collider.bounds.center, wielder.transform))
+                {
+                    continue;
                 }
 
                 _hitThisTick.Add(target);

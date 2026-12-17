@@ -118,6 +118,7 @@ namespace CityX.Weapons
         {
             _inSpray.Clear();
             Vector3 end = from + direction * FrostRules.Range;
+            Vector3 chest = HealingBeamCaster.ChestOf(this);   // (not the staff's head: that goes through a wall its bearer stands at)
             foreach (Collider collider in Physics.OverlapCapsule(from, end, FrostRules.Range * Mathf.Tan(FrostRules.ConeHalfAngleDegrees * Mathf.Deg2Rad) + 0.5f,
                 ~0, QueryTriggerInteraction.Ignore))
             {
@@ -126,7 +127,7 @@ namespace CityX.Weapons
                 {
                     continue;
                 }
-                if (!FrostRules.InCone(from, direction, collider.bounds.center))
+                if (!FrostRules.InCone(from, direction, collider.bounds.center) || BlowPath.IsWalled(chest, collider.bounds.center, transform))
                 {
                     continue;
                 }

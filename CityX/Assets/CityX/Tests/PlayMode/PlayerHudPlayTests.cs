@@ -192,6 +192,24 @@ namespace CityX.Tests
             Assert.IsTrue(Cursor.visible, "dying should make the cursor visible again");
         }
 
+        /// <summary>
+        /// A menu open as the player died put back, closing, the pointer it had found captured: RESPAWN could not be pressed. (Says something only
+        /// where the pointer can be captured at all, in a run with a window: see above.)
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ThePointerStaysFreeUnderTheDeathScreenWhenAMenuClosesOverIt()
+        {
+            MakeHud(out PlayerVitals vitals);
+            yield return null;
+            vitals.TakeDamage(vitals.MaxHealth);
+            yield return null;
+
+            Cursor.lockState = CursorLockMode.Locked;
+            yield return null;
+
+            Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "the pointer is captured under the death screen");
+        }
+
         [UnityTest]
         public IEnumerator PressingRespawnBringsTheBodyBack()
         {

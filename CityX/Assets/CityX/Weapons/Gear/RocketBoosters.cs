@@ -73,6 +73,9 @@ namespace CityX.Weapons
 
         void IKeyedAbility.Key(bool pressed, bool held) => Tick(pressed, held, Time.deltaTime);
 
+        /// <summary>This burn has stopped whatever fall it was lit in (or was lit on the ground).</summary>
+        private bool _holdsItUp;
+
         /// <summary>The player's own side, a frame: lit by a press (a key still down when the fuel ran out lights nothing again).</summary>
         public void Tick(bool pressed, bool held, float deltaTime)
         {
@@ -81,14 +84,17 @@ namespace CityX.Weapons
             bool able = _locomotion != null && Fuel > 0.0f && !flies && (_vitals == null || !_vitals.IsDead);
             if (able && (pressed || (IsBurning && held)))
             {
-                if (!IsBurning && _locomotion.IsGrounded && _vitals != null)
-                {
-                    _vitals.ForgiveFallAbove(transform.position.y);   // its own height never hurts, as a Super Jump's does not
-                }
+                _holdsItUp &= IsBurning;
                 Fuel = Mathf.Max(0.0f, Fuel - deltaTime);
                 // Set before PlayerLocomotion integrates the frame, whose gravity is added back here (as FlightGear does).
                 float gravity = _locomotion.Gravity * _locomotion.GravityScale * deltaTime;
-                _locomotion.SetVerticalVelocity(Climb(_locomotion.VerticalVelocity, _locomotion.IsGrounded, deltaTime) + gravity);
+                float climb = Climb(_locomotion.VerticalVelocity, _locomotion.IsGrounded, deltaTime);
+                _locomotion.SetVerticalVelocity(climb + gravity);
+                if (!_holdsItUp && climb >= 0.0f && _vitals != null)
+                {
+                    _holdsItUp = true;
+                    _vitals.FallBrokenAt(transform.position.y);   // the fall up to here is stopped, and their own height never hurts
+                }
                 _untilTold -= deltaTime;
                 if (!IsBurning || _untilTold <= 0.0f)
                 {

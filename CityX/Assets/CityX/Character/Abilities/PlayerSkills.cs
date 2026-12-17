@@ -252,20 +252,31 @@ namespace CityX.Character
         /// <summary>A species' own skills at the level there is now: a new one is said, and goes in the first empty slot of the bar if it is one to cast.</summary>
         private void TakeWhatTheLevelGives()
         {
-            var had = new HashSet<string>(Book.Learnt);
             Book.SetGiven(SpeciesSkills.At(SpeciesKey, Vitals.Level));
+            TellOfNewGifts();
+            ClearWhatIsNotKnown();
+            RaiseChanged();
+        }
+
+        /// <summary>The species' own skills this character has been told of.</summary>
+        private readonly HashSet<string> _toldOf = new HashSet<string>();
+
+        /// <summary>
+        /// Every skill of the species' own it knows and has not been told of: said, and put on the bar. Not only at the level itself: a character
+        /// may have been past it before there was such a skill.
+        /// </summary>
+        private void TellOfNewGifts()
+        {
             foreach (SpeciesSkills.Gift gift in SpeciesSkills.Of(SpeciesKey))
             {
-                if (had.Contains(gift.Skill) || !Book.Knows(gift.Skill))
+                if (gift.FromBirth || !Book.Knows(gift.Skill) || !_toldOf.Add(gift.Skill))
                 {
                     continue;
                 }
-                int slot = Bar.PlaceInFirstEmpty(gift.Skill);
+                int slot = Bar.SlotOf(gift.Skill) >= 0 ? Bar.SlotOf(gift.Skill) : Bar.PlaceInFirstEmpty(gift.Skill);
                 string name = SkillCatalog.Find(gift.Skill).Name;
                 Homes.Say(slot >= 0 ? $"Level {gift.Level}: you have learnt {name}. It is on key {Hotbar.KeyLabel(slot)}." : $"Level {gift.Level}: you have learnt {name}.");
             }
-            ClearWhatIsNotKnown();
-            RaiseChanged();
         }
 
         /// <summary>Takes skills that are not known off the bar (never a drink or food on it).</summary>
@@ -312,6 +323,8 @@ namespace CityX.Character
                 return;
             }
             SpeciesKey = Species.OrHuman(save.Species);
+            _toldOf.Clear();
+            _toldOf.UnionWith(save.SpeciesSkillsToldOf);
             if (save.SkillsVersion < CharacterSave.CurrentSkillsVersion)
             {
                 Book = SkillBook.AsBeforeTheTree();
@@ -334,6 +347,7 @@ namespace CityX.Character
                 RefundTheUnneeded(save.LearnedSkills);
                 Bar.Load(save.Hotbar);
                 ClearWhatIsNotKnown();
+                TellOfNewGifts();
             }
             RaiseChanged();
         }
@@ -356,6 +370,8 @@ namespace CityX.Character
             }
             save.SkillRanks.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
             save.Hotbar = Bar.ToList();
+            save.SpeciesSkillsToldOf = new List<string>(_toldOf);
+            save.SpeciesSkillsToldOf.Sort(System.StringComparer.Ordinal);
         }
 
         private void RaiseChanged() => Changed?.Invoke();

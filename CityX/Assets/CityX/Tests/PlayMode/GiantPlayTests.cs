@@ -110,6 +110,29 @@ namespace CityX.Tests
             Assert.AreEqual(giantVitals.MaxHealth, giantVitals.Health, 1e-3f, "the giant's own slam hurt it");
         }
 
+        /// <summary>Somebody on a roof far over its head is not within its leap, however near they are on the map.</summary>
+        [UnityTest]
+        public IEnumerator ItDoesNotLeapAtAPlayerOnARoofFarOverhead()
+        {
+            GameObject giant = Spawn("Assets/CityX/Character/Giant.prefab", Vector3.zero, 0.0f);
+            var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roof.transform.position = new Vector3(0.0f, 39.5f, 10.0f);
+            roof.transform.localScale = new Vector3(12.0f, 1.0f, 12.0f);
+            _made.Add(roof);
+            Physics.SyncTransforms();
+            Player(new Vector3(0.0f, 40.05f, 10.0f));
+            var mind = giant.GetComponent<GiantBrain>().Mind;
+            bool noticed = false, crouched = false;
+            yield return Wait(5.0f, () =>
+            {
+                noticed |= mind.Current == GiantMind.Phase.Approach;
+                crouched |= mind.Current == GiantMind.Phase.Crouch;
+                return crouched;
+            });
+            Assert.IsTrue(noticed, "setup: the giant never noticed the player");
+            Assert.IsFalse(crouched, "the giant crouched to leap at somebody forty metres over it");
+        }
+
         /// <summary>
         /// Thrown limp in the middle of its leap, its mind stayed in the leap while it lay there: the moment it was back on its feet it
         /// "landed", and the slam came with no crouch to see and run from.

@@ -246,7 +246,7 @@ namespace CityX.Character
 
         private void TickSpin(float deltaTime)
         {
-            if (EquippedWeapon == null || (_vitals != null && _vitals.IsDead))
+            if (EquippedWeapon == null || (_vitals != null && _vitals.IsDead) || (_ragdoll != null && _ragdoll.IsLimp))
             {
                 EndSpin();
                 return;
@@ -546,6 +546,7 @@ namespace CityX.Character
 
         private void OnDisable()
         {
+            _verdicts?.Forget();
             if (_spinState != SpinState.None)
             {
                 EndSpin();
@@ -605,7 +606,7 @@ namespace CityX.Character
                     continue;
                 }
 
-                if (!(contact.Target is PlayerVitals))
+                if (!(contact.Target is PlayerVitals) && !(contact.Target is IBloodless))
                 {
                     BloodBurst.Spawn(contact.Point, contact.Point - origin, 1.0f);
                 }

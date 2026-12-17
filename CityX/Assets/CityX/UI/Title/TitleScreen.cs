@@ -65,6 +65,7 @@ namespace CityX.UI
         private void OnEnable()
         {
             CityX.World.WorldMemory.Forget();   // the title screen is where one world ends and the next begins
+            CityX.Core.PlaySession.Clear();   // and nobody is being played here: the last one, left, is as it was before the list changed it
             if (Application.isPlaying)
             {
                 StartCoroutine(WakeTheCreatorOnce());
@@ -260,14 +261,20 @@ namespace CityX.UI
             {
                 return;   // Escape on the graphics page steps back to the settings
             }
+            if (_showing == Panel.CharacterSelect && MultiplayerPanel != null && MultiplayerPanel.TryGetComponent(out TitleMultiplayerView friends))
+            {
+                friends.Back();   // a game joined or hosted is left with its list: still in it, SINGLEPLAYER showed the friend's characters
+                return;
+            }
             Show(Panel.Menu);
         }
 
         private void Update()
         {
-            // Escape steps back one level; on the menu itself there is nowhere further back to go.
+            // Escape steps back one level; on the menu itself there is nowhere further back to go. In the creator it is the creator's
+            // (CreatorOverlays): it asks before a painted design is thrown away.
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && _showing != Panel.Menu)
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && _showing != Panel.Menu && _showing != Panel.Creator)
             {
                 Back();
             }

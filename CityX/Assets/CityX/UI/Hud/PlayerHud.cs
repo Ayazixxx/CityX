@@ -230,7 +230,11 @@ namespace CityX.UI
         private IEnumerator RefreshNextFrame()
         {
             _refreshPending = true;
-            yield return null;
+            do
+            {
+                yield return null;
+            }
+            while (Target != null && Target.IsHidden);   // (camouflaged, there is next to nothing of them to take)
             _refreshPending = false;
             CaptureNow();
         }
@@ -880,6 +884,16 @@ namespace CityX.UI
             else
             {
                 _cursor.Restore();
+            }
+        }
+
+        /// <summary>The pointer stays free under the death screen: a menu open as they died, closed after, put back the pointer it had found captured.</summary>
+        private void LateUpdate()
+        {
+            if (DeathScreen != null && DeathScreen.activeSelf && _bound != null && _bound.IsDead && Cursor.lockState == CursorLockMode.Locked)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
             }
         }
 

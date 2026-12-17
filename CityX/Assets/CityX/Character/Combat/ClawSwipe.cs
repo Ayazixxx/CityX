@@ -245,6 +245,11 @@ namespace CityX.Character
                 {
                     continue;   // behind or beside: the claws come down in front
                 }
+                Vector3 chest = Vector3.up * (BlowPath.ChestMetres * scale);
+                if (BlowPath.IsWalled(transform.position + chest, hit.ClosestPoint(transform.position + chest), transform))
+                {
+                    continue;
+                }
                 _cut.Add(target);
                 using (DamageContext.Cutting(true))
                 {

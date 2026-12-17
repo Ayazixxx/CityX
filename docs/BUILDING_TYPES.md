@@ -382,7 +382,9 @@ What the owner decided (above, "Elevators"), built:
   with a forced doorway steps off onto its landing (`Ladder.Landings`, `PlayerLadder.LandingAt`); at a shut one it hops back as on
   any ladder. So a dead tower is climbed from the street by forcing the ground floor's doors, and each storey wanted on the way.
 - **In a session** (`Character/Network/LiftsNetwork`): only the presses are sent (call, send, force), each machine runs the same
-  rules on them; a joining player is told where the cabins stand and which doors were forced.
+  rules on them; a joining player is told where the cabins stand and which doors were forced. With each press the server says where its own
+  cabin goes now and who waits (`Lifts.ErrandOf`), and a lift gone elsewhere follows it (`Lifts.Hear`): two calls to one lift in the same
+  moment left its cabin at different storeys for different players (2026-12-17).
 - The cabin leaves 0.3 m beside it for the ladder (`LiftPlan.Cabin`).
 - Tests: `LiftTests`, `LiftPlayTests`. Pictures: `ApartmentInteriorCapture` (flats-10 to flats-14).
 

@@ -20,13 +20,14 @@ namespace CityX.Character
     public sealed class ProgressRules : IProgressRules
     {
         /// <summary>
-        /// The most XP a second of play can earn: kills give 20-80 and a spell can take a crowd, so this is far above playing well, and far
-        /// below giving yourself thousands of levels.
+        /// The most XP a second of play can earn: kills give 20-80 times the enemy's level and a spell can take a crowd, so this is far above
+        /// playing well where the enemies are strongest, and far below giving yourself thousands of levels. (It was measured on level 1 enemies
+        /// until 2026-12-17: one strong enemy killed just after a save was more than it, and the kill was not saved.)
         /// </summary>
-        public const double XpPerSecond = 100.0;
+        public const double XpPerSecond = 100.0 * EnemyLevels.HighestInTheWorld;
 
         /// <summary>One big moment on top (a crowd caught by Self Smite).</summary>
-        public const double XpBurst = 1000.0;
+        public const double XpBurst = 1000.0 * EnemyLevels.HighestInTheWorld;
 
         /// <summary>The playtime a save may run ahead of the server's clock (the two clocks start a moment apart).</summary>
         public const double PlaytimeSlackSeconds = 5.0;

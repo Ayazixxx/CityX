@@ -72,6 +72,13 @@ namespace CityX.Character
         bool IsUrgent(AbilityEvent evt);
     }
 
+    /// <summary>An ability whose events happen further from the body than its own hands: the fire a thrown flask or a fireball lights where it lands.</summary>
+    public interface IFarAbility
+    {
+        /// <summary>How far, metres.</summary>
+        float ReachMetres { get; }
+    }
+
     public static class AbilityIds
     {
         /// <summary>

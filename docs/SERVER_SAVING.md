@@ -31,8 +31,8 @@ an admin, never everyone.
 - Only their own characters: list, play, delete, save.
 - A new character keeps only its name and look (skin, paint, hair); its id, level, stats, skills, clothes and playtime are a new one's,
   whatever the creator sent. At most `MaxCharactersPerPlayer` (20).
-- A save takes the progress, look, clothes and playtime, never a new id, name or creation time. (It still trusts the reported
-  progress: step 2.)
+- A save takes the progress, look, clothes and playtime, never a new id, name or creation time. (What a player on another machine says
+  they earned and carry is checked first: steps 2 and 3b.)
 
 ## Moving in
 
@@ -43,6 +43,10 @@ The old file stays where it was, as the backup; the copy happens once (`Characte
 
 `DataFolder.Path`: Unity's per-user data folder, unless the environment variable `CITYX_DATA_FOLDER` names another (a dedicated
 server's own disk; the tests' scratch folder). Characters, settings, the player key and a local server's data all go under it.
+
+**A file that cannot be read** (2026-12-17, `CharacterFile`): each save leaves the file it replaces beside it as `characters.json.before`.
+One that is cut short or empty (the computer went out as it was written) is copied to `characters.json.unreadable-<when it was written>`
+and the one before is read in its place. Until then the list came up empty, and the first character made wrote over all the others.
 
 **Homes** (2026-12-02, docs/HOMES.md): `<server data>/homes.json`, one file for the server: each claimed room, whose it is (the character's id), its
 furniture and what is kept in it. Written by the server's `HomeBook` at every change.
@@ -71,6 +75,11 @@ does on entering play mode, and a set-up fixture outside the tests' namespace ne
 - **The character screen** (`CharacterSelect`) lists, makes, deletes and plays through `CharacterSources.Current`; the character played
   is the server's copy (`PlaySession.Begin(served, isNew, isAdmin)`).
 - **Saving while playing** (`CharacterIdentity.Write`, every 30 s and on quit) goes through `CharacterSources.Current.Save`.
+- **Leaving a friend's game** (2026-12-17, `LastSave`): the server answers a save too, and `RemoteCharacterSource.SavesOnTheWay` counts
+  those it has not answered. Quitting to the title, or closing the window, saves and waits for the answer, 1.5 s at most (the friend may
+  have gone first). Before, the last save went out in the same frame as the session ended, and up to half a minute of play was lost.
+- **Only the body that is played saves.** The figures of the title's character list (`BeltLineup`) and the body the redraw paints
+  (`RedrawCreatorRuntime`) are copies of it: neither may wake as the character being played, and the title forgets who that was.
 - **The console** opens only while `PlaySession.IsAdmin` (true when the world is opened directly in the editor, with no menu).
 
 ## Step 2: the server checks a save's progress (2026-10-22)
@@ -80,8 +89,14 @@ can do, and does: every save's progress must add up against the last save it acc
 as `CharacterService.Rules` when the game loads). Judging the change, not the whole, holds for any character however its numbers got
 where they are (an old save, a console edit).
 
-- **XP** gained fits the time played: at most 100 a second plus one burst of 1,000 (kills give 20-80; a spell can take a crowd).
-  The XP towards the next level is less than that level needs.
+**Only a far player's saves are checked** (2026-12-17), as with the bag (3b). This machine's own player owns the file anyway: a rule there
+stopped nobody, and a wrong one cost them what they had earned.
+
+- **XP** gained fits the time played: at most 3,200 a second plus one burst of 32,000. That is 100 and 1,000 for an enemy of level 1 (a
+  kill gives 20-80; a spell can take a crowd) times 32, the highest level the world gives one (`EnemyLevels.HighestInTheWorld`), since a
+  kill pays its XP times the enemy's level. The XP towards the next level is less than that level needs.
+- **One kill** that the server passes on to the player who made it (`EnemyNetwork.MaxKillXp`) pays at most what the dearest enemy does at
+  that level: 400 (the giant, `EnemyLevels.DearestXp`) times 32. A dearer enemy raises `DearestXp` (a test says so).
 - **Stat and skill points**, spent and unspent together, grow by no more than the levels gained bring (5 stat points a level, a skill
   point every second level). Resetting skills for their points back passes.
 - **Every skill newly learnt** is a real one, with what it requires learnt too. A save from before the skill tree is not checked on
@@ -93,9 +108,10 @@ where they are (an old save, a console edit).
   takes it past the rules only if the player is on its admin list. So the rules apply to everyone, admins included, except a deliberate
   console edit.
 
-Tests: `ProgressRulesTests` (playing passes; made-up XP, levels, points, free or unreachable skills and fast playtime are refused; a
-console edit passes for an admin only), `CharacterServerPlayTests` (a made-up level sent over the network is refused, the new look
-taken).
+Tests: `ProgressRulesTests` (playing passes, the strongest enemies' kills too; made-up XP, levels, points, free or unreachable skills and
+fast playtime are refused; a console edit passes for an admin only; this machine's own player is not judged), `EnemyLevelsTests` (no enemy
+pays more than the limits were set by), `CharacterServerPlayTests` (a made-up level sent over the network is refused, the new look taken;
+leaving waits for the last save).
 
 Not yet: XP from kills is still the player's copy's word, within the speed limit, until enemies run on the server (GAME_DESIGN,
 Technical foundations 3); the bag was not saved at all until step 3 (below); a refused player keeps playing with their own numbers
@@ -145,8 +161,11 @@ saved from another machine only what can be carried and what that player can hav
   handed since. A thing from nowhere is taken out and a stack grown from nowhere cut back; the server logs what it took out. A save that
   shows a handed item uses it up; one never shown (picked up and dropped again before a save) is forgotten after 150 s.
   Fewer things is always fine (thrown, broken, dropped, used up).
+- **What is left of a thing** (2026-12-17): an empty bottle and a snapped fork are made on the player's own machine, so the server lets
+  through as many of them as whole ones are gone (`ItemRegistry.WholeOf`). A new thing that leaves something behind goes in there.
 - **What can be carried**: a thing the game has, a stack no bigger than the item stacks, each storage slot and equipped slot used once, a
-  weapon in a weapon slot, a pistol beside a pistol, clothes where they are worn, and no more rounds or litres than any item holds.
+  weapon in a weapon slot, a pistol beside a pistol, clothes where they are worn (a shirt under a coat too), and no more rounds or litres
+  than any item holds.
 - **Not judged:** this machine's own player's bag (singleplayer, and the host's own character: the player owns that machine and its files
   anyway), and a save marked as an admin's console edit from a player on the admin list (`/equip`, and an admin picking up something lying only
   on their own machine, such as a `/spawn`ed item, mark the next save).
@@ -157,6 +176,6 @@ Not yet: rounds are judged only against what any gun can hold (there is no ammo 
 where they came from); the tutorial house's drawers and weapons are this machine's own (it is played alone, on the player's own server); a
 player whose things were taken out keeps playing with them until they next load the character, as with refused progress.
 
-Tests: `BagRulesTests` (the ledger, the rules, the server: a far player's AK-47 from nowhere taken out and a handed one kept once, an admin's
+Tests: `BagRulesTests` (the ledger, the rules, what is left of things, the server: a far player's AK-47 from nowhere taken out and a handed one kept once, an admin's
 edit, this machine's own player), `CharacterServerPlayTests` (over real sockets: an AK-47 the server never handed is taken out, one it handed is
 kept).

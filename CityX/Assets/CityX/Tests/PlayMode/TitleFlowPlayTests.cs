@@ -163,7 +163,63 @@ namespace CityX.Tests
             var overlays = Object.FindFirstObjectByType<CreatorOverlays>();
             Assert.IsNotNull(creator);
             Assert.IsNotNull(overlays);
+            yield return PaintTheChest(creator);
 
+            Press("BackButton");
+            yield return null;
+
+            Assert.IsTrue(overlays.ConfirmPanel.activeSelf,
+                "BACK threw away a painted design without asking");
+            Assert.AreEqual(TitleScreen.Panel.Creator, _screen.Showing,
+                "it left the creator before the question was answered");
+
+            Press("CancelButton");
+            yield return null;
+            Assert.IsFalse(overlays.ConfirmPanel.activeSelf, "CANCEL did not dismiss the question");
+            Assert.AreEqual(TitleScreen.Panel.Creator, _screen.Showing,
+                "CANCEL left the creator anyway");
+        }
+
+        /// <summary>
+        /// What was thrown away is not on the next character begun: its paint was, with nothing to undo it by, and so were the hair and the
+        /// species chosen without a stroke of paint, which BACK does not ask about.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ADiscardedCharacterIsNotOnTheNextOneBegun()
+        {
+            Press("SingleplayerButton");
+            yield return null;
+            yield return CreateNew();
+            yield return null;
+
+            var creator = Object.FindFirstObjectByType<CharacterCreator>();
+            Color32[] bare = creator.Paint.Atlas.GetPixels32();
+            yield return PaintTheChest(creator);
+            creator.SetHairStyle(CharacterHair.Hyde);
+            Press("BackButton");
+            yield return null;
+            Press("DiscardButton");
+            yield return null;
+            Assert.AreEqual(TitleScreen.Panel.CharacterSelect, _screen.Showing, "DISCARD did not go back to the list");
+            yield return CreateNew();
+            yield return null;
+            Assert.IsFalse(creator.HasEdits, "a new character begins with something to undo");
+            Assert.IsTrue(bare.SequenceEqual(creator.Paint.Atlas.GetPixels32()), "the discarded paint is on the next character");
+            Assert.AreEqual(CharacterHair.None, creator.HairStyle, "the discarded hair is on the next character");
+
+            creator.SetHairStyle(CharacterHair.Hyde);
+            creator.SetSpecies(CityX.Core.Species.Lizard);
+            Press("BackButton");
+            yield return null;
+            Assert.AreEqual(TitleScreen.Panel.CharacterSelect, _screen.Showing, "setup: BACK asked, with nothing painted");
+            yield return CreateNew();
+            yield return null;
+            Assert.AreEqual(CharacterHair.None, creator.HairStyle, "hair chosen without painting is on the next character");
+            Assert.AreEqual(CityX.Core.Species.Human, creator.Species, "a species chosen without painting is on the next character");
+        }
+
+        private static IEnumerator PaintTheChest(CharacterCreator creator)
+        {
             // The new character starts on the empty belt (BeltIntro): rolled in, and its arms lifted to be painted.
             var belt = Object.FindFirstObjectByType<BeltIntro>();
             Assert.IsNotNull(belt.Ride, "NEW did not start on the belt");
@@ -186,20 +242,6 @@ namespace CityX.Tests
             creator.PressAt(creator.Camera.WorldToScreenPoint(chest));
             yield return null;
             Assert.IsTrue(creator.HasEdits, "the test failed to paint anything");
-
-            Press("BackButton");
-            yield return null;
-
-            Assert.IsTrue(overlays.ConfirmPanel.activeSelf,
-                "BACK threw away a painted design without asking");
-            Assert.AreEqual(TitleScreen.Panel.Creator, _screen.Showing,
-                "it left the creator before the question was answered");
-
-            Press("CancelButton");
-            yield return null;
-            Assert.IsFalse(overlays.ConfirmPanel.activeSelf, "CANCEL did not dismiss the question");
-            Assert.AreEqual(TitleScreen.Panel.Creator, _screen.Showing,
-                "CANCEL left the creator anyway");
         }
 
         /// <summary>

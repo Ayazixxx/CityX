@@ -402,6 +402,14 @@ namespace CityX.Character
             EquippedFlamethrower?.Tick(false, transform.position, transform.forward, gameObject, deltaTime);
         }
 
+        /// <summary>Something else has the body this frame (a ladder, a wall, a vault, a spell that roots it): no footstep is heard, the trigger is let go of, and it is no longer crouched.</summary>
+        private void BodyIsTaken(float deltaTime)
+        {
+            _audio?.SilenceFootsteps();
+            LetGoOfTheTrigger(deltaTime);
+            _locomotion.ComeOutOfTheCrouch(deltaTime);
+        }
+
         private void OnDestroy()
         {
             PlayerBodies.Leave(this);
@@ -447,6 +455,7 @@ namespace CityX.Character
             // A SEAT OWNS THE FRAME THE SAME WAY: PlayerSitting reads E and the movement keys only to stand the body up again.
             if (_seatedCar != null || _onASeat)
             {
+                LetGoOfTheTrigger(Time.deltaTime);
                 return;
             }
 
@@ -642,6 +651,7 @@ namespace CityX.Character
             {
                 _locomotion.Tick(new LocomotionInput { YawDegrees = transform.eulerAngles.y }, deltaTime);
                 _audio?.SilenceFootsteps();
+                LetGoOfTheTrigger(deltaTime);
                 return;
             }
 
@@ -653,6 +663,7 @@ namespace CityX.Character
                 _arcaneBarrier.Hold(!IsHeld && _skills.Held(SkillCatalog.ArcaneBarrier, controls));
                 _locomotion.Tick(new LocomotionInput { YawDegrees = transform.eulerAngles.y }, deltaTime);
                 _audio?.SilenceFootsteps();
+                LetGoOfTheTrigger(deltaTime);
                 return;
             }
 
@@ -667,6 +678,7 @@ namespace CityX.Character
                 }
                 _locomotion.Tick(new LocomotionInput { YawDegrees = transform.eulerAngles.y }, deltaTime);
                 _audio?.SilenceFootsteps();
+                LetGoOfTheTrigger(deltaTime);
                 return;
             }
 
@@ -680,7 +692,7 @@ namespace CityX.Character
             if (_climbing != null && _climbing.IsToppingOut)
             {
                 _climbing.TickTopOut();
-                _audio?.SilenceFootsteps();
+                BodyIsTaken(deltaTime);
                 return;
             }
 
@@ -688,7 +700,7 @@ namespace CityX.Character
             if (_vaulting != null && _vaulting.IsVaulting)
             {
                 _vaulting.Tick(deltaTime);
-                _audio?.SilenceFootsteps();
+                BodyIsTaken(deltaTime);
                 return;
             }
 
@@ -704,7 +716,7 @@ namespace CityX.Character
             {
                 _ladder.Tick(controls.Forward.Held, controls.Back.Held, controls.Sprint.Held,
                     controls.Jump.Pressed, controls.Crouch.Pressed, deltaTime);
-                _audio?.SilenceFootsteps();
+                BodyIsTaken(deltaTime);
                 return;
             }
 
@@ -823,7 +835,7 @@ namespace CityX.Character
                 _climbing.Tick(controls.Jump.Pressed,
                     controls.Forward.Held, controls.Back.Held, _vitals, deltaTime,
                     dropPressed: controls.Crouch.Pressed, leftHeld: controls.Left.Held, rightHeld: controls.Right.Held);
-                _audio?.SilenceFootsteps();
+                BodyIsTaken(deltaTime);
                 return;
             }
 
@@ -847,7 +859,7 @@ namespace CityX.Character
                     _climbing.Tick(controls.Jump.Pressed,
                         controls.Forward.Held, controls.Back.Held, _vitals, deltaTime,
                     dropPressed: controls.Crouch.Pressed, leftHeld: controls.Left.Held, rightHeld: controls.Right.Held);
-                    _audio?.SilenceFootsteps();
+                    BodyIsTaken(deltaTime);
                     return;
                 }
             }
@@ -870,7 +882,7 @@ namespace CityX.Character
             if (_ladder != null && (_grabCarry == null || !_grabCarry.IsCarrying) && !_locomotion.IsDashing
                 && _ladder.TryWalkOn(controls.Forward.Held, wishDirection))
             {
-                _audio?.SilenceFootsteps();
+                BodyIsTaken(deltaTime);
                 return;
             }
 
@@ -879,7 +891,7 @@ namespace CityX.Character
                 && _vaulting.TryStart(controls.Forward.Held, controls.Sprint.Held, _locomotion.IsGrounded, _locomotion.CurrentSpeed, deltaTime, wishDirection))
             {
                 _vaulting.Tick(deltaTime);
-                _audio?.SilenceFootsteps();
+                BodyIsTaken(deltaTime);
                 return;
             }
 
@@ -894,7 +906,7 @@ namespace CityX.Character
                     _climbing.Tick(controls.Jump.Pressed,
                         controls.Forward.Held, controls.Back.Held, _vitals, deltaTime,
                         dropPressed: controls.Crouch.Pressed, leftHeld: controls.Left.Held, rightHeld: controls.Right.Held);
-                    _audio?.SilenceFootsteps();
+                    BodyIsTaken(deltaTime);
                     return;
                 }
             }
@@ -907,7 +919,7 @@ namespace CityX.Character
                 stickMove += controls.Move;
 
                 _wallStick.Tick(controls.Jump.Pressed, stickMove, _vitals, deltaTime);
-                _audio?.SilenceFootsteps();
+                BodyIsTaken(deltaTime);
                 return;
             }
 
@@ -928,7 +940,7 @@ namespace CityX.Character
                     stickMove += controls.Move;
 
                     _wallStick.Tick(controls.Jump.Pressed, stickMove, _vitals, deltaTime);
-                    _audio?.SilenceFootsteps();
+                    BodyIsTaken(deltaTime);
                     return;
                 }
             }
@@ -1296,7 +1308,7 @@ namespace CityX.Character
                 // Gun-aiming only now -- see isCastingFireball's own comment
                 // just above for why a cast no longer sets this too.
                 Aiming = _isAimingGun && !chuteDrives,
-                ThrowAiming = (_throwAiming || GlacierSpikesArmed) && !chuteDrives,
+                ThrowAiming = (_throwAiming || GlacierSpikesArmed || AnOwnAbilityFacesTheCrosshair) && !chuteDrives,   // (it turns the body there, no more)
                 AimCameraPosition = _orbitCamera != null ? _orbitCamera.transform.position : Vector3.zero,
                 AimCameraForward = _orbitCamera != null ? _orbitCamera.transform.forward : Vector3.forward,
                 // The two-handed carry (the 2hsw clips). A one-handed sword is carried by the ordinary walk's own arm, its attacks posed on top.

@@ -1,3 +1,4 @@
+using System.Collections;
 using CityX.Character;
 using CityX.Core;
 using UnityEngine;
@@ -168,26 +169,24 @@ namespace CityX.UI
             if (PausePanel != null) PausePanel.SetActive(true);
         }
 
+        private void QuitToTitle()
+        {
+            if (QuitButton != null) QuitButton.interactable = false;   // (once is enough)
+            StartCoroutine(Leave());
+        }
+
         /// <summary>
         /// What the character has earned is written before the world is left, and before the session is: the autosave comes only every
         /// half minute (and stands still while this menu holds the clock), and once the session is gone there is no server to write to.
         /// </summary>
-        public static void SaveTheCharacter()
-        {
-            if (CityX.Character.CharacterIdentity.Ours != null)
-            {
-                CityX.Character.CharacterIdentity.Ours.Write();
-            }
-        }
-
-        private void QuitToTitle()
+        private IEnumerator Leave()
         {
             // Un-pause first -- loading a scene under a frozen timescale
             // would leave the title screen frozen too.
             Time.timeScale = 1.0f;
+            yield return LastSave.Sent();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            SaveTheCharacter();
             CityX.Net.NetworkBootstrap.LeaveSession();
             SceneManager.LoadScene(TitleScene);
         }
