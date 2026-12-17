@@ -64,6 +64,16 @@ namespace CityX.Tests
             CityX.View.CityHaze.Clear();   // the city's haze is a full-screen pass: off, or it lies over a page shot through a camera
             Shoot(shotCamera, target, directory, "stats-page-top");
 
+            page.ShowOnly(StatGroup.Guns);
+            yield return null;
+            CityX.View.CityHaze.Clear();
+            Shoot(shotCamera, target, directory, "stats-page-guns");
+            page.Search("speed");
+            yield return null;
+            CityX.View.CityHaze.Clear();
+            Shoot(shotCamera, target, directory, "stats-page-search");
+            page.ShowOnly(null);
+
             var scroll = page.Root.GetComponentInChildren<ScrollRect>();
             scroll.verticalNormalizedPosition = 0.0f;
             yield return null;

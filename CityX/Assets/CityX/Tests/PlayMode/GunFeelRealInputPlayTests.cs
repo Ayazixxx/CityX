@@ -148,12 +148,12 @@ namespace CityX.Tests
 
             _vitals.Stats[StatId.FirearmDamage] = 25;   // +50%
             _vitals.Stats[StatId.FireRate] = 20;        // +30%
-            _vitals.Stats[StatId.RecoilControl] = 25;   // 50% less
+            _vitals.Stats[StatId.Accuracy] = 25;        // 50% less
             yield return Click();
             Assert.AreEqual(2, dummy.TimesHit, "the second standing shot missed");
             Assert.AreEqual(damage * 2.5f, dummy.TotalDamageTaken, 0.01f, "Firearm Damage +50% should make the second shot do half as much again");
             Assert.Less(_pistol.FireCooldownRemaining, plainCooldown / 1.25f, "Fire Rate +30% should shorten the wait for the next shot");
-            Assert.Less(_camera.RecoilPitch, plainKick * 0.7f, "Recoil Control 50% should kick the camera much less");
+            Assert.Less(_camera.RecoilPitch, plainKick * 0.7f, "Accuracy 50% should kick the camera much less");
             yield return Wait(1.5f);
 
             // Reload Speed: the same reload, timed at +0% and +50%.

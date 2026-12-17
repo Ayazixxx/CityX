@@ -36,21 +36,21 @@ namespace CityX.Tests
             string[] names =
             {
                 "Max Health", "Health Regen", "Max Stamina", "Stamina Regen", "Max Mana", "Mana Regen",
-                "Melee Damage", "Melee Speed", "Firearm Damage", "Reload Speed", "Fire Rate", "Spell Power", "Cast Speed", "Cooldown Reduction",
-                "Armor Penetration", "Accuracy", "Recoil Control", "Movement Speed", "Flight Speed", "Vehicle Handling",
+                "Melee Damage", "Melee Speed", "Armor Penetration", "Firearm Damage", "Fire Rate", "Reload Speed", "Accuracy",
+                "Spell Power", "Cast Speed", "Cooldown Reduction", "Movement Speed", "Flight Speed", "Vehicle Handling",
                 "Armor", "Magic Resistance", "Stability", "Block Chance",
             };
             CollectionAssert.AreEqual(names, StatCatalog.All.Select(s => s.Name).ToArray());
             Assert.IsFalse(StatCatalog.All.Any(s => s.Name.Contains("Dodge")), "the owner took Dodge Efficiency out");
             Assert.AreEqual(StatCatalog.Count, StatCatalog.All.Select(s => s.Key).Distinct().Count(), "two stats share a save key");
             Assert.AreEqual(StatGroup.Vitals, StatCatalog.Get(StatId.ManaRegen).Group);
-            Assert.AreEqual(StatGroup.Offense, StatCatalog.Get(StatId.ArmorPenetration).Group);
-            Assert.AreEqual(StatGroup.Precision, StatCatalog.Get(StatId.RecoilControl).Group);
-            Assert.AreEqual(StatGroup.Mobility, StatCatalog.Get(StatId.VehicleHandling).Group);
+            Assert.AreEqual(StatGroup.Melee, StatCatalog.Get(StatId.ArmorPenetration).Group);
+            Assert.AreEqual(StatGroup.Guns, StatCatalog.Get(StatId.Accuracy).Group);
+            Assert.AreEqual(StatGroup.Movement, StatCatalog.Get(StatId.VehicleHandling).Group);
             Assert.AreEqual(StatGroup.Defense, StatCatalog.Get(StatId.BlockChance).Group);
             Assert.IsTrue(StatCatalog.Get(StatId.FlightSpeed).InGame, "flight speed works since the angel wings (2026-10-28)");
             Assert.IsFalse(StatCatalog.Get(StatId.VehicleHandling).InGame, "handling waits for the new cars");
-            Assert.AreEqual(23, StatCatalog.All.Count(s => s.InGame));
+            Assert.AreEqual(22, StatCatalog.All.Count(s => s.InGame));
         }
 
         [Test]

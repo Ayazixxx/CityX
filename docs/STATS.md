@@ -1,5 +1,19 @@
 # Stats: the Stats page and what every stat does
 
+## 2026-12-17: sorted, searched, and one stat fewer
+
+The owner, 2026-12-16: keep the stats, in "a more user friendly menu where they are categorized and easily searchable"; of Accuracy and Recoil Control: "im not against
+combining" them.
+
+- **By kind**: All, Vitals, Melee, Guns, Magic, Movement, Defense, a button each over the list. The first headings (Vitals, Offense, Precision, Mobility, Defense) had nine stats of three ways
+  to fight under one; the new kinds are mine. Armor Penetration goes with every attack: it stands under Melee and shows under Guns and Magic too.
+- **Typed for**: the box at the top right finds a stat by its name, by what it does, or by its kind ("gun", "mana reg", "hp"), whichever kind was picked (`StatSearch`). While it has the keys
+  no letter opens another menu and C does not close the page (`TypingFocus.HasTheKey`).
+- **Accuracy** now does what Recoil Control did as well: 2% less spread and 2% less recoil a point, whole at 50. An older save's points in both are added up in it, and what is more
+  than 50 comes back to be spent again (`CharacterStats.Load`).
+
+Tests: `StatSearchTests`, `StatsPanelViewTests.AKindOrWhatIsTypedSiftsTheRowsAndTheOtherPutsItAway`; pictures: `StatsPageCapture` (stats-page-guns, stats-page-search).
+
 ## 2026-12-16: endless stats
 
 The owner, 2026-12-15: "uncap anything that isnt unbeatable this game is an infinite grind and i want the grind to be worth it, it should feel op
@@ -21,7 +35,7 @@ would kill each other in one blow.
   Stability (`StatDefinition.Most`).
 - **Armour, magic resistance, penetration and block chance are ratings**, with no cap on any (`Character/Stats/ArmourRules`): what is stopped is
   A / (A + P + 100), A the defender's rating and P the attacker's penetration. Equal ones settle just under half however high they climb.
-- **Two end**: Accuracy and Recoil Control, at a whole 100% (a perfect aim, no recoil). The "+" goes grey there, so no point is lost in them.
+- **One ends**: Accuracy, at a whole 100% (a perfect aim, no recoil). The "+" goes grey there, so no point is lost in it.
 
 How long a fight lasts (two players who spread their points alike, bare fists, nobody blocking; `EndlessStatsTests` holds this): about 7 s at
 level 1, 12 at level 10, 21 at level 100, and about 22 at any level after that. Twice the level wins in under half the time the other would need.
@@ -34,7 +48,7 @@ isnt in the game just add it"; Dodge Efficiency taken back out ("that doesnt wor
 worry about implement the mechanics of those stats just put them on the list" (wings and the car rework come later).
 
 **Points**: five stat points a level (Godot's `STAT_POINTS_PER_LEVEL`), a separate pool from the skill points. The Stats page (C, Player, Stats)
-lists every stat under Vitals, Offense, Precision, Mobility and Defense, scrolling; "+" spends one, Shift and "+" five. What each point is worth
+lists every stat by its kind, scrolling; "+" spends one, Shift and "+" five. What each point is worth
 and how far it goes are mine, first values to tune (`Character/Stats/StatCatalog.cs`).
 
 | Stat | A point | How far it goes | What it does in the game |
@@ -54,8 +68,7 @@ and how far it goes are mine, first values to tune (`Character/Stats/StatCatalog
 | Cast Speed | +1.5% | +60%, then Spell Power | the poison scream's wind-up and the ice volley; the fireball and acid rain go at once |
 | Cooldown Reduction | over 2% sooner | 75% shorter (150 points), then Spell Power | every spell's and technique's cooldown (fireball, ice, poison, acid rain, sword wave, Octaslash, the sword spin) |
 | Armor Penetration | +5 penetration | - | set against the target's armour, magic resistance and block rating (above); travels with the blow to another player |
-| Accuracy | -3% spread | 100%, there it ends | narrows the gun's cone (below) |
-| Recoil Control | -2% recoil | 100%, there it ends | less camera climb, shake and gun kick, and the kick settles faster |
+| Accuracy | -2% spread and recoil | 100%, there it ends | narrows the gun's cone (below); less camera climb, shake and gun kick, and the kick settles faster |
 | Movement Speed | +1% | +40% whole, then towards +100% | walking and running (the city has to stream in ahead of you); the steps quicken past the pace the clips are made for (`QuickSteps`, docs/FOOT_IK.md) |
 | Flight Speed | +1% | +50% whole, then towards +100% | flying with the wings or the jetpack: every speed (climb, sink, cruise, Shift) scaled (`FlightGear.SpeedScale`; 2026-10-28) |
 | Vehicle Handling | +2% | +100% | **not in the game yet** (the cars are to be redone) |
@@ -103,8 +116,8 @@ fights between equals at levels 1 to 100,000, twice the level), `StatsTests` (th
 armour and magic resistance and penetration, block chance, stability, the 2%-a-point agreement, the spread cone), `StatsPanelViewTests` (every
 row, spending, Block Chance's whole chance), `StatEffectsPlayTests` (movement speed, melee speed, a stagger cutting a charging spin short and
 Stability shrugging it off, a deflection's sparks here and from another player, spell power not melee damage on the fireball, cooldown
-reduction), `GunFeelRealInputPlayTests.TheGunStatsMakeShotsHurtMoreComeFasterReloadSoonerAndKickLess` (firearm damage, fire rate, recoil
-control, reload speed: 1.42 s to 0.95 s at +50%), `NetworkedPlayerStateSyncPlayTests.TheRealBodysStatsAnswerAHitThroughTheRelayAndItsDeflectionShowsOnTheCopy`.
+reduction), `GunFeelRealInputPlayTests.TheGunStatsMakeShotsHurtMoreComeFasterReloadSoonerAndKickLess` (firearm damage, fire rate, recoil,
+reload speed: 1.42 s to 0.95 s at +50%), `NetworkedPlayerStateSyncPlayTests.TheRealBodysStatsAnswerAHitThroughTheRelayAndItsDeflectionShowsOnTheCopy`.
 `StatsPageCapture` (Explicit, -Graphics) renders `Logs/CityShots/stats-page-*.png`.
 
 ## Fixed on the way

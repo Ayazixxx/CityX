@@ -265,7 +265,7 @@ reload motion's exact length, 130 and 168 frames at 60 fps, WITHOUT raising its 
 - Firearm Damage scales every shot (and the flamethrower) at 2% a point; until now guns scaled with Strength, the melee stat.
 - Fire Rate shortens the wait between shots (`PistolWeapon.FireCooldownRemaining`); Reload Speed runs the reload motion, its recording (pitched up
   with it) and the timer faster, and sends the speed to other players.
-- Recoil Control takes its share off the camera climb, shake and hold and the gun kick, and the kick settles faster.
+- Accuracy (Recoil Control until 2026-12-17) takes its share off the camera climb, shake and hold and the gun kick, and the kick settles faster.
 - SPREAD, CS:GO's way (`PistolWeapon.SpreadDegrees`), for the Accuracy stat: a standing or creeping first shot is still exact on the crosshair;
   running opens a cone up to 2.5 degrees, the air 4, and each shot of a held trigger after the first 0.4 more (up to 3). Aiming halves it;
   Accuracy takes its share off.

@@ -68,8 +68,8 @@ namespace CityX.Tests
         {
             PlayerVitals vitals = Body(out _me);
             vitals.StatPoints = 200;
-            Assert.AreEqual(50, vitals.SpendStatPoints(StatId.RecoilControl, 60));
-            Assert.AreEqual(0, vitals.SpendStatPoints(StatId.RecoilControl, 1));
+            Assert.AreEqual(50, vitals.SpendStatPoints(StatId.Accuracy, 60));
+            Assert.AreEqual(0, vitals.SpendStatPoints(StatId.Accuracy, 1));
             Assert.AreEqual(150, vitals.StatPoints, "points were lost in a stat that could not use them");
             Assert.AreEqual(100, vitals.SpendStatPoints(StatId.BlockChance, 100));
         }

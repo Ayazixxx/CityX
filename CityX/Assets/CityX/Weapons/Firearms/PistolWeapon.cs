@@ -1477,11 +1477,11 @@ namespace CityX.Weapons
 
             // THE KICK. Camera recoil is the camera's job (whoever listens to ShotResolved applies it, from the profile's pattern); the gun's
             // own snap-back is ours. Applied AFTER the shot resolved, so the shot itself is always exactly on the crosshair.
-            // Recoil Control (2026-10-14) takes its share off the kick, the camera's climb and shake and how long the climb holds.
+            // Accuracy takes its share off the kick, the camera's climb and shake and how long the climb holds.
             PlayerVitals shooterVitals = wielder != null ? wielder.GetComponent<PlayerVitals>() : null;
-            float steadier = shooterVitals != null ? shooterVitals.Stats.Decrease(StatId.RecoilControl) : 1.0f;
+            float steadier = shooterVitals != null ? shooterVitals.Stats.Decrease(StatId.Accuracy) : 1.0f;
             _kick = steadier;
-            _settleFaster = shooterVitals != null ? shooterVitals.Stats.Increase(StatId.RecoilControl) : 1.0f;
+            _settleFaster = shooterVitals != null ? shooterVitals.Stats.Increase(StatId.Accuracy) : 1.0f;
             Vector2 recoil = Profile.RecoilFor(shotInBurst) * _recoilScale * (aiming ? Profile.AdsRecoilMultiplier : 1.0f) * steadier;
             ShotResolved?.Invoke(new GunShot
             {

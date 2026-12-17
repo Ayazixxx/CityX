@@ -103,7 +103,7 @@ namespace CityX.UI
 
             if (!IsOpen)
             {
-                if (keyboard.enterKey.wasPressedThisFrame)
+                if (keyboard.enterKey.wasPressedThisFrame && !TypingFocus.HasTheKey)
                 {
                     Open();
                 }

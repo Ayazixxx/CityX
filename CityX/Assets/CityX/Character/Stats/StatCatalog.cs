@@ -3,13 +3,14 @@ using UnityEngine;
 
 namespace CityX.Character
 {
-    /// <summary>The headings the Stats page groups its rows under, in the owner's order.</summary>
+    /// <summary>The kinds of stat the Stats page sorts them into: by what somebody plays with (the owner's first headings had every attack under one).</summary>
     public enum StatGroup
     {
         Vitals,
-        Offense,
-        Precision,
-        Mobility,
+        Melee,
+        Guns,
+        Magic,
+        Movement,
         Defense,
     }
 
@@ -24,15 +25,14 @@ namespace CityX.Character
         ManaRegen,
         MeleeDamage,
         MeleeSpeed,
+        ArmorPenetration,
         FirearmDamage,
-        ReloadSpeed,
         FireRate,
+        ReloadSpeed,
+        Accuracy,
         SpellPower,
         CastSpeed,
         CooldownReduction,
-        ArmorPenetration,
-        Accuracy,
-        RecoilControl,
         MovementSpeed,
         FlightSpeed,
         VehicleHandling,
@@ -71,6 +71,12 @@ namespace CityX.Character
 
         public readonly string Name;
         public readonly StatGroup Group;
+
+        /// <summary>It goes with every attack, melee, guns and magic alike, whichever of them it stands under.</summary>
+        public readonly bool EveryAttack;
+
+        public bool IsOf(StatGroup group) => group == Group || (EveryAttack && (group == StatGroup.Melee || group == StatGroup.Guns || group == StatGroup.Magic));
+
         public readonly string Description;
 
         /// <summary>What one point adds: an amount, a fraction (0.02 = 2%), or rating points.</summary>
@@ -94,7 +100,7 @@ namespace CityX.Character
         public readonly bool InGame;
 
         public StatDefinition(StatId id, string key, string name, StatGroup group, string description, float perPoint, float cap,
-            StatUnit unit, string noun, bool inGame = true, float most = 0.0f, StatId? then = null)
+            StatUnit unit, string noun, bool inGame = true, float most = 0.0f, StatId? then = null, bool everyAttack = false)
         {
             Id = id;
             Key = key;
@@ -108,6 +114,7 @@ namespace CityX.Character
             Unit = unit;
             Noun = noun;
             InGame = inGame;
+            EveryAttack = everyAttack;
         }
 
         /// <summary>The points that reach <see cref="Cap"/>.</summary>
@@ -192,42 +199,43 @@ namespace CityX.Character
             new StatDefinition(StatId.ManaRegen, "mana-regen", "Mana Regen", StatGroup.Vitals,
                 "How quickly your mana recovers.", 0.05f, float.MaxValue, StatUnit.Percent, "mana regen"),
 
-            // --- Offense ---
-            new StatDefinition(StatId.MeleeDamage, "melee-damage", "Melee Damage", StatGroup.Offense,
+            // --- Melee (and what goes with every attack) ---
+            new StatDefinition(StatId.MeleeDamage, "melee-damage", "Melee Damage", StatGroup.Melee,
                 "Increases damage dealt with swords and melee weapons.", 0.02f, float.MaxValue, StatUnit.Percent, "melee damage"),
-            new StatDefinition(StatId.MeleeSpeed, "melee-speed", "Melee Speed", StatGroup.Offense,
+            new StatDefinition(StatId.MeleeSpeed, "melee-speed", "Melee Speed", StatGroup.Melee,
                 "Makes your melee attacks faster; past +60% each point adds melee damage.", 0.015f, 0.6f, StatUnit.Percent, "melee speed",
                 then: StatId.MeleeDamage),
-            new StatDefinition(StatId.FirearmDamage, "firearm-damage", "Firearm Damage", StatGroup.Offense,
+            new StatDefinition(StatId.ArmorPenetration, "armor-penetration", "Armor Penetration", StatGroup.Melee,
+                "Melee, guns and magic: reduces the effectiveness of enemy armor, magic resistance and block chance.", 5.0f, float.MaxValue,
+                StatUnit.Against, "penetration", everyAttack: true),
+
+            // --- Guns ---
+            new StatDefinition(StatId.FirearmDamage, "firearm-damage", "Firearm Damage", StatGroup.Guns,
                 "Increases damage dealt with guns.", 0.02f, float.MaxValue, StatUnit.Percent, "firearm damage"),
-            new StatDefinition(StatId.ReloadSpeed, "reload-speed", "Reload Speed", StatGroup.Offense,
-                "How quickly you reload guns.", 0.02f, 0.75f, StatUnit.Percent, "reload speed", most: 2.0f),
-            new StatDefinition(StatId.FireRate, "fire-rate", "Fire Rate", StatGroup.Offense,
+            new StatDefinition(StatId.FireRate, "fire-rate", "Fire Rate", StatGroup.Guns,
                 "Increases how fast guns fire; past +60% each point adds firearm damage.", 0.015f, 0.6f, StatUnit.Percent, "fire rate",
                 then: StatId.FirearmDamage),
-            new StatDefinition(StatId.SpellPower, "spell-power", "Spell Power", StatGroup.Offense,
+            new StatDefinition(StatId.ReloadSpeed, "reload-speed", "Reload Speed", StatGroup.Guns,
+                "How quickly you reload guns.", 0.02f, 0.75f, StatUnit.Percent, "reload speed", most: 2.0f),
+            new StatDefinition(StatId.Accuracy, "accuracy", "Accuracy", StatGroup.Guns,
+                "Less bullet spread and less recoil, and the gun settles faster after a shot.", 0.02f, 1.0f, StatUnit.Percent, "less spread and recoil"),
+
+            // --- Magic ---
+            new StatDefinition(StatId.SpellPower, "spell-power", "Spell Power", StatGroup.Magic,
                 "Increases damage (and healing) of spells.", 0.02f, float.MaxValue, StatUnit.Percent, "spell power"),
-            new StatDefinition(StatId.CastSpeed, "cast-speed", "Cast Speed", StatGroup.Offense,
+            new StatDefinition(StatId.CastSpeed, "cast-speed", "Cast Speed", StatGroup.Magic,
                 "Makes spells cast faster; past +60% each point adds spell power.", 0.015f, 0.6f, StatUnit.Percent, "cast speed",
                 then: StatId.SpellPower),
-            new StatDefinition(StatId.CooldownReduction, "cooldown-reduction", "Cooldown Reduction", StatGroup.Offense,
+            new StatDefinition(StatId.CooldownReduction, "cooldown-reduction", "Cooldown Reduction", StatGroup.Magic,
                 "Reduces the cooldown of your abilities and spells; past 75% each point adds spell power.", 0.02f, 3.0f, StatUnit.Sooner,
                 "shorter cooldowns", then: StatId.SpellPower),
-            new StatDefinition(StatId.ArmorPenetration, "armor-penetration", "Armor Penetration", StatGroup.Offense,
-                "Reduces the effectiveness of enemy armor, magic resistance and block chance.", 5.0f, float.MaxValue, StatUnit.Against, "penetration"),
 
-            // --- Precision ---
-            new StatDefinition(StatId.Accuracy, "accuracy", "Accuracy", StatGroup.Precision,
-                "Improves gun precision and reduces bullet spread.", 0.03f, 1.0f, StatUnit.Percent, "less spread"),
-            new StatDefinition(StatId.RecoilControl, "recoil-control", "Recoil Control", StatGroup.Precision,
-                "Reduces gun recoil and helps the weapon settle faster after shooting.", 0.02f, 1.0f, StatUnit.Percent, "less recoil"),
-
-            // --- Mobility ---
-            new StatDefinition(StatId.MovementSpeed, "movement-speed", "Movement Speed", StatGroup.Mobility,
+            // --- Movement ---
+            new StatDefinition(StatId.MovementSpeed, "movement-speed", "Movement Speed", StatGroup.Movement,
                 "Increases your base running and walking speed.", 0.01f, 0.4f, StatUnit.Percent, "movement speed", most: 1.0f),
-            new StatDefinition(StatId.FlightSpeed, "flight-speed", "Flight Speed", StatGroup.Mobility,
+            new StatDefinition(StatId.FlightSpeed, "flight-speed", "Flight Speed", StatGroup.Movement,
                 "How fast you fly with wings, a jetpack and the like.", 0.01f, 0.5f, StatUnit.Percent, "flight speed", most: 1.0f),
-            new StatDefinition(StatId.VehicleHandling, "vehicle-handling", "Vehicle Handling", StatGroup.Mobility,
+            new StatDefinition(StatId.VehicleHandling, "vehicle-handling", "Vehicle Handling", StatGroup.Movement,
                 "Improves steering, acceleration, and overall control of ground and flying vehicles.",
                 0.02f, 1.0f, StatUnit.Percent, "handling", inGame: false),
 
@@ -264,8 +272,15 @@ namespace CityX.Character
         /// <summary>The stats whose points past their own cap count towards <paramref name="id"/> (<see cref="StatDefinition.Then"/>).</summary>
         public static StatDefinition[] HandingOnTo(StatId id) => HandedOnTo[(int)id];
 
+        /// <summary>Recoil Control, one stat with Accuracy since 2026-12-17 (the owner: "im not against combining" them): its points in an older save are Accuracy's.</summary>
+        private const string OldRecoilKey = "recoil-control";
+
         public static StatDefinition FindByKey(string key)
         {
+            if (key == OldRecoilKey)
+            {
+                return Get(StatId.Accuracy);
+            }
             foreach (StatDefinition stat in List)
             {
                 if (stat.Key == key)

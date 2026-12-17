@@ -9,7 +9,7 @@ namespace CityX.UI
 {
     /// <summary>
     /// The Stats page, reached from the Player submenu's Stats button: Level, an XP bar, how many points are left to spend, and every stat
-    /// (owner, 2026-10-14: StatCatalog, twenty-four of them under Vitals, Offense, Precision, Mobility and Defense) in a list that scrolls, each
+    /// (owner, 2026-10-14: StatCatalog) in a list that scrolls, sorted by kind and found by typing (StatsPanelView.Finding.cs), each
     /// with what its points come to and a "+" that spends one (Shift: five). Reads and writes PlayerVitals (AddXp, SpendStatPoint), owning no
     /// progression of its own.
     ///
@@ -19,7 +19,7 @@ namespace CityX.UI
     /// POLLED, NOT EVENT-DRIVEN: refreshed on Open and after every "+" this page causes, which is every way the numbers change while a player is
     /// looking at their own page.
     /// </summary>
-    public sealed class StatsPanelView : MonoBehaviour
+    public sealed partial class StatsPanelView : MonoBehaviour
     {
         [Tooltip("The whole overlay, hidden until Open() is called.")]
         public GameObject Root;
@@ -71,6 +71,7 @@ namespace CityX.UI
         public sealed class StatRow
         {
             public StatId Id;
+            public GameObject Root;
             public Text Name;
             public Text Effect;
             public Text Points;
@@ -104,7 +105,7 @@ namespace CityX.UI
                 return;
             }
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && (GameControls.Now.Cancel.Pressed || GameControls.Now.PlayerMenu.Pressed))   // Escape, or C, the key that leads to it
+            if (keyboard != null && !TypingFocus.HasTheKey && (GameControls.Now.Cancel.Pressed || GameControls.Now.PlayerMenu.Pressed))   // Escape, or C, the key that leads to it
             {
                 Close();
             }
@@ -122,6 +123,7 @@ namespace CityX.UI
             if (Root != null) Root.SetActive(true);
             _opening = false;
             BuildList();
+            ShowOnly(Shown);
             Refresh();
         }
 
@@ -252,28 +254,27 @@ namespace CityX.UI
             layout.childForceExpandHeight = false;
             content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            var scroll = viewport.GetComponent<ScrollRect>();
-            scroll.content = contentRect;
-            scroll.viewport = viewRect;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 28.0f;
+            _scroll = viewport.GetComponent<ScrollRect>();
+            _scroll.content = contentRect;
+            _scroll.viewport = viewRect;
+            _scroll.horizontal = false;
+            _scroll.vertical = true;
+            _scroll.movementType = ScrollRect.MovementType.Clamped;
+            _scroll.scrollSensitivity = 28.0f;
 
-            StatGroup? group = null;
             foreach (StatDefinition stat in StatCatalog.All)
             {
-                if (group != stat.Group)
+                if (!_headings.ContainsKey(stat.Group))
                 {
-                    group = stat.Group;
-                    MakeHeading(contentRect, stat.Group.ToString().ToUpperInvariant());
+                    _headings.Add(stat.Group, MakeHeading(contentRect, stat.Group.ToString().ToUpperInvariant()));
                 }
                 _rows.Add(MakeRow(contentRect, stat));
             }
+            MakeFinder((RectTransform)panel, viewRect);
             UiKit.EnsureEventSystem();
         }
 
-        private static void MakeHeading(Transform parent, string text)
+        private static GameObject MakeHeading(Transform parent, string text)
         {
             var heading = new GameObject("Heading", typeof(RectTransform), typeof(LayoutElement));
             heading.transform.SetParent(parent, false);
@@ -281,6 +282,7 @@ namespace CityX.UI
             Text label = MakeText(heading.transform, "Label", text, 16, HeadingColour, TextAnchor.LowerLeft);
             label.fontStyle = FontStyle.Bold;
             Fill((RectTransform)label.transform, new Vector2(6.0f, 2.0f), new Vector2(-6.0f, 0.0f));
+            return heading;
         }
 
         private StatRow MakeRow(Transform parent, StatDefinition stat)
@@ -290,7 +292,7 @@ namespace CityX.UI
             row.GetComponent<Image>().color = RowColour;
             row.GetComponent<LayoutElement>().preferredHeight = RowHeight;
 
-            var result = new StatRow { Id = stat.Id };
+            var result = new StatRow { Id = stat.Id, Root = row };
             result.Name = MakeText(row.transform, "Name", stat.Name, 15, stat.InGame ? NameColour : NotYetColour, TextAnchor.UpperLeft);
             TopLeft((RectTransform)result.Name.transform, new Vector2(12.0f, -5.0f), new Vector2(260.0f, 20.0f));
             Text description = MakeText(row.transform, "Description", stat.Description, 11, DescriptionColour, TextAnchor.UpperLeft);

@@ -150,12 +150,33 @@ namespace CityX.Tests
         {
             _vitals.StatPoints = 60;
             _stats.Open();
-            StatsPanelView.StatRow recoil = System.Linq.Enumerable.First(_stats.Rows, r => r.Id == StatId.RecoilControl);
-            _stats.Spend(StatId.RecoilControl, 60);
-            Assert.AreEqual("50", recoil.Points.text);
+            StatsPanelView.StatRow accuracy = System.Linq.Enumerable.First(_stats.Rows, r => r.Id == StatId.Accuracy);
+            _stats.Spend(StatId.Accuracy, 60);
+            Assert.AreEqual("50", accuracy.Points.text);
             Assert.AreEqual(10, _vitals.StatPoints);
-            Assert.IsFalse(recoil.Plus.interactable, "a point could be lost in a stat that is whole");
+            Assert.IsFalse(accuracy.Plus.interactable, "a point could be lost in a stat that is whole");
             Assert.IsTrue(System.Linq.Enumerable.First(_stats.Rows, r => r.Id == StatId.BlockChance).Plus.interactable);
+        }
+
+        private StatId[] OnThePage() =>
+            System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(_stats.Rows, r => r.Root.activeSelf), r => r.Id));
+
+        /// <summary>Owner, 2026-12-16: "a more user friendly menu where they are categorized and easily searchable".</summary>
+        [Test]
+        public void AKindOrWhatIsTypedSiftsTheRowsAndTheOtherPutsItAway()
+        {
+            _stats.Open();
+            Assert.AreEqual(StatCatalog.Count, OnThePage().Length, "it does not open on every stat");
+            _stats.ShowOnly(StatGroup.Magic);
+            CollectionAssert.AreEqual(new[] { StatId.ArmorPenetration, StatId.SpellPower, StatId.CastSpeed, StatId.CooldownReduction }, OnThePage());
+            _stats.Search("recoil");
+            CollectionAssert.AreEqual(new[] { StatId.Accuracy }, OnThePage(), "typing looks through every kind, whichever was picked");
+            Assert.IsNull(_stats.Shown);
+            _stats.Search("banana");
+            Assert.IsEmpty(OnThePage());
+            _stats.ShowOnly(null);
+            Assert.AreEqual(string.Empty, _stats.Searched);
+            Assert.AreEqual(StatCatalog.Count, OnThePage().Length);
         }
 
         [Test]

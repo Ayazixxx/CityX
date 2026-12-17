@@ -18,12 +18,27 @@ namespace CityX.Character
             if (save.Stats != null && save.Stats.Count > 0)
             {
                 vitals.Stats.Load(save.Stats);
+                GiveBackWhatIsTooMany(vitals);
                 return;
             }
             vitals.Stats.Load(null);
             vitals.Stats[StatId.MaxHealth] = save.Vitality;
             vitals.Stats[StatId.MaxStamina] = save.Endurance;
             vitals.Stats[StatId.MeleeDamage] = save.Strength;
+        }
+
+        /// <summary>A stat that is whole with fewer points than the save has in it (two that became one) gives the rest back, to be spent again.</summary>
+        private static void GiveBackWhatIsTooMany(PlayerVitals vitals)
+        {
+            foreach (StatDefinition stat in StatCatalog.All)
+            {
+                int tooMany = vitals.Stats[stat.Id] - stat.EndsAt;
+                if (tooMany > 0)
+                {
+                    vitals.Stats[stat.Id] = stat.EndsAt;
+                    vitals.StatPoints += tooMany;
+                }
+            }
         }
 
         /// <summary>The character list's line: the three stats with the most points ("Max Health 5   Armor 3   Spell Power 2").</summary>
