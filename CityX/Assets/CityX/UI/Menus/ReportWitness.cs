@@ -61,7 +61,7 @@ namespace CityX.UI
                     foreach (string shown in worn.ShownItemIds)
                     {
                         Inventory.ShownDesign(shown, out string design);
-                        if (design.Length > 0)
+                        if (design.Length > 0 && !HiddenPictures.Has(HiddenPictures.Shirt(design)))   // (one already reported is not listed again)
                         {
                             Met.See(ReportKind.Shirt, name, body, design, metres, now);
                         }
@@ -71,7 +71,7 @@ namespace CityX.UI
             foreach (GraffitiPiece piece in GraffitiWall.All())
             {
                 float metres = Vector3.Distance(at, piece.Centre);
-                if (metres <= GraffitiWithinMetres)
+                if (metres <= GraffitiWithinMetres && !HiddenPictures.Has(HiddenPictures.Graffiti(piece.Id)))
                 {
                     Met.See(ReportKind.Graffiti, string.Empty, -1, piece.Id.ToString(), metres, now);
                 }

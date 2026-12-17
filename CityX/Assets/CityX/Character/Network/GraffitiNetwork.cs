@@ -141,7 +141,7 @@ namespace CityX.Character
             }
             // A host's own client already put it up; a dedicated server keeps it too, for whoever joins later.
             GraffitiWall.Put(message.Piece);
-            ReportNetwork.PutUp(ReportNetwork.GraffitiKey(message.Id), sender, onlyTheFirst: false);   // (who to name if it is reported)
+            ReportNetwork.PutUp(CityX.Core.HiddenPictures.Graffiti(message.Id), sender, onlyTheFirst: false);   // (who to name if it is reported)
             Session.ServerManager.Broadcast(message);
         }
 

@@ -13,11 +13,15 @@ Pause menu (in a shared world; greyed alone) > **REPORT**:
 2. **WHO** / **WHICH PICTURE**: the players met in the last 20 minutes (`ThingsMet`, kept once a second by `ReportWitness` on the pause
    menu: other players within sight, the printed shirts they wear, graffiti within 40 m), whoever was in the middle of the screen first
    (IN FRONT OF YOU), then those here now, nearest first, then the most lately seen; at most 8. Pictures are listed as the pictures
-   themselves (a shirt's front, a graffiti piece), captioned "shirt worn by ..." / "graffiti".
+   themselves, BLURRED (owner, 2026-12-17: "if what they are reporting truly is traumatizing then why should we have them stare at it":
+   shrunk to 6 pixels and smoothed, its colours only), captioned "shirt worn by ..." / "graffiti"; on WHY an eye shows it clearly and the
+   eye struck through blurs it again ("eye and eye with strike through it").
 3. **WHY**: cheating: moving too fast or flying, hitting from too far or too hard, things from nowhere, something else. Pictures, in the
    owner's order: PORNOGRAPHY, REAL GORE, DOXXING, ILLEGAL PORNOGRAPHY. An optional explanation (500 letters), and the game camera's picture
    taken as REPORT opened, shown small ("sent with it"). SEND.
 4. The server's answer: sent, already reported in the last ten minutes, no longer there, or no answer (10 s).
+   Once sent (or already reported), a reported picture is hidden on the reporter's screen for the session (`Core.HiddenPictures`: the
+   shirt shows plain, the graffiti is not drawn) and not listed again; everybody else still sees it until it is taken down.
 
 Escape steps back a page; in the text box it only puts the box away.
 

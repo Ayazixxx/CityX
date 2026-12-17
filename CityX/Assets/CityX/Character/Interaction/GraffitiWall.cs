@@ -87,6 +87,18 @@ namespace CityX.Character
         public static GraffitiPanel Find(int id) => Panels.TryGetValue(id, out GraffitiPanel panel) ? panel : null;
 
         /// <summary>Puts a piece up (or repaints the one with its id). False when the piece is not a sane one.</summary>
+        /// <summary>Puts away a piece this player has just reported (docs/REPORTS.md); it stays on the wall for everybody else.</summary>
+        public static void HideReported()
+        {
+            foreach (KeyValuePair<int, GraffitiPanel> pair in Panels)
+            {
+                if (pair.Value != null && CityX.Core.HiddenPictures.Has(CityX.Core.HiddenPictures.Graffiti(pair.Key)))
+                {
+                    pair.Value.gameObject.SetActive(false);
+                }
+            }
+        }
+
         public static bool Put(GraffitiPiece piece)
         {
             if (!IsSane(piece))

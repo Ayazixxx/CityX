@@ -122,6 +122,9 @@ namespace CityX.Tests
             view.ChoosePictures();
             StringAssert.StartsWith("graffiti", view.Listed.FirstOrDefault() ?? "nothing", "the graffiti beside player A is not listed");
             view.Pick(0);
+            Assert.IsFalse(view.ShowsClearly, "the picture is shown blurred until the player asks");
+            view.ToggleClear();
+            Assert.IsTrue(view.ShowsClearly);
             view.PickReason(3);
             view.Send();
             yield return Answered(view);
@@ -130,6 +133,10 @@ namespace CityX.Tests
             StringAssert.StartsWith(Core.ReportBook.GravestMark, Path.GetFileName(folder));
             Assert.IsTrue(File.Exists(Path.Combine(folder, "graffiti.png")), "the reported picture is not kept with the report");
             StringAssert.Contains("ILLEGAL PORNOGRAPHY", File.ReadAllText(Path.Combine(folder, "report.txt")));
+            int piece = GraffitiWall.IdFor(wall, Vector3.back);
+            Assert.IsFalse(GraffitiWall.Find(piece).gameObject.activeSelf, "the reporter still sees the picture they reported");
+            Assert.IsTrue(Core.HiddenPictures.Has(Core.HiddenPictures.Graffiti(piece)));
+            Core.HiddenPictures.Clear();
             GraffitiWall.Clear();
             StopReporting(view);
 #else

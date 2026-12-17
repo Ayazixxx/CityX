@@ -66,9 +66,32 @@ namespace CityX.Wearables
                 {
                     return;   // taken off, or another design since
                 }
-                _printed = PrintedShirt.MaterialFor(this, designId, blob);
-                Redraw();
+                if (!CityX.Core.HiddenPictures.Has(CityX.Core.HiddenPictures.Shirt(designId)))
+                {
+                    _printed = PrintedShirt.MaterialFor(this, designId, blob);
+                    Redraw();
+                }
             });
+        }
+
+        private void OnEnable()
+        {
+            CityX.Core.HiddenPictures.Changed += HideIfReported;
+        }
+
+        private void OnDisable()
+        {
+            CityX.Core.HiddenPictures.Changed -= HideIfReported;
+        }
+
+        /// <summary>A design this player reported shows as plain cloth on their screen (docs/REPORTS.md).</summary>
+        private void HideIfReported()
+        {
+            if (_printed != null && CityX.Core.HiddenPictures.Has(CityX.Core.HiddenPictures.Shirt(DesignId)))
+            {
+                _printed = null;
+                Redraw();
+            }
         }
 
         /// <summary>The worn skin, and the top lying on the ground, in the material it should have now.</summary>

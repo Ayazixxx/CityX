@@ -23,6 +23,10 @@ namespace CityX.UI
         public const int ShotWidth = 400;
         public const int ShotHeight = 225;
 
+        /// <summary>A reported picture is shown this many pixels across, smoothed: its colours and shape, not what it shows (owner: blurred).</summary>
+        public const int BlurSide = 6;
+        private const int BlurFrom = 192;
+
         private static readonly Color Gold = new Color(0.75f, 0.6f, 0.2f, 1.0f);
         private static readonly Color Paper = new Color(0.82f, 0.82f, 0.84f, 1.0f);
         private static readonly Color Dull = new Color(0.55f, 0.56f, 0.6f, 1.0f);
@@ -45,6 +49,9 @@ namespace CityX.UI
         private Button _send;
 
         private readonly Dictionary<string, Texture2D> _shirts = new Dictionary<string, Texture2D>();
+        private readonly Dictionary<string, RenderTexture> _blurred = new Dictionary<string, RenderTexture>();
+        private Image _showIcon;
+        private bool _shownClearly;
         private Texture2D _shotTexture;
         private byte[] _shot;
         private int _frontBody = -1;
@@ -155,6 +162,12 @@ namespace CityX.UI
                 Destroy(texture);
             }
             _shirts.Clear();
+            foreach (RenderTexture texture in _blurred.Values)
+            {
+                texture.Release();
+                Destroy(texture);
+            }
+            _blurred.Clear();
         }
 
         private void OnDestroy()
@@ -183,7 +196,7 @@ namespace CityX.UI
                 button.GetComponentInChildren<Text>().text = Caption(one);
                 Transform frame = button.transform.Find("Picture");
                 frame.gameObject.SetActive(pictures);
-                frame.GetComponentInChildren<RawImage>(true).texture = pictures ? PictureOf(one) : null;
+                frame.GetComponentInChildren<RawImage>(true).texture = pictures ? Blurred(one) : null;
                 button.onClick.RemoveAllListeners();
                 button.onClick.AddListener(() => Choose(one));
             }
@@ -218,10 +231,29 @@ namespace CityX.UI
             _reporting.text = met.Kind == ReportKind.Cheating ? "REPORTING " + met.Name.ToUpperInvariant() + " FOR CHEATING"
                 : met.Kind == ReportKind.Shirt ? "REPORTING THE PICTURE ON " + met.Name.ToUpperInvariant() + "'S SHIRT" : "REPORTING THIS GRAFFITI";
             _reportingFrame.SetActive(met.Kind != ReportKind.Cheating);
-            _reportingPicture.texture = met.Kind != ReportKind.Cheating ? PictureOf(met) : null;
+            _shownClearly = false;
+            ShowPicture();
             _explain.text = string.Empty;
             _send.interactable = false;
             Show(_why);
+        }
+
+        /// <summary>The eye under it (SHOW), struck through once pressed (BLUR): the picture being reported clearly, only when the player asks, to be sure it is the right one.</summary>
+        public void ToggleClear()
+        {
+            _shownClearly = !_shownClearly;
+            ShowPicture();
+        }
+
+        /// <summary>Whether the picture being reported is shown clearly now (for tests).</summary>
+        public bool ShowsClearly => _shownClearly;
+
+        private void ShowPicture()
+        {
+            bool picture = _picked != null && _picked.Kind != ReportKind.Cheating;
+            _reportingPicture.texture = picture ? (_shownClearly ? PictureOf(_picked) : Blurred(_picked)) : null;
+            _showIcon.transform.parent.gameObject.SetActive(picture);
+            _showIcon.sprite = MenuIcons.Sprite(_shownClearly ? "eye-struck" : "eye");
         }
 
         private void ChooseReason(int reason)
@@ -241,11 +273,49 @@ namespace CityX.UI
                 return;
             }
             _waitingSince = -1.0f;
+            if ((outcome == ReportOutcome.Kept || outcome == ReportOutcome.TooSoon) && _picked != null && _picked.Kind != ReportKind.Cheating)
+            {
+                HiddenPictures.Hide(KeyOf(_picked));   // sent: this player need not see it again (docs/REPORTS.md)
+                GraffitiWall.HideReported();
+            }
             _doneText.text = outcome == ReportOutcome.Kept ? "SENT. THANK YOU.\nWhoever runs this server will look at it."
                 : outcome == ReportOutcome.TooSoon ? "YOU REPORTED THIS IN THE LAST TEN MINUTES."
                 : outcome == ReportOutcome.NotFound ? "THE SERVER NO LONGER HAS IT:\nthey may have left, or the picture is gone."
                 : "NOT SENT: THE SERVER DID NOT ANSWER.";
             Show(_done);
+        }
+
+        public static string KeyOf(ThingsMet.Met met) =>
+            met.Kind == ReportKind.Shirt ? HiddenPictures.Shirt(met.Picture) : int.TryParse(met.Picture, out int id) ? HiddenPictures.Graffiti(id) : string.Empty;
+
+        /// <summary>The picture made small and smoothed back up: halved step by step (each step averaging), so it blurs rather than speckles.</summary>
+        private Texture Blurred(ThingsMet.Met met)
+        {
+            Texture clear = PictureOf(met);
+            if (clear == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                return null;
+            }
+            if (_blurred.TryGetValue(met.Picture, out RenderTexture kept))
+            {
+                return kept;
+            }
+            Texture from = clear;
+            RenderTexture step = null;
+            for (int side = BlurFrom; side >= BlurSide; side /= 2)
+            {
+                RenderTexture next = RenderTexture.GetTemporary(side, side, 0);
+                next.filterMode = FilterMode.Bilinear;
+                Graphics.Blit(from, next);
+                if (step != null) RenderTexture.ReleaseTemporary(step);
+                step = next;
+                from = next;
+            }
+            var blurred = new RenderTexture(BlurSide, BlurSide, 0) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            Graphics.Blit(step, blurred);
+            RenderTexture.ReleaseTemporary(step);
+            _blurred[met.Picture] = blurred;
+            return blurred;
         }
 
         private Texture PictureOf(ThingsMet.Met met)

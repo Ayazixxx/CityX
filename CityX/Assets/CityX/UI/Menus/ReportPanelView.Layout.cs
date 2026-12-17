@@ -50,6 +50,10 @@ namespace CityX.UI
             _reportingPicture = UiKit.MakeRaw("Art", reported.rectTransform, null, Color.white);
             UiKit.Stretch(_reportingPicture.rectTransform);
             _reportingFrame = reported.gameObject;
+            Button show = UiKit.MakeButton(_why, string.Empty, new Vector2(-240.0f, 2.0f), new Vector2(52.0f, 36.0f), FieldInk, Paper, ToggleClear);
+            _showIcon = UiKit.MakeImage("Eye", show.image.rectTransform, Paper);
+            _showIcon.preserveAspect = true;
+            UiKit.Place(_showIcon.rectTransform, Vector2.zero, new Vector2(32.0f, 32.0f));
             _shotPreview = UiKit.MakeRaw("Screenshot", _why, null, Color.white);
             UiKit.Place(_shotPreview.rectTransform, new Vector2(-240.0f, -95.0f), new Vector2(ShotWidth * 0.5f, ShotHeight * 0.5f));
             _shotLabel = Label(_why, "ScreenshotLabel", string.Empty, 11, Dull, new Vector2(-240.0f, -165.0f), new Vector2(240.0f, 30.0f));

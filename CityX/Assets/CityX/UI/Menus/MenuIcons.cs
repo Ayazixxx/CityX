@@ -45,9 +45,43 @@ namespace CityX.UI
                 case "chart": Chart(shapes); break;
                 case "star": Star(shapes); break;
                 case "bag": Bag(shapes); break;
+                case "eye": Eye(shapes, false); break;
+                case "eye-struck": Eye(shapes, true); break;
                 default: Exclamation(shapes); break;
             }
             return Rasterise(shapes);
+        }
+
+        /// <summary>
+        /// An eye: an almond outline round an iris with its pupil cut out (show a picture clearly); <paramref name="struck"/>, a line through it
+        /// with a gap either side (blur it again). The report pages' SHOW button (owner, 2026-12-17: "eye and eye with strike through it").
+        /// </summary>
+        private static void Eye(List<Shape> shapes, bool struck)
+        {
+            shapes.Add(Shape.Polygon(Almond(56.0f, 34.0f), Stroke));
+            shapes.Add(Shape.Polygon(Almond(45.0f, 24.0f), Color.clear));
+            shapes.Add(Shape.Circle(new Vector2(64.0f, 64.0f), 21.0f, Stroke));
+            shapes.Add(Shape.Circle(new Vector2(64.0f, 64.0f), 8.0f, Color.clear));
+            if (struck)
+            {
+                shapes.Add(Shape.Line(new Vector2(20.0f, 20.0f), new Vector2(108.0f, 108.0f), Color.clear, 24.0f));
+                shapes.Add(Shape.Line(new Vector2(20.0f, 20.0f), new Vector2(108.0f, 108.0f), Stroke, 10.0f));
+            }
+        }
+
+        /// <summary>An eye's almond about the middle: two arcs meeting at points <paramref name="halfWidth"/> either side.</summary>
+        private static Vector2[] Almond(float halfWidth, float halfHeight)
+        {
+            const int steps = 16;
+            var points = new Vector2[steps * 2];
+            for (int i = 0; i < steps; i++)
+            {
+                float t = i / (float)steps;
+                float lift = halfHeight * Mathf.Sin(Mathf.PI * t);
+                points[i] = new Vector2(64.0f - halfWidth + 2.0f * halfWidth * t, 64.0f - lift);
+                points[steps + i] = new Vector2(64.0f + halfWidth - 2.0f * halfWidth * t, 64.0f + lift);
+            }
+            return points;
         }
 
         /// <summary>A stem tapering to its foot with rounded ends, and a round dot under it: the quest marker.</summary>

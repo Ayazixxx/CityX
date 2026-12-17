@@ -51,6 +51,7 @@ namespace CityX.Character
             transform.SetPositionAndRotation(piece.Centre + normal * GraffitiWall.Proud, Quaternion.LookRotation(-normal, up));
             transform.localScale = new Vector3(piece.Size, piece.Size, 1.0f);
             Upload(_scratch.Pixels, "Graffiti" + piece.Id);
+            gameObject.SetActive(!CityX.Core.HiddenPictures.Has(CityX.Core.HiddenPictures.Graffiti(piece.Id)));   // (one this player reported is not drawn for them)
             return true;
         }
 

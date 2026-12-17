@@ -80,11 +80,7 @@ namespace CityX.Character
             Answer(ReportOutcome.NoAnswer);
         }
 
-        public static string ShirtKey(string designId) => "shirt " + designId;
-
-        public static string GraffitiKey(int pieceId) => "graffiti " + pieceId;
-
-        /// <summary>The server saw <paramref name="sender"/> put up the picture <paramref name="key"/> (<see cref="ShirtKey"/>, <see cref="GraffitiKey"/>).</summary>
+        /// <summary>The server saw <paramref name="sender"/> put up the picture <paramref name="key"/> (HiddenPictures.Shirt, HiddenPictures.Graffiti).</summary>
         public static void PutUp(string key, NetworkConnection sender, bool onlyTheFirst)
         {
             if (sender != null && !(onlyTheFirst && PutUpBy.ContainsKey(key)))
@@ -192,7 +188,7 @@ namespace CityX.Character
                 }
                 pictures.Add(new KeyValuePair<string, byte[]>("shirt front", front));
                 pictures.Add(new KeyValuePair<string, byte[]>("shirt back", back));
-                return ShirtKey(picture);
+                return HiddenPictures.Shirt(picture);
             }
             GraffitiPanel panel = int.TryParse(picture, out int id) ? GraffitiWall.Find(id) : null;
             var canvas = new GraffitiCanvas();
@@ -204,7 +200,7 @@ namespace CityX.Character
             texture.SetPixels32(canvas.Pixels);
             pictures.Add(new KeyValuePair<string, byte[]>("graffiti", texture.EncodeToPNG()));
             Destroy(texture);
-            return GraffitiKey(id);
+            return HiddenPictures.Graffiti(id);
         }
 
         private void Tell(NetworkConnection sender, ReportOutcome outcome)

@@ -78,8 +78,12 @@ namespace CityX.Tests
             menu.ReportPanel.PickReason(3);
             yield return null;
             Shoot(camera, folder, "report-5-picture-why");
+            menu.ReportPanel.ToggleClear();
+            yield return null;
+            Shoot(camera, folder, "report-6-picture-shown");
             menu.Close();
             GraffitiWall.Clear();
+            HiddenPictures.Clear();
 #else
             yield break;
 #endif

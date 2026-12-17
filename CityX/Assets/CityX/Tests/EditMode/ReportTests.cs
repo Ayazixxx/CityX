@@ -119,6 +119,22 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void AReportedPictureIsHiddenOnceAndWhateverShowsPicturesIsTold()
+        {
+            HiddenPictures.Clear();
+            int told = 0;
+            System.Action count = () => told++;
+            HiddenPictures.Changed += count;
+            HiddenPictures.Hide(HiddenPictures.Shirt("abc"));
+            HiddenPictures.Hide(HiddenPictures.Shirt("abc"));
+            HiddenPictures.Changed -= count;
+            Assert.AreEqual(1, told, "hidden twice is told once");
+            Assert.IsTrue(HiddenPictures.Has(HiddenPictures.Shirt("abc")));
+            Assert.IsFalse(HiddenPictures.Has(HiddenPictures.Graffiti(4)));
+            HiddenPictures.Clear();
+        }
+
+        [Test]
         public void NoMoreThanEightAreListed()
         {
             var met = new ThingsMet();
