@@ -1,4 +1,3 @@
-using CityX.Core;
 using UnityEngine;
 
 namespace CityX.Character

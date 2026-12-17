@@ -1,9 +1,7 @@
 using System.Collections;
 using System.IO;
 using CityX.Character;
-using CityX.UI;
 using CityX.Weapons;
-using CityX.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;

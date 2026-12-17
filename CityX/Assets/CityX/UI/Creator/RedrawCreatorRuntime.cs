@@ -1,8 +1,6 @@
 using CityX.Character;
 using CityX.Core;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using static CityX.UI.CreatorKit;

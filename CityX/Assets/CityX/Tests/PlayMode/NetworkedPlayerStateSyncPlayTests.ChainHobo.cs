@@ -2,7 +2,6 @@ using System.Collections;
 using CityX.Character;
 using CityX.Weapons;
 using FishNet.Object;
-using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 

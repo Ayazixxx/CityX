@@ -391,7 +391,6 @@ namespace CityX.View
             float storey = BuildingInterior.StoreyHeight(height);
             int floors = BuildingInterior.FloorCountFor(site);
             float halfX = site.Params.Width * 0.5f;
-            float halfZ = site.Params.Depth * 0.5f;
             float centreX = (x0 + x1) * 0.5f;
             float centreZ = (z0 + z1) * 0.5f;
             float roofY = lobbyY + height;

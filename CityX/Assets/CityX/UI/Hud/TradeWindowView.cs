@@ -43,8 +43,6 @@ namespace CityX.UI
         private NpcTalker _talker;
         private float _nextLook;
 
-        public bool Showing => _panel != null && _panel.activeSelf;
-
         private void Awake()
         {
             RectTransform canvas = UiKit.OverlayCanvas(transform, "TradeWindow", 47);

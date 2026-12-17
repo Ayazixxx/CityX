@@ -50,8 +50,6 @@ namespace CityX.Character
         /// <summary>F would open a card now: whatever else F does (a flashlight's switch) stands aside.</summary>
         public bool ClaimsF => !IsOpen && Hovered != null;
 
-        public Transform CameraTransform => _camera != null ? _camera.transform : null;
-
         private static RaycastHit[] Hits = new RaycastHit[16];
 
         private PlayerInputReader _reader;

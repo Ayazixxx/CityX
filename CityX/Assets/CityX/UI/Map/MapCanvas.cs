@@ -43,8 +43,6 @@ namespace CityX.UI
             _panWorld = Vector2.zero;
         }
 
-        public float Zoom => _zoom;
-
         public void OnScroll(PointerEventData eventData)
         {
             float factor = eventData.scrollDelta.y > 0.0f ? MapProjection.ZoomStep : 1.0f / MapProjection.ZoomStep;

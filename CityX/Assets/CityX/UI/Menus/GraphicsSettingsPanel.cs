@@ -24,9 +24,6 @@ namespace CityX.UI
         private readonly List<GameObject> _hidden = new List<GameObject>();
         private GraphicsOptions _options = new GraphicsOptions();
 
-        /// <summary>The options the page shows.</summary>
-        public GraphicsOptions Options => _options;
-
         private void Awake()
         {
             for (int row = 0; row < Values.Length; row++)

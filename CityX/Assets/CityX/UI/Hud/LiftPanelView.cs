@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using CityX.Character;
-using CityX.Core;
 using CityX.View;
 using CityX.World;
 using UnityEngine;

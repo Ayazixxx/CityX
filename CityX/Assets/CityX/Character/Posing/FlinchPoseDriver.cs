@@ -48,12 +48,6 @@ namespace CityX.Character
             enabled = true;
         }
 
-        public void Cancel()
-        {
-            _playing = false;
-            _locomotion?.ClearFlinchPose();
-        }
-
         private void Update()
         {
             Step(Time.deltaTime);

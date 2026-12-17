@@ -38,9 +38,6 @@ namespace CityX.Character
         /// <summary>How many splats are on the ground and the walls right now.</summary>
         public static int Count => Live.Count;
 
-        /// <summary>How many wounds have been marked (for tests).</summary>
-        public static int Marked { get; private set; }
-
         /// <summary>How many pieces of gore have smeared where they landed (for tests).</summary>
         public static int Dropped { get; private set; }
 
@@ -50,7 +47,6 @@ namespace CityX.Character
         /// </summary>
         public static void Mark(Vector3 point, Vector3 away, float strength, Transform body)
         {
-            Marked++;
             strength = Mathf.Clamp(float.IsNaN(strength) ? 1.0f : strength, 0.3f, 3.0f);
             Vector3 flat = away;
             flat.y = 0.0f;
@@ -343,9 +339,6 @@ namespace CityX.Character
         private MeshRenderer _renderer;
         private MaterialPropertyBlock _block;
         private float _age;
-
-        /// <summary>How long this splat has been on the surface, seconds.</summary>
-        public float Age => _age;
 
         private Collider _surface;
         private Vector3 _onSurface;

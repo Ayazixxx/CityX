@@ -644,7 +644,6 @@ namespace CityX.Character
         private PlayerVitals _vitals;
         private MeleeAttacker _melee;
         private PlayerAnimationDriver _driver;
-        private Animator _animator;
         private CharacterController _controller;
 
         private SoulsPhase _phase = SoulsPhase.Idle;
@@ -812,7 +811,6 @@ namespace CityX.Character
             {
                 _locomotion.SwordCombat = this;
             }
-            _animator = GetComponentInChildren<Animator>();
         }
 
         public void Equip(ISwordBlade sword)

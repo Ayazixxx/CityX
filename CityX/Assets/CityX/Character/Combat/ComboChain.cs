@@ -164,9 +164,6 @@ namespace CityX.Character
         /// </summary>
         public const float BlockStunSeconds = 1.0f;
 
-        /// <summary>player.gd POST_FINISHER_INVULN_SECONDS</summary>
-        public const float PostFinisherInvulnerabilitySeconds = 1.0f;
-
         /// <summary>
         /// The overhand thrown by holding the punch button rather than tapping it: the fists' big blow, a whole sword blow's damage, and it
         /// KNOCKS THE TARGET DOWN (no hitstun on top: the ragdoll is the reaction), through a guard too: the fists' way to break one (2026-12-16).

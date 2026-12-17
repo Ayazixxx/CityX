@@ -98,8 +98,6 @@ namespace CityX.Character
 
         public bool IsSliding => _phase == Phase.On && _sliding;
 
-        public Ladder Current => _ladder;
-
         private float StandingHeight => _locomotion != null ? _locomotion.StandingHeight : BodyRig.StandingHeight;
 
         private void Awake()

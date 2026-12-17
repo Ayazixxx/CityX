@@ -1,5 +1,4 @@
 using System.Collections;
-using CityX.Character;
 using CityX.View;
 using NUnit.Framework;
 using UnityEngine;

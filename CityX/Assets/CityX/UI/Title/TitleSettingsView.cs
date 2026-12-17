@@ -1,6 +1,4 @@
-using CityX.Core;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CityX.UI
 {

@@ -71,13 +71,6 @@ namespace CityX.Character
             return clip + Easing();
         }
 
-        /// <summary>Lets the foot go at once (the body was put somewhere else).</summary>
-        public void Forget()
-        {
-            _down = false;
-            _sinceLift = LetGoSeconds;
-        }
-
         private Vector3 Easing() => _sinceLift >= LetGoSeconds ? Vector3.zero : _off * (1.0f - Mathf.SmoothStep(0.0f, 1.0f, _sinceLift / LetGoSeconds));
     }
 }

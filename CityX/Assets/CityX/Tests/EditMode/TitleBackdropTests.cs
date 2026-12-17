@@ -1,10 +1,7 @@
 using System.Linq;
 using CityX.UI;
-using CityX.UIEditor;
 using CityX.View;
-using CityX.World;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;

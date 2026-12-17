@@ -217,9 +217,6 @@ namespace CityX.World.Plan
         /// carriageway. It stands behind the pavement of the side the line is on.
         /// </summary>
         public double Off, RoadHalf;
-
-        /// <summary>The side of the line the buildings it stands against are on: +1 the left of the way the line runs, -1 the right.</summary>
-        public int Side => Off >= 0.0 ? 1 : -1;
     }
 
     /// <summary>

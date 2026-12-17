@@ -131,9 +131,6 @@ namespace CityX.World.Plan
         [NonSerialized] private int[] _from = new int[1], _near = new int[0];
         private int _cellX0, _cellZ0, _cellsWide, _cellsDeep;
 
-        /// <summary>How many roads and junctions are graded.</summary>
-        public int Count => _plates.Length + _ribbons.Length;
-
         private RoadGrading(PlanFields fields, PlanConfig cfg, List<Plate> plates, List<Ribbon> ribbons)
         {
             _fields = fields;

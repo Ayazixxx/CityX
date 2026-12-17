@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace CityX.Character
 {
     /// <summary>

@@ -19,9 +19,6 @@ namespace CityX.Character
         /// <summary>The most the body is tipped up, degrees: a guard against a hand reaching far below for some other reason.</summary>
         public const float PushUpMaxTipDegrees = 35.0f;
 
-        /// <summary>The last tip applied, degrees (for tests).</summary>
-        public float PushUpTipDegrees { get; private set; }
-
         private Transform _handLeftBone;
         private Transform _handRightBone;
         private Transform _footLeftBone;
@@ -31,7 +28,6 @@ namespace CityX.Character
 
         private void ApplyPushUpGrounding()
         {
-            PushUpTipDegrees = 0.0f;
             if (_hips == null || _animator == null || !PushUpOwnsTheBody)
             {
                 return;
@@ -80,10 +76,8 @@ namespace CityX.Character
             if (degrees > PushUpMaxTipDegrees)
             {
                 tip = Quaternion.AngleAxis(PushUpMaxTipDegrees, axis);
-                degrees = PushUpMaxTipDegrees;
             }
             _hips.SetPositionAndRotation(pivot + tip * (_hips.position - pivot), tip * _hips.rotation);
-            PushUpTipDegrees = degrees;
         }
     }
 }

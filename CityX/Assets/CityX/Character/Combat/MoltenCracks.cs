@@ -176,8 +176,6 @@ namespace CityX.Character
         private MaterialPropertyBlock _block;
         private float _age;
 
-        public float Age => _age;
-
         public bool Glowing => _renderer != null && _renderer.enabled;
 
         public void Begin(MeshRenderer renderer, Texture2D texture)

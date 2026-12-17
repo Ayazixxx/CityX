@@ -80,9 +80,6 @@ namespace CityX.Character
         /// <summary>True while the body is lit up by a blow.</summary>
         public bool IsFlashing => _flashRemaining > 0.0f;
 
-        /// <summary>The last camera jolt this body asked for, metres (for tests; 0 when none).</summary>
-        public float LastShakeMetres { get; private set; }
-
         private void Awake()
         {
             _vitals = GetComponent<PlayerVitals>();
@@ -217,7 +214,6 @@ namespace CityX.Character
 
         private void Shake(float metres, float seconds)
         {
-            LastShakeMetres = metres;
             ThirdPersonCamera.Local?.AddShake(metres, seconds);
         }
 

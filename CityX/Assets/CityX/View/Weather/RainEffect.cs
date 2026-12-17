@@ -52,8 +52,6 @@ namespace CityX.View
     /// </summary>
     public sealed class RainEffect : MonoBehaviour
     {
-        public const int DropCount = 900;
-
         /// <summary>Forty metres square around the player. Past that it is not visible anyway.</summary>
         public static readonly Vector3 EmissionBox = new Vector3(40.0f, 2.0f, 40.0f);
 

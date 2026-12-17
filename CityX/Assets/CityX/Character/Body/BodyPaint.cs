@@ -980,14 +980,6 @@ namespace CityX.Character
             atlas.Apply(updateMipmaps: false, makeNoLongerReadable: true);
         }
 
-        private static bool Same(Color a, Color b)
-        {
-            return Mathf.Abs(a.r - b.r) < 0.004f
-                   && Mathf.Abs(a.g - b.g) < 0.004f
-                   && Mathf.Abs(a.b - b.b) < 0.004f
-                   && Mathf.Abs(a.a - b.a) < 0.004f;
-        }
-
         private static Vector2 Barycentric(Vector3 p, Vector3 a, Vector3 b, Vector3 c,
             Vector2 ua, Vector2 ub, Vector2 uc)
         {

@@ -1,5 +1,4 @@
 using System.Collections;
-using CityX.Character;
 using CityX.Core;
 using CityX.Items;
 using NUnit.Framework;

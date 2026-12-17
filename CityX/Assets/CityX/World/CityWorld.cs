@@ -16,11 +16,6 @@ namespace CityX.World
     /// </summary>
     public sealed class CityWorld
     {
-        /// <summary>Salt for turning a chunk coordinate into that chunk's own seed.</summary>
-        private const ulong ChunkSeedSalt = 0x43484E4BUL;   // "CHNK"
-
-        private readonly ulong _seed;
-
         public int Seed { get; }
         public PlanWorld Plan { get; }
         public TerrainField Terrain { get; }
@@ -28,7 +23,6 @@ namespace CityX.World
         public CityWorld(int worldSeed)
         {
             Seed = worldSeed;
-            _seed = unchecked((ulong)(long)worldSeed);
             Plan = PlanWorld.For(worldSeed);
             Terrain = new TerrainField(Plan);
         }
@@ -37,15 +31,8 @@ namespace CityX.World
         public CityWorld(PlanWorld plan)
         {
             Seed = plan.Seed;
-            _seed = unchecked((ulong)(long)plan.Seed);
             Plan = plan;
             Terrain = new TerrainField(plan);
-        }
-
-        /// <summary>A seed a chunk can roll its own small decisions from (props, spawns). Defined once, here.</summary>
-        public int ChunkSeed(int chunkX, int chunkY)
-        {
-            return unchecked((int)WorldHash.Coord(chunkX, chunkY, ChunkSeedSalt, _seed));
         }
 
         public int BuildingCount => Plan.Buildings.Length;

@@ -215,12 +215,6 @@ namespace CityX.Character
         /// <summary>The canopy's bank into its turn, degrees (right positive).</summary>
         public float BankDegrees { get; private set; }
 
-        /// <summary>This frame's tick began the opening.</summary>
-        public bool OpenedThisFrame { get; private set; }
-
-        /// <summary>This frame's tick put it away: landed, cut away, collapsed.</summary>
-        public bool ClosedThisFrame { get; private set; }
-
         /// <summary>This frame's tick landed it (<see cref="Landing"/> says how).</summary>
         public bool LandedThisFrame { get; private set; }
 
@@ -238,7 +232,7 @@ namespace CityX.Character
         /// <summary>One frame.</summary>
         public void Tick(in ChuteInput input, float deltaTime)
         {
-            OpenedThisFrame = ClosedThisFrame = LandedThisFrame = LostThisFrame = false;
+            LandedThisFrame = LostThisFrame = false;
             if (deltaTime <= 0.0f)
             {
                 return;
@@ -275,7 +269,6 @@ namespace CityX.Character
                     {
                         Begin(ChuteState.Opening);
                         _openedFrom = Velocity;
-                        OpenedThisFrame = true;
                         TickOpening(input, deltaTime);
                         break;
                     }
@@ -440,14 +433,12 @@ namespace CityX.Character
 
         private void PutAway()
         {
-            bool wasOut = State != ChuteState.Packed;
             Begin(ChuteState.Packed);
             FallSeconds = 0.0f;
             LeftToggle = RightToggle = FrontRisers = 0.0f;
             BankDegrees = 0.0f;
             TurnRateNow = 0.0f;
             FreefallPitch = 0.0f;
-            ClosedThisFrame = wasOut;
         }
 
         private void Begin(ChuteState state)

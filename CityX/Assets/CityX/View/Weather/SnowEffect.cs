@@ -95,10 +95,6 @@ namespace CityX.View
 
         public float Cover => _cover;
 
-        public float Mood => _mood;
-
-        public RainCover Map => _map;
-
         public bool FlakesShowing => _flakes != null && _flakes.enabled;
 
         public WeatherOrder Now => new WeatherOrder

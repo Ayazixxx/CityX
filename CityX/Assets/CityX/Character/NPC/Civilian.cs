@@ -127,39 +127,6 @@ namespace CityX.Character
         /// </summary>
         private readonly NpcSteering _steering = new NpcSteering();
 
-        /// <summary>
-        /// Re-seeds and revives, for a pedestrian being reused from a pool.
-        ///
-        /// Recycling rather than destroying matters: a crowd that streams in
-        /// and out around a walking player would otherwise allocate and free a
-        /// full character rig every few seconds, which is exactly the kind of
-        /// per-frame churn that shows up as a stutter while running.
-        /// </summary>
-        public void Restart(int seed, Vector3 position)
-        {
-            Seed = seed;
-            _brain = new CivilianBrain(seed);
-            _brain.SetRainSense(CurrentWeatherSense.Instance);
-            _health = MaxHealth;
-            _verticalVelocity = 0.0f;
-
-            if (_ragdoll != null)
-            {
-                _ragdoll.Deactivate();
-            }
-            if (_dismemberer != null)
-            {
-                _dismemberer.Restore();
-            }
-
-            // The controller has to be off to move it, or it fights the
-            // teleport and drags the body back to where it was.
-            bool wasEnabled = _controller.enabled;
-            _controller.enabled = false;
-            transform.position = position;
-            _controller.enabled = wasEnabled;
-        }
-
         private void Update()
         {
             if (IsDead)

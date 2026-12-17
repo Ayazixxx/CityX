@@ -19,8 +19,6 @@ namespace CityX.World
         private static readonly List<WaterBody> Bodies = new List<WaterBody>();
         private static readonly List<IWaterSource> Sources = new List<IWaterSource>();
 
-        public static IReadOnlyList<WaterBody> All => Bodies;
-
         public static bool Any => Bodies.Count > 0 || Sources.Count > 0;
 
         public static void Add(WaterBody body)

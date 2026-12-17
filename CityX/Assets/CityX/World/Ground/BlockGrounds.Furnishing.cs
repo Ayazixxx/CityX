@@ -194,7 +194,7 @@ namespace CityX.World
         private static void FurnishUnderpass(PlanWorld plan, PlanBlock block, GroundPatch patch, uint h)
         {
             Vec2[] poly = patch.Poly;
-            int n = poly.Length, longest = Longest(poly);
+            int n = poly.Length;
             UnderpassKind kind = UnderpassKindOf(patch);
             // A car park no car can come into is a storage yard.
             if (kind == UnderpassKind.Parking && !LayOutCarPark(plan, block, patch, h))

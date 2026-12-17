@@ -28,9 +28,6 @@ namespace CityX.View
             return rising;
         }
 
-        /// <summary>How high the water stands over its ground now.</summary>
-        public float Level => _timeline.LevelAt(Time.time - _startTime);
-
         private void Update()
         {
             Step();

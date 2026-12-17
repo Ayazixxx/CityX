@@ -2,7 +2,6 @@ using System.IO;
 using CityX.View;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace CityX.ViewEditor
 {
@@ -18,13 +17,6 @@ namespace CityX.ViewEditor
     {
         private const int Width = 1920;
         private const int Height = 720;
-
-        /// <summary>Redraws the textures, then renders the sheet: one batch run to see a texture change.</summary>
-        public static void RegenerateAndCapture()
-        {
-            FacadeTextureBuilder.Build(true);
-            Capture();
-        }
 
         [MenuItem("CityX/Capture Facade Swatches")]
         public static void Capture()

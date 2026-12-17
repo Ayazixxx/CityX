@@ -57,9 +57,6 @@ namespace CityX.Character
 
             /// <summary>How much of the IK to apply, 0 (the clip as is) to 1.</summary>
             public float Weight;
-
-            /// <summary>True while the foot is held where it landed.</summary>
-            public bool Locked;
         }
 
         /// <summary>
@@ -399,7 +396,6 @@ namespace CityX.Character
             for (int i = 0; i < 2; i++)
             {
                 _placement[i].Weight = _weight[i];
-                _placement[i].Locked = _locked[i];
                 if (_weight[i] <= 0.0f)
                 {
                     // Nothing to do: the clip's foot, where the drop put it.

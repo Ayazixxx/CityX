@@ -1,5 +1,4 @@
 using CityX.Character;
-using CityX.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;

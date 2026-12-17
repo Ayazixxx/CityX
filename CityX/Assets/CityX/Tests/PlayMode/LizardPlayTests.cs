@@ -2,8 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using CityX.Character;
 using CityX.Core;
-using CityX.Items;
-using CityX.Weapons;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;

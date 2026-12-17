@@ -4,7 +4,6 @@ using CityX.Character;
 using CityX.Core;
 using CityX.Items;
 using CityX.Weapons;
-using CityX.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;

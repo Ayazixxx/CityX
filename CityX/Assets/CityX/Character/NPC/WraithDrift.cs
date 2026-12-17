@@ -97,9 +97,6 @@ namespace CityX.Character
         /// <summary>Hanging in the air between drifts.</summary>
         public bool IsLingering => _lingering;
 
-        /// <summary>Seconds until it next changes its mind.</summary>
-        public float TimeRemaining => _timer;
-
         /// <summary>
         /// One step: picks a new heading or starts or ends a linger when its timer runs out, turns toward its goal and eases its speed, and
         /// returns the velocity to drift at this frame (metres per second, level).

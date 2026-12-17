@@ -31,9 +31,6 @@ namespace CityX.Character
 
         public float TotalDamageTaken { get; private set; }
 
-        /// <summary>Where the last blow came from, for knockback and effects.</summary>
-        public Vector3 LastHitFrom { get; private set; }
-
         public float LastHitstun { get; private set; }
 
         public bool IsAlive => Health > 0.0f;
@@ -67,7 +64,6 @@ namespace CityX.Character
             Health = Mathf.Max(0.0f, Health - amount);
             TimesHit++;
             TotalDamageTaken += amount;
-            LastHitFrom = fromPosition;
             LastHitstun = hitstunSeconds;
             _flinchRemaining = FlinchSeconds;
 

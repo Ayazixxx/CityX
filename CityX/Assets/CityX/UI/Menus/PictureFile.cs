@@ -26,9 +26,6 @@ namespace CityX.UI
         private static readonly ConcurrentQueue<string> Picked = new ConcurrentQueue<string>();
         private static int _open;
 
-        /// <summary>Whether the Open window is up.</summary>
-        public static bool IsOpen => Volatile.Read(ref _open) != 0;
-
         public static bool Supported => Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor;
 
         /// <summary>Opens Windows' Open window for a picture (nothing if one is up already). The path picked comes out of <see cref="Poll"/>.</summary>

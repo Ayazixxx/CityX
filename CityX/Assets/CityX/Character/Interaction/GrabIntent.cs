@@ -26,9 +26,6 @@ namespace CityX.Character
         private float _cooldown;
         private bool _needsRelease;
 
-        /// <summary>How long the key has been held for this grab attempt (0 once it was used or released).</summary>
-        public float Held => _held;
-
         /// <summary>True when the player is asking to grab: held long enough, released since last time, not cooling down.</summary>
         public bool Ready => !_needsRelease && _cooldown <= 0.0f && _held >= HoldSeconds;
 

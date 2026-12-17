@@ -232,7 +232,7 @@ namespace CityX.Character
             _fillQueue[_fillTail++] = texel;
         }
 
-        /// <summary>The same colour, to within one step of 255 in each channel (as <see cref="Same"/>), in whole bytes.</summary>
+        /// <summary>The same colour, to within one step of 255 in each channel, in whole bytes.</summary>
         private static bool Same32(Color32 a, Color32 b)
         {
             return a.r - b.r <= 1 && b.r - a.r <= 1 && a.g - b.g <= 1 && b.g - a.g <= 1

@@ -21,8 +21,6 @@ namespace CityX.World.Plan
         public int Id;
         public Vec2 P;
         public readonly List<RoadEdge> Edges = new List<RoadEdge>(4);
-
-        public RoadNode Other(RoadEdge e) => e.A == this ? e.B : e.A;
     }
 
     public sealed class RoadEdge

@@ -76,9 +76,6 @@ namespace CityX.UI
         /// <summary>Which slot of the row is chosen (the one in the middle, or being rolled there).</summary>
         public int SelectedIndex => _selectedIndex;
 
-        /// <summary>The row, slot by slot; a slot whose character was deleted while the screen was up holds null.</summary>
-        public IReadOnlyList<CharacterSave> Characters => _characters;
-
         /// <summary>The chosen character, or null with nobody there.</summary>
         public CharacterSave Selected =>
             _selectedIndex >= 0 && _selectedIndex < _characters.Count ? _characters[_selectedIndex] : null;

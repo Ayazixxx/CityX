@@ -1,6 +1,5 @@
 using CityX.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace CityX.Character
 {

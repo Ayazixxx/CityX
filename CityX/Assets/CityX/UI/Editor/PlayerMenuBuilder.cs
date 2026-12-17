@@ -1,9 +1,6 @@
 using CityX.Character;
 using CityX.UI;
-using UnityEditor;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace CityX.UIEditor

@@ -4,7 +4,6 @@ using CityX.Character;
 using CityX.Vehicles;
 using CityX.View;
 using CityX.World;
-using CityX.World.Plan;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;

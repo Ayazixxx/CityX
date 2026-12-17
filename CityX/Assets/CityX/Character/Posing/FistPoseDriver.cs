@@ -65,8 +65,6 @@ namespace CityX.Character
         /// <summary>A blow is in progress.</summary>
         public bool IsStriking => _striking;
 
-        public FistKind Kind => _kind;
-
         /// <summary>0 to 1 through the blow in progress.</summary>
         public float Progress => _duration > 0.0f ? Mathf.Clamp01(_elapsed / _duration) : 0.0f;
 

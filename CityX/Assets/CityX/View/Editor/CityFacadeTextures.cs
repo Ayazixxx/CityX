@@ -6,59 +6,13 @@ using UnityEngine;
 namespace CityX.ViewEditor
 {
     /// <summary>
-    /// Draws the city's concrete from scratch: a tiling facade, a road and a
-    /// pavement, each with a matching normal map.
-    ///
-    /// WHY THE TILE IS THE SIZE IT IS. The mesh builder writes UVs in METRES,
-    /// so a texture covering exactly FacadeTileMetres of wall lines up with the
-    /// building's real floors and window columns everywhere, on every face, at
-    /// any building size, with no per-building UV work. That only holds if the
-    /// tile is a whole number of floors and columns -- so it is derived from
-    /// CellLayout rather than picked, and building heights are snapped to whole
-    /// floors so the top row is never sliced.
-    ///
-    /// WHY 4 FLOORS AND NOT 1. A one-floor tile puts a window in every single
-    /// cell, which reads as a curtain-wall office block. The reference is the
-    /// opposite -- sparse punched openings with long blank runs of concrete. A
-    /// four-by-eight cell tile is big enough to hold a pattern with gaps in it,
-    /// and 12.8m is far enough apart that the repeat does not announce itself.
+    /// Draws the ground's tiling textures from scratch: the road, the pavement
+    /// and the roof, each with a matching normal map. The walls have their own
+    /// (FacadeTextureBuilder).
     /// </summary>
     public static class CityFacadeTextures
     {
         private const string Directory_ = "Assets/CityX/View/Textures";
-
-        /// <summary>
-        /// Cells across the tile: 8 floors tall, 16 window columns wide.
-        ///
-        /// Deliberately square in METRES -- 8 floors of 3.2m and 16 columns of
-        /// 1.6m are both 25.6m -- so one uniform tiling number works on every
-        /// face regardless of which way the wall runs.
-        ///
-        /// Started at 4x8 (12.8m) and the repeat was visible across a big wall:
-        /// you could see the same cluster of windows step across it. Doubling
-        /// it costs a 2048px texture and buys both a longer repeat and enough
-        /// room in the pattern for real blank runs of concrete.
-        /// </summary>
-        private const int TileFloors = 8;
-
-        private const int TileColumns = 16;
-
-        /// <summary>Pixels per metre.</summary>
-        private const int PixelsPerMetre = 80;
-
-        public static float FacadeTileHeight => TileFloors * CellLayout.NominalFloorMetres;
-
-        public static float FacadeTileWidth => TileColumns * CellLayout.NominalColumnMetres;
-
-        /// <summary>
-        /// Base concrete lightness.
-        ///
-        /// Was 0.62, which under a bright sky rendered as near-white and made
-        /// the city read as painted apartment blocks rather than as concrete.
-        /// Poured concrete is a mid grey and wants to sit well below white
-        /// before any light touches it.
-        /// </summary>
-        private const float ConcreteBase = 0.44f;
 
         [MenuItem("CityX/Rebuild City Textures")]
         public static void Build()
@@ -78,26 +32,6 @@ namespace CityX.ViewEditor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log($"CityX: textures written to {Directory_}");
-        }
-
-        /// <summary>
-        /// Poured concrete: broad blotching from the pour, fine aggregate
-        /// speckle, and vertical weather streaking. The streaks are what stop
-        /// large blank walls reading as flat grey paint.
-        /// </summary>
-        private static float ConcreteTone(int x, int y, int width, int height)
-        {
-            float blotch = TilingNoise(x, y, width, height, 4) * 0.075f;
-            float fine = TilingNoise(x, y, width, height, 32) * 0.045f;
-            float speckle = (Hash01(x, y) - 0.5f) * 0.05f;
-
-            // Streaks run down from each floor line and fade, so weathering
-            // reads as coming off the slab edges rather than floating.
-            float streakSeed = TilingNoise(x, 0, width, 1, 26);
-            float downFromBand = (y % (height / TileFloors)) / (float)(height / TileFloors);
-            float streak = -Mathf.Clamp01(streakSeed - 0.55f) * 0.55f * Mathf.Clamp01(1.0f - downFromBand * 1.6f);
-
-            return Mathf.Clamp(ConcreteBase + blotch + fine + speckle + streak, 0.05f, 1.0f);
         }
 
         private static void BuildGroundTexture(string name, Color baseColour, float grain, float blotchScale)

@@ -112,10 +112,7 @@ namespace CityX.Character
             return building;
         }
 
-        /// <summary>The table, from a body surface (positions, triangles, and its UVs in the new layout), at the paint atlas's own size.</summary>
-        public static int[] Build(Vector3[] vertices, int[] triangles, Vector2[] uvs) => Build(vertices, triangles, uvs, PaintAtlas.Width, PaintAtlas.Height);
-
-        /// <summary>The table at an atlas size of <paramref name="width"/> by <paramref name="height"/>.</summary>
+        /// <summary>The table, from a body surface (positions, triangles, and its UVs in the new layout), at an atlas size of <paramref name="width"/> by <paramref name="height"/>.</summary>
         public static int[] Build(Vector3[] vertices, int[] triangles, Vector2[] uvs, int width, int height)
         {
             int rowHeight = height / PaintAtlas.PartCount;

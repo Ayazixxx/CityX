@@ -222,15 +222,6 @@ namespace CityX.World
             return RoofTerraceKind.GreenRoof;
         }
 
-        /// <summary>
-        /// The terrace on a roof whose deck (inside its parapet) is <paramref name="deck"/> and on which <paramref name="taken"/> is already
-        /// spoken for; null when the roof is no terrace, or no clear rectangle of it is big enough.
-        /// </summary>
-        public static RoofTerrace Layout(BuildingSite site, Rect deck, IReadOnlyList<Rect> taken)
-        {
-            return Layout(KindFor(site), site.Seed, deck, taken);
-        }
-
         /// <summary>The same for a kind and a seed given: what a test lays out without a city.</summary>
         public static RoofTerrace Layout(RoofTerraceKind kind, int seed, Rect deck, IReadOnlyList<Rect> taken)
         {

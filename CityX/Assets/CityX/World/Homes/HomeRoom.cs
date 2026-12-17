@@ -63,7 +63,6 @@ namespace CityX.World
                 return null;
             }
             float height = site.Params.Height, storey = BuildingInterior.StoreyHeight(height);
-            float halfX = site.Params.Width * 0.5f, halfZ = site.Params.Depth * 0.5f;
             BuildingStairs.Layout stairs = BuildingStairs.PlanFor(site);
             BuildingInterior.Room room = BuildingStairs.RoomFor(site, floor, stairs.Floors[floor], floor > 0 ? stairs.Floors[floor - 1] : stairs.Basement);
             if (!room.Exists)

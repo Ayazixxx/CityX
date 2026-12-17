@@ -42,10 +42,6 @@ namespace CityX.View
         private readonly List<LightSwitchTarget> _targets = new List<LightSwitchTarget>();
         private float _wait;
 
-        /// <summary>The last switch flipped (for tests and the HUD), and whether its building had power.</summary>
-        public RoomKey LastFlipped { get; private set; }
-        public bool LastHadPower { get; private set; }
-
         private void Update()
         {
             _wait -= Time.unscaledDeltaTime;
@@ -93,8 +89,6 @@ namespace CityX.View
         internal void Flip(BuildingSite site, RoomLightPlan plan)
         {
             RoomLights.Flip(plan.Key);
-            LastFlipped = plan.Key;
-            LastHadPower = PowerGrid.IsOn(site);
             PositionalSound.Play(SwitchClick.Clip, SwitchPoint(site, plan), 0.7f, RoomLights.IsOn(plan.Key) ? 1.0f : SwitchClick.OffPitch, 0.0f, 12.0f);
         }
 

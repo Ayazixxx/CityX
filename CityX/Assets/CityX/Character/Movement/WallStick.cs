@@ -49,7 +49,7 @@ namespace CityX.Character
         public const float HopOffOutwardSpeed = 3.5f;
         public const float HopOffUpwardSpeed = 2.0f;
 
-        /// <summary>Same fraction PlayerClimbing.GrabOriginHeightFraction uses, for the same reason.</summary>
+        /// <summary>Where the grab's ray starts, as a fraction of the standing height (player.gd PUNCH_ORIGIN_HEIGHT, 1.5 of its 2.2 m body).</summary>
         public const float GrabOriginHeightFraction = 0.68f;
 
         private static readonly int GroundedParameter = Animator.StringToHash("Grounded");

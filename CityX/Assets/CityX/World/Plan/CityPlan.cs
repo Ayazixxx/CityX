@@ -297,7 +297,7 @@ namespace CityX.World.Plan
             // twice in one face and make a corridor; take such roads out and trace again until none is left.
             for (int pass = 0; pass < 12; pass++)
             {
-                List<int[]> faces = TraceFaces(net, active, out int[] halfFace);
+                TraceFaces(net, active, out int[] halfFace);
                 bool removed = false;
                 for (int e = 0; e < edgeCount; e++)
                 {
@@ -445,7 +445,6 @@ namespace CityX.World.Plan
             {
                 List<int> list = outgoing[n];
                 if (list == null) continue;
-                RoadNode node = net.Nodes[n];
                 list.Sort((h1, h2) =>
                 {
                     double a1 = Angle(net, h1);
@@ -551,7 +550,6 @@ namespace CityX.World.Plan
         public static void Subdivide(CityPlanData data, uint seed)
         {
             PlanConfig cfg = data.Config;
-            PlanFields fields = data.Fields;
             // First every block's two outlines (the kerb and the lot line), so the set pieces can be chosen from the whole city before any lot is cut.
             foreach (PlanBlock block in data.Blocks)
             {

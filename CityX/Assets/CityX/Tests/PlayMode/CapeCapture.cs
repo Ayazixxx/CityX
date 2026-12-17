@@ -1,7 +1,6 @@
 using System.Collections;
 using CityX.Character;
 using CityX.Items;
-using CityX.Wearables;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;

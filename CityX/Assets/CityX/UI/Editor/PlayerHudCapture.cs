@@ -2,7 +2,6 @@ using System.IO;
 using CityX.UI;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CityX.UIEditor
 {

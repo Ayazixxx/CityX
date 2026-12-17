@@ -1,8 +1,6 @@
 using CityX.Character;
 using CityX.UI;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace CityX.UIEditor
@@ -158,7 +156,6 @@ namespace CityX.UIEditor
             var labels = new Text[keys.Length];
             var icons = new RawImage[keys.Length];
 
-            float totalWidth = (keys.Length - 1) * EquipPitch;
             float startX = 24.0f + EquipSlotSize * 0.5f;
 
             for (int i = 0; i < keys.Length; i++)

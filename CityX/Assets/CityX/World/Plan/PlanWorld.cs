@@ -635,18 +635,6 @@ namespace CityX.World.Plan
             list.Add(id);
         }
 
-        private static void AddBox(Dictionary<long, List<int>> map, double x0, double y0, double x1, double y1, int id)
-        {
-            int cx0 = ChunkOf(x0), cx1 = ChunkOf(x1), cy0 = ChunkOf(y0), cy1 = ChunkOf(y1);
-            for (int cy = cy0; cy <= cy1; cy++)
-            {
-                for (int cx = cx0; cx <= cx1; cx++)
-                {
-                    Add(map, cx, cy, id);
-                }
-            }
-        }
-
         /// <summary>
         /// Registers an id in every chunk within <paramref name="radius"/> of a segment. (A bounding box of a long diagonal road is a thousand
         /// chunks it never touches, which at the larger city scales was most of the index.)

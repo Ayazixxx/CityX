@@ -146,9 +146,6 @@ namespace CityX.World
             return null;
         }
 
-        /// <summary>Whether a point is on its floor.</summary>
-        public bool Contains(Vector2 local) => Rooms != null ? RoomAt(local) != null : Inside.Contains(local);
-
         /// <summary>The rectangle of floor a pointed-at spot is on: the corner room's, or in a flat the part of a room it falls in (else the nearest).</summary>
         private Rect FloorAt(Vector2 aim)
         {

@@ -6,7 +6,6 @@ using CityX.Character;
 using CityX.Core;
 using CityX.Items;
 using CityX.World;
-using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Object;
 using FishNet.Transporting;

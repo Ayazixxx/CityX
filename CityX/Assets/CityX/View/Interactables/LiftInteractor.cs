@@ -38,9 +38,7 @@ namespace CityX.View
         /// <summary>The cabin's panel was pressed in a lift with power: the lift, and the storey the cabin is at.</summary>
         public static event Action<LiftPlan, int> PanelOpened;
 
-        /// <summary>The last thing done at a lift (for tests).</summary>
-        public LiftSpot LastSpot { get; private set; }
-
+        /// <summary>Whether the last thing asked of a lift was done (for tests).</summary>
         public bool LastWorked { get; private set; }
 
         private LiftPlan _lift;
@@ -98,7 +96,6 @@ namespace CityX.View
         public void Press(LiftPlan lift, int floor, LiftSpot spot, Vector3 at)
         {
             bool power = lift.Powered;
-            LastSpot = spot;
             LastWorked = false;
             switch (spot)
             {

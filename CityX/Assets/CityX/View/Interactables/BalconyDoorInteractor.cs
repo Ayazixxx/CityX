@@ -82,9 +82,7 @@ namespace CityX.View
         private static AudioClip _slide;
         private static AudioClip _rattle;
 
-        /// <summary>The last door this machine's player opened or shut, and whether it was one that does not open.</summary>
-        public long LastUsed { get; private set; } = -1;
-
+        /// <summary>Whether the last door this machine's player tried was one that does not open.</summary>
         public bool LastWasLocked { get; private set; }
 
         /// <summary>The door the player is looking at in reach, found each frame; <see cref="_found"/> false with none.</summary>
@@ -179,7 +177,6 @@ namespace CityX.View
         /// <summary>Opens or shuts a door for the player standing at <paramref name="feet"/>: a locked one rattles, and one is not shut on them.</summary>
         private void Use(in Near door, Vector3 feet, bool open)
         {
-            LastUsed = BalconyDoorState.Key(door.Site.Id, door.Door.Unit, door.Door.Row);
             LastWasLocked = !door.Door.Opens;
             if (!door.Door.Opens)
             {

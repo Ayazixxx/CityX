@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using CityX.World;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace CityX.Tests
 {

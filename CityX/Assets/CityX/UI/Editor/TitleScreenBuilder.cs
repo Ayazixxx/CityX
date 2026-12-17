@@ -4,7 +4,6 @@ using CityX.Core;
 using CityX.Net;
 using CityX.UI;
 using CityX.View;
-using CityX.World;
 using FishNet.Managing;
 using FishNet.Managing.Object;
 using FishNet.Transporting.Tugboat;
@@ -976,14 +975,6 @@ namespace CityX.UIEditor
             text.raycastTarget = false;
             text.text = content;
             return text;
-        }
-
-        private static GameObject MakeRect(string name, Transform parent, Color colour)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            go.AddComponent<Image>().color = colour;
-            return go;
         }
 
         private static void Stretch(RectTransform rect, float inset)

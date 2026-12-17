@@ -50,8 +50,6 @@ namespace CityX.View
 
             public float Z(float along, float toRoad) => _z + along * _alongZ + toRoad * _roadZ;
 
-            public float Y => _y;
-
             public float Cos => _alongX;
 
             public float Sin => _alongZ;

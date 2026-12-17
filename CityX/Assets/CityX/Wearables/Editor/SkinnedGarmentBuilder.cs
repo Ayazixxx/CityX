@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using CityX.Character;
-using CityX.CharacterEditor;
 using CityX.Wearables;
 using UnityEditor;
 using UnityEngine;

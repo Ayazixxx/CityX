@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using CityX.Character;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 namespace CityX.Tests

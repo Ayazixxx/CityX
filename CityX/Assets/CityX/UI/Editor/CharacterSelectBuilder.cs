@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using CityX.Character;
 using CityX.Core;
 using CityX.UI;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 

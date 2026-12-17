@@ -1,6 +1,5 @@
 using CityX.Character;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace CityX.Vehicles
 {

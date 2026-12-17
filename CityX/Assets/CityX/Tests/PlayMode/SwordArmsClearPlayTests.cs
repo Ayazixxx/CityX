@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using CityX.Character;
 using CityX.Weapons;
 using NUnit.Framework;

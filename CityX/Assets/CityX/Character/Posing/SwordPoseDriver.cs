@@ -212,12 +212,6 @@ namespace CityX.Character
         /// <summary>0 to 1 through the attack in progress.</summary>
         public float Progress => _duration > 0.0f ? Mathf.Clamp01(_elapsed / _duration) : 0.0f;
 
-        /// <summary>0 to 1: how fully the arms and torso are in the pose (0 means the clip's own).</summary>
-        public float Engage => _engage;
-
-        /// <summary>The clock's rate: 1 normally, 0 held still by a hit-stop.</summary>
-        public float Speed => _speed;
-
         private void Awake()
         {
             _locomotion = GetComponent<PlayerLocomotion>();

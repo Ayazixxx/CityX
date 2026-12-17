@@ -40,7 +40,6 @@ namespace CityX.Character
         private readonly FlyingNpcSteering _steering = new FlyingNpcSteering();
         private IFlightGear _jetpack;
 
-        public bool IsAvoiding => _steering.IsAvoiding;
         public float HeightAboveSurface => _steering.HeightAboveSurface;
 
         private void Awake()

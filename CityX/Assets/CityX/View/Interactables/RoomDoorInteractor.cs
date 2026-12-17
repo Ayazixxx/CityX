@@ -30,13 +30,6 @@ namespace CityX.View
         /// <summary>How far on either side of its wall a body's feet are when a door would shut on it, metres.</summary>
         public const float InTheDoorwayMetres = 0.35f;
 
-        /// <summary>The last door this machine's player moved: its storey and doorway, and whether it was opened (for tests).</summary>
-        public int LastFloor { get; private set; } = -1;
-
-        public int LastDoor { get; private set; } = -1;
-
-        public bool LastOpened { get; private set; }
-
         private BuildingSite _site;
         private int _floor;
         private RoomDoor _door;
@@ -93,9 +86,6 @@ namespace CityX.View
                 return;
             }
             RoomDoorState.Shared.Use(site.Id, floor, door.Index, !RoomDoorState.Shared.IsMoved(site.Id, floor, door.Index));
-            LastFloor = floor;
-            LastDoor = door.Index;
-            LastOpened = open;
             PositionalSound.Play(open ? DoorSounds.Open : DoorSounds.Shut, Handle(site, floor, door, !open), open ? 0.5f : 0.4f, 1.1f, 0.0f, 18.0f);
         }
 

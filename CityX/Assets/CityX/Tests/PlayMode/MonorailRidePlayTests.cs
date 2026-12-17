@@ -1,5 +1,4 @@
 using System.Collections;
-using CityX.Character;
 using CityX.View;
 using CityX.World;
 using CityX.World.Plan;

@@ -20,9 +20,6 @@ namespace CityX.Character
         private float _age;
         private Vector3 _scale;
 
-        /// <summary>How many pieces lie about and are not yet on their way out.</summary>
-        public static int LiveCount => Live.Count;
-
         private void Awake()
         {
             Live.Add(this);

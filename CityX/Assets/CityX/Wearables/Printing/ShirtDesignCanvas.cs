@@ -31,8 +31,6 @@ namespace CityX.Wearables
         /// <summary>Goes up with every change, so a screen knows to show it again.</summary>
         public int Version { get; private set; }
 
-        public bool CanUndo => _undo.Count > 0;
-        public bool CanRedo => _redo.Count > 0;
 
         /// <summary>Whether any new ink is on either side.</summary>
         public bool HasInk => !IsClear(_ink[0]) || !IsClear(_ink[1]);

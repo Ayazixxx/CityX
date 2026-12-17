@@ -178,7 +178,6 @@ namespace CityX.Character
                 : _rightHooks ? FingerAmounts.Lerp(FingerAmounts.Open, BowHook, _rightGrip)
                 : style != null ? FingerAmounts.Lerp(FingerAmounts.Open, style.StrongHandGrip, _rightGrip) : FingerAmounts.Wrap(_rightGrip);
             // The left hand's own pistol of a pair is gripped as the right hand grips its own (docs/DUAL_PISTOLS.md).
-            IHandGripStyle leftGun = _leftPistol != null ? _leftPistol.GetComponent<IHandGripStyle>() : null;
             FingerAmounts left = _leftPistolGrip != null ? FingerAmounts.Lerp(FingerAmounts.Open, _leftPistolGrip.StrongHandGrip, _leftGrip)
                 : style != null && !LeftHandHolds ? FingerAmounts.Lerp(FingerAmounts.Open, style.SupportHandGrip, _leftGrip) : FingerAmounts.Wrap(_leftGrip);
             if (_leftFingersByMoveWeight > 0.0f)

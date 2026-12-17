@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using CityX.Character;
-using CityX.Core;
 using CityX.Items;
 using CityX.UI;
 using CityX.View;

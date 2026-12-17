@@ -39,9 +39,6 @@ namespace CityX.Character
         /// <summary>Shift held while flying.</summary>
         public bool Boosting { get; private set; }
 
-        /// <summary>WASD held while flying, with a forward part.</summary>
-        public bool FlyingForward { get; private set; }
-
         /// <summary>The vertical velocity the body should have this frame, metres a second (up positive). Only meaningful while flying.</summary>
         public float VerticalVelocity { get; private set; }
 
@@ -77,7 +74,6 @@ namespace CityX.Character
                 Climbing = false;
                 Descending = false;
                 Boosting = false;
-                FlyingForward = false;
                 VerticalVelocity = 0.0f;
                 HorizontalSpeed = 0.0f;
                 ClimbBegan = false;
@@ -88,18 +84,12 @@ namespace CityX.Character
             Climbing = input.ThrustHeld;
             Descending = input.DescendHeld;
             Boosting = input.BoostHeld;
-            bool moving = input.Move.sqrMagnitude > 0.0001f;
-            FlyingForward = input.Move.y > 0.0f;
             ClimbBegan = Climbing && !_wasClimbing;
             _wasClimbing = Climbing;
 
             float scale = Mathf.Max(0.0f, speedScale);
             HorizontalSpeed = (Boosting ? _tuning.Fast : _tuning.Cruise) * scale;
             VerticalVelocity = VerticalFor(input, HorizontalSpeed, scale);
-            if (!moving)
-            {
-                FlyingForward = false;
-            }
         }
 
         /// <summary>
@@ -133,7 +123,6 @@ namespace CityX.Character
             Climbing = false;
             Descending = false;
             Boosting = false;
-            FlyingForward = false;
             VerticalVelocity = 0.0f;
             HorizontalSpeed = 0.0f;
             _wasClimbing = false;

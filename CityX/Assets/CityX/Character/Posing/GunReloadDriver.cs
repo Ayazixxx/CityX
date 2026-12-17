@@ -55,13 +55,8 @@ namespace CityX.Character
         /// <summary>The reload in progress is the empty-gun one (with the rack).</summary>
         public bool IsEmptyReload => _empty;
 
-        /// <summary>Seconds into the reload in progress.</summary>
-        public float Elapsed => _elapsed;
-
         /// <summary>How long the reload in progress runs, seconds (0 with no motion).</summary>
         public float Duration => _duration;
-
-        public float Progress => _duration > 0.0f ? Mathf.Clamp01(_elapsed / _duration) : 0.0f;
 
         /// <summary>How much of the body the reload pose holds right now, 0 to 1 (still above 0 for a moment after the end).</summary>
         public float Weight => _weight;
@@ -118,14 +113,9 @@ namespace CityX.Character
         public BakedMotion Motion => _motion;
 
         /// <summary>
-        /// Starts the reload (the empty-gun one with <paramref name="empty"/>). False, and nothing happens, when no motion for it is registered:
-        /// the gun then falls back to its own timer.
-        /// </summary>
-        public bool Begin(bool empty) => Begin(GunReload.StageFor(empty));
-
-        /// <summary>
         /// Starts one piece of a reload (a magazine swap is one piece; a tube's loading several, GunReload.Stage). A piece that does not ease in
-        /// takes over from the one before it where that ended; with none before it (a copy that never saw it), it eases in after all.
+        /// takes over from the one before it where that ended; with none before it (a copy that never saw it), it eases in after all. False, and nothing happens,
+        /// when no motion for it is registered: the gun then falls back to its own timer.
         /// </summary>
         public bool Begin(GunReload.Stage stage)
         {

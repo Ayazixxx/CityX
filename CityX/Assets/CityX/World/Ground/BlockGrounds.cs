@@ -461,7 +461,6 @@ namespace CityX.World
         private static void LotPatches(PlanWorld plan, int blockIndex, PlanLot lot, uint h, List<GroundPatch> patches)
         {
             if (lot.Use != LotUse.Building || lot.Edges == null || lot.Lot.Length < 3 || !Convex(lot.Lot)) return;
-            Vec2 middle = PlanMath.Centroid(lot.Lot);
             var whole = new List<Vec2>(lot.Lot);
             var tags = new List<int>(lot.Lot.Length);
             for (int i = 0; i < lot.Lot.Length; i++) tags.Add(i);

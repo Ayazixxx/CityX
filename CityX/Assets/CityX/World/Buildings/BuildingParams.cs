@@ -57,9 +57,6 @@ namespace CityX.World
         public readonly bool HasBasement;
         public readonly BuildingMass Mass;
 
-        public static readonly BuildingParams Empty =
-            new BuildingParams(false, 0, 0, 0, 0, 0, "", 0, "", false, BuildingMass.LowRise);
-
         public BuildingParams(bool hasBuilding, float width, float height, float depth,
             float offsetX, float offsetZ, string roof, int facadeIndex, string specialType,
             bool hasBasement, BuildingMass mass)
@@ -119,34 +116,5 @@ namespace CityX.World
 
         /// <summary>A mall's anchor department store: a wing of the mall (Amenities.MallLayout), opening into its concourse.</summary>
         public const string MallAnchor = "mall_anchor";
-    }
-
-    /// <summary>
-    /// A rare landmark building type. Chances are each checked against an
-    /// independent roll and deliberately do NOT sum to 1 -- whatever is left
-    /// over is an ordinary generic building.
-    /// </summary>
-    public readonly struct SpecialBuildingPreset
-    {
-        public readonly string Name;
-        public readonly double Chance;
-        public readonly float WidthMin, WidthMax;
-        public readonly float DepthMin, DepthMax;
-        public readonly float HeightMin, HeightMax;
-        public readonly string Roof;
-
-        public SpecialBuildingPreset(string name, double chance, float widthMin, float widthMax,
-            float depthMin, float depthMax, float heightMin, float heightMax, string roof)
-        {
-            Name = name;
-            Chance = chance;
-            WidthMin = widthMin;
-            WidthMax = widthMax;
-            DepthMin = depthMin;
-            DepthMax = depthMax;
-            HeightMin = heightMin;
-            HeightMax = heightMax;
-            Roof = roof;
-        }
     }
 }

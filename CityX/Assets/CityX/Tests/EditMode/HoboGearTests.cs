@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using CityX.Character;
 using CityX.Items;
-using CityX.Weapons;
 using NUnit.Framework;
 using UnityEngine;
 

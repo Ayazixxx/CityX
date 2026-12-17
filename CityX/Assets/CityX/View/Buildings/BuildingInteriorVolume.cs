@@ -33,11 +33,6 @@ namespace CityX.View
             return bounds;
         }
 
-        public void Fit(in Bounds bounds)
-        {
-            Fit(bounds, Quaternion.identity);
-        }
-
         /// <summary>
         /// The box, turned about its own centre: a building is turned to face its street, and <see cref="BoundsFor"/> gives its
         /// box as if it were not.

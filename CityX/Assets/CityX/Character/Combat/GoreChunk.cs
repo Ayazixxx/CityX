@@ -48,8 +48,6 @@ namespace CityX.Character
                 _left = count;
             }
 
-            public int Left => _left;
-
             public bool Take()
             {
                 if (_left <= 0)
@@ -78,9 +76,6 @@ namespace CityX.Character
 
         /// <summary>It lies still: the physics engine has put it to sleep (it is still simulated, and wakes when knocked or let fall).</summary>
         public bool Resting => _body != null && _body.IsSleeping();
-
-        /// <summary>How many times it woke itself, finding nothing under it (for tests).</summary>
-        public int WokenByNothingUnder { get; private set; }
 
         /// <summary>The burst's smears it may take one of, and the scale of the body it came out of.</summary>
         public void Bind(Smears smears, float scale)
@@ -166,7 +161,6 @@ namespace CityX.Character
             _supportCheckIn = SupportCheckSeconds;
             if (!Supported())
             {
-                WokenByNothingUnder++;
                 _body.WakeUp();   // what it lay on went without the physics noticing (moved away, switched off): it falls
             }
         }

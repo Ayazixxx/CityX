@@ -175,12 +175,6 @@ namespace CityX.Character
             return OnWall(p, wallPoint, normal, hand ? HandOffWall : FootOffWall);
         }
 
-        /// <summary>The same for a plain up (+1) or down (-1) climb.</summary>
-        public Vector3 Ideal(Limb limb, in Body body, Vector3 wallPoint, Vector3 normal, int direction)
-        {
-            return Ideal(limb, body, wallPoint, normal, new Vector2(0.0f, direction < 0 ? -1.0f : 1.0f));
-        }
-
         private static Vector3 OnWall(Vector3 p, Vector3 wallPoint, Vector3 normal, float offset)
         {
             return p - normal * (Vector3.Dot(p - wallPoint, normal) - offset);

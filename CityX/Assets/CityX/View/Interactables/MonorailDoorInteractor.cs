@@ -25,9 +25,7 @@ namespace CityX.View
         private int _line, _train, _car, _side;
         private Vector3 _at;
 
-        /// <summary>The last doors E was pressed at (for tests): their line, train, car and side, and whether they were released.</summary>
-        public (int Line, int Train, int Car, int Side) LastDoors { get; private set; } = (-1, -1, -1, 0);
-
+        /// <summary>Whether the last doors E was pressed at were released (for tests).</summary>
         public bool LastWorked { get; private set; }
 
         public override Vector3 Centre => _at;
@@ -58,7 +56,6 @@ namespace CityX.View
         /// <summary>Does what E at a car's doors does. Public for tests.</summary>
         public void Press(int line, int train, int car, int side, Vector3 at)
         {
-            LastDoors = (line, train, car, side);
             LastWorked = MonorailDoors.Shared.Release(line, train, car, side, SignalClock.Seconds);
             if (LastWorked)
             {

@@ -4,7 +4,6 @@ using CityX.Core;
 using CityX.Items;
 using CityX.Wearables;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CityX.UI
 {

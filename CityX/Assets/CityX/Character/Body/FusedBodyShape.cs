@@ -390,9 +390,6 @@ namespace CityX.Character
                 return (Mathf.Sqrt(x2 * a2 * il2) + y * rr) * il2 - Radius;
             }
 
-            /// <summary>A capsule's radius at a fraction along it.</summary>
-            public float RadiusAt(float t) => Mathf.Lerp(Radius, RadiusB, Mathf.Clamp01(t));
-
             /// <summary>
             /// The foot's distance: the plan stadium (an uneven 2-D capsule, Inigo Quilez's exact distance) shrunk by the top rounding, extruded from far
             /// below the sole up to the top less the rounding, rounded back out by it, then CUT OFF at the sole plane -- so the top edge is round and the

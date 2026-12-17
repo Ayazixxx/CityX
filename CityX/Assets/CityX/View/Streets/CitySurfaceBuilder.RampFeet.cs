@@ -136,7 +136,6 @@ namespace CityX.View
             /// </summary>
             public double Surface(int seg, Vec2 p)
             {
-                Vec2 l0 = Path.Left(seg), r0 = Path.Right(seg), l1 = Path.Left(seg + 1), r1 = Path.Right(seg + 1);
                 double deck = Path.TopAt(seg, p);
                 if (!Eased(seg)) return deck;
                 double off = Off(p);

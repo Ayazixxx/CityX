@@ -1,16 +1,11 @@
-using System.Collections.Generic;
 using System.Globalization;
 using CityX.Character;
 using CityX.Core;
 using CityX.Items;
-using CityX.Net;
 using CityX.Vehicles;
 using CityX.View;
 using CityX.World;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
-using FlightFeel = CityX.Weapons.FlightFeel;
 
 namespace CityX.UI
 {

@@ -127,8 +127,6 @@ namespace CityX.World.Plan
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Clamp01(double v) => v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
 
-        public static double Lerp(double a, double b, double t) => a + (b - a) * t;
-
         /// <summary>
         /// Intersection of segments a-b and c-d. t and u are the fractions along each (0 at the first point).
         /// False when parallel or when they miss.

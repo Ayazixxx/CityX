@@ -125,26 +125,5 @@ namespace CityX.CharacterEditor
             EditorUtility.SetDirty(material);
             return material;
         }
-
-        /// <summary>
-        /// Paints every renderer under <paramref name="root"/>. Applies to the
-        /// whole hierarchy rather than one named mesh, because the Mixamo body
-        /// arrives as two skinned meshes and which is which is the exporter's
-        /// business, not ours.
-        /// </summary>
-        public static void Apply(GameObject root, Material material)
-        {
-            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
-            {
-                var materials = new Material[renderer.sharedMaterials.Length == 0
-                    ? 1
-                    : renderer.sharedMaterials.Length];
-                for (int i = 0; i < materials.Length; i++)
-                {
-                    materials[i] = material;
-                }
-                renderer.sharedMaterials = materials;
-            }
-        }
     }
 }

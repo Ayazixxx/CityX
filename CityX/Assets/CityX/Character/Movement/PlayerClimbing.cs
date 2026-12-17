@@ -83,14 +83,6 @@ namespace CityX.Character
         public const float HopOffOutwardSpeed = 3.5f;
         public const float HopOffUpwardSpeed = 2.0f;
 
-        /// <summary>
-        /// player.gd PUNCH_ORIGIN_HEIGHT (1.5), re-expressed as a fraction of
-        /// standing height the same way MeleeAttacker.OriginHeightFraction
-        /// already does (1.5 / 2.2 = 0.68) -- so the grab raycast scales
-        /// with StandingHeight instead of assuming Godot's own 2.2m rig.
-        /// </summary>
-        public const float GrabOriginHeightFraction = 0.68f;
-
         private static readonly int ClimbingParameter = Animator.StringToHash("Climbing");
         private static readonly int ClimbDirectionParameter = Animator.StringToHash("ClimbDirection");
         private static readonly int ClimbTopOutParameter = Animator.StringToHash("ClimbTopOut");

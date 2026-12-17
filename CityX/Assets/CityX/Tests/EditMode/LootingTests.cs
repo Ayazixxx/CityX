@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using CityX.Character;
 using CityX.UI;
 using CityX.View;
-using CityX.World;
 using NUnit.Framework;
 using UnityEngine;
 using Kind = CityX.World.OldGuysHouse.FurnitureKind;

@@ -1,4 +1,3 @@
-using CityX.View;
 using CityX.World;
 using CityX.World.Plan;
 using NUnit.Framework;

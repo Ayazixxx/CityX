@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using CityX.Character;
 using CityX.Core;
 using CityX.Items;
-using CityX.Weapons;
 using CityX.Wearables;
 using NUnit.Framework;
 using UnityEngine;

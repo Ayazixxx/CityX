@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using CityX.Character;
-using CityX.UI;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;

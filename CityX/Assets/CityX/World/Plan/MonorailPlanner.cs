@@ -46,8 +46,8 @@ namespace CityX.World.Plan
         /// <summary>Only a corner that turns more than this (the cosine of its turn: 45 degrees) is taken through its block.</summary>
         public const double ThroughCosine = 0.7071;
 
-        /// <summary>Piers this far apart, and the longest span where a junction or a deck is in the way.</summary>
-        public const double PierSpan = 24.0, LongestSpan = 54.0;
+        /// <summary>Piers this far apart.</summary>
+        public const double PierSpan = 24.0;
 
         /// <summary>Stations about this far apart; a station's platforms this long, and the beam level for this far through it.</summary>
         public const double StationSpacing = 850.0, StationLength = 56.0, StationLevel = 76.0;
@@ -137,7 +137,6 @@ namespace CityX.World.Plan
 
             var line = new MonorailLine { Id = 0 };
             double[] nodeS = Lay(route, line, out double[] reach, out bool[] through);
-            int n = line.P.Length;
 
             // Stations: the centres, then as many between each two as keep them about a station's spacing apart; each slid to a good place.
             var stationS = new List<(double S, int Centre)>();

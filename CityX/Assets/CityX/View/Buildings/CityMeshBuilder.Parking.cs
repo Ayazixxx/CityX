@@ -301,7 +301,6 @@ namespace CityX.View
             float hx0, float hx1, float hz0, float hz1, Color32 topLook)
         {
             Color32 side = buffer.Look;
-            var topBuffer = buffer;
             void Box(float ax, float bx, float az, float bz)
             {
                 if (bx - ax < 0.05f || bz - az < 0.05f) return;
@@ -490,7 +489,6 @@ namespace CityX.View
             // Stall rows along z, two rows either side of an aisle, repeated across the lot.
             float rowDepth = StallDepth * 2.0f + AisleWidth;
             float rowZ = z0 + 1.5f;
-            int row = 0;
             while (rowZ + StallDepth <= z1 - 5.0f)
             {
                 PaintStallRowOnGround(concrete, x0 + 1.0f, x1 - 1.0f, rowZ, rowZ + StallDepth, Surface, z0, cellD, x0, cellW);
@@ -500,7 +498,6 @@ namespace CityX.View
                     PaintStallRowOnGround(concrete, x0 + 1.0f, x1 - 1.0f, second, second + StallDepth, Surface, z0, cellD, x0, cellW);
                 }
                 rowZ += rowDepth;
-                row++;
             }
             // What is left on an abandoned lot: a heap of rubbish, a barrier dragged aside.
             CityProps.AddRubble(structures, x0 + 2.5f, z0 + 2.5f, Top(x0 + 2.5f, z0 + 2.5f), 1.4f, site.Seed + 77);

@@ -4,7 +4,6 @@ using CityX.Core;
 using CityX.Net;
 using FishNet.Managing;
 using FishNet.Managing.Object;
-using FishNet.Transporting;
 using FishNet.Transporting.Tugboat;
 using NUnit.Framework;
 #if UNITY_EDITOR

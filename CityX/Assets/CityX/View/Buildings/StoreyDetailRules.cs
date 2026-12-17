@@ -51,9 +51,6 @@ namespace CityX.View
             return (float)System.Math.Sqrt(dx * dx + dz * dz);
         }
 
-        /// <summary>The storey of <paramref name="plan"/>'s building a viewer at height <paramref name="y"/> is level with: the lowest below it, the top one above it.</summary>
-        public static int LevelWith(in BuildingSite site, InteriorPlan plan, float y) => LevelWith(site, plan.Storey, plan.FloorCount, y);
-
         private static int LevelWith(in BuildingSite site, float storey, int floors, float y)
         {
             return Mathf.Clamp(Mathf.FloorToInt((y - site.BaseHeight) / storey), 0, floors - 1);

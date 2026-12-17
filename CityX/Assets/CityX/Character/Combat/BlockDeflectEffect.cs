@@ -94,11 +94,6 @@ namespace CityX.Character
             PlayClashSound(ClashBody(), point, ClashBodyVolume * loudness);
         }
 
-        /// <summary>How many times <see cref="Scrape"/> has thrown sparks (for tests), and where last.</summary>
-        public static int ScrapesShown { get; private set; }
-
-        public static Vector3 LastScrape { get; private set; }
-
         public const int ScrapeSparkCount = 7;
         public const float ScrapeSparkSeconds = 0.22f;
         public const float ScrapeSparkSpeed = 5.0f;
@@ -111,8 +106,6 @@ namespace CityX.Character
         /// </summary>
         public static void Scrape(Vector3 point, Vector3 along)
         {
-            ScrapesShown++;
-            LastScrape = point;
             if (!Application.isPlaying)
             {
                 return;

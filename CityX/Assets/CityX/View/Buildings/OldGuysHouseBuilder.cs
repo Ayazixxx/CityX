@@ -294,7 +294,7 @@ namespace CityX.View
             // Each face takes the room it faces; the ends, the top and the bottom are plain.
             Face(b, w, from, to, y0, y1, -half, FaceLook(minusSide.x, minusSide.z, midY));
             Face(b, w, from, to, y0, y1, half, FaceLook(plusSide.x, plusSide.z, midY));
-            Vector3 along = w.AlongX ? Vector3.right : Vector3.forward, across = w.AlongX ? Vector3.forward : Vector3.right;
+            Vector3 along = w.AlongX ? Vector3.right : Vector3.forward;
             b.Look = FrameLook;
             Quad(b, At(w, from, -half, y1), At(w, to, -half, y1), At(w, to, half, y1), At(w, from, half, y1), Vector3.up);
             Quad(b, At(w, from, -half, y0), At(w, to, -half, y0), At(w, to, half, y0), At(w, from, half, y0), Vector3.down);

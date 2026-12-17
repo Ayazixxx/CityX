@@ -22,7 +22,5 @@ namespace CityX.World
 
         /// <summary>The ground height at a world position, metres.</summary>
         public double ContinuousHeightAt(double x, double z) => _plan.GroundHeight(x, z);
-
-        public float HeightAt(float x, float z) => (float)_plan.GroundHeight(x, z);
     }
 }

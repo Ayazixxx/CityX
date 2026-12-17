@@ -500,7 +500,7 @@ namespace CityX.CharacterEditor
                 return;
             }
 
-            AnimatorControllerLayer body = AddStairLayer(controller, PlayerLocomotion.StairBodyLayerName, "Assets/CityX/Character/TorsoHeadMask.mask",
+            AddStairLayer(controller, PlayerLocomotion.StairBodyLayerName, "Assets/CityX/Character/TorsoHeadMask.mask",
                 AvatarMaskBodyPart.Body, AvatarMaskBodyPart.Head);
             int bodyIndex = controller.layers.Length - 1;
             controller.CreateBlendTreeInController(PlayerLocomotion.StairStateName, out BlendTree tree, bodyIndex);

@@ -4,7 +4,6 @@ using CityX.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CityX.UIEditor
 {
@@ -76,25 +75,11 @@ namespace CityX.UIEditor
             ShootHairViews("hair-danny-", Character.CharacterHair.Danny);
         }
 
-        /// <summary>Rebuilds the title scene, then photographs Danny -- one editor start for change, rebuild, look.</summary>
-        public static void RebuildAndCaptureDanny()
-        {
-            TitleScreenBuilder.Build();
-            CaptureDanny();
-        }
-
         /// <summary>Close-ups of the head wearing AnimeHair: front, side and back.</summary>
         [MenuItem("CityX/Capture AnimeHair")]
         public static void CaptureAnimeHair()
         {
             ShootHairViews("hair-anime-", Character.CharacterHair.AnimeHair);
-        }
-
-        /// <summary>Rebuilds the title scene, then photographs AnimeHair -- one editor start for change, rebuild, look.</summary>
-        public static void RebuildAndCaptureAnimeHair()
-        {
-            TitleScreenBuilder.Build();
-            CaptureAnimeHair();
         }
 
         /// <summary>Close-ups of the head wearing HYDE (the owner's HYDE.glb, 2026-10-12) on its automatic fit: front, side and back.</summary>
@@ -131,79 +116,23 @@ namespace CityX.UIEditor
             ShootHairViews("hair-shane-", Character.CharacterHair.ShaneHair);
         }
 
-        /// <summary>Front and side close-ups of every style after Danny (the user-supplied 2026-09-27..10-01 batch).</summary>
-        public static void CaptureBatchStyles()
-        {
-            foreach (string style in new[]
-            {
-                Character.CharacterHair.AnimeHair, Character.CharacterHair.ChadHair,
-                Character.CharacterHair.OldManHair, Character.CharacterHair.SpikeX, Character.CharacterHair.SwipeCut,
-                Character.CharacterHair.IdkNeedsWork, Character.CharacterHair.ChadHair2,
-            })
-            {
-                Shoot("hair-" + style + "-front", TitleScreen.Panel.Creator, seedCharacters: false, hairStyle: style, headView: "front");
-                Shoot("hair-" + style + "-side", TitleScreen.Panel.Creator, seedCharacters: false, hairStyle: style, headView: "side");
-            }
-        }
-
-        /// <summary>DIAGNOSTIC: a wide, pulled-back look at the whole AnimeHair mesh's own extent -- the front/side/back close-ups showed a bald head.</summary>
-        public static void CaptureAnimeHairWide()
-        {
-            string outputDirectory = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "CityShots");
-            Directory.CreateDirectory(outputDirectory);
-            Shoot("hair-anime-wide-front", TitleScreen.Panel.Creator, seedCharacters: false,
-                hairStyle: Character.CharacterHair.AnimeHair, headView: "wide-front");
-            Shoot("hair-anime-wide-side", TitleScreen.Panel.Creator, seedCharacters: false,
-                hairStyle: Character.CharacterHair.AnimeHair, headView: "wide-side");
-        }
-
-        /// <summary>DIAGNOSTIC: a wide, pulled-back look at the whole Danny hair mesh's own extent, not just a tight head close-up.</summary>
-        public static void CaptureDannyWide()
-        {
-            string outputDirectory = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "CityShots");
-            Directory.CreateDirectory(outputDirectory);
-            Shoot("hair-danny-wide-front", TitleScreen.Panel.Creator, seedCharacters: false,
-                hairStyle: Character.CharacterHair.Danny, headView: "wide-front");
-            Shoot("hair-danny-wide-side", TitleScreen.Panel.Creator, seedCharacters: false,
-                hairStyle: Character.CharacterHair.Danny, headView: "wide-side");
-        }
-
         private static void PositionForHead(Camera camera, Character.CharacterHair hair, string view)
         {
             if (hair == null || hair.Head == null)
             {
                 return;
             }
-            // DIAGNOSTIC "wide-*" views: pulled well back with a wide FOV, aimed at the WORN HAIR OBJECT'S OWN
-            // bounds centre (not the head), so a style whose real extent reaches far past the head -- long hair,
-            // or a model with an unexpected shape -- is still framed in full rather than clipped by a close-up
-            // meant for a compact style.
-            bool wide = view != null && view.StartsWith("wide-");
-            string plainView = wide ? view.Substring("wide-".Length) : view;
-
             Vector3 head = hair.Head.position;
             Vector3 forward = hair.transform.forward;
             Vector3 right = hair.transform.right;
-            bool top = plainView == "top";   // from above and a little behind: where gaps in the hair show the scalp
-            bool low = plainView == "backleft-low";   // from behind on the left and below: up under the hair's edge
-            Vector3 from = top ? (Vector3.up - forward * 0.35f).normalized : plainView == "front" ? forward : plainView == "side" ? right
-                : plainView == "left" ? -right : low ? (-forward - right).normalized : -forward;
+            bool top = view == "top";   // from above and a little behind: where gaps in the hair show the scalp
+            bool low = view == "backleft-low";   // from behind on the left and below: up under the hair's edge
+            Vector3 from = top ? (Vector3.up - forward * 0.35f).normalized : view == "front" ? forward : view == "side" ? right
+                : view == "left" ? -right : low ? (-forward - right).normalized : -forward;
 
-            Vector3 focus = head;
-            float distance = 1.7f;
-            if (wide && hair.Worn != null)
-            {
-                Renderer wornRenderer = hair.Worn.GetComponent<Renderer>();
-                if (wornRenderer != null)
-                {
-                    focus = wornRenderer.bounds.center;
-                    distance = Mathf.Max(wornRenderer.bounds.extents.magnitude * 2.5f, 1.7f);
-                }
-            }
-
-            camera.transform.position = focus + from * distance + Vector3.up * (wide ? 0.0f : low ? -0.45f : 0.15f);
-            camera.transform.rotation = Quaternion.LookRotation(focus - camera.transform.position, top ? forward : Vector3.up);
-            camera.fieldOfView = wide ? 60.0f : 38.0f;
+            camera.transform.position = head + from * 1.7f + Vector3.up * (low ? -0.45f : 0.15f);
+            camera.transform.rotation = Quaternion.LookRotation(head - camera.transform.position, top ? forward : Vector3.up);
+            camera.fieldOfView = 38.0f;
         }
 
         [MenuItem("CityX/Capture Settings Screenshot")]

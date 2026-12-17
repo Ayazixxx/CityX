@@ -52,9 +52,6 @@ namespace CityX.View
         /// </summary>
         public const float OpenAngleDegrees = 100.0f;
 
-        /// <summary>How long a door takes to open at a walk, roughly: the spring's settling time, not a fixed timer.</summary>
-        public const float OpenSeconds = 0.5f;
-
         public const float InteractRange = 2.5f;
 
         /// <summary>The spring's time constant, in seconds, for a normal push open. Settles in about four times this.</summary>
