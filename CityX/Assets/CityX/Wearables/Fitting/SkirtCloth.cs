@@ -41,7 +41,7 @@ namespace CityX.Wearables
         private const float MaxShift = 0.2f;
 
         /// <summary>The thigh is a limb from this far down it: above, it meets the hips under the coat's waist.</summary>
-        private const float ThighFrom = 0.2f;
+        private const float ThighFrom = 0.3f;
 
         /// <summary>
         /// How long (seconds) a side takes to come most of the way to where the leg puts it: the hem swings a moment behind the leg, as cloth with
