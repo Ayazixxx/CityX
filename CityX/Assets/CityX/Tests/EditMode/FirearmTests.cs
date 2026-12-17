@@ -182,6 +182,24 @@ namespace CityX.Tests
         }
 
 #if UNITY_EDITOR
+        /// <summary>A gun keeps its numbers in its prefab: changed in FirearmProfile alone, they are changed for nobody (CityX > Rebuild Firearms, and save the prefab with the code).</summary>
+        [TestCase("Pistol", "Glock")]
+        [TestCase("AK47", "AK47")]
+        [TestCase("Shotgun", "Shotgun")]
+        [TestCase("LaserPistol", "LaserPistol")]
+        [TestCase("LaserRifle", "LaserRifle")]
+        [TestCase("RPG", "RPG")]
+        [TestCase("Crossbow", "Crossbow")]
+        public void TheBuiltGunHasItsProfilesNumbers(string prefab, string profile)
+        {
+            FirearmProfile built = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Weapons/" + prefab + ".prefab").GetComponent<PistolWeapon>().Profile;
+            var written = (FirearmProfile)typeof(FirearmProfile).GetMethod(profile).Invoke(null, null);
+            foreach (System.Reflection.FieldInfo field in typeof(FirearmProfile).GetFields().Where(f => !f.IsStatic && (f.FieldType == typeof(float) || f.FieldType == typeof(int))))
+            {
+                Assert.AreEqual(field.GetValue(written), field.GetValue(built), prefab + ".prefab is out of date: " + field.Name);
+            }
+        }
+
         [TestCase("Assets/CityX/Weapons/Pistol.prefab")]
         [TestCase("Assets/CityX/Weapons/AK47.prefab")]
         public void TheBuiltGunHasThePartsItsReloadMoves(string path)

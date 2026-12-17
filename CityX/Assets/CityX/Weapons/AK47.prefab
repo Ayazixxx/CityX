@@ -561,7 +561,7 @@ MonoBehaviour:
     MagazineSize: 30
     StartingReserveAmmo: 90
     AmmoItemId: rifle_ammo
-    Damage: 50
+    Damage: 25
     Range: 120
     FireRatePerSecond: 10
     Automatic: 1
@@ -653,6 +653,7 @@ MonoBehaviour:
     ShellSeconds: 0.567
     ShellEndSeconds: 0.4
     ShellEndEmptySeconds: 0.8
+    LaserColour: {r: 0, g: 0, b: 0, a: 1}
   VisualRoot: {fileID: 2698384325248316890}
   ActionPart: {fileID: 1131284002967886947}
   MagazinePart: {fileID: 9198180018523448700}

@@ -1009,7 +1009,7 @@ MonoBehaviour:
     MagazineSize: 40
     StartingReserveAmmo: 120
     AmmoItemId: energy_cells
-    Damage: 36
+    Damage: 18
     Range: 150
     FireRatePerSecond: 10
     Automatic: 1
