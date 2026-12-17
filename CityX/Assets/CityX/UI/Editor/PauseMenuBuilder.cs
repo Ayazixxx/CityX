@@ -90,9 +90,11 @@ namespace CityX.UIEditor
             GameObject panel = MakeCenteredPanel(parent, "SettingsPanel", new Vector2(360.0f, 620.0f));
             panel.SetActive(false);
 
-            // The heading up into the empty top of the panel, and under it the way to the graphics page.
+            // The heading up into the empty top of the panel, and under it the way to the two pages lying over this one.
             MakeLabel(panel.transform, "Heading", "SETTINGS", 24, Gold, new Vector2(0.0f, 262.0f));
             view.GraphicsButton = MakeButton(panel.transform, "GraphicsButton", "GRAPHICS", Paper, new Vector2(0.0f, 210.0f));
+            view.PlayButton = MakeButton(panel.transform, "PlayButton", "CONTROLS & SOUND", Paper, new Vector2(0.0f, 210.0f));
+            SettingsPanelBuilder.PutSideBySide(view.GraphicsButton, view.PlayButton, 165.0f, 10.0f, 14);
 
             MakeLabel(panel.transform, "MasterLabel", "MASTER VOLUME", 15, Paper, new Vector2(0.0f, 118.0f));
             view.MasterSlider = MakeSlider(panel.transform, "MasterSlider", new Vector2(0.0f, 94.0f));
@@ -134,7 +136,7 @@ namespace CityX.UIEditor
 
             view.BackButton = MakeButton(panel.transform, "BackButton", "BACK", Paper, new Vector2(0.0f, -274.0f));
 
-            view.Graphics = GraphicsPanelBuilder.Build(panel.transform, new GraphicsPanelBuilder.Style
+            var pages = new SettingsPanelBuilder.Style
             {
                 Label = (parent, name, content, size, position, dimensions) =>
                 {
@@ -145,7 +147,9 @@ namespace CityX.UIEditor
                 Arrow = MakeArrowButton,
                 Button = (parent, name, content, position) => MakeButton(parent, name, content, Paper, position),
                 HeadingColour = Gold,
-            });
+            };
+            view.Graphics = SettingsPanelBuilder.BuildGraphics(panel.transform, pages);
+            view.Play = SettingsPanelBuilder.BuildPlay(panel.transform, pages);
 
             return panel;
         }

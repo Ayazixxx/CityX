@@ -725,10 +725,12 @@ namespace CityX.UIEditor
             TitleSettingsView view = panel.AddComponent<TitleSettingsView>();
             view.MusicPlayer = title.MusicPlayer;
 
-            // The heading up into the empty top of the panel, and under it the way to the graphics page.
+            // The heading up into the empty top of the panel, and under it the way to the two pages lying over this one.
             MakeLabel(panel.transform, "Heading", "SETTINGS", 30, Gold,
                 new Vector2(0.0f, 262.0f), new Vector2(440.0f, 40.0f));
             view.GraphicsButton = MakeWideButton(panel.transform, "GraphicsButton", "GRAPHICS", new Vector2(0.0f, 208.0f), GraphicsButtonSize);
+            view.PlayButton = MakeWideButton(panel.transform, "PlayButton", "CONTROLS & SOUND", new Vector2(0.0f, 208.0f), GraphicsButtonSize);
+            SettingsPanelBuilder.PutSideBySide(view.GraphicsButton, view.PlayButton, 205.0f, 14.0f, 18);
 
             MakeLabel(panel.transform, "MasterLabel", "MASTER VOLUME", 17, Paper,
                 new Vector2(0.0f, 124.0f), new Vector2(440.0f, 30.0f));
@@ -799,7 +801,7 @@ namespace CityX.UIEditor
 
             MakeButton(panel.transform, "BackButton", "BACK", 6, title, ButtonAction.Kind.TitleBack);
 
-            view.Graphics = GraphicsPanelBuilder.Build(panel.transform, new GraphicsPanelBuilder.Style
+            var pages = new SettingsPanelBuilder.Style
             {
                 Label = (parent, name, content, size, position, dimensions) => MakeLabel(parent, name, content, size, Paper, position, dimensions),
                 Arrow = MakeArrowButton,
@@ -813,7 +815,9 @@ namespace CityX.UIEditor
                 PreviousX = 40.0f,
                 ValueX = 110.0f,
                 NextX = 180.0f,
-            });
+            };
+            view.Graphics = SettingsPanelBuilder.BuildGraphics(panel.transform, pages);
+            view.Play = SettingsPanelBuilder.BuildPlay(panel.transform, pages);
 
             return panel;
         }

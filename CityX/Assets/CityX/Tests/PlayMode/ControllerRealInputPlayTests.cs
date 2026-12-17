@@ -1,3 +1,4 @@
+using CityX.Core;
 using System.Collections;
 using CityX.Character;
 using NUnit.Framework;
@@ -106,6 +107,43 @@ namespace CityX.Tests
             Set(_pad.rightStick, Vector2.zero);
             float turned = Mathf.Abs(Mathf.DeltaAngle(before, camera.transform.eulerAngles.y));
             Assert.Greater(turned, 60.0f, $"the right stick held over half a second turned the camera {turned:0} degrees");
+        }
+
+        /// <summary>The settings' CONTROLS AND SOUND page (docs/PLAY_SETTINGS.md): how fast the view turns, and which way up is.</summary>
+        [UnityTest]
+        public IEnumerator TheSettingsSayHowFastAndWhichWayTheViewTurns()
+        {
+            yield return Stage(_ => { });
+            var camera = Object.FindFirstObjectByType<ThirdPersonCamera>();
+            PlayOptions before = PlayOptions.InForce;
+            try
+            {
+                float plain = 0.0f, doubled = 0.0f, up = 0.0f, upsideDown = 0.0f;
+                PlayOptions.InForce = new PlayOptions();
+                yield return Turned(camera, new Vector2(1.0f, 0.0f), (yaw, pitch) => plain = yaw);
+                yield return Turned(camera, new Vector2(0.0f, 1.0f), (yaw, pitch) => up = pitch);
+                PlayOptions.InForce = new PlayOptions { StickSensitivity = 200, InvertLook = true };
+                yield return Turned(camera, new Vector2(1.0f, 0.0f), (yaw, pitch) => doubled = yaw);
+                yield return Turned(camera, new Vector2(0.0f, 1.0f), (yaw, pitch) => upsideDown = pitch);
+                Assert.Greater(Mathf.Abs(plain), 5.0f, "setup: the stick did not turn the view");
+                Assert.AreEqual(2.0f, doubled / plain, 0.5f, "twice the stick's sensitivity does not turn the view twice as fast, the same way");
+                Assert.Less(up * upsideDown, 0.0f, $"INVERT LOOK does not turn up and down over ({up:0.0} and {upsideDown:0.0} degrees)");
+            }
+            finally
+            {
+                PlayOptions.InForce = before;
+            }
+        }
+
+        private IEnumerator Turned(ThirdPersonCamera camera, Vector2 stick, System.Action<float, float> degrees)
+        {
+            Vector3 from = camera.transform.eulerAngles;
+            Set(_pad.rightStick, stick);
+            yield return Wait(0.15f);
+            Set(_pad.rightStick, Vector2.zero);
+            yield return Wait(0.1f);
+            Vector3 to = camera.transform.eulerAngles;
+            degrees(Mathf.DeltaAngle(from.y, to.y), Mathf.DeltaAngle(from.x, to.x));
         }
 
         [UnityTest]

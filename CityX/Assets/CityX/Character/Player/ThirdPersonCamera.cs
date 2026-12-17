@@ -1,3 +1,4 @@
+using CityX.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -455,7 +456,7 @@ namespace CityX.Character
             }
             _shakeRemaining -= deltaTime;
             float life = Mathf.Clamp01(_shakeRemaining / _shakeSeconds);
-            float amplitude = _shakeMetres * life * life;
+            float amplitude = _shakeMetres * life * life * PlayOptions.InForce.ShakeFactor;
             float t = _shakeSeconds - _shakeRemaining;
             float x = Mathf.Sin(t * 2.0f * Mathf.PI * 23.0f + _shakePhaseX) * 0.7f + Mathf.Sin(t * 2.0f * Mathf.PI * 37.0f + _shakePhaseX * 1.3f) * 0.3f;
             float y = Mathf.Sin(t * 2.0f * Mathf.PI * 29.0f + _shakePhaseY) * 0.7f + Mathf.Sin(t * 2.0f * Mathf.PI * 41.0f + _shakePhaseY * 1.3f) * 0.3f;
@@ -685,11 +686,13 @@ namespace CityX.Character
                 // The mouse by the pixel; a controller's right stick by the second (GameControls.LookStick, curved for fine aim).
                 GameControls controls = GameControls.Now;
                 float aim = IsAiming ? AimSensitivityMultiplier : 1.0f;
-                float look = LookDegreesPerPixel * aim;
-                float stickTime = Time.deltaTime * aim;
+                PlayOptions play = PlayOptions.InForce;
+                float look = LookDegreesPerPixel * aim * play.MouseFactor;
+                float stickTime = Time.deltaTime * aim * play.StickFactor;
+                float up = play.UpFactor;
                 _yaw += controls.LookMouse.x * look + controls.LookStick.x * StickYawDegreesPerSecond * stickTime;
                 _pitch = Mathf.Clamp(
-                    _pitch - controls.LookMouse.y * look - controls.LookStick.y * StickPitchDegreesPerSecond * stickTime, MinPitch, MaxPitch);
+                    _pitch - controls.LookMouse.y * look * up - controls.LookStick.y * StickPitchDegreesPerSecond * stickTime * up, MinPitch, MaxPitch);
             }
 
             DecayRecoil(Time.deltaTime);

@@ -132,6 +132,63 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>CONTROLS AND SOUND (docs/PLAY_SETTINGS.md) over the same settings, on the title screen and in the pause menu: opens, is heeded and saved, and closes.</summary>
+        [UnityTest]
+        public IEnumerator TheControlsAndSoundPageWorksOverEitherSettings([Values(true, false)] bool title)
+        {
+#if UNITY_EDITOR
+            yield return Load(title ? TitlePath : CityPath);
+            SettingsPage settings;
+            if (title)
+            {
+                Object.FindFirstObjectByType<TitleScreen>(FindObjectsInactive.Include).Show(TitleScreen.Panel.Settings);
+                settings = Object.FindFirstObjectByType<TitleSettingsView>(FindObjectsInactive.Include);
+            }
+            else
+            {
+                var menu = Object.FindFirstObjectByType<PauseMenuView>(FindObjectsInactive.Include);
+                menu.Open();
+                Click(menu.SettingsButton);
+                settings = menu;
+            }
+            yield return null;
+            foreach (Button button in new[] { settings.GraphicsButton, settings.PlayButton })
+            {
+                Text label = button.GetComponentInChildren<Text>();
+                Assert.Less(label.preferredWidth, ((RectTransform)button.transform).rect.width - 4.0f, $"{label.text} sticks out of its button");
+            }
+            PlayOptions before = PlayOptions.InForce;
+            try
+            {
+                Click(settings.PlayButton);
+                yield return null;
+                PlaySettingsPanel page = settings.Play;
+                Assert.IsTrue(page.IsOpen, "CONTROLS AND SOUND did not open the page");
+                Assert.IsFalse(settings.MasterSlider.gameObject.activeInHierarchy, "the settings' own controls show through the page");
+                Assert.AreEqual(PlayMenu.Rows.Length, page.Values.Length, "a row of the menu has no row on the page");
+                int mouse = System.Array.FindIndex(PlayMenu.Rows, r => r.Name == "MOUSE SENSITIVITY"), effects = System.Array.FindIndex(PlayMenu.Rows, r => r.Name == "EFFECTS VOLUME");
+                Click(page.NextButtons[mouse]);
+                Click(page.PreviousButtons[effects]);
+                Assert.AreEqual("125%", page.Values[mouse].text);
+                Assert.AreEqual(125, PlayOptions.InForce.MouseSensitivity, "the choice is not played with");
+                Assert.AreEqual(GameVolumes.Master * 0.75f, AudioListener.volume, 1e-4f, "the effects are not quieter");
+                Assert.IsTrue(settings.ClosePage());
+                Assert.IsTrue(settings.MasterSlider.gameObject.activeInHierarchy, "the settings did not come back");
+                settings.MasterSlider.value = 0.5f;   // the settings' own controls save the whole file
+                Assert.AreEqual(125, GameSettings.Load().Play.MouseSensitivity, "saving the other settings threw the choice away");
+                Assert.AreEqual(0.5f * 0.75f, AudioListener.volume, 1e-4f, "the master volume lost the effects' own");
+            }
+            finally
+            {
+                GameSettings.Save(new GameSettingsData());
+                new GameSettingsData().UsePlay();
+                PlayOptions.InForce = before;
+            }
+#else
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator InThePauseMenuThePresetSetsThePipelineAndBackReturnsToTheSettings()
         {

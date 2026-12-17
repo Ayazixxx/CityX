@@ -12,5 +12,6 @@ public sealed class ClassicCityScaleFixture
     public void PinClassic()
     {
         CityScale.Active = CityScale.Classic;
+        CityX.Core.PlayOptions.InForce = new CityX.Core.PlayOptions();   // not whoever's settings this computer has: a look of 100 pixels is 100
     }
 }

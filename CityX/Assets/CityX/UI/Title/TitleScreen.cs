@@ -168,7 +168,7 @@ namespace CityX.UI
             // The settings always come back on their own page, not on the graphics page they were left on.
             if (SettingsPanel != null && SettingsPanel.TryGetComponent(out TitleSettingsView settings))
             {
-                settings.CloseGraphics();
+                settings.ClosePage();
             }
             _showing = panel;
             // The one coming up goes up before the rest come down: the character list and the creator share the creator's stage
@@ -256,7 +256,7 @@ namespace CityX.UI
                 return;
             }
             if (_showing == Panel.Settings && SettingsPanel != null && SettingsPanel.TryGetComponent(out TitleSettingsView settings) &&
-                settings.CloseGraphics())
+                settings.ClosePage())
             {
                 return;   // Escape on the graphics page steps back to the settings
             }

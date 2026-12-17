@@ -47,6 +47,11 @@ namespace CityX.UI
 
         public GraphicsSettingsPanel Graphics;
 
+        [Tooltip("Opens the controls and sound page over these settings.")]
+        public Button PlayButton;
+
+        public PlaySettingsPanel Play;
+
         private int _resolutionIndex = DisplaySettings.DefaultIndex;
         private int _fpsIndex = DisplaySettings.FpsIndexFor(DisplaySettings.DefaultMaxFps);
         private int _inputDeviceIndex;
@@ -74,17 +79,34 @@ namespace CityX.UI
             if (FullscreenToggle != null) FullscreenToggle.onValueChanged.AddListener(OnFullscreenToggled);
             if (PushToTalkToggle != null) PushToTalkToggle.onValueChanged.AddListener(OnPushToTalkToggled);
             if (GraphicsButton != null && Graphics != null) GraphicsButton.onClick.AddListener(Graphics.Open);
+            if (PlayButton != null && Play != null) PlayButton.onClick.AddListener(Play.Open);
+        }
+
+        /// <summary>Closes the page lying over these settings, if one is (Escape steps back to them); whether one was.</summary>
+        public bool ClosePage()
+        {
+            bool graphics = Graphics != null && Graphics.IsOpen, play = Play != null && Play.IsOpen;
+            if (graphics) Graphics.Close();
+            if (play) Play.Close();
+            return graphics || play;
+        }
+
+        /// <summary>The volumes as the sliders stand, put into force.</summary>
+        private void UseVolumes()
+        {
+            GameVolumes.Use(MasterSlider != null ? MasterSlider.value : GameVolumes.Master, MusicSlider != null ? MusicSlider.value : MusicVolume, PlayOptions.InForce);
         }
 
         private void OnMasterVolumeChanged(float value)
         {
-            AudioListener.volume = value;
+            UseVolumes();
             SaveSettings();
         }
 
         private void OnMusicVolumeChanged(float value)
         {
             MusicVolume = value;
+            UseVolumes();
             SaveSettings();
         }
 
@@ -177,7 +199,7 @@ namespace CityX.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void ApplySavedVolume()
         {
-            AudioListener.volume = GameSettings.Load().MasterVolume;
+            GameSettings.Load().UsePlay();
         }
 
         protected void LoadSettings()
@@ -205,8 +227,8 @@ namespace CityX.UI
             // The saved cap is put into force as soon as the page wakes, not only once someone steps it.
             ApplyFps(DisplaySettings.FpsIndexFor(data.MaxFps));
 
+            data.UsePlay();
             if (MasterSlider != null) MasterSlider.value = data.MasterVolume;
-            else AudioListener.volume = data.MasterVolume;
 
             if (MusicSlider != null) MusicSlider.value = data.MusicVolume;
             else MusicVolume = data.MusicVolume;
@@ -235,9 +257,10 @@ namespace CityX.UI
             }
             string[] inputOptions = VoiceDeviceOptions.InputOptions();
             string[] outputOptions = VoiceDeviceOptions.OutputOptions();
+            GameSettingsData kept = GameSettings.Load();   // the pages lying over this one save their own; kept as they are
             GameSettings.Save(new GameSettingsData
             {
-                MasterVolume = MasterSlider != null ? MasterSlider.value : AudioListener.volume,
+                MasterVolume = MasterSlider != null ? MasterSlider.value : GameVolumes.Master,
                 MusicVolume = MusicSlider != null ? MusicSlider.value : MusicVolume,
                 Fullscreen = FullscreenToggle != null && FullscreenToggle.isOn,
                 ResolutionIndex = _resolutionIndex,
@@ -247,7 +270,8 @@ namespace CityX.UI
                 OutputDevice = _outputDeviceIndex >= 0 && _outputDeviceIndex < outputOptions.Length
                     ? outputOptions[_outputDeviceIndex] : VoiceDeviceOptions.DefaultDevice,
                 PushToTalk = PushToTalkToggle != null ? PushToTalkToggle.isOn : true,
-                Graphics = GameSettings.Load().Graphics,   // the graphics page saves its own; kept as it is
+                Graphics = kept.Graphics,
+                Play = kept.Play,
             });
         }
     }

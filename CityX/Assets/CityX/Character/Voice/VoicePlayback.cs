@@ -1,3 +1,4 @@
+using CityX.Core;
 using CityX.World;
 using UnityEngine;
 
@@ -92,6 +93,7 @@ namespace CityX.Character
             _source.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Constant(0.0f, 1.0f, 1.0f));
             _source.maxDistance = VoiceHearing.RangeMetres;
             _source.volume = 0.0f;
+            GameVolumes.Apart(_source);
             _filter = mouth.AddComponent<AudioLowPassFilter>();
             _filter.cutoffFrequency = VoiceHearing.OpenCutoffHz;
         }
@@ -153,7 +155,7 @@ namespace CityX.Character
             float step = snap ? 1.0f : FollowPerSecond * deltaTime;
             Volume = Mathf.MoveTowards(Volume, volume, step);
             _cutoff = Mathf.MoveTowards(_cutoff, cutoff, step * VoiceHearing.OpenCutoffHz);
-            _source.volume = Volume;
+            _source.volume = Volume * GameVolumes.Voices;
             _filter.cutoffFrequency = _cutoff;
         }
 

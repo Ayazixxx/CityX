@@ -246,8 +246,10 @@ namespace CityX.Tests
             }
             Assert.Greater(stoppedAt, 1.0f, "setup: the fall was not stopped in the air");
             Assert.IsTrue(body.IsGrounded, "setup: it never landed");
-            float charged = Mathf.Max(0.0f, stoppedAt - PlayerVitals.SafeFallDistance) * PlayerVitals.BaseMaxHealth * PlayerVitals.FallDamagePerMetreFraction;
-            Assert.AreEqual(charged, health - vitals.Health, PlayerVitals.BaseMaxHealth * 0.03f, $"the fall was stopped {stoppedAt:0.0} m up");
+            Assert.Less(Mathf.Abs(robot.transform.position.y), 0.8f, "setup: it landed on something else");
+            float landedAt = robot.transform.position.y;   // (a landing this fast is seen up to half a metre, one step, above the ground)
+            float charged = Mathf.Max(0.0f, stoppedAt - landedAt - PlayerVitals.SafeFallDistance) * PlayerVitals.BaseMaxHealth * PlayerVitals.FallDamagePerMetreFraction;
+            Assert.AreEqual(charged, health - vitals.Health, PlayerVitals.BaseMaxHealth * 0.03f, $"the fall was stopped {stoppedAt:0.0} m up and landed at {landedAt:0.00}");
         }
 
         [Test]

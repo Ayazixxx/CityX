@@ -110,12 +110,12 @@ namespace CityX.Tests
         {
             for (int row = 0; row < GraphicsMenu.Rows.Length; row++)
             {
-                GraphicsMenu.Row stepped = GraphicsMenu.Rows[row];
+                MenuRow<GraphicsOptions> stepped = GraphicsMenu.Rows[row];
                 var options = new GraphicsOptions();
                 int start = stepped.Get(options);
                 for (int step = 0; step < stepped.Steps; step++)
                 {
-                    Assert.AreNotEqual("?", GraphicsMenu.ValueOf(options, row), $"{stepped.Name} shows a value it has no name for");
+                    Assert.AreNotEqual("?", GraphicsMenu.Rows[row].ValueOf(options), $"{stepped.Name} shows a value it has no name for");
                     GraphicsMenu.Step(options, row, 1);
                 }
                 Assert.AreEqual(start, stepped.Get(options), $"{stepped.Name} did not come round to where it started");
@@ -133,10 +133,10 @@ namespace CityX.Tests
             GraphicsMenu.Step(options, GraphicsMenu.PresetRow, 1);   // HIGH wraps round to LOW
             Assert.AreEqual(GraphicsPreset.Low, options.Preset);
             Assert.IsFalse(options.LightShafts);
-            Assert.AreEqual("LOW", GraphicsMenu.ValueOf(options, GraphicsMenu.PresetRow));
+            Assert.AreEqual("LOW", GraphicsMenu.Rows[GraphicsMenu.PresetRow].ValueOf(options));
 
             options.LightShafts = true;
-            Assert.AreEqual("CUSTOM", GraphicsMenu.ValueOf(options, GraphicsMenu.PresetRow));
+            Assert.AreEqual("CUSTOM", GraphicsMenu.Rows[GraphicsMenu.PresetRow].ValueOf(options));
             GraphicsMenu.Step(options, GraphicsMenu.PresetRow, -1);   // from CUSTOM the arrows land on a preset
             Assert.AreNotEqual(GraphicsPreset.Custom, options.Preset);
         }

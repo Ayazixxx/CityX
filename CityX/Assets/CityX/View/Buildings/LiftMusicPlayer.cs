@@ -29,13 +29,13 @@ namespace CityX.View
         public const float MostDrift = 0.35f, Quiet = 0.01f;
 
         /// <summary>How long it takes to come up to full or die away (a doorway crossed is not a click); how often the settings and the song's place are looked at.</summary>
-        private const float FadeSeconds = 0.25f, SettingsSeconds = 2.0f, StepSeconds = 1.0f;
+        private const float FadeSeconds = 0.25f, StepSeconds = 1.0f;
 
         private LiftView _lifts;
         private AudioSource _source;
         private AudioClip _clip;
         private bool _looked;
-        private float _settingsAt, _stepAt, _musicVolume = 1.0f;
+        private float _stepAt;
 
         /// <summary>How loud the lifts' music is to this machine's player now, 0 to 1, before the level and the player's own music volume.</summary>
         public float Loudness { get; private set; }
@@ -100,15 +100,11 @@ namespace CityX.View
                 _source.spatialBlend = 0.0f;   // how loud is worked out here, from where the player is: walls do not stop a positional sound
                 _source.volume = 0.0f;
                 _source.clip = _clip;
+                GameVolumes.Apart(_source);
             }
             if (_clip == null)
             {
                 return;
-            }
-            if (Time.unscaledTime >= _settingsAt)
-            {
-                _settingsAt = Time.unscaledTime + SettingsSeconds;
-                _musicVolume = GameSettings.Load().MusicVolume;   // read fresh: the volume slider writes only GameSettings
             }
             float wanted = LiftMusic.SongTime(SignalClock.Seconds, _clip.length);
             if (!_source.isPlaying)
@@ -125,7 +121,7 @@ namespace CityX.View
                     _source.time = wanted;
                 }
             }
-            _source.volume = Mathf.MoveTowards(_source.volume, Loudness * Level * _musicVolume, Time.unscaledDeltaTime / FadeSeconds);
+            _source.volume = Mathf.MoveTowards(_source.volume, Loudness * Level * GameVolumes.Music, Time.unscaledDeltaTime / FadeSeconds);
         }
     }
 }

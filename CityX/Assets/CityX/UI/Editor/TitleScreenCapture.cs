@@ -139,7 +139,8 @@ namespace CityX.UIEditor
         public static void CaptureSettings()
         {
             Shoot("settings", TitleScreen.Panel.Settings, seedCharacters: false);
-            Shoot("settings-graphics", TitleScreen.Panel.Settings, seedCharacters: false, graphicsPage: true);
+            Shoot("settings-graphics", TitleScreen.Panel.Settings, seedCharacters: false, settingsPage: settings => settings.Graphics);
+            Shoot("settings-play", TitleScreen.Panel.Settings, seedCharacters: false, settingsPage: settings => settings.Play);
         }
 
         /// <summary>
@@ -171,7 +172,7 @@ namespace CityX.UIEditor
         private static void Shoot(string name, TitleScreen.Panel panel, bool seedCharacters,
             CharacterSelect.Mode selectMode = CharacterSelect.Mode.List,
             string hairStyle = null, string headView = null,
-            Color? hairColour = null, int creatorTab = CreatorTabs.Paint, bool graphicsPage = false)
+            Color? hairColour = null, int creatorTab = CreatorTabs.Paint, System.Func<TitleSettingsView, SteppedSettingsPanel> settingsPage = null)
         {
             string outputDirectory = Path.Combine(
                 Directory.GetParent(Application.dataPath).FullName, "Logs", "CityShots");
@@ -207,6 +208,7 @@ namespace CityX.UIEditor
             if (stage != null)
             {
                 stage.Place();
+                stage.Curtain.gameObject.SetActive(false);   // (the black it opens behind: lifted as it plays)
                 int across = 2 * TitleStage.NearChunks + 1;
                 stage.City.StreamAround(stage.View.transform.position, across * across);   // (playing, it streams in under the black)
             }
@@ -224,10 +226,10 @@ namespace CityX.UIEditor
             if (title != null)
             {
                 title.Show(panel);
-                if (graphicsPage && title.SettingsPanel != null && title.SettingsPanel.TryGetComponent(out TitleSettingsView settings) &&
-                    settings.Graphics != null)
+                if (settingsPage != null && title.SettingsPanel != null && title.SettingsPanel.TryGetComponent(out TitleSettingsView settings) &&
+                    settingsPage(settings) != null)
                 {
-                    settings.Graphics.Open();
+                    settingsPage(settings).Open();
                 }
                 if (panel == TitleScreen.Panel.CharacterSelect && title.Select != null)
                 {

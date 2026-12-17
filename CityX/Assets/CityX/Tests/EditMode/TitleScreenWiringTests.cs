@@ -90,15 +90,15 @@ namespace CityX.Tests
             {
                 return true;
             }
-            // The graphics page and the button opening it are wired at runtime by their views, which list them.
+            // The pages over the settings and the buttons opening them are wired at runtime by their views, which list them.
             Button pressed = button.GetComponent<Button>();
-            GraphicsSettingsPanel graphics = button.GetComponentInParent<GraphicsSettingsPanel>(true);
-            if (graphics != null && (graphics.PreviousButtons.Contains(pressed) || graphics.NextButtons.Contains(pressed) || graphics.BackButton == pressed))
+            SteppedSettingsPanel page = button.GetComponentInParent<SteppedSettingsPanel>(true);
+            if (page != null && (page.PreviousButtons.Contains(pressed) || page.NextButtons.Contains(pressed) || page.BackButton == pressed))
             {
                 return true;
             }
             TitleSettingsView settings = button.GetComponentInParent<TitleSettingsView>(true);
-            if (settings != null && settings.GraphicsButton == pressed && settings.Graphics != null)
+            if (settings != null && ((settings.GraphicsButton == pressed && settings.Graphics != null) || (settings.PlayButton == pressed && settings.Play != null)))
             {
                 return true;
             }

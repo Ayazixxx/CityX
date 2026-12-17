@@ -22,7 +22,7 @@ graphics and lighting changes we have made that is". So: what each effect costs 
 
 ## What CityX has
 
-Settings > **GRAPHICS**, on the title screen and in the pause menu alike (`GraphicsSettingsPanel`, built by `GraphicsPanelBuilder` for
+Settings > **GRAPHICS**, on the title screen and in the pause menu alike (`GraphicsSettingsPanel`, built by `SettingsPanelBuilder` for
 both). Each row steps with its arrows, takes effect at once and is saved (`GameSettingsData.Graphics`, a `GraphicsOptions`). A line under the
 rows says what the row last pointed at does and what it costs. Escape on the title screen steps back to the settings.
 

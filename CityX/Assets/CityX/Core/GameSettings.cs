@@ -58,6 +58,16 @@ namespace CityX.Core
 
         /// <summary>The picture's quality: the graphics page of the settings (CityX.View.GraphicsQuality puts it into force).</summary>
         public GraphicsOptions Graphics = new GraphicsOptions();
+
+        /// <summary>Looking round, the kinds of sound, the camera's shake: the settings' CONTROLS AND SOUND page.</summary>
+        public PlayOptions Play = new PlayOptions();
+
+        /// <summary>Plays with this file's volumes and play options from now on.</summary>
+        public void UsePlay()
+        {
+            PlayOptions.InForce = Play.Clean();
+            GameVolumes.Use(MasterVolume, MusicVolume, PlayOptions.InForce);
+        }
     }
 
     /// <summary>
@@ -107,6 +117,7 @@ namespace CityX.Core
             {
                 GameSettingsData data = JsonUtility.FromJson<GameSettingsData>(File.ReadAllText(path)) ?? new GameSettingsData();
                 data.Graphics = (data.Graphics ?? new GraphicsOptions()).Clean();
+                data.Play = (data.Play ?? new PlayOptions()).Clean();
                 return data;
             }
             catch (Exception error)

@@ -231,7 +231,7 @@ namespace CityX.Tests
             Assert.AreEqual(1.0f, music.Loudness, 1e-4f, "in the cabin with its doors shut the music is not heard");
             // At full, a little under the player's music volume (owner, 2026-12-04: "make the music a tad quieter").
             yield return new WaitForSecondsRealtime(0.5f);   // (its quarter of a second coming up)
-            float wanted = LiftMusicPlayer.Level * GameSettings.Load().MusicVolume;
+            float wanted = LiftMusicPlayer.Level * GameVolumes.Music;
             Assert.AreEqual(wanted, music.Volume, 0.02f, "the song in the cabin is not at its level");
             Assert.Less(LiftMusicPlayer.Level, 1.0f);
             PowerGrid.Reset();

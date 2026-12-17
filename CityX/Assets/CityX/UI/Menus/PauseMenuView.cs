@@ -155,13 +155,13 @@ namespace CityX.UI
         private void ShowSettings()
         {
             if (PausePanel != null) PausePanel.SetActive(false);
-            if (Graphics != null) Graphics.Close();
+            ClosePage();
             if (SettingsPanel != null) SettingsPanel.SetActive(true);
         }
 
         private void ShowPause()
         {
-            if (Graphics != null) Graphics.Close();
+            ClosePage();
             if (SettingsPanel != null) SettingsPanel.SetActive(false);
             if (PausePanel != null) PausePanel.SetActive(true);
         }

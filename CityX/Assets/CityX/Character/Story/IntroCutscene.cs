@@ -242,7 +242,7 @@ namespace CityX.Character
                 music.clip = RuinsMusic;
                 music.spatialBlend = 0.0f;
                 music.loop = false;
-                music.volume = GameSettings.Load().MusicVolume;   // read fresh: the volume slider writes only GameSettings
+                musicObject.AddComponent<MusicSource>();
                 music.Play();
                 Destroy(musicObject, RuinsMusic.length);          // plays out past the cutscene, then frees itself
             }

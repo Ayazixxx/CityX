@@ -24,17 +24,6 @@ namespace CityX.UI
             LoadSettings();
         }
 
-        /// <summary>Closes the graphics page if it is open (Escape steps back to these settings); whether it was.</summary>
-        public bool CloseGraphics()
-        {
-            if (Graphics == null || !Graphics.IsOpen)
-            {
-                return false;
-            }
-            Graphics.Close();
-            return true;
-        }
-
         /// <summary>Called by a ButtonAction.Kind.SettingsResolutionNext button.</summary>
         public void Next() => StepResolution(1);
 
