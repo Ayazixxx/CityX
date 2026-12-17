@@ -53,6 +53,17 @@ namespace CityX.Tests
             From("-far", at + body.forward * 5.0f + body.right * 1.5f, at + Vector3.down * 0.5f);
         }
 
+        /// <summary>The face of <paramref name="player"/> filling the picture: from in front, from its left side and from below.</summary>
+        public void ShootClose(GameObject player, string name)
+        {
+            Transform body = player.transform;
+            Vector3 at = BodySurface.Head(body).transform.position + body.forward * FusedBodyShape.HeadRadius;
+            void From(string view, Vector3 off) => BuildingShapeCapture.Shoot(_camera, BuildingShapeCapture.ShotsFolder, name + view, at + off, at);
+            From("-close", body.forward * 0.9f);
+            From("-profile", -body.right * 0.9f);
+            From("-below", (body.forward - body.right * 0.4f - body.up * 0.8f) * 0.7f);
+        }
+
         public void Close()
         {
             Object.Destroy(_camera.gameObject);

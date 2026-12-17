@@ -159,6 +159,7 @@ namespace CityX.Character
             Wear(BodyRenderer);
             // The head wears the same atlas from its own row of it, and a species' parts from where the skin has none.
             Wear(HeadRenderer);
+            if (HeadRenderer != null && HeadRenderer.TryGetComponent(out FaceNose nose)) nose.MatchTheHead();
             Wear(SpeciesParts);
         }
 
@@ -714,8 +715,9 @@ namespace CityX.Character
             }
 
             Transform body = BodyCollider.transform;
-            Vector3 centre = !FindsItAsItStands ? body.TransformPoint(at) : _hitNow;
-            Vector3 worldUp = !FindsItAsItStands ? body.TransformDirection(up).normalized : _normalNow;
+            bool asItStands = FindsItAsItStands || _onTheNose;
+            Vector3 centre = asItStands ? _hitNow : body.TransformPoint(at);
+            Vector3 worldUp = asItStands ? _normalNow : body.TransformDirection(up).normalized;
             float radius = BodyPaint.BrushRadiusMetres(BrushRadiusPixels) * body.lossyScale.x;
             Vector3 across = Vector3.Cross(worldUp, Mathf.Abs(worldUp.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
             Vector3 along = Vector3.Cross(worldUp, across);
@@ -794,10 +796,18 @@ namespace CityX.Character
                 return false;
             }
 
-            Ray ray = Camera.ScreenPointToRay(screenPosition);
+            return FindPastTheNose(Camera.ScreenPointToRay(screenPosition), out localPoint, out triangle);
+        }
+
+        /// <summary>The ray against all the brush can reach; <paramref name="metres"/> is how far off it was met.</summary>
+        private bool Find(Ray ray, out Vector3 localPoint, out int triangle, out float metres)
+        {
+            localPoint = Vector3.zero;
+            triangle = -1;
+            metres = float.MaxValue;
             if (FindsItAsItStands)
             {
-                return RaycastAsItStands(ray, out localPoint, out triangle);
+                return RaycastAsItStands(ray, out localPoint, out triangle, out metres);
             }
 
             bool onBody = BodyCollider.Raycast(ray, out RaycastHit body, RayLength);
@@ -822,6 +832,7 @@ namespace CityX.Character
                 // Into the body's space, because that is the space the head's
                 // triangles were bound in -- see BodyPaint.Bind.
                 localPoint = BodyCollider.transform.InverseTransformPoint(headHit.point);
+                metres = headHit.distance;
                 triangle = headHit.triangleIndex < 0
                     ? -1
                     : _paint.BodyTriangleCount + headHit.triangleIndex;
@@ -829,6 +840,7 @@ namespace CityX.Character
             }
 
             localPoint = BodyCollider.transform.InverseTransformPoint(body.point);
+            metres = body.distance;
             triangle = body.triangleIndex;
             return triangle >= 0;
         }

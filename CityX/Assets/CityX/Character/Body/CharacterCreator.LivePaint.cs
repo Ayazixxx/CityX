@@ -24,7 +24,7 @@ namespace CityX.Character
         private bool _hasParts;
 
         /// <summary>The ray against the body as it stands now. <paramref name="localPoint"/> and <paramref name="triangle"/> are as the brush knows them.</summary>
-        private bool RaycastAsItStands(Ray ray, out Vector3 localPoint, out int triangle)
+        private bool RaycastAsItStands(Ray ray, out Vector3 localPoint, out int triangle, out float metres)
         {
             localPoint = Vector3.zero;
             triangle = -1;
@@ -38,6 +38,7 @@ namespace CityX.Character
                     hit = here;
                 }
             }
+            metres = hit.Metres;
             if (nearest == null)
             {
                 return false;

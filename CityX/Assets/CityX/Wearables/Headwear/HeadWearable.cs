@@ -17,6 +17,7 @@ namespace CityX.Wearables
     public abstract class HeadWearable : GroundWearable, IEquippableItem, ICosmeticMountable
     {
         private CharacterHair _coveredHair;
+        private FaceNose _coveredNose;
 
         /// <summary>Where the item's root sits in the Head bone's space.</summary>
         protected abstract Vector3 HeadPosition { get; }
@@ -25,6 +26,9 @@ namespace CityX.Wearables
 
         /// <summary>A closed helmet the hair would poke through: the wearer goes bald while it is on (CharacterHair.Cover).</summary>
         protected virtual bool HidesHair => false;
+
+        /// <summary>It is closed over the middle of the face: a nose that stands out would come through, and is not drawn while it is on (FaceNose.Cover).</summary>
+        protected virtual bool CoversTheNose => false;
 
         /// <summary>
         /// No Animator, or an Animator with no avatar, are both tolerated: GetBoneTransform THROWS when the Animator has no avatar at all
@@ -41,33 +45,45 @@ namespace CityX.Wearables
             }
 
             MarkEquipped();
-            CoverHairOf(player);
+            CoverTheHeadOf(player);
         }
 
-        /// <summary>Hides <paramref name="body"/>'s hair while this is worn, when this headwear hides hair; once, however often it is called.</summary>
-        protected void CoverHairOf(GameObject body)
+        /// <summary>Hides what would come through this on <paramref name="body"/> while it is worn, when this headwear does; once, however often it is called.</summary>
+        protected void CoverTheHeadOf(GameObject body)
         {
-            if (!HidesHair || _coveredHair != null || body == null)
+            if (body == null)
             {
                 return;
             }
-            _coveredHair = body.GetComponentInChildren<CharacterHair>(true);
-            _coveredHair?.Cover();
+            if (HidesHair && _coveredHair == null)
+            {
+                _coveredHair = body.GetComponentInChildren<CharacterHair>(true);
+                _coveredHair?.Cover();
+            }
+            if (CoversTheNose && _coveredNose == null)
+            {
+                _coveredNose = FaceNose.Cover(body);
+            }
         }
 
-        /// <summary>Gives the hair back (taken off, or this model destroyed with its wearer's copy).</summary>
-        protected void UncoverHair()
+        /// <summary>Gives them back (taken off, or this model destroyed with its wearer's copy).</summary>
+        protected void UncoverTheHead()
         {
             if (_coveredHair != null)
             {
                 _coveredHair.Uncover();
                 _coveredHair = null;
             }
+            if (_coveredNose != null)
+            {
+                _coveredNose.Uncover();
+                _coveredNose = null;
+            }
         }
 
         private void OnDestroy()
         {
-            UncoverHair();
+            UncoverTheHead();
         }
 
         public void OnUnequip(GameObject player)
@@ -75,16 +91,16 @@ namespace CityX.Wearables
             Destroy(gameObject);
         }
 
-        /// <summary>Worn by another player's copy of the wearer: on its head where the wearer has it, its hair covered the same.</summary>
+        /// <summary>Worn by another player's copy of the wearer: on its head where the wearer has it, its hair and nose covered the same.</summary>
         public void MountCosmetic(GameObject body)
         {
             CosmeticMount.ToBone(transform, body, HumanBodyBones.Head, HeadPosition, HeadRotationEuler, 1.0f);
-            CoverHairOf(body);
+            CoverTheHeadOf(body);
         }
 
         public void UnmountCosmetic(GameObject body)
         {
-            UncoverHair();
+            UncoverTheHead();
         }
 
         public void SetCosmeticActive(bool active)

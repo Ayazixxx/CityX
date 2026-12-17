@@ -16,6 +16,9 @@ namespace CityX.Character
         /// <summary>The skull's object (the head BONE is "head", lower case).</summary>
         public const string HeadName = "Head";
 
+        /// <summary>What of a nose stands out of the skull (FaceNose), painted with it.</summary>
+        public const string NoseName = "NoseSkin";
+
         /// <summary>What a species has beyond the skin (SpeciesBody: a lizard person's tail, a robot's joints), painted with the rest of it.</summary>
         public const string PartsName = "SpeciesParts";
 
@@ -49,7 +52,7 @@ namespace CityX.Character
         public static bool Is(Renderer renderer)
         {
             string name = renderer.gameObject.name;
-            return name == SkinName || name == HeadName || name == PartsName;
+            return name == SkinName || name == HeadName || name == NoseName || name == PartsName;
         }
 
         /// <summary>The body's own renderers under <paramref name="root"/>: never a garment, hair, a hat or a weapon.</summary>

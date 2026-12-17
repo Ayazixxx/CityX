@@ -36,9 +36,11 @@ namespace CityX.Tests
             else Drink.OnEquip(Body, ItemInstanceData.None);
         }
 
+        /// <summary>A face with that mouth, and over it the nose that stands out, which what is held to the mouth has to pass.</summary>
         public static FaceLook With(string mouth, int up = 0, int size = 0)
         {
             FaceLook look = FaceLook.None;
+            look.Nose = Noses.Human;
             (look.Mouth, look.MouthUp, look.MouthSize) = (mouth, up, size);
             return look;
         }

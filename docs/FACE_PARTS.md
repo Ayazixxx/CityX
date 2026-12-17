@@ -5,7 +5,7 @@ eyes look around and the mouth opens ... but we would also have a "war paint" se
 So a face is made of parts that move, and drawing stays exactly as it was, over them or instead of them: a player who picks no part has today's
 blank head.
 
-**Built: the mouths, the first eyes and the first nose.** Brows and extras are to come. An earlier plan of flat pictures laid over the paint was dropped with this
+**Built: the mouths, the first eyes and five noses.** Brows and extras are to come. An earlier plan of flat pictures laid over the paint was dropped with this
 request (it is in git, this file before 2026-12-15): a picture cannot open.
 
 ## The owner's rulings
@@ -23,7 +23,13 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 - **The slanting eye**, off a drawing of the owner's: "make an eye option that is something like this shape and make a blinking animation for it". A straight
   upper lid, slanting down to the nose, and a round belly deepest towards the outside.
 - **The nose**, 2026-12-16: "can you also add the nose from the original lizard model i sent as a nose option? its just like two slits pretty much". (That every
-  species with a face can have it, that it is dragged and sized as the mouth is, and that a click on it opens its page, is mine.)
+  species with a face can have it, that it is dragged and sized as the mouth is, and that a click on it opens its page, is mine.) Then, over a picture of a skull-like
+  face: "can you make this sliced off/animal looking nose as a nose option in the game". (Its name on the tile, SLICED, is mine.) And
+  "can you make a basic human nose option fitting the games artstyle". (That it stands out of the head, in the head's own skin, is mine: the other two are holes, but a nose
+  that is drawn on is gone from the side. So are its shape, its size and its name, HUMAN.) Then: "im not 100% sure the noses
+  should be all 3d like that maybe a tiny bit 3d but idk. dont remove it for now but make a flat version and a less 3d version ... its not like noses are so cool we needed to have
+  those be the only 3d facial feature". So the three are side by side until the owner has chosen. (FLAT and LOW are my names. I told the owner flat is the one I would pick: the
+  eyes and the mouth look drawn on.)
 - **Putting them**: "get rid of the height and apart slider and just make it so i can hold click and drag it around wherever i want, and some way to rotate it
   as well as flip it. whatever you think would be best and most user friendly. also add ability so adjust move mouth up or down and adjust mouth size", then
   "make it so you can adjust eye size too". (The box with its knobs, FLIP and RESET, and how far each goes, are mine.)
@@ -47,6 +53,9 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 | When they blink (plain, tested) | `Character/Body/EyeMotion` |
 | The eyes a body wears | `Character/Body/FaceEyes`, on the head's object |
 | A nose's shape, and the nose a body wears | `Character/Body/NoseShape`, `FaceNose` |
+| The nose that stands out of the head: its skin and its nostrils | `Character/Body/RaisedNose` (made in code) |
+| The same nose in a few flat lines | `Character/Body/DrawnNose` (made in code) |
+| What is dark of any nose, as it is made: ovals, lines and pieces lying on the head | `Character/Body/FaceInk` |
 | A drawn pupil: the strokes, undo, how it is kept (plain, tested) | `Character/Body/PupilDrawing` |
 | The detailed pupil in a colour | `Character/Body/IrisPupil`, its picture from `SourceArt/Eyes/iris_pupil.py` |
 | An eye whose pupil is a picture, drawn or detailed: its material, one for every body alike | `Character/Body/EyePicture` |
@@ -160,7 +169,25 @@ of its head as the grin: `SourceArt/Mouths/scan.py`), leaning a little apart at 
 the inside of a mouth; nothing moves them. First put where the model has them, between the eyes and the mouth, clear of every pair of eyes and every mouth as those are
 first put (`NoseTests`). Slid 40 degrees down the head and 60 up, and made half as big to twice as big.
 
-Another one is a line in `Noses.All`, a shape for it in `NoseShape.For`, and its picture (`BakeFacesAndRebuild`).
+**Sliced**: the hole that is left where a nose has been cut off, traced from the owner's picture: sharp at the top, widest two thirds of the way down, 10 cm tall and 6.7 wide, with
+the ridge between the nostrils up its middle to a point a third of the way from the top. The hole lies on the head as the slits do, and the ridge is the head's own skin left
+bare, so it has whatever paint, scales or metal the head has. As tall as fits between the eyes and the grin as they are first put.
+
+**Human**: 10 cm from the bridge to under the tip, 7 wide over the wings and 5 out at the tip, big and simple enough to read in flat tones. Three balls pulled out of round (the bridge, the
+tip and a wing, with its mirror image) run together into one skin, which goes 3 mm into the head all round; the nostrils are dark ovals on it. The game's black line finds its outline by
+itself. Unlike every other part it is not drawn over the paint but wears it:
+
+- Its skin is in the head's own material, and each place on it takes the paint of the head straight under it. So a stripe across the face goes on over the nose, and scales, metal
+  and finishes come by themselves. It is one of the body's own surfaces (`BodySurface.NoseName`), which is what skin colour and paint are put on.
+- The brush knows nothing of it. The mouse is looked for on the nose first, and from there straight down on the head (`CharacterCreator.Nose`), so paint lands where the mouse is seen to be.
+- What is closed over the face (the knight's helmet, the claw skull, the squirrel mask, the plastic bag: `HeadWearable.CoversTheNose`) hides it, or it would come through. The 3D
+  glasses sit on it: their notch was cut for one.
+- Its bridge stops short of the slanting eyes' inner corners, and drinks pour past it (`NoseCapture.RenderTheHumanNoseWithThingsOn`, `DrinkAtTheMouthCapture`).
+
+**Low** is the same nose standing out 35 hundredths as far, two centimetres at the tip (`NoseShape.LowStandsOut`). **Flat** is it drawn: the sides of the bridge running out round the
+wings, the underside of the tip and the nostrils, in lines as thick as the edge round an eye, lying on the head over the paint as the slits do.
+
+Another one is a line in `Noses.All`, a shape for it in `NoseShape.Make`, and its picture (`BakeFacesAndRebuild`).
 
 ## Adding a mouth
 

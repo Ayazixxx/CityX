@@ -2,7 +2,9 @@ using System.Collections;
 using System.Linq;
 using CityX.Character;
 using CityX.Core;
+using CityX.Items;
 using CityX.UI;
+using CityX.Wearables;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -86,8 +88,98 @@ namespace CityX.Tests
             yield return null;
             Assert.AreEqual(Noses.Slits, FaceNose.Of(body), "looking at the cyclops lost the nose that was chosen");
 
+            creator.SetNose(Noses.Sliced);
+            yield return null;
+            Assert.AreEqual(Noses.Sliced, FaceNose.Of(body));
+            Assert.AreSame(NoseShape.For(creator.Face).Mesh, body.GetComponentsInChildren<MeshFilter>().Single(m => m.name == FaceNose.NoseName).sharedMesh, "the other nose was not put in its place");
+
+            Assert.IsNull(FaceNose.On(body).Skin, "a hole stands out of the face");
+
             placing.Reset.onClick.Invoke();
-            Assert.AreEqual((0, 0, Noses.Slits), (creator.Face.NoseUp, creator.Face.NoseSize, creator.Face.Nose));
+            Assert.AreEqual((0, 0, Noses.Sliced), (creator.Face.NoseUp, creator.Face.NoseSize, creator.Face.Nose));
+        }
+
+        /// <summary>A nose that stands out of the face is the head's own skin: the brush paints it where the mouse is on it, seen from the side too, and it is taken hold of by its tip.</summary>
+        [UnityTest]
+        public IEnumerator ANoseThatStandsOutIsPaintedWhereTheMouseIsOnIt()
+        {
+            yield return CharacterCreatorPlayTests.LoadTitle();
+            _title = SceneManager.GetSceneByPath(CharacterCreatorPlayTests.ScenePath);
+            Object.FindFirstObjectByType<TitleScreen>().Show(TitleScreen.Panel.Creator);
+            yield return null;
+            var creator = Object.FindFirstObjectByType<CharacterCreator>();
+            creator.SetFace(FaceLook.None);
+            creator.SetNose(Noses.Human);
+            creator.TurnToFront(1.0f);
+            yield return null;
+            yield return null;
+            MeshFilter skin = FaceNose.On(creator.gameObject).Skin;
+            Assert.AreSame(creator.HeadRenderer.sharedMaterial, skin.GetComponent<MeshRenderer>().sharedMaterial, "the nose is not in the head's own paint");
+            Assert.IsTrue(BodySurface.Is(skin.GetComponent<MeshRenderer>()));
+
+            Vector3[] points = skin.sharedMesh.vertices, normals = skin.sharedMesh.normals;
+            Vector2[] places = skin.sharedMesh.uv;
+            Vector3 face = creator.HeadRenderer.transform.position, front = creator.HeadRenderer.transform.forward;
+            creator.PaintEnabled = true;
+            creator.Current = CharacterCreator.Tool.Brush;
+            creator.BrushRadiusPixels = 3;
+            int tip = 0;   // the furthest out of the head of what the camera sees
+            foreach ((float round, Color colour) in new[] { (0.0f, Color.red), (80.0f, Color.blue) })
+            {
+                creator.Camera.transform.position = face + Quaternion.AngleAxis(round, Vector3.up) * front * 1.6f;
+                creator.Camera.transform.LookAt(face);
+                creator.Colour = colour;
+                Vector3 from = skin.transform.InverseTransformPoint(creator.Camera.transform.position);
+                tip = Enumerable.Range(0, points.Length).Where(i => Vector3.Angle(normals[i], from - points[i]) < 50.0f).OrderByDescending(i => points[i].magnitude).First();
+                Assert.Greater(points[tip].magnitude, FusedBodyShape.HeadRadius + 0.02f);
+                Vector2 on = creator.Camera.WorldToScreenPoint(skin.transform.TransformPoint(points[tip]));
+                creator.PressAt(on);
+                creator.Drag(on + Vector2.up * Screen.height * 0.01f, Vector2.zero);   // (a press let go of where it was made is a click, which opens the nose's page)
+                creator.Release();
+                creator.Paint.Apply();
+                Color got = creator.Paint.Atlas.GetPixelBilinear(places[tip].x, places[tip].y);
+                Assert.Less(Mathf.Abs(got.r - colour.r) + Mathf.Abs(got.g - colour.g) + Mathf.Abs(got.b - colour.b), 0.1f, $"painted from {round} degrees round, the nose is not the colour of the brush there");
+            }
+
+            creator.PaintEnabled = false;
+            creator.Placing = CharacterCreator.Part.Nose;
+            creator.PressAt(creator.Camera.WorldToScreenPoint(skin.transform.TransformPoint(points[tip])));
+            Assert.IsTrue(creator.PartHeld, "the tip, seen from the side, is not the nose to the mouse");
+            creator.Release();
+        }
+
+        /// <summary>It comes out through nothing closed over the face, whichever of the two is put on first; no hole in a face is hidden for that, and no nose under a hat that leaves the face open.</summary>
+        [UnityTest]
+        public IEnumerator AClosedHelmetHidesANoseThatStandsOut()
+        {
+#if UNITY_EDITOR
+            GameObject body = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"));
+            bool Hidden(string name) => body.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.name == name).forceRenderingOff;
+            FaceParts.Wear(body, new FaceLook { Nose = Noses.Human });
+            Assert.IsFalse(Hidden(BodySurface.NoseName) || Hidden(FaceNose.NoseName));
+
+            var hat = new GameObject("FarmerHat").AddComponent<FarmerHat>();
+            hat.OnEquip(body, ItemInstanceData.None);
+            Assert.IsFalse(Hidden(BodySurface.NoseName), "a hat over an open face took the nose away");
+            hat.OnUnequip(body);
+            yield return null;
+
+            var helmet = new GameObject("KnightHelmet").AddComponent<KnightHelmet>();
+            helmet.OnEquip(body, ItemInstanceData.None);
+            Assert.IsTrue(Hidden(BodySurface.NoseName) && Hidden(FaceNose.NoseName), "the nose comes through the helmet");
+            FaceParts.Wear(body, new FaceLook { Nose = Noses.Slits });
+            Assert.IsFalse(Hidden(FaceNose.NoseName));
+            FaceParts.Wear(body, FaceLook.None);
+            yield return null;   // (what is taken off is gone at the end of the frame)
+            FaceParts.Wear(body, new FaceLook { Nose = Noses.Human });
+            Assert.IsTrue(Hidden(BodySurface.NoseName), "a nose put on under the helmet comes through it");
+
+            helmet.OnUnequip(body);
+            yield return null;   // (destroyed at the end of the frame)
+            Assert.IsFalse(Hidden(BodySurface.NoseName) || Hidden(FaceNose.NoseName), "the nose did not come back with the helmet off");
+            Object.Destroy(body);
+#endif
+            yield return null;
         }
     }
 }

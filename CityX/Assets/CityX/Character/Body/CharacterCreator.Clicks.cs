@@ -58,7 +58,12 @@ namespace CityX.Character
         /// <summary>The part of the face seen at a screen point, whichever page is up; none behind an arm, or where there is nothing but painted head.</summary>
         private Part PartAt(Vector2 screenPosition)
         {
-            if (!Raycast(screenPosition, out _, out int triangle) || !IsOnTheHead(triangle) || !OnTheHead(screenPosition, out Vector3 way))
+            bool met = Raycast(screenPosition, out _, out int triangle);
+            if (_onTheNose)
+            {
+                return Part.Nose;
+            }
+            if (!met || !IsOnTheHead(triangle) || !OnTheHead(screenPosition, out Vector3 way))
             {
                 return Part.None;
             }

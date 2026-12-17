@@ -91,9 +91,15 @@ namespace CityX.Character
             _ => false,
         };
 
+        /// <summary>Whether the part whose page is up is at a screen point; <paramref name="way"/> is where on the head that is.</summary>
+        private bool ItIsAt(Vector2 screenPosition, out Vector3 way)
+        {
+            return (OnTheHead(screenPosition, out way) && IsAt(Placing, way)) || (Placing == Part.Nose && MeetsTheNose(Camera.ScreenPointToRay(screenPosition), out _));
+        }
+
         private bool TakeAPart(Vector2 screenPosition)
         {
-            if (!OnTheHead(screenPosition, out Vector3 way) || !IsAt(Placing, way))
+            if (!ItIsAt(screenPosition, out Vector3 way))
             {
                 return false;
             }
@@ -163,7 +169,7 @@ namespace CityX.Character
 
         private void LookUnderThePointer(Vector2 screenPosition)
         {
-            PartUnderPointer = !PaintEnabled && OnTheHead(screenPosition, out Vector3 way) && IsAt(Placing, way) && !OverInterface();
+            PartUnderPointer = !PaintEnabled && ItIsAt(screenPosition, out _) && !OverInterface();
         }
 
         /// <summary>Where the box round the part is in the world, for <see cref="BoxPoints"/> points one after another; false with the part round the back of the head.</summary>

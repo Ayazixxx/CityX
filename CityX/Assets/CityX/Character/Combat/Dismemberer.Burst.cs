@@ -75,7 +75,7 @@ namespace CityX.Character
             return IsSkull(renderer) || IsHair(renderer.transform);
         }
 
-        private static bool IsSkull(Renderer renderer) => renderer.name is BodySurface.HeadName or EyeBall.IrisName or FaceEyes.EyesName or FaceNose.NoseName;
+        private static bool IsSkull(Renderer renderer) => renderer.name is BodySurface.HeadName or BodySurface.NoseName or EyeBall.IrisName or FaceEyes.EyesName or FaceNose.NoseName;
 
         private bool IsHair(Transform part)
         {

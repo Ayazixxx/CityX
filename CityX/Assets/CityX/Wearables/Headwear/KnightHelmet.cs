@@ -19,5 +19,7 @@ namespace CityX.Wearables
 
         /// <summary>Owner, 2026-10-18: hair pokes through it, so "make all hairstyles go bald until it is taken off".</summary>
         protected override bool HidesHair => true;
+
+        protected override bool CoversTheNose => true;
     }
 }

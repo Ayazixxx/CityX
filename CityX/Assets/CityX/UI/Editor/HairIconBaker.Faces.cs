@@ -21,7 +21,7 @@ namespace CityX.UIEditor
         /// nose; one eye, for its pupil.</summary>
         private static readonly Bounds MouthBox = new Bounds(new Vector3(0.0f, -0.09f, 0.22f), new Vector3(0.58f, 0.44f, 0.1f)),
             EyesBox = new Bounds(new Vector3(0.0f, 0.035f, 0.28f), new Vector3(0.42f, 0.34f, 0.1f)),
-            NoseBox = new Bounds(new Vector3(0.0f, -0.024f, 0.3f), new Vector3(0.16f, 0.13f, 0.1f)),
+            NoseBox = new Bounds(new Vector3(0.0f, -0.026f, 0.3f), new Vector3(0.16f, 0.145f, 0.1f)),
             PupilBox = new Bounds(new Vector3(0.083f, 0.03f, 0.28f), new Vector3(0.19f, 0.19f, 0.1f));
 
         /// <summary>The pupils there is a picture of: the one a player draws has a pencil on its tile instead (ToolIcons).</summary>

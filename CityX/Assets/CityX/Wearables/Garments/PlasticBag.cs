@@ -20,6 +20,8 @@ namespace CityX.Wearables
         /// <summary>It covers the whole head, and any hair would come out through it.</summary>
         protected override bool HidesHair => true;
 
+        protected override bool CoversTheNose => true;
+
         protected override void Awake()
         {
             base.Awake();

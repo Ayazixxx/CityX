@@ -23,5 +23,7 @@ namespace CityX.Wearables
 
         /// <summary>It covers the top and back of the head down to the nape: hair would come out through the fur.</summary>
         protected override bool HidesHair => true;
+
+        protected override bool CoversTheNose => true;
     }
 }

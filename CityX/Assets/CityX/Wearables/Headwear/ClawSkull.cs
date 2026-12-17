@@ -26,5 +26,7 @@ namespace CityX.Wearables
 
         /// <summary>Hair would come out through its spiked fringe; bald under it, as under the Knight Helmet.</summary>
         protected override bool HidesHair => true;
+
+        protected override bool CoversTheNose => true;
     }
 }

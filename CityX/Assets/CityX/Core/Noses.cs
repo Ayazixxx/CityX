@@ -8,11 +8,21 @@ namespace CityX.Core
         /// <summary>Two upright slits, from the owner's first lizard person (2026-12-16: "can you also add the nose from the original lizard model").</summary>
         public const string Slits = "slits";
 
+        /// <summary>The hole that is left where a nose has been cut off, a ridge down its middle, from a picture of the owner's (2026-12-16: "this sliced off/animal looking nose").</summary>
+        public const string Sliced = "sliced";
+
+        /// <summary>A person's (owner, 2026-12-16: "a basic human nose option fitting the games artstyle"): standing out of the face, and then "a flat version and a less 3d version".</summary>
+        public const string Human = "human", HumanLow = "human_low", HumanFlat = "human_flat";
+
         /// <summary>Every nose, in the order the creator shows them.</summary>
         public static readonly FacePart[] All =
         {
             new FacePart(None, "NONE"),
             new FacePart(Slits, "SLITS", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot),   // (a cyclops's head is all eye)
+            new FacePart(Sliced, "SLICED", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot),
+            new FacePart(HumanFlat, "FLAT", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot),
+            new FacePart(HumanLow, "LOW", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot),
+            new FacePart(Human, "HUMAN", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot),
         };
 
         /// <summary>How far down or up the head a nose can be slid, degrees from where it is first put.</summary>
