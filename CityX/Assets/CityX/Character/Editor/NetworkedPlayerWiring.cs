@@ -207,6 +207,11 @@ namespace CityX.CharacterEditor
             {
                 body.AddComponent<NetworkedVoice>();
             }
+            // What is typed, over this body's head to the players as near (docs/CHAT.md).
+            if (body.GetComponent<NetworkedChat>() == null)
+            {
+                body.AddComponent<NetworkedChat>();
+            }
             if (addOwnParts && body.GetComponent<Inventory>() == null)
             {
                 body.AddComponent<Inventory>().ItemPrefabs = ItemPrefabEntries();

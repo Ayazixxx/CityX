@@ -18,7 +18,12 @@ namespace CityX.Character
         [Tooltip("World-space height of the anchor's head, so the bubble sits just above it.")]
         public float AnchorHeadHeight = 1.8f;
 
+        private const float EdgeWidth = 0.022f;
+        private static readonly Vector3[] EdgeSides = { new Vector3(1.0f, 1.0f), new Vector3(1.0f, -1.0f), new Vector3(-1.0f, 1.0f), new Vector3(-1.0f, -1.0f) };
+
         private TextMesh _text;
+        private readonly TextMesh[] _edges = new TextMesh[EdgeSides.Length];
+        private GameObject _words;
         private float _remaining;
 
         private void Awake()
@@ -37,25 +42,81 @@ namespace CityX.Character
             {
                 return;
             }
-            var go = new GameObject("Text");
-            go.transform.SetParent(transform, false);
-            _text = go.AddComponent<TextMesh>();
-            _text.fontSize = 48;
-            _text.characterSize = 0.09f;
-            _text.anchor = TextAnchor.LowerCenter;
-            _text.alignment = TextAlignment.Center;
-            _text.color = Color.white;
-            go.SetActive(false);
+            var words = new GameObject("Text");
+            words.transform.SetParent(transform, false);
+            // The dark ones first, then the white over them: white alone was lost against a day's sky.
+            for (int i = 0; i < EdgeSides.Length; i++)
+            {
+                _edges[i] = Line(words.transform, EdgeSides[i] * EdgeWidth, Color.black, 0);
+            }
+            _text = Line(words.transform, Vector3.zero, Color.white, 1);
+            _words = words;
+            words.SetActive(false);
+        }
+
+        private static TextMesh Line(Transform parent, Vector3 aside, Color colour, int order)
+        {
+            var made = new GameObject("Line");
+            made.transform.SetParent(parent, false);
+            made.transform.localPosition = aside;
+            var line = made.AddComponent<TextMesh>();
+            line.fontSize = 48;
+            line.characterSize = 0.09f;
+            line.anchor = TextAnchor.LowerCenter;
+            line.alignment = TextAlignment.Center;
+            line.color = colour;
+            line.richText = false;   // another player's words are shown as they typed them, never as markup
+            made.GetComponent<MeshRenderer>().sortingOrder = order;
+            return line;
         }
 
         public bool IsShowing => _remaining > 0.0f;
 
+        /// <summary>What the bubble says now (nothing when it is gone).</summary>
+        public string Words => IsShowing ? _text.text : string.Empty;
+
+        /// <summary>The longest line of a bubble: a whole message in one was wider than a street.</summary>
+        public const int LineLetters = 32;
+
+        /// <summary>The words broken between them into lines of at most <paramref name="letters"/>; a word longer than a line is cut.</summary>
+        public static string InLines(string text, int letters)
+        {
+            var lines = new System.Text.StringBuilder();
+            int line = 0;
+            foreach (string whole in (text ?? string.Empty).Split(' '))
+            {
+                string word = whole;
+                if (line > 0 && line + 1 + word.Length > letters)
+                {
+                    lines.Append('\n');
+                    line = 0;
+                }
+                else if (line > 0)
+                {
+                    lines.Append(' ');
+                    line++;
+                }
+                while (word.Length > letters)
+                {
+                    lines.Append(word, 0, letters).Append('\n');
+                    word = word.Substring(letters);
+                }
+                lines.Append(word);
+                line += word.Length;
+            }
+            return lines.ToString();
+        }
+
         public void Show(string text)
         {
             Bind();
-            _text.text = text;
+            _text.text = InLines(text, LineLetters);
+            foreach (TextMesh edge in _edges)
+            {
+                edge.text = _text.text;
+            }
             _remaining = DurationSeconds;
-            _text.gameObject.SetActive(true);
+            _words.SetActive(true);
         }
 
         private void Update()
@@ -78,7 +139,7 @@ namespace CityX.Character
             _remaining -= deltaTime;
             if (_remaining <= 0.0f)
             {
-                _text.gameObject.SetActive(false);
+                _words.SetActive(false);
                 return;
             }
             Transform anchor = Anchor != null ? Anchor : transform.parent;
@@ -90,7 +151,7 @@ namespace CityX.Character
 
         private void LateUpdate()
         {
-            if (_text == null || !_text.gameObject.activeSelf)
+            if (_text == null || !_words.activeSelf)
             {
                 return;
             }

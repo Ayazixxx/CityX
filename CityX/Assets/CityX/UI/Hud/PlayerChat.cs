@@ -28,7 +28,7 @@ namespace CityX.UI
     /// </summary>
     public sealed class PlayerChat : MonoBehaviour
     {
-        public const int MaxMessageLength = 120;
+        public const int MaxMessageLength = NetworkedChat.MostLetters;
 
         [Tooltip("The whole overlay, hidden until Enter is pressed.")]
         public GameObject Panel;
@@ -260,6 +260,11 @@ namespace CityX.UI
                 // own doc comment for why /sleep specifically skips the
                 // ordinary rest timer real knockdowns use.
                 Ragdoll?.Activate(Vector3.zero, allowImmediateStandUp: true);
+                return;
+            }
+            if (InputReader != null && InputReader.TryGetComponent(out NetworkedChat chat))
+            {
+                chat.Say(text);
                 return;
             }
             Bubble?.Show(text);

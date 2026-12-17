@@ -18,8 +18,8 @@ namespace CityX.Tests
     /// </summary>
     public sealed class GameVersionTests
     {
-        private const int NumberWhenWritten = 2;
-        private const string SentWhenWritten = "3d46896cfc41bc3b";
+        private const int NumberWhenWritten = 3;
+        private const string SentWhenWritten = "95ddbe6157469435";
 
         [Test]
         public void WhatIsSentChangesOnlyWithTheVersionNumber()

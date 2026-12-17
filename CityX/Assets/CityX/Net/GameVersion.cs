@@ -8,7 +8,7 @@ namespace CityX.Net
     /// </summary>
     public static class GameVersion
     {
-        public const int Number = 2;   // 1 is every copy from before this check: it says nothing
+        public const int Number = 3;   // 1 is every copy from before this check: it says nothing
     }
 
     /// <summary>
