@@ -1134,6 +1134,7 @@ namespace CityX.ViewEditor
             streamerObject.AddComponent<CityX.Character.GraffitiNetwork>().PaintMaterial = CityX.WeaponsEditor.SprayCanBuilder.EnsureGraffitiMaterial();
             // Shirt designs pressed at a heat press, and the presses themselves, the same on every machine (docs/HEAT_PRESS.md).
             streamerObject.AddComponent<CityX.Character.DesignNetwork>();
+            streamerObject.AddComponent<CityX.Character.ReportNetwork>();
             streamerObject.AddComponent<CityX.Wearables.HeatPressNetwork>().PressPrefab = CityX.WearablesEditor.HeatPressBuilder.Build();
             streamer.RoadLineMaterial = roadLine;
             streamer.CrosswalkMaterial = crosswalk;

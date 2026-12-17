@@ -25,6 +25,10 @@ namespace CityX.UI
         public Button ResumeButton;
         public Button SettingsButton;
         public Button QuitButton;
+        public Button ReportButton;
+
+        /// <summary>The report pages (docs/REPORTS.md), and what this player met lately for them.</summary>
+        public ReportPanelView ReportPanel;
         public Button BackButton;
 
         [Tooltip("Told to re-read its settings when the Input Device stepper or Push-to-Talk toggle changes.")]
@@ -50,6 +54,8 @@ namespace CityX.UI
             if (SettingsButton != null) SettingsButton.onClick.AddListener(ShowSettings);
             if (BackButton != null) BackButton.onClick.AddListener(ShowPause);
             if (QuitButton != null) QuitButton.onClick.AddListener(QuitToTitle);
+            if (ReportButton != null) ReportButton.onClick.AddListener(ShowReport);
+            if (ReportPanel != null) ReportPanel.Leave = ShowPause;
 
             HookSettings();
             if (ResolutionPrevButton != null) ResolutionPrevButton.onClick.AddListener(() => StepResolution(-1));
@@ -113,6 +119,16 @@ namespace CityX.UI
                 return;
             }
 
+            // On the report pages Escape steps back a page, and in their text box it only puts the box away.
+            if (IsOpen && ReportPanel != null && ReportPanel.IsOpen)
+            {
+                if (!TypingFocus.HasTheKey && GameControls.Now.Cancel.Pressed)
+                {
+                    ReportPanel.Back();
+                }
+                return;
+            }
+
             if (IsOpen ? GameControls.Now.Cancel.Pressed : GameControls.Now.Pause.Pressed)   // Escape; on a controller Start, and B backs out
             {
                 if (IsOpen)
@@ -140,6 +156,7 @@ namespace CityX.UI
             if (_heldKeys != null) _heldKeys.Hold(this);
 
             if (Dim != null) Dim.SetActive(true);
+            if (ReportButton != null) ReportButton.interactable = ReportNetwork.Active != null && ReportNetwork.Active.CanReport;   // (shared worlds only)
             ShowPause();
         }
 
@@ -162,8 +179,20 @@ namespace CityX.UI
         private void ShowPause()
         {
             ClosePage();
+            if (ReportPanel != null) ReportPanel.gameObject.SetActive(false);
             if (SettingsPanel != null) SettingsPanel.SetActive(false);
             if (PausePanel != null) PausePanel.SetActive(true);
+        }
+
+        /// <summary>The report pages, with the game camera's picture taken as they open.</summary>
+        public void ShowReport()
+        {
+            if (ReportPanel == null)
+            {
+                return;
+            }
+            if (PausePanel != null) PausePanel.SetActive(false);
+            ReportPanel.Open();
         }
 
         private void QuitToTitle()

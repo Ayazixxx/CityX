@@ -56,6 +56,7 @@ namespace CityX.UIEditor
 
             view.PausePanel = BuildPausePanel(dim.transform, view);
             view.SettingsPanel = BuildSettingsPanel(dim.transform, view);
+            view.ReportPanel = BuildReportPanel(dim.transform, root.AddComponent<ReportWitness>());
 
             UiKit.EnsureEventSystem();
             return view;
@@ -63,12 +64,13 @@ namespace CityX.UIEditor
 
         private static GameObject BuildPausePanel(Transform parent, PauseMenuView view)
         {
-            GameObject panel = MakeCenteredPanel(parent, "PausePanel", new Vector2(280.0f, 260.0f));
+            GameObject panel = MakeCenteredPanel(parent, "PausePanel", new Vector2(280.0f, 316.0f));
 
-            MakeLabel(panel.transform, "Heading", "PAUSED", 26, Gold, new Vector2(0.0f, 96.0f));
-            view.ResumeButton = MakeButton(panel.transform, "ResumeButton", "RESUME", Gold, new Vector2(0.0f, 34.0f));
-            view.SettingsButton = MakeButton(panel.transform, "SettingsButton", "SETTINGS", Paper, new Vector2(0.0f, -22.0f));
-            view.QuitButton = MakeButton(panel.transform, "QuitButton", "QUIT TO TITLE", Danger, new Vector2(0.0f, -78.0f));
+            MakeLabel(panel.transform, "Heading", "PAUSED", 26, Gold, new Vector2(0.0f, 124.0f));
+            view.ResumeButton = MakeButton(panel.transform, "ResumeButton", "RESUME", Gold, new Vector2(0.0f, 62.0f));
+            view.SettingsButton = MakeButton(panel.transform, "SettingsButton", "SETTINGS", Paper, new Vector2(0.0f, 6.0f));
+            view.ReportButton = MakeButton(panel.transform, "ReportButton", "REPORT", Paper, new Vector2(0.0f, -50.0f));
+            view.QuitButton = MakeButton(panel.transform, "QuitButton", "QUIT TO TITLE", Danger, new Vector2(0.0f, -106.0f));
 
             return panel;
         }
@@ -155,6 +157,16 @@ namespace CityX.UIEditor
         }
 
         // --- shared pieces, matching CharacterSelectBuilder's own hand-built style ---
+
+        /// <summary>The report pages' panel (docs/REPORTS.md): they build their own insides when first opened.</summary>
+        private static ReportPanelView BuildReportPanel(Transform parent, ReportWitness witness)
+        {
+            GameObject panel = MakeCenteredPanel(parent, "ReportPanel", ReportPanelView.PanelSize);
+            var view = panel.AddComponent<ReportPanelView>();
+            view.Witness = witness;
+            panel.SetActive(false);
+            return view;
+        }
 
         private static GameObject MakeCenteredPanel(Transform parent, string name, Vector2 size)
         {

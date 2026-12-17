@@ -183,7 +183,7 @@ has fallen, so a living hobo's things can be taken. The first wants what a playe
 handed (as `BagRules` does); the second the server's own word that he is dead (a server that is no player's machine is not told his health yet).
 Dropping an item and putting one in a home have the same hole as the first (`HomesNetwork`, docs/HOMES.md).
 
-**The plan for both (step 4, not started):**
+**The plan for both (step 4, not started; the report pages themselves are BUILT 2026-12-17, docs/REPORTS.md):**
 
 - *A fallen body only.* `NetworkedEnemy.SendDeathToServer` is where the server hears an enemy die (from the machine that runs it):
   it marks the body fallen there (`FallenAtServer`; an enemy is never stood up again), and `NetworkedCorpseLoot.SendTakeToServer` refuses

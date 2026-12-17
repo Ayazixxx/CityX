@@ -247,6 +247,7 @@ namespace CityX.Character
             {
                 _keptFrom.TryGetValue(sender.ClientId, out int kept);
                 _keptFrom[sender.ClientId] = kept + 1;
+                ReportNetwork.PutUp(ReportNetwork.ShirtKey(incoming.Id), sender, onlyTheFirst: true);   // (who to name if it is reported)
             }
         }
 
