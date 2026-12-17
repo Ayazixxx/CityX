@@ -71,7 +71,8 @@ namespace CityX.Character
 
         private void Update()
         {
-            Tick(InteractKey.HoldBegan, InteractKey.IsDown, GameControls.Now.Attack.Pressed);
+            bool keys = !PlayerInputReader.AnyHeld;   // under a menu nothing is lifted or thrown; what is carried already stays up while E is down
+            Tick(keys && InteractKey.HoldBegan, InteractKey.IsDown, keys && GameControls.Now.Attack.Pressed);
         }
 
         /// <summary>

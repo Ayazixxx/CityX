@@ -46,6 +46,10 @@ beams and the frost, which have one clock). Before, mana trickling back started 
 a tick at once, so an empty staff hit several times as hard as a full one, harder the higher the frame rate; tapping the click did the same
 on a full bar for a frame's mana a tick. `HeldStreamTests` (EditMode), `HeldStreamManaPlayTests` (the five staffs on the real body).
 
+**Walls.** A shot starts at the staff's head, unless a wall stands between that and the bearer's chest: then just before the wall
+(`StaffItem.ShotFrom`). A charged fireball's burst and the water's and lava's width stop at walls (`BlowPath.IsWalledFromBurst`). A ball that
+meets nothing goes out after 12.5 s.
+
 ## Other players
 
 Each staff's model is held by a copy (`ICosmeticMountable`, via `NetworkedEquipmentSync`). Its shots, charge and thrust are its spell's
@@ -86,6 +90,7 @@ you are spraying". `water_staff`, `/equip waterstaff` (or `hose`).
   spray wherever it lands, the hiss of it. The staff is thrust out as with every
   staff.
 - **Other players** see the jet on the wearer's copy of the staff, pointed where they point it (told ten times a second), stopping with theirs.
+  It puts out burning bodies on their machines too: a body burns on the machine of whoever lit it.
 - Tests: `WaterJetTests`, `WaterStaffPlayTests`; `WaterStaffCapture` renders `Logs/CityShots/water-staff-*.png`.
 
 **Thrown, and bluer (2026-12-12).** Owner, after the lava staff's arc: "can you also improve upon the water staff one in the same ways,

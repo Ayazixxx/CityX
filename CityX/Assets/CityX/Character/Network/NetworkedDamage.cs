@@ -388,7 +388,7 @@ namespace CityX.Character
             }
             if (Owner.IsValid)
             {
-                ApplyPoisonOnOwner(Owner, HitLimits.Held(amount, MaxHitDamage, sender));
+                ApplyPoisonOnOwner(Owner, HitLimits.Held(amount, MaxHitDamage, sender), sender.ClientId);
             }
         }
 
@@ -416,19 +416,33 @@ namespace CityX.Character
             }
             _lastHitAt = Time.time;
             _lastHitResponse = response;
-            if (wasAlive && _vitals.IsDead && _vitals.XpRewardOnDeath > 0)
+            if (wasAlive)
             {
-                EnemyNetwork.CreditKill(NetworkManager, attackerClientId, _vitals.XpRewardOnDeath);   // an enemy this machine runs, killed by another player
+                CreditKill(attackerClientId);
             }
             SendVerdictToServer(attackerClientId, hitId, (int)response, taken);   // what it did and what it took: the attacker's number waits for it
         }
 
         [TargetRpc]
-        private void ApplyPoisonOnOwner(NetworkConnection target, float amount)
+        private void ApplyPoisonOnOwner(NetworkConnection target, float amount, int attackerClientId)
         {
-            if (_vitals != null)
+            if (_vitals == null || _vitals.IsDead)
             {
-                _vitals.TakePoison(amount);
+                return;
+            }
+            using (DamageContext.FromBody(PlayerBodyOf(attackerClientId)))
+            {
+                DamageContext.Poison(_vitals, amount, transform.position, null);
+            }
+            CreditKill(attackerClientId);
+        }
+
+        /// <summary>An enemy this machine runs is dead of what another player forwarded: that player is paid, on their own machine.</summary>
+        private void CreditKill(int attackerClientId)
+        {
+            if (_vitals.IsDead && _vitals.XpRewardOnDeath > 0)
+            {
+                EnemyNetwork.CreditKill(NetworkManager, attackerClientId, _vitals.XpRewardOnDeath);
             }
         }
 
@@ -483,7 +497,7 @@ namespace CityX.Character
         }
 
         /// <summary>The body the player with <paramref name="clientId"/> plays, on this machine (their copy here); null if it is not here.</summary>
-        private GameObject PlayerBodyOf(int clientId)
+        public GameObject PlayerBodyOf(int clientId)
         {
             if (NetworkManager == null)
             {
@@ -498,6 +512,7 @@ namespace CityX.Character
             }
             return null;
         }
+
 
         /// <summary>A verdict as it arrives on the attacker's machine. Public so a test can deliver one without a network.</summary>
         public void ReceiveVerdict(int hitId, int response, float taken = 0.0f)

@@ -125,14 +125,16 @@ namespace CityX.Character
         /// </summary>
         public bool IsOnGround => _limp && Torso != null && Torso.transform.position.y - GroundBelow(Torso.transform.position) <= OnGroundTorsoHeight;
 
+        /// <summary>How far down the ground is looked for under a limp body, metres.</summary>
+        private const float GroundReach = 50.0f;
+
         /// <summary>The height of the nearest surface below <paramref name="from"/> (the body's own parts not counted); 50 m down if none.</summary>
         private float GroundBelow(Vector3 from)
         {
             const float Above = 0.3f;   // from a little above: a torso sunk a hair into the floor would not see the floor from inside it
-            const float Reach = 50.0f;
-            int count = CityX.Core.Casts.Ray(from + Vector3.up * Above, Vector3.down, ref GroundHits, Reach, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from + Vector3.up * Above, Vector3.down, ref GroundHits, GroundReach, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.PositiveInfinity;
-            float ground = from.y - Reach;
+            float ground = from.y - GroundReach;
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = GroundHits[i];
@@ -229,11 +231,6 @@ namespace CityX.Character
                 AbandonStandingUp();   // killed while getting up: it falls again, it does not finish the clip on its feet
             }
             Activate(velocity);
-        }
-
-        private void OnRevived()
-        {
-            Deactivate();
         }
 
         /// <summary>
@@ -372,6 +369,7 @@ namespace CityX.Character
             _limpSeconds = 0.0f;
             _held = false;
             _allowImmediateStandUp = allowImmediateStandUp;
+            WentLimp?.Invoke();
 
             if (Animator != null)
             {

@@ -14,7 +14,7 @@ namespace CityX.Character
             || stateName == BlockDeflectEffect.StateName || stateName == BlockDeflectEffect.ClashStateName || SwordStrikes.TryGetDeflect(stateName, out _)
             || stateName == FistGuard.HitName || stateName == FistGuard.ParryName || stateName == SwordStrikes.ParryName
             || HitReactions.Has(stateName) || HitImpactEffects.TryParse(stateName, out _, out _)
-            || stateName == PlayerAnimationDriver.HoboShotName || stateName == PlayerAnimationDriver.HoboStruckName
+            || HoboHurtNews.TryParse(stateName, out _, out _)
             || stateName == PlayerAnimationDriver.TalkOverName || stateName == PlayerAnimationDriver.TalkAgainName;
     }
 }

@@ -24,12 +24,10 @@ namespace CityX.Character
         public const int MaxItems = 12;
 
         private Inventory _inventory;
-        private Animator _animator;
+        private NetworkedAnimatorSync _animatorSync;
         private NetworkedBodyMotion _motion;
         private readonly Dictionary<string, GameObject> _shown = new Dictionary<string, GameObject>();
         private bool _subscribed;
-
-        private static readonly int JetpackThrustingParameter = Animator.StringToHash("JetpackThrusting");
 
         /// <summary>The ids of the cosmetic models this copy currently shows. For tests.</summary>
         public IEnumerable<string> ShownItemIds => _shown.Keys;
@@ -39,7 +37,7 @@ namespace CityX.Character
         private void Awake()
         {
             _inventory = GetComponent<Inventory>();
-            _animator = GetComponentInChildren<Animator>();
+            _animatorSync = GetComponent<NetworkedAnimatorSync>();
             _motion = GetComponent<NetworkedBodyMotion>();
         }
 
@@ -259,17 +257,16 @@ namespace CityX.Character
 
         private void Update()
         {
-            // Things the wearer's state drives (the jetpack's flame while it thrusts).
-            if (_shown.Count == 0 || !IsRemoteCopy || _animator == null)
+            // Things the wearer's state drives (the jetpack's flame while it flies).
+            if (_shown.Count == 0 || !IsRemoteCopy || _animatorSync == null)
             {
                 return;
             }
-            bool thrusting = _animator.GetBool(JetpackThrustingParameter);
             foreach (GameObject model in _shown.Values)
             {
                 if (model != null)
                 {
-                    model.GetComponent<ICosmeticMountable>()?.SetCosmeticActive(thrusting);
+                    model.GetComponent<ICosmeticMountable>()?.SetCosmeticActive(_animatorSync.IsFlying);
                 }
             }
         }

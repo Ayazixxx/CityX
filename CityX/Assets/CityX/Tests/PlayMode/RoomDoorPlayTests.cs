@@ -110,13 +110,25 @@ namespace CityX.Tests
             Vector3 walking = (At(middle, 1.0f, 0.05f) - feet).normalized * 4.0f;
             Assert.IsFalse(RoomDoorInteractor.TryBump(world, At(middle, -3.0f, 0.05f), walking, out _, out _, out _), "bumped from three metres off");
             Assert.IsTrue(RoomDoorInteractor.TryBump(world, At(middle, -0.7f, 0.05f), walking, out _, out _, out RoomDoor bumped), "walking into a shut door does not open it");
+            Assert.IsFalse(RoomDoorInteractor.TryBump(world, At(middle, -1.4f, 0.05f), walking, out _, out _, out _), "a walker's door opens too early");
+            Assert.IsTrue(RoomDoorInteractor.TryBump(world, At(middle, -1.4f, 0.05f), walking * 2.0f, out _, out _, out _), "a runner's door opens too late to be out of the way");
             Assert.AreEqual(door.Index, bumped.Index);
             Assert.IsFalse(RoomDoorInteractor.TryBump(world, At(middle, -0.7f, 0.05f), -walking, out _, out _, out _), "walking away from a door opened it");
 
-            // Opened: it swings, and when it is there the doorway is clear and the leaf stands in the room at its hinge.
+            // Opened: the storey stands as it did till its walls are made again without the door, off the main thread; in that same frame the leaf
+            // is there instead, the doorway clear.
+            MeshFilter walls = GameObject.Find($"Storey 1 of building {site.Id}").GetComponent<MeshFilter>();
+            Mesh before = walls.sharedMesh;
             interactor.Use(site, 1, door, true);
             Assert.IsTrue(RoomDoors.IsOpen(site, 1, door));
             Assert.AreEqual(1, swings.Swinging, "an opened door does not swing");
+            Assert.AreSame(before, walls.sharedMesh, "the storey's walls were made again on the spot: a stopped frame on a big floor");
+            for (float by = Time.realtimeSinceStartup + 10.0f; Time.realtimeSinceStartup < by && walls.sharedMesh == before;)
+            {
+                Assert.IsNull(GameObject.Find("Swinging door"), "the door is there twice");
+                yield return null;
+            }
+            Assert.IsNotNull(GameObject.Find("Swinging door"), "the walls were made again without the door and nothing stands for it");
             Physics.SyncTransforms();
             Assert.IsFalse(Physics.Raycast(from, through, 1.3f, ~0, QueryTriggerInteraction.Ignore), "a swinging door still blocks its doorway");
             float until = Time.time + 3.0f;
@@ -134,6 +146,19 @@ namespace CityX.Tests
             Assert.IsTrue(Physics.Raycast(beside, toHinge, out hit, span.Length + 0.3f, ~0, QueryTriggerInteraction.Ignore), "an open door has no leaf standing in the room");
             Assert.That(hit.distance, Is.EqualTo(Mathf.Abs(hinge - far) - RoomDoors.LeafThickness * 0.5f).Within(0.06f), "the open leaf is not at its hinge");
             Assert.IsFalse(RoomDoorInteractor.TryBump(world, At(middle, -0.7f, 0.05f), walking, out _, out _, out _), "an open door was bumped");
+
+            // Not shut on somebody standing in it.
+            Assert.IsTrue(RoomDoorInteractor.InTheDoorway(site, 1, door, At(middle, 0.1f, 0.05f)));
+            Assert.IsFalse(RoomDoorInteractor.InTheDoorway(site, 1, door, At(middle, 1.0f, 0.05f)), "a step inside the room is in the doorway");
+            Assert.IsFalse(RoomDoorInteractor.InTheDoorway(site, 1, door, At(middle, 0.1f, 0.05f + plan.Storey)), "the storey above is in the doorway");
+#if UNITY_EDITOR
+            GameObject body = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"),
+                At(middle, 0.0f, 0.05f), Quaternion.identity);
+            _made.Add(body);
+            interactor.Use(site, 1, door, false);
+            Assert.IsTrue(RoomDoors.IsOpen(site, 1, door), "the door was shut on the body in it");
+            Object.DestroyImmediate(body);
+#endif
 
             // And shut again.
             interactor.Use(site, 1, door, false);

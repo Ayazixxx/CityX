@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace CityX.Character
@@ -81,6 +82,7 @@ namespace CityX.Character
 
         private void Awake()
         {
+            PrepareTheSounds();
             Bind();
         }
 
@@ -248,17 +250,37 @@ namespace CityX.Character
             source.Play();
         }
 
-        public static AudioClip GrowSound() => _growSound != null ? _growSound : (_growSound = MakeSound(true));
+        private const int SampleRate = 44100;
 
-        public static AudioClip ShrinkSound() => _shrinkSound != null ? _shrinkSound : (_shrinkSound = MakeSound(false));
+        private static Task<float[]> _growing, _shrinking;
+
+        /// <summary>Begins working both sounds out on a worker, or the first cast of each would stop the game for it.</summary>
+        private static void PrepareTheSounds()
+        {
+            _growing ??= Task.Run(() => SoundSamples(true));
+            _shrinking ??= Task.Run(() => SoundSamples(false));
+        }
+
+        public static AudioClip GrowSound() => _growSound != null ? _growSound : (_growSound = MakeSound("GrowSpell", true));
+
+        public static AudioClip ShrinkSound() => _shrinkSound != null ? _shrinkSound : (_shrinkSound = MakeSound("ShrinkSpell", false));
+
+        private static AudioClip MakeSound(string name, bool up)
+        {
+            PrepareTheSounds();
+            float[] samples = (up ? _growing : _shrinking).Result;
+            AudioClip clip = AudioClip.Create(name, samples.Length, 1, SampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
 
         /// <summary>
         /// A spell's sound, made in code: a deep swell sweeping up two octaves as the body grows (down as it shrinks), a shimmer of bells over it,
         /// and a soft whoomp at the end.
         /// </summary>
-        private static AudioClip MakeSound(bool up)
+        private static float[] SoundSamples(bool up)
         {
-            const int rate = 44100;
+            const int rate = SampleRate;
             float seconds = BodySize.ChangeSeconds + 0.5f;
             int count = Mathf.RoundToInt(rate * seconds);
             var samples = new float[count];
@@ -295,9 +317,7 @@ namespace CityX.Character
                 float whoomp = end >= 0.0f ? Mathf.Sin(2.0f * Mathf.PI * (up ? 60.0f : 160.0f) * end) * Mathf.Exp(-end * 10.0f) * 0.6f : 0.0f;
                 samples[i] = Mathf.Clamp((tone * 0.5f + shimmer + whoomp) * 0.8f, -1.0f, 1.0f);
             }
-            AudioClip clip = AudioClip.Create(up ? "GrowSpell" : "ShrinkSpell", count, 1, rate, false);
-            clip.SetData(samples, 0);
-            return clip;
+            return samples;
         }
 
         /// <summary>

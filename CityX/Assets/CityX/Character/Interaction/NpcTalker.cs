@@ -93,7 +93,7 @@ namespace CityX.Character
                 TickOpen();
                 return;
             }
-            if (_reader == null || !_reader.TakesNewPresses || !InteractKey.Tapped || Conversation.HasTheKeys)
+            if (_reader == null || !_reader.TakesNewPresses || !InteractKey.Tapped || Conversation.HasTheKeys || IsDead)
             {
                 return;
             }
@@ -103,6 +103,9 @@ namespace CityX.Character
                 Talk(npc);
             }
         }
+
+        /// <summary>A dead player neither talks nor trades.</summary>
+        private bool IsDead => TryGetComponent(out PlayerVitals vitals) && vitals.IsDead;
 
         /// <summary>The NPC the player would talk to now (the one looked at most directly in reach), or null, with how directly.</summary>
         public NpcTalk InReach(out float bestDot)
@@ -221,7 +224,10 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>What the player has to trade: their bag, one entry an item (of a stack no more than one trade holds), each as an ItemToken.</summary>
+        /// <summary>
+        /// What the player has to trade: their bag, one entry an item, each as an ItemToken. Of a stack no more than one trade holds and one over, so
+        /// that a stack offered from still shows there is more of it (<see cref="LeftInBag"/> says how much).
+        /// </summary>
         public List<string> Mine
         {
             get
@@ -233,7 +239,7 @@ namespace CityX.Character
                 }
                 foreach (Inventory.StorageSlot slot in _inventory.Storage)
                 {
-                    for (int i = 0; !slot.IsEmpty && i < Mathf.Clamp(slot.Count, 1, TradeOffer.MostASide); i++)
+                    for (int i = 0; !slot.IsEmpty && i < Mathf.Clamp(slot.Count, 1, TradeOffer.MostASide + 1); i++)
                     {
                         mine.Add(ItemToken.Write(slot.ItemId, slot.InstanceData));
                     }
@@ -242,14 +248,51 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>How many of <paramref name="token"/> are in the player's bag and not in the offer.</summary>
+        public int LeftInBag(string token)
+        {
+            int left = 0;
+            if (Bag != null)
+            {
+                foreach (Inventory.StorageSlot slot in _inventory.Storage)
+                {
+                    if (!slot.IsEmpty && ItemToken.Write(slot.ItemId, slot.InstanceData) == token) left += Mathf.Max(1, slot.Count);
+                }
+            }
+            foreach (string offered in Offer.Yours)
+            {
+                if (offered == token) left--;
+            }
+            return left;
+        }
+
         /// <summary>What he has to trade.</summary>
         public IList<string> His => Current != null ? Current.Stock : new List<string>();
 
-        public bool PutMine(int index) => !Waiting && Offer.Put(Mine, index, true);
+        public bool PutMine(int index) => Put(Mine, index, true);
 
-        public bool PutHis(int index) => !Waiting && Offer.Put(His, index, false);
+        public bool PutHis(int index) => Put(His, index, false);
 
-        public bool TakeBack(int index, bool yours) => !Waiting && Offer.TakeBack(index, yours);
+        private bool Put(IList<string> have, int index, bool yours)
+        {
+            if (Waiting)
+            {
+                return false;
+            }
+            bool put = Offer.Put(have, index, yours);
+            Outcome = put ? null : "The offer is full";   // (what was said of the offer before is not said of this one)
+            return put;
+        }
+
+        public bool TakeBack(int index, bool yours)
+        {
+            if (Waiting || !Offer.TakeBack(index, yours))
+            {
+                return false;
+            }
+            Outcome = null;
+            return true;
+        }
 
         /// <summary>
         /// "Make offer": what the player gives comes out of their bag now, and the trade is put to him; when he accepts (always, for now) what
@@ -286,7 +329,7 @@ namespace CityX.Character
             }
             foreach (string token in give)
             {
-                TakeFromBag(token);
+                _inventory.TakeFromStorage(token, out _);
             }
             Waiting = true;
             Outcome = "Waiting...";
@@ -306,20 +349,6 @@ namespace CityX.Character
             });
         }
 
-        /// <summary>One <paramref name="token"/> out of the bag, the one in just that state.</summary>
-        private void TakeFromBag(string token)
-        {
-            for (int i = 0; i < _inventory.Storage.Length; i++)
-            {
-                Inventory.StorageSlot slot = _inventory.Storage[i];
-                if (!slot.IsEmpty && ItemToken.Write(slot.ItemId, slot.InstanceData) == token)
-                {
-                    _inventory.RemoveFromStorageAt(i, 1, out _);
-                    return;
-                }
-            }
-        }
-
         /// <summary>Empty bag slots once <paramref name="giving"/> items have left it (a rough count: a stack given whole frees its slot).</summary>
         private int FreeSlotsAfterGiving(int giving)
         {
@@ -333,7 +362,7 @@ namespace CityX.Character
 
         private void TickOpen()
         {
-            if (Current == null || !Current.CanTalk || (Current.transform.position - transform.position).sqrMagnitude > ReachMetres * ReachMetres * 4.0f)
+            if (Current == null || IsDead || !Current.CanTalk || (Current.transform.position - transform.position).sqrMagnitude > ReachMetres * ReachMetres * 4.0f)
             {
                 Close();
                 return;

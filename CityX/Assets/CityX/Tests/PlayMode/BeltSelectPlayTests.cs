@@ -422,6 +422,34 @@ namespace CityX.Tests
             Assert.IsFalse(PlayerPrefs.HasKey(TitleScreen.FirstStartRequest), "the request was kept: every start would be a first one");
         }
 
+        /// <summary>On a controller A chooses the one in the middle and starts no new character; the D-pad up goes to CREATE NEW, and A then is its.</summary>
+        [UnityTest]
+        public IEnumerator AOnAControllerChoosesTheMiddleOneAndUpGoesToTheButtons()
+        {
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            yield return Open(2);
+            // Saved with its actions bound before this test's controller existed: bound afresh, the buttons hear it.
+            UnityEngine.EventSystems.EventSystem.current.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().AssignDefaultActions();
+            Cursor.lockState = CursorLockMode.None;
+            yield return Tap(pad.dpad.left);
+            yield return UntilSettled();
+            yield return Tap(pad.buttonSouth);
+            yield return Frames(3);
+            Assert.IsFalse(_select.Creating, "A on the list began a new character");
+            Assert.AreEqual(CharacterSelect.Mode.Inspecting, _select.Showing, "A did not choose the one in the middle");
+
+            yield return Tap(pad.buttonEast);
+            yield return Frames(60);
+            Assert.AreEqual(CharacterSelect.Mode.List, _select.Showing, "setup: B did not go back to the row");
+            yield return Tap(pad.dpad.up);
+            yield return Frames(2);
+            GameObject chosen = UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject;
+            Assert.IsNotNull(chosen, "up chose none of the buttons");
+            yield return Tap(pad.buttonSouth);
+            yield return Frames(2);
+            Assert.IsTrue(_select.Creating || _title.Showing == TitleScreen.Panel.Creator, $"up and A did not press CREATE NEW: it was {chosen.name} that was chosen");
+        }
+
         [UnityTest]
         public IEnumerator F8OpensTheFirstBootBelt()
         {

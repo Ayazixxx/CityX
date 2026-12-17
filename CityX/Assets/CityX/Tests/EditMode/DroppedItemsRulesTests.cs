@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using CityX.Items;
 using NUnit.Framework;
 using UnityEngine;
@@ -47,6 +48,70 @@ namespace CityX.Tests
                 long id = ((long)(client + 1) << 32) | 77u;
                 Assert.AreEqual(client, DroppedItemsNetwork.IdOwner(id));
             }
+        }
+
+        /// <summary>A client number is handed out again once its player has left, and what they dropped still lies there under the same ids.</summary>
+        [Test]
+        public void ANewDropNeverGetsTheIdOfOneStillLyingThere()
+        {
+            var go = new GameObject("DroppedItemsNetwork");
+            try
+            {
+                var network = go.AddComponent<DroppedItemsNetwork>();
+                network.Target = new DroppedItems { PrefabFor = _ => null };
+                long lying = DroppedItemsNetwork.ToDrop(Sword(network.NewId())).Id;
+                var visit = new GameObject("DroppedItemsNetwork, joined again");
+                visit.transform.SetParent(go.transform);
+                var again = visit.AddComponent<DroppedItemsNetwork>();
+                again.Target = network.Target;
+                again.Target.Show(new ItemDrop { Id = lying, ItemId = ItemRegistry.SpikeSword });
+
+                long id = again.NewId();
+
+                Assert.AreNotEqual(lying, id, "the new drop got the id of one already lying there: it would vanish");
+                Assert.AreEqual(DroppedItemsNetwork.IdOwner(lying), DroppedItemsNetwork.IdOwner(id));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        /// <summary>A brick lies where it was thrown to, which is not at its thrower's hand; a sword is let go of at the body.</summary>
+        [Test]
+        public void AThrownStoneMayLandFurtherOffThanAWeaponIsDropped()
+        {
+            Assert.AreEqual(DroppedItemsNetwork.ThrownDropReachMetres, DroppedItemsNetwork.ReachFor(ThrowingStoneKinds.Brick));
+            Assert.AreEqual(DroppedItemsNetwork.ThrownDropReachMetres, DroppedItemsNetwork.ReachFor(ThrowingStoneKinds.Rock));
+            Assert.AreEqual(DroppedItemsNetwork.DropReachMetres, DroppedItemsNetwork.ReachFor(ItemRegistry.SpikeSword));
+        }
+
+        /// <summary>The weapon of somebody who dies falling faster than the server lets a drop go is shared all the same.</summary>
+        [Test]
+        public void WhatABodyLetsGoOfInAFastFallIsStillLetThrough()
+        {
+            var body = new GameObject("Falling body");
+            try
+            {
+                ItemDrop drop = DroppedItem.LetGo(ItemRegistry.SpikeSword, ItemInstanceData.None, new Pose(new Vector3(0.4f, 1.6f, 0.3f), Quaternion.identity),
+                    body.transform, Vector3.down * 68.0f, Vector3.zero);
+                drop.Id = (1L << 32) | 1;
+                Assert.IsTrue(DroppedItemsNetwork.Acceptable(DroppedItemsNetwork.ToMessage(drop)));
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        /// <summary>Let go at speed high up it lands far along, and whoever stands by it there may pick it up.</summary>
+        [Test]
+        public void HowFarAlongAThingMayLandGoesByItsSpeedAndItsFall()
+        {
+            var released = new Vector3(0.0f, 120.0f, 0.0f);
+            var at = new Vector3(90.0f, 0.0f, 0.0f);
+            Assert.IsTrue(DroppedItemsNetwork.CouldHaveFallenTo(released, at, new Vector3(20.0f, 0.0f, 0.0f)));
+            Assert.IsFalse(DroppedItemsNetwork.CouldHaveFallenTo(released, at), "let go standing still, it was believed to have come down 90 m away");
         }
 
         [Test]
@@ -112,6 +177,33 @@ namespace CityX.Tests
             Assert.IsFalse(DroppedItemsNetwork.Acceptable(message), "a can holding not-a-number was let through");
             message.Contents = -1.0f;
             Assert.IsFalse(DroppedItemsNetwork.Acceptable(message), "a can holding less than nothing was let through");
+        }
+
+        /// <summary>
+        /// What lies on this machine alone (the weapons in Old Guy's house) no server saw given: the next save says so, or a friend's server takes it
+        /// out of the bag again (docs/SERVER_SAVING.md, step 3b).
+        /// </summary>
+        [Test]
+        public void AThingOfThisMachinesOwnIsMarkedForTheServerAsItIsTaken()
+        {
+            var go = new GameObject("Inventory");
+            try
+            {
+                PlaySession.Clear();
+                var inventory = go.AddComponent<Inventory>();
+                var lying = new DroppedItems { PrefabFor = _ => null };
+                lying.Drop(new ItemDrop { ItemId = ItemRegistry.KitchenKnife }, shared: false);
+
+                Assert.IsTrue(lying.Take(lying.Current()[0].Id, inventory));
+
+                Assert.IsTrue(inventory.HasItem(ItemRegistry.KitchenKnife));
+                Assert.IsTrue(PlaySession.AdminEdited);
+            }
+            finally
+            {
+                PlaySession.Clear();
+                Object.DestroyImmediate(go);
+            }
         }
 
         [Test]

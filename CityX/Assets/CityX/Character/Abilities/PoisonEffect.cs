@@ -12,7 +12,8 @@ namespace CityX.Character
     /// up, so you stay poisoned until ten seconds after you leave, never "twice as poisoned". The ticks keep their beat through a new dose.
     ///
     /// Plain health loss: a target that implements IPoisonable takes it quietly (a player does not flinch every tick); any other IDamageable takes
-    /// each tick as a zero-stun hit. The total is exactly DamagePerSecond x Seconds, tick by tick, however the frames fall.
+    /// each tick as a zero-stun hit. The total is exactly DamagePerSecond x Seconds, tick by tick, however the frames fall. It is its
+    /// caster's, the last to dose the body: whom it kills is their kill (DamageContext.Poison).
     /// </summary>
     public sealed class PoisonEffect : MonoBehaviour
     {
@@ -40,21 +41,23 @@ namespace CityX.Character
         public int TicksDone { get; private set; }
 
         private IDamageable _target;
+        private GameObject _caster;
         private GameObject _vfx;
         private float _towardTick;
 
         /// <summary>
         /// Poisons <paramref name="victim"/> (the GameObject carrying its IDamageable): starts the effect, or restarts it if it is already
-        /// there. Returns the effect, or null when the thing cannot be hurt, or not by poison (a robot: SpeciesTraits).
+        /// there. Returns the effect, or null when the thing cannot be hurt, or not by poison (a robot: SpeciesTraits), or is a summon on the side of
+        /// <paramref name="caster"/>, whose poison it is.
         /// </summary>
-        public static PoisonEffect Apply(GameObject victim, float damagePerSecond, float seconds, GameObject vfxPrefab = null)
+        public static PoisonEffect Apply(GameObject victim, float damagePerSecond, float seconds, GameObject vfxPrefab = null, GameObject caster = null)
         {
             if (victim == null)
             {
                 return null;
             }
             IDamageable target = victim.GetComponentInParent<IDamageable>();
-            if (target == null || !target.IsAlive)
+            if (target == null || !target.IsAlive || Opponents.SameSide(caster, target))
             {
                 return null;
             }
@@ -69,6 +72,7 @@ namespace CityX.Character
                 effect = host.AddComponent<PoisonEffect>();
             }
             effect._target = target;
+            effect._caster = caster != null ? caster : effect._caster;
             effect.DamagePerSecond = Mathf.Max(effect.IsActive ? effect.DamagePerSecond : 0.0f, damagePerSecond);
             // A cloud doses whoever stands in it several times between two ticks: the time already gone toward the next tick is kept, or
             // none would land until the body left the cloud.
@@ -111,7 +115,7 @@ namespace CityX.Character
             while (TicksDone < due)
             {
                 TicksDone++;
-                Hurt(DamagePerSecond * TickSeconds);
+                DamageContext.Poison(_target, DamagePerSecond * TickSeconds, transform.position, _caster);
                 if (!_target.IsAlive)
                 {
                     End();
@@ -124,17 +128,6 @@ namespace CityX.Character
             }
         }
 
-        private void Hurt(float amount)
-        {
-            if (_target is IPoisonable poisonable)
-            {
-                poisonable.TakePoison(amount);
-            }
-            else
-            {
-                DamageContext.Strike(_target, amount, transform.position, 0.0f, DamageKind.Magic, 0.0f);
-            }
-        }
 
         private void End()
         {

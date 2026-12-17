@@ -64,10 +64,8 @@ namespace CityX.Character
     ///
     /// THE INTERACT TRIGGER IS RADIO.CS'S OWN ESTABLISHED PATTERN -- a
     /// proximity SphereCollider trigger plus polling the E key in Update
-    /// while someone is inside it. "Someone" is loosely "anything with a
-    /// CharacterController," the exact same looseness Radio.cs and
-    /// BuildingDoor.cs already both carry -- harmless there and here for
-    /// the same reason: only the player ever actually presses a key.
+    /// while this machine's player is inside it: the key pressed is theirs,
+    /// and another player's copy standing here is no one to talk to.
     ///
     /// TALKING TAKES NOTHING FROM THE PLAYER (owner, 2026-12-01: "you shouldnt be movement locked that would be bad for pvp"): the body moves,
     /// dashes and fights through a conversation (Conversation); it ends on Escape (the box) or when the player who started it walks off past
@@ -188,39 +186,34 @@ namespace CityX.Character
             }
         }
 
-        protected virtual void Start()
+        private void OnTriggerEnter(Collider other) => Notice(other);
+
+        /// <summary>
+        /// Asked for as long as nobody is noticed: he walks up to a new character while their entrance still holds their input reader off, and
+        /// the trigger says only once that they came in.
+        /// </summary>
+        private void OnTriggerStay(Collider other)
         {
-            _inputReader = Object.FindFirstObjectByType<PlayerInputReader>();
+            if (_nearbyPlayer == null)
+            {
+                Notice(other);
+            }
         }
 
-        private void OnTriggerEnter(Collider other)
+        /// <summary>This machine's player is here. Nobody else counts, his own body least of all: this trigger fires against its own CharacterController.</summary>
+        private void Notice(Collider other)
         {
-            // EXCLUDES THIS NPC'S OWN CONTROLLER, NOT JUST A NULL CHECK.
-            // Bind() puts the interact trigger on the same GameObject as the
-            // CharacterController RequireComponent demands, and with no
-            // Rigidbody grouping them Unity treats the two as separate
-            // bodies -- this trigger genuinely fires against its own
-            // controller the moment physics first evaluates it. A plain
-            // null check let that self-hit through: _nearbyPlayer == this
-            // NPC's own transform means distance-to-self is permanently
-            // 0.00, which is also permanently inside InteractRange, so the
-            // stale-reference self-heal in HandleInteractInput can never
-            // clear it -- E starts a conversation from literally anywhere,
-            // forever, confirmed directly from CityX-NPC-DIAG log output.
-            CharacterController controller = other.GetComponentInParent<CharacterController>();
-            if (controller != null && controller != Controller)
+            Transform player = InteractionReach.LocalPlayerBody(other);
+            if (player != null && player != _nearbyPlayer)
             {
-                _nearbyPlayer = other.transform;
+                _nearbyPlayer = player;
+                _inputReader = player.GetComponent<PlayerInputReader>();
             }
         }
 
         private void OnTriggerExit(Collider other)
         {
-            if (!CityX.Character.InteractionReach.IsBodyLeaving(other))
-            {
-                return;   // a limb's collider swinging out of the trigger is not the player walking away
-            }
-            if (_nearbyPlayer != null && other.transform.IsChildOf(_nearbyPlayer.root))
+            if (InteractionReach.IsLeaving(other, _nearbyPlayer))
             {
                 _nearbyPlayer = null;   // (the conversation goes on until they are past LeaveRange: EndIfWalkedAway)
             }
@@ -262,7 +255,7 @@ namespace CityX.Character
                 _nearbyPlayer = null;
                 return;
             }
-            if (!GameControls.Now.Interact.Pressed || InteractKey.Typing)
+            if (!InteractKey.Pressed)
             {
                 return;
             }
@@ -276,7 +269,7 @@ namespace CityX.Character
             // else (map, inventory, chat, another dialogue) -- see this
             // class's own doc comment on why that is one check rather than
             // an explicit guard against each panel by name.
-            if ((_inputReader != null && !_inputReader.TakesKeys) || Conversation.HasTheKeys)
+            if (!_inputReader.TakesKeys || Conversation.HasTheKeys)
             {
                 return;
             }

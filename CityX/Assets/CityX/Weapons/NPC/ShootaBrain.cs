@@ -93,6 +93,10 @@ namespace CityX.Weapons
         private bool _reloadStarted;
         private float _reloadTimer;
         private IOpponent _target;
+
+        /// <summary>Who hurt him last: shot back at for as long as he sees them, whoever stands nearer.</summary>
+        private IOpponent _struckBy;
+        private System.Predicate<IOpponent> _canSee;
         private bool _targetPinned;
         private float _nextSearch;
         private Vector3 _lastSeen;
@@ -137,6 +141,7 @@ namespace CityX.Weapons
             {
                 _steering.ConfigureFrom(_controller);
             }
+            _canSee = CanSee;
             _blocked = (a, b) => SolidBetween(a, b, _searchThreat != null ? _searchThreat : (Opponents.Alive(_target) ? _target.transform : null));
             if (_vitals != null)
             {
@@ -197,6 +202,12 @@ namespace CityX.Weapons
         {
             _tookDamage = true;
             _alerted = true;
+            IOpponent striker = Opponents.WhoStruck(_vitals, ShootaMind.SightRange);
+            if (striker != null && !_targetPinned)
+            {
+                _struckBy = striker;
+                _nextSearch = 0.0f;   // he looks for them at once
+            }
         }
 
         private float Height => _locomotion != null ? _locomotion.StandingHeight : 2.6f;
@@ -269,7 +280,7 @@ namespace CityX.Weapons
             if (sees)
             {
                 _alerted = true;
-                _lastSeen = _target.transform.position;
+                _lastSeen = TargetPlace;
                 _hasLastSeen = true;
             }
             bool reloading = IsReloading();
@@ -286,7 +297,7 @@ namespace CityX.Weapons
             {
                 HasTarget = Opponents.Alive(_target),
                 SeesTarget = sees,
-                TargetDistance = Opponents.Alive(_target) ? Vector3.Distance(transform.position, _target.transform.position) : float.MaxValue,
+                TargetDistance = Opponents.Alive(_target) ? Vector3.Distance(transform.position, TargetPlace) : float.MaxValue,
                 Magazine = _magazine,
                 MagazineSize = _profile != null ? _profile.MagazineSize : 30,
                 Reloading = reloading,
@@ -333,10 +344,10 @@ namespace CityX.Weapons
                     // In a pack (EnemyPack): he shoots on his turn (two at a time), never through a packmate -- he steps aside to clear the
                     // line instead -- and keeps a step from the others.
                     bool turn = Opponents.Alive(_target) && EnemyPack.Turns.Ask(transform, _target, TurnKind.Ranged, Time.time);
-                    bool blocked = Opponents.Alive(_target) && EnemyPack.AllyInTheWay(transform, transform.position, _target.transform.position);
+                    bool blocked = Opponents.Alive(_target) && EnemyPack.AllyInTheWay(transform, transform.position, TargetPlace);
                     if (blocked)
                     {
-                        float side = Opponents.Alive(_target) ? -EnemyPack.CrowdSide(transform, _target.transform.position) : 0.0f;
+                        float side = Opponents.Alive(_target) ? -EnemyPack.CrowdSide(transform, TargetPlace) : 0.0f;
                         input.Move = new Vector2(side != 0.0f ? side : 1.0f, 0.0f);
                     }
                     else if (_mind.BacksAway && Opponents.Alive(_target))
@@ -365,7 +376,7 @@ namespace CityX.Weapons
                     input.GunEquipped = true;
                     if (Opponents.Alive(_target))
                     {
-                        input.YawDegrees = YawTo(_target.transform.position);
+                        input.YawDegrees = YawTo(TargetPlace);
                     }
                     return input;
                 }
@@ -394,7 +405,7 @@ namespace CityX.Weapons
         /// </summary>
         private Vector2 BackAway(float facingYaw, float deltaTime)
         {
-            Vector3 away = Flat(transform.position - _target.transform.position);
+            Vector3 away = Flat(transform.position - TargetPlace);
             away = away.sqrMagnitude > 1e-4f ? away.normalized : -transform.forward;
             Vector3 steer = _steering.Steer(transform, away, deltaTime);
             if (steer.sqrMagnitude < 1e-4f)
@@ -621,8 +632,8 @@ namespace CityX.Weapons
         // --- what he sees ---
 
         /// <summary>
-        /// Whom to shoot: the nearest living player -- this machine's own, or in a session another player's copy (PlayerBodies), whose own body
-        /// his rounds then reach through it. Searched once a second.
+        /// Whom to shoot: whoever hurt him while he sees them, else the nearest living player he sees, else the nearest -- this machine's own, or
+        /// in a session another player's copy (PlayerBodies), whose own body his rounds then reach through it. Searched once a second.
         /// </summary>
         private void FindTarget()
         {
@@ -639,7 +650,14 @@ namespace CityX.Weapons
                 return;
             }
             _nextSearch = Time.time + TargetSearchSeconds;
-            _target = Opponents.NearestAlive(transform.position, float.MaxValue);   // a player or a summon on their side
+            if (Opponents.Alive(_struckBy) && CanSee(_struckBy))
+            {
+                _target = _struckBy;
+                return;
+            }
+            _struckBy = null;
+            _target = Opponents.NearestAlive(transform.position, ShootaMind.SightRange, _canSee)
+                ?? Opponents.NearestAlive(transform.position, float.MaxValue);   // a player or a summon on their side
         }
 
         private void TrackTargetSpeed(float deltaTime)
@@ -649,7 +667,7 @@ namespace CityX.Weapons
                 _targetSpeed = 0.0f;
                 return;
             }
-            Vector3 now = _target.transform.position;
+            Vector3 now = TargetPlace;
             float speed = Flat(now - _targetLastPosition).magnitude / deltaTime;
             _targetSpeed = Mathf.Lerp(_targetSpeed, Mathf.Min(speed, 20.0f), 0.2f);
             _targetLastPosition = now;
@@ -659,7 +677,7 @@ namespace CityX.Weapons
         private bool CanSee(IOpponent target)
         {
             Vector3 eye = Eye;
-            Vector3 chest = TargetAimPoint();
+            Vector3 chest = ChestOf(target);
             Vector3 toTarget = chest - eye;
             float distance = toTarget.magnitude;
             if (distance > ShootaMind.SightRange || PlayerVitals.IsHiddenFrom(target, transform.position))
@@ -670,9 +688,12 @@ namespace CityX.Weapons
             {
                 return false;
             }
-            Vector3 targetHead = target.transform.position + Vector3.up * (Height * 0.9f);
+            Vector3 targetHead = Ragdoll.TryLimpTorso(target.transform, out Vector3 torso) ? torso : target.transform.position + Vector3.up * (Height * 0.9f);
             return !SolidBetween(eye, chest, target.transform) || !SolidBetween(eye, targetHead, target.transform);
         }
+
+        /// <summary>Where the target is: its torso while it is limp, which swings and falls away from where its root was left.</summary>
+        private Vector3 TargetPlace => Ragdoll.PlaceOf(_target.transform);
 
         /// <summary>The middle of the target's chest: what he aims at.</summary>
         private Vector3 TargetAimPoint()
@@ -681,8 +702,11 @@ namespace CityX.Weapons
             {
                 return transform.position + transform.forward * 10.0f + Vector3.up * (Height * 0.6f);
             }
-            return _target.transform.position + Vector3.up * (Height * 0.62f);
+            return ChestOf(_target);
         }
+
+        private Vector3 ChestOf(IOpponent body) =>
+            Ragdoll.TryLimpTorso(body.transform, out Vector3 torso) ? torso : body.transform.position + Vector3.up * (Height * 0.62f);
 
         /// <summary>Something solid between two points: not either body (his, the target's).</summary>
         private bool SolidBetween(Vector3 from, Vector3 to, Transform alsoIgnore) => Sight.SolidBetween(from, to, transform, alsoIgnore);
@@ -701,7 +725,7 @@ namespace CityX.Weapons
                 _search.Cancel();
                 return;
             }
-            Vector3 threatEye = _target.transform.position + Vector3.up * (Height * 0.9f);
+            Vector3 threatEye = TargetPlace + Vector3.up * (Height * 0.9f);
             if (_search.Running)
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();

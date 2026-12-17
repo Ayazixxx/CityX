@@ -125,7 +125,9 @@ namespace CityX.Character
             if (id < 0 || Relay == null || _keptHere.Contains(id))
             {
                 Remove(id);
-                return into.PickUp(drop.ItemId, drop.Data);
+                Give(into, drop);
+                GroundPickup.MarkGiven();
+                return true;
             }
             _asked[id] = into;
             Relay.RequestTake(id);
@@ -138,12 +140,20 @@ namespace CityX.Character
         /// </summary>
         public void Taken(long id, bool byThisMachine)
         {
-            if (byThisMachine && _asked.TryGetValue(id, out Inventory into) && into != null && _drops.TryGetValue(id, out ItemDrop drop)
-                && !into.PickUp(drop.ItemId, drop.Data))
+            if (byThisMachine && _asked.TryGetValue(id, out Inventory into) && into != null && _drops.TryGetValue(id, out ItemDrop drop))
             {
-                into.AddOrSetDown(drop.ItemId, drop.Data);   // (two asked for at once, with room for one)
+                Give(into, drop);
             }
             Remove(id);
+        }
+
+        /// <summary>It is this player's: worn, held or stored, and at their feet again when nothing has room for it (two asked for at once, with room for one).</summary>
+        private static void Give(Inventory into, ItemDrop drop)
+        {
+            if (!into.PickUp(drop.ItemId, drop.Data))
+            {
+                into.AddOrSetDown(drop.ItemId, drop.Data);
+            }
         }
 
         /// <summary>The server's word that this machine's player may not have it from where they stand: it may be asked for again, nearer.</summary>
@@ -210,6 +220,7 @@ namespace CityX.Character
                 _shown.Remove(id);
                 _drops.Remove(id);
                 _asked.Remove(id);
+                _keptHere.Remove(id);   // the next session gives this id to another drop, which is shared
             }
         }
 

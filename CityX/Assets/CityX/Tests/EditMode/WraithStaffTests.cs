@@ -38,6 +38,37 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>The server refuses a summon without a word (too many enemies about): not come when the wait is over, its mana is owed back, once.</summary>
+        [Test]
+        public void ASummonThatNeverComesGivesItsManaBackAndOneThatComesDoesNot()
+        {
+            var asked = new SummonWait();
+            asked.Begin(2.0f, 40.0f);
+            Assert.AreEqual(0.0f, asked.Tick(false, 1.5f), "given back while it may still come");
+            Assert.IsTrue(asked.Waiting);
+            Assert.AreEqual(40.0f, asked.Tick(false, 1.0f), "a summon that never came kept its mana");
+            Assert.IsFalse(asked.Waiting, "it cannot be asked again");
+            Assert.AreEqual(0.0f, asked.Tick(false, 1.0f), "given back twice");
+
+            asked.Begin(2.0f, 40.0f);
+            Assert.AreEqual(0.0f, asked.Tick(true, 0.5f), "a summon that came was free");
+            Assert.AreEqual(0.0f, asked.Tick(false, 5.0f), "a summon that came and fell was free");
+        }
+
+        [Test]
+        public void ManaGivenBackNeverOverfillsThePool()
+        {
+            var go = new GameObject("Player");
+            var vitals = go.AddComponent<PlayerVitals>();
+            vitals.Revive();
+            Assert.IsTrue(vitals.TrySpendMana(40.0f));
+            vitals.GiveManaBack(30.0f);
+            Assert.AreEqual(vitals.MaxMana - 10.0f, vitals.Mana, 1e-3f);
+            vitals.GiveManaBack(30.0f);
+            Assert.AreEqual(vitals.MaxMana, vitals.Mana, 1e-3f);
+            Object.DestroyImmediate(go);
+        }
+
         [Test]
         public void OneWildWraithInThirtyThreeDropsIt()
         {

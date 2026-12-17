@@ -189,5 +189,50 @@ namespace CityX.Tests
             Assert.AreEqual(0, BalconyDoorSlides.Of(city).Count);
             yield return null;
         }
+
+        /// <summary>A door used while its block is on its way from the distant version to the full one, which has read it already, is drawn the new way all the same.</summary>
+        [UnityTest]
+        public IEnumerator ADoorOpenedAsItsBlockComesUpToFullDetailStandsOpen()
+        {
+            var world = new CityWorld(Seed);
+            Assert.IsTrue(FindDoor(world, BalconyDoorKind.Sliding, out BuildingSite site, out BalconyDoor door));
+            var near = new BalconyDoorInteractor.Near(site, door);
+            BalconyDoors.Passage(site, door, out float from, out float to);
+            Vector3 way = near.Corner + near.Along * Mathf.Lerp(from, to, 0.35f) + Vector3.up * 1.3f;
+            var chunk = new Vector2Int(site.OwnerChunkX, site.OwnerChunkY);
+            var viewer = new GameObject("Viewer");
+            _made.Add(viewer);
+            viewer.transform.position = way + Vector3.right * (CityLayout.ChunkSize * 3.0f);
+            var go = new GameObject("Streamer");
+            _made.Add(go);
+            go.SetActive(false);
+            var city = go.AddComponent<CityStreamer>();
+            city.WorldSeed = Seed;
+            city.RadiusChunks = 4;
+            city.FullDetailRadiusChunks = 1;
+            city.DetailHysteresisChunks = 1;
+            city.GeneratorThreads = 1;   // one chunk at a time, the viewer's own first
+            city.SpawnPreStreamBudget = 0;
+            city.Viewer = viewer.transform;
+            go.SetActive(true);
+            city.StreamAround(viewer.transform.position, int.MaxValue);
+            for (float until = Time.realtimeSinceStartup + 30.0f; Time.realtimeSinceStartup < until && city.IsStreaming;) yield return null;
+            Assert.IsTrue(city.IsChunkFar(chunk), "setup: the door's block is not the distant version");
+
+            int made = city.ChunksGenerated;
+            viewer.transform.position = way + near.Outward * 1.2f;
+            for (float until = Time.realtimeSinceStartup + 30.0f; Time.realtimeSinceStartup < until && city.ChunksGenerated == made;) yield return null;
+            Assert.IsTrue(city.IsChunkFar(chunk), "setup: the full version is on screen already");
+            BalconyDoorState.Shared.Use(site.Id, door.Unit, door.Row, true);
+
+            for (float until = Time.realtimeSinceStartup + 60.0f; Time.realtimeSinceStartup < until && (city.IsStreaming || city.WindowRefreshPending || city.IsChunkFar(chunk));)
+            {
+                yield return null;
+            }
+            Assert.IsFalse(city.IsChunkFar(chunk), "the block never came up to full detail");
+            Physics.SyncTransforms();
+            Assert.IsFalse(Physics.Raycast(way + near.Outward * 0.5f, -near.Outward, 0.5f + BuildingInterior.WallThickness + 0.1f, ~0, QueryTriggerInteraction.Ignore),
+                "the opened door stands shut");
+        }
     }
 }

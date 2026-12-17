@@ -168,6 +168,41 @@ namespace CityX.Tests
             Assert.AreEqual(plainReload / 1.5f, fastReload, plainReload * 0.12f, "Reload Speed +50% should reload in two thirds of the time");
         }
 
+        /// <summary>Paused, or in the console, a click is the screen's (owner, 2026-12-17: "make it so the gun doesnt shoot when paused or in console when you click").</summary>
+        [UnityTest]
+        public IEnumerator AClickUnderThePauseMenuOrTheConsoleFiresNothing()
+        {
+            yield return LoadSceneWithAPistol();
+            int loaded = _pistol.MagazineAmmo;
+            var pause = Object.FindFirstObjectByType<PauseMenuView>();
+            var console = Object.FindFirstObjectByType<DevConsoleView>();
+            try
+            {
+                pause.Open();
+                yield return null;
+                yield return Click();
+                Assert.AreEqual(loaded, _pistol.MagazineAmmo, "a click on the pause menu fired the gun");
+                pause.Close();
+                yield return null;
+                yield return null;
+
+                console.Open();
+                yield return null;
+                yield return Click();
+                yield return Click();   // (the first takes the text box's focus away)
+                Assert.AreEqual(loaded, _pistol.MagazineAmmo, "a click in the console fired the gun");
+                console.Close();
+                yield return null;
+                yield return null;
+            }
+            finally
+            {
+                Time.timeScale = 1.0f;
+            }
+            yield return Click();
+            Assert.AreEqual(loaded - 1, _pistol.MagazineAmmo, "back in the game the gun does not fire");
+        }
+
         private IEnumerator TimeAReload(System.Action<float> seconds)
         {
             Press(_keyboard.rKey);

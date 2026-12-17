@@ -97,6 +97,33 @@ namespace CityX.Tests
             return null;
         }
 
+        /// <summary>This machine's player, as far as a lift knows one: a controller standing at a place.</summary>
+        private GameObject Body(Vector3 at)
+        {
+            var body = new GameObject("Body");
+            _made.Add(body);
+            var controller = body.AddComponent<CharacterController>();
+            controller.height = 2.6f;
+            controller.radius = 0.3f;
+            controller.center = Vector3.up * 1.3f;
+            body.transform.position = at;
+            LocalPlayerBody.Claim(body);
+            return body;
+        }
+
+        /// <summary>The city round a storey of a building whose lift has power, and the lift standing open there.</summary>
+        private IEnumerator OpenAt(CityStreamer streamer, Transform viewer, LiftPlan lift, int floor)
+        {
+            CurrentWorld.Instance = streamer.World;
+            PowerGrid.Restore(lift.Site.Id);
+            viewer.position = BeforeTheDoors(lift, floor, 1.5f, 1.5f);
+            streamer.StreamAround(viewer.position, int.MaxValue);
+            StoreyDetailStreamer.Of(streamer).BuildAround(viewer.position);
+            Lifts.Shared.Do(lift, floor, LiftAsk.Call, Time.time);
+            yield return Until(() => Lifts.Shared.FloorOf(lift) == floor && Lifts.Shared.PhaseOf(lift) == LiftPhase.Open, 40.0f);
+            Assert.AreEqual(LiftPhase.Open, Lifts.Shared.PhaseOf(lift), "setup: the lift did not come and open");
+        }
+
         private static IEnumerator Until(System.Func<bool> done, float seconds)
         {
             for (float until = Time.time + seconds; Time.time < until && !done();)
@@ -153,15 +180,8 @@ namespace CityX.Tests
             Assert.Greater(hit.distance, 2.5f, "something stands in the open doorway");
 
             // A body in the cabin: the panel is under its hand, and the storey picked is where it is carried.
-            var body = new GameObject("Body");
-            _made.Add(body);
-            var controller = body.AddComponent<CharacterController>();
-            controller.height = 2.6f;
-            controller.radius = 0.3f;
-            controller.center = Vector3.up * 1.3f;
             Vector3 inCabin = InWorld(lift, lift.Cabin.center, lift.FloorY(1) + 0.05f);
-            body.transform.position = inCabin;
-            LocalPlayerBody.Claim(body);
+            GameObject body = Body(inCabin);
             Physics.SyncTransforms();
             Vector3 panel = LiftInteractor.InWorld(lift, lift.Panel(1));
             head = inCabin + Vector3.up * 2.2f;
@@ -217,6 +237,78 @@ namespace CityX.Tests
             PowerGrid.Reset();
             yield return null;
             Assert.AreEqual(0.0f, music.Loudness, 1e-4f, "a lift with no power plays music");
+        }
+
+        /// <summary>
+        /// A long ride leaves every storey that was built behind in one go: the cabin is kept till those at the other end stand, or the rider is in
+        /// the open shaft. Once nobody is near the building any more it goes.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheCabinStaysUnderARiderCarriedPastEveryStoreyThatIsBuilt()
+        {
+            CityStreamer streamer = Streamer(out Transform viewer);
+            LiftPlan lift = ALift(streamer.World, 8);
+            int top = lift.Floors - 1;
+            yield return OpenAt(streamer, viewer, lift, 1);
+            GameObject body = Body(InWorld(lift, lift.Cabin.center, lift.FloorY(1) + 0.05f));
+            viewer.SetParent(body.transform, false);   // the eye goes where the body goes, as the game's does
+            viewer.localPosition = Vector3.up * 2.2f;
+            LiftView lifts = LiftView.Of(streamer);
+            StoreyDetailStreamer storeys = StoreyDetailStreamer.Of(streamer);
+
+            Assert.IsTrue(LiftInteractor.Choose(lift, top));
+            for (float until = Time.time + 40.0f; Time.time < until && Lifts.Shared.PhaseOf(lift) != LiftPhase.Shut;)
+            {
+                yield return null;
+                Assert.IsTrue(lifts.CabinOf(lift.Site.Id) != null, $"no cabin round the rider at storey {Lifts.Shared.FloorOf(lift)}");
+                Physics.SyncTransforms();
+                Assert.IsTrue(Physics.Raycast(body.transform.position + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 2.0f, ~0, QueryTriggerInteraction.Ignore)
+                    && hit.distance < 0.7f, $"no floor under the rider at storey {Lifts.Shared.FloorOf(lift)}");
+            }
+            Assert.AreEqual(top, Lifts.Shared.FloorOf(lift));
+            Assert.AreEqual(lift.FloorY(top) + 0.05f, body.transform.position.y, 0.05f, "the rider is not at the top");
+            // (By the clock: the storeys wanted are worked out four times a second.)
+            bool Followed() => storeys.IsBuilt(lift.Site.Id, top) && !storeys.IsBuilt(lift.Site.Id, 1);
+            for (float until = Time.realtimeSinceStartup + 10.0f; Time.realtimeSinceStartup < until && !Followed();) yield return null;
+            Assert.IsTrue(Followed(), "setup: the storeys did not follow the rider");
+
+            viewer.SetParent(null, true);
+            viewer.position += new Vector3(400.0f, 0.0f, 400.0f);
+            for (float until = Time.realtimeSinceStartup + 10.0f; Time.realtimeSinceStartup < until && lifts.CabinOf(lift.Site.Id) != null;) yield return null;
+            Assert.IsTrue(lifts.CabinOf(lift.Site.Id) == null, "the cabin of a building nobody is near still stands");
+        }
+
+        /// <summary>The doors wait for this machine's player in the doorway, whatever storey is picked meanwhile, and not for a dead one.</summary>
+        [UnityTest]
+        public IEnumerator TheDoorsDoNotShutOnABodyInTheDoorwayAndTheLiftGoesOnceItHasSteppedIn()
+        {
+            CityStreamer streamer = Streamer(out Transform viewer);
+            LiftPlan lift = ALift(streamer.World, 6);
+            yield return OpenAt(streamer, viewer, lift, 1);
+            GameObject body = Body(BeforeTheDoors(lift, 1, 0.0f, 0.05f));
+            yield return null;
+
+            Assert.IsTrue(LiftInteractor.Choose(lift, 3), "setup: a storey picked by somebody inside");
+            for (float until = Time.time + Lifts.OpenSeconds * 2.0f; Time.time < until;)
+            {
+                yield return null;
+                Assert.AreNotEqual(LiftPhase.Moving, Lifts.Shared.PhaseOf(lift), "the lift left with a body in its doorway");
+            }
+            Assert.Greater(Lifts.Shared.DoorOpen(lift, 1, Time.time), 0.99f, "the doors do not stand open for the body in them");
+
+            body.transform.position = InWorld(lift, lift.Cabin.center, lift.FloorY(1) + 0.05f);
+            yield return Until(() => Lifts.Shared.FloorOf(lift) == 3, 30.0f);
+            Assert.AreEqual(3, Lifts.Shared.FloorOf(lift), "the lift forgot the storey it was sent to");
+            yield return null;
+            Assert.AreEqual(lift.FloorY(3) + 0.05f, body.transform.position.y, 0.05f, "the body was left behind");
+
+            yield return Until(() => Lifts.Shared.PhaseOf(lift) == LiftPhase.Open, 20.0f);
+            body.transform.position = BeforeTheDoors(lift, 3, 0.0f, 0.05f);
+            var vitals = body.AddComponent<PlayerVitals>();
+            vitals.TakeDamage(vitals.MaxHealth * 10.0f);
+            Assert.IsFalse(vitals.IsAlive, "setup: the body is not dead");
+            yield return Until(() => Lifts.Shared.PhaseOf(lift) == LiftPhase.Shut, 20.0f);
+            Assert.AreEqual(LiftPhase.Shut, Lifts.Shared.PhaseOf(lift), "a dead body holds the doors open");
         }
 
         [UnityTest]

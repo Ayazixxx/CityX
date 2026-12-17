@@ -9,8 +9,8 @@ namespace CityX.UI
     /// <summary>
     /// THE TRADE WINDOW (docs/HOBO_TALK.md; owner, 2026-11-27: "make the trading menu just like the steam trade menu but with our ingame items. just
     /// make a basic trade menu for now"): Steam's layout and colours. On the left the inventory, with a tab for the player's and one for the other's;
-    /// on the right "Your offer" and "Their offer", and Make offer. A click on an item puts it in the offer on its side; a click on an offered item
-    /// takes it back. Built in code on its own canvas, shown while this machine's player trades (<see cref="NpcTalker"/>).
+    /// on the right "Your offer" and "Their offer", and Make offer. A tile is all there is of one thing, with how many; a click puts one of it in the
+    /// offer on its side, or takes one back. Built in code on its own canvas, shown while this machine's player trades (<see cref="NpcTalker"/>).
     /// </summary>
     public sealed class TradeWindowView : MonoBehaviour
     {
@@ -25,7 +25,7 @@ namespace CityX.UI
         private static readonly Color Go = new Color(0.36f, 0.56f, 0.12f, 1.0f);
         private static readonly Color Muted = new Color(0.55f, 0.60f, 0.66f);
 
-        public const int GridColumns = 5, GridRows = 4, OfferColumns = 4, OfferRows = 3;
+        public const int GridColumns = 5, GridRows = 4, OfferColumns = 4, OfferRows = TradeOffer.MostKindsASide / OfferColumns;
         private static readonly Vector2 GridTile = new Vector2(96.0f, 64.0f), OfferTile = new Vector2(84.0f, 46.0f);
         public const float Width = 960.0f, Height = 540.0f;
 
@@ -39,6 +39,7 @@ namespace CityX.UI
         private readonly (Button button, Text label)[] _grid = new (Button, Text)[GridColumns * GridRows];
         private readonly (Button button, Text label)[] _yours = new (Button, Text)[OfferColumns * OfferRows];
         private readonly (Button button, Text label)[] _theirs = new (Button, Text)[OfferColumns * OfferRows];
+        private List<TradeOffer.Stack> _gridShows, _yoursShows, _theirsShows;
         private NpcTalker _talker;
         private float _nextLook;
 
@@ -76,12 +77,12 @@ namespace CityX.UI
                 "Your offer:";
             Image yours = UiKit.MakeImage("YourOffer", panel, Box);
             UiKit.Place(yours.rectTransform, new Vector2(right, Height * 0.5f - 72.0f - offerSize.y * 0.5f), offerSize);
-            MakeTiles(yours.rectTransform, _yours, OfferColumns, OfferTile, i => _talker?.TakeBack(i, true));
+            MakeTiles(yours.rectTransform, _yours, OfferColumns, OfferTile, i => _talker?.TakeBack(_yoursShows[i].First, true));
             float theirsTop = Height * 0.5f - 72.0f - offerSize.y - 34.0f;
             _theirHeading = Label(panel, "TheirHeading", 15, Heading, new Vector2(right - offerSize.x * 0.5f, theirsTop + 12.0f), new Vector2(offerSize.x, 22.0f));
             Image theirs = UiKit.MakeImage("TheirOffer", panel, Box);
             UiKit.Place(theirs.rectTransform, new Vector2(right, theirsTop - offerSize.y * 0.5f), offerSize);
-            MakeTiles(theirs.rectTransform, _theirs, OfferColumns, OfferTile, i => _talker?.TakeBack(i, false));
+            MakeTiles(theirs.rectTransform, _theirs, OfferColumns, OfferTile, i => _talker?.TakeBack(_theirsShows[i].First, false));
 
             _status = Label(panel, "Status", 14, Muted, new Vector2(right - offerSize.x * 0.5f, -Height * 0.5f + 70.0f), new Vector2(offerSize.x, 22.0f));
             UiKit.MakeButton(panel, "Make offer", new Vector2(right + 70.0f, -Height * 0.5f + 34.0f), new Vector2(160.0f, 34.0f), Go, Color.white,
@@ -132,8 +133,8 @@ namespace CityX.UI
         private void OnGridClicked(int index)
         {
             if (_talker == null) return;
-            if (_showingTheirs) _talker.PutHis(index);
-            else _talker.PutMine(index);
+            if (_showingTheirs) _talker.PutHis(_gridShows[index].First);
+            else _talker.PutMine(_gridShows[index].First);
         }
 
         private void Update()
@@ -162,27 +163,41 @@ namespace CityX.UI
             {
                 List<int> which = TradeOffer.WhichNotOffered(_talker.His, offer.Theirs);
                 string[] uses = NpcGear.UsesOf(_talker.His);
-                Fill(_grid, which.ConvertAll(index => _talker.His[index]), which.ConvertAll(index => uses[index]));
+                _gridShows = TradeOffer.Stacks(which.ConvertAll(index => _talker.His[index]), which.ConvertAll(index => uses[index]));
             }
             else
             {
-                Fill(_grid, TradeOffer.NotOffered(_talker.Mine, offer.Yours));
+                _gridShows = TradeOffer.Stacks(TradeOffer.NotOffered(_talker.Mine, offer.Yours));
             }
-            Fill(_yours, offer.Yours);
-            Fill(_theirs, offer.Theirs);
+            _yoursShows = TradeOffer.Stacks(offer.Yours);
+            _theirsShows = TradeOffer.Stacks(offer.Theirs);
+            Fill(_grid, _gridShows, !_showingTheirs);
+            Fill(_yours, _yoursShows);
+            Fill(_theirs, _theirsShows);
             _status.text = _talker.Outcome ?? (offer.IsEmpty ? "Click an item to add it to the trade" : "Ready? Make offer");
         }
 
-        /// <summary>Each item's name on its tile and, under it, what he uses it for (<paramref name="uses"/>: his weapon, what he is wearing).</summary>
-        private static void Fill((Button button, Text label)[] tiles, IList<string> items, IList<string> uses = null)
+        /// <summary>
+        /// Each thing's name on its tile, with how many when there is more than one, and under it what he uses it for (his weapon, what he is
+        /// wearing). <paramref name="fromBag"/>: the player's own, whose whole number the bag knows.
+        /// </summary>
+        private void Fill((Button button, Text label)[] tiles, List<TradeOffer.Stack> stacks, bool fromBag = false)
         {
             for (int i = 0; i < tiles.Length; i++)
             {
-                bool has = i < items.Count;
+                bool has = i < stacks.Count;
                 tiles[i].button.interactable = has;
-                string use = has && uses != null ? uses[i] : null;
-                tiles[i].label.text = !has ? string.Empty : use == null ? ItemToken.NameOf(items[i]) : $"{ItemToken.NameOf(items[i])}\n<size=10><color=#8C99A8>{use}</color></size>";
-                tiles[i].label.color = has ? RarityLook.OnDark(ItemRarity.Of(ItemToken.IdOf(items[i]))) : Ink;
+                if (!has)
+                {
+                    tiles[i].label.text = string.Empty;
+                    tiles[i].label.color = Ink;
+                    continue;
+                }
+                TradeOffer.Stack stack = stacks[i];
+                int count = fromBag && stack.Count > 1 ? _talker.LeftInBag(stack.Token) : stack.Count;
+                string name = count > 1 ? ItemToken.NameOf(stack.Token) + " x" + count : ItemToken.NameOf(stack.Token);
+                tiles[i].label.text = stack.Use == null ? name : $"{name}\n<size=10><color=#8C99A8>{stack.Use}</color></size>";
+                tiles[i].label.color = RarityLook.OnDark(ItemRarity.Of(ItemToken.IdOf(stack.Token)));
             }
         }
     }

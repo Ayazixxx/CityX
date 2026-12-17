@@ -307,11 +307,15 @@ namespace CityX.Character
             _turnRate = Mathf.DeltaAngle(before, transform.eulerAngles.y) / deltaTime;
         }
 
-        /// <summary>Eases the root onto its hover height over the real ground beneath it, bobbing.</summary>
-        private void Hover(float deltaTime)
+        /// <summary>
+        /// Eases the root onto its hover height over the real ground beneath it, bobbing; or, followed up there, over a floor above it that is no
+        /// higher than <paramref name="floorY"/>.
+        /// </summary>
+        private void Hover(float deltaTime, float floorY = float.NegativeInfinity)
         {
             float groundY = transform.position.y - WraithDrift.HoverHeight;
-            Vector3 from = transform.position + Vector3.up * GroundProbeFrom;
+            Vector3 from = transform.position;
+            from.y = Mathf.Max(from.y, floorY) + GroundProbeFrom;
             if (Physics.Raycast(from, Vector3.down, out RaycastHit hit, GroundProbeDistance, ObstacleMask, QueryTriggerInteraction.Ignore))
             {
                 groundY = hit.point.y;

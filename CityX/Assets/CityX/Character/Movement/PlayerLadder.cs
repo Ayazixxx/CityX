@@ -68,7 +68,6 @@ namespace CityX.Character
         private CharacterController _controller;
         private PlayerLocomotion _locomotion;
         private PlayerClimbing _climbing;
-        private Ragdoll _ragdoll;
 
         private Phase _phase;
         private Ladder _ladder;
@@ -114,7 +113,12 @@ namespace CityX.Character
             _controller = GetComponent<CharacterController>();
             _locomotion = GetComponent<PlayerLocomotion>();
             _climbing = GetComponent<PlayerClimbing>();
-            _ragdoll = GetComponent<Ragdoll>();
+            var ragdoll = GetComponent<Ragdoll>();
+            if (ragdoll != null)
+            {
+                ragdoll.WentLimp -= DropLimp;
+                ragdoll.WentLimp += DropLimp;
+            }
         }
 
         // ---------------------------------------------------------------- where things are on a ladder
@@ -384,6 +388,9 @@ namespace CityX.Character
             _locomotion?.SetVerticalVelocity(push.y);
         }
 
+        /// <summary>Knocked limp on a ladder: let go before the ragdoll takes the body, which switches the standing capsule off with it.</summary>
+        private void DropLimp() => LetGo(Vector3.zero);
+
         /// <summary>The ladder's part is over (the controller is whoever's takes the body next).</summary>
         private void End()
         {
@@ -407,12 +414,6 @@ namespace CityX.Character
             }
             if (_phase != Phase.Off)
             {
-                // Knocked limp on a ladder: the ragdoll has the body.
-                if (_ragdoll != null && _ragdoll.IsLimp)
-                {
-                    LetGo(Vector3.zero);
-                    return;
-                }
                 _sinceSaid += Time.deltaTime;
                 if (_sinceSaid >= SayAgainSeconds)
                 {

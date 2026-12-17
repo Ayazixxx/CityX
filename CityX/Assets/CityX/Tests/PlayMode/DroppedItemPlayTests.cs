@@ -251,5 +251,68 @@ namespace CityX.Tests
             Assert.IsFalse(item.WaitingForGround, "the sword never noticed the street under it");
             Assert.That(item.Solid.bounds.min.y, Is.InRange(279.9f, 280.15f), "the sword is not lying on the street that was built under it");
         }
+
+        /// <summary>Let go in the air, or over the edge of a tall roof, it comes down in the street however far below that is.</summary>
+        [UnityTest]
+        public IEnumerator AnItemLetGoHighOverTheStreetFallsAllTheWayDown([Values(true, false)] bool overARoofsEdge)
+        {
+            const float Height = 100.0f;
+            if (overARoofsEdge)
+            {
+                GameObject roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _made.Add(roof);
+                roof.transform.position = new Vector3(-5.0f, Height - 1.5f, 0.0f);
+                roof.transform.localScale = new Vector3(11.0f, 1.0f, 10.0f);
+                Physics.SyncTransforms();
+            }
+            DroppedItem item = DroppedItems.Shared.Drop(new ItemDrop
+            {
+                ItemId = ItemRegistry.SpikeSword, Position = new Vector3(0.0f, Height, 0.0f), Rotation = Quaternion.identity, Velocity = Vector3.right * 6.0f,
+            }, false, null, SwordPrefab());
+            Assert.IsFalse(item.WaitingForGround, "it hangs in the air with the street under it");
+
+            yield return Seconds(8.0f);
+
+            Assert.IsFalse(item.WaitingForGround, "it was taken back up to where it was let go");
+            Assert.That(item.Solid.bounds.min.y, Is.InRange(-0.1f, 0.15f), "it is not lying in the street");
+        }
+
+        private sealed class OneIdRelay : IDroppedItemRelay
+        {
+            public long AskedFor;
+
+            public long NewId() => (1L << 32) | 1;
+
+            public void SendDrop(ItemDrop drop)
+            {
+            }
+
+            public void RequestTake(long id) => AskedFor = id;
+        }
+
+        /// <summary>
+        /// A drop the server would not share is this machine's alone until its scene goes; the next session gives the same id to another drop, and
+        /// that one is the server's to give.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ADropKeptHereInOneSessionSaysNothingOfTheNextOnes()
+        {
+            var relay = new OneIdRelay();
+            DroppedItems.Shared.Relay = relay;
+            var pocketsObject = new GameObject("Pockets");
+            _made.Add(pocketsObject);
+            var pockets = pocketsObject.AddComponent<Inventory>();
+            var sword = new ItemDrop { ItemId = ItemRegistry.SpikeSword, Position = Vector3.up, Rotation = Quaternion.identity };
+            DroppedItem first = DroppedItems.Shared.Drop(sword, true, null, SwordPrefab());
+            DroppedItems.Shared.DropRefused(first.Id);
+            Object.Destroy(first.gameObject);
+            yield return null;
+
+            DroppedItem next = DroppedItems.Shared.Drop(sword, true, null, SwordPrefab());
+            Assert.IsTrue(DroppedItems.Shared.Take(next.Id, pockets));
+
+            Assert.AreEqual(next.Id, relay.AskedFor, "it was taken without asking the server: it still lies on the others' screens");
+            Assert.IsFalse(pockets.HasItem(ItemRegistry.SpikeSword));
+        }
     }
 }

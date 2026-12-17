@@ -385,19 +385,62 @@ namespace CityX.Character
                     DamageDealt.Report(striker, target, amount, hitstunSeconds, kind, contactPoint, response);
                 }
             }
-            if (wasAlive && !target.IsAlive && striker != null && target is IXpReward reward)
+            if (wasAlive)
             {
-                PlayerVitals killer = striker.GetComponentInParent<PlayerVitals>();
-                if (killer == null)
-                {
-                    killer = Opponents.SummonerOf(striker);   // a summon's kill is its summoner's
-                }
-                if (killer != null)
-                {
-                    killer.AddXp(reward.XpReward);
-                }
+                PayForKill(target, striker);
             }
             return response;
+        }
+
+        /// <summary>
+        /// A tick of poison or of acid, <paramref name="striker"/>'s: taken quietly by whatever can (<see cref="IPoisonable"/>), as a blow with no
+        /// stun by anything else. No number is shown for it (docs/DAMAGE_NUMBERS.md), but the body knows whose it is and a kill pays, as with a blow.
+        /// </summary>
+        public static void Poison(IDamageable target, float amount, UnityEngine.Vector3 fromPosition, UnityEngine.GameObject striker)
+        {
+            bool wasAlive = target.IsAlive;
+            UnityEngine.GameObject before = StrikerBody;
+            StrikerBody = striker != null ? BodyOf(striker) : ForwardedFrom;
+            try
+            {
+                if (target is IPoisonable quiet)
+                {
+                    quiet.TakePoison(amount);
+                }
+                else
+                {
+                    using (new Scope(DamageKind.Magic, 0.0f))
+                    {
+                        target.ApplyHit(amount, fromPosition, 0.0f);
+                    }
+                }
+            }
+            finally
+            {
+                StrikerBody = before;
+            }
+            if (wasAlive)
+            {
+                PayForKill(target, striker);
+            }
+        }
+
+        /// <summary>What <paramref name="target"/> is worth goes to whoever struck it, if it is dead of it.</summary>
+        private static void PayForKill(IDamageable target, UnityEngine.GameObject striker)
+        {
+            if (target.IsAlive || striker == null || !(target is IXpReward reward))
+            {
+                return;
+            }
+            PlayerVitals killer = striker.GetComponentInParent<PlayerVitals>();
+            if (killer == null)
+            {
+                killer = Opponents.SummonerOf(striker);   // a summon's kill is its summoner's
+            }
+            if (killer != null)
+            {
+                killer.AddXp(reward.XpReward);
+            }
         }
 
         private static IAnswersForItsOwner _sentOn;

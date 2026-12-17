@@ -120,8 +120,8 @@ Owner, with the angel wings (docs/WINGS.md): "the jetpack movement could use som
 that as an exact guide, lets try to improve both". The flight is now one model both wear (`Character/Movement/FlightModel.cs`, driven by
 `Weapons/Gear/FlightGear.cs`, the base of `Jetpack` and `AngelWings`), after the Lego games' fliers:
 
-- **Space in the air takes off**, and the flight lasts until the body touches the ground (or goes limp). Letting go of Space no longer drops
-  the body: it **hovers**, holding its height.
+- **Space in the air takes off**, and the flight lasts until the body touches the ground (or goes limp, sits down or gets on a ladder).
+  Letting go of Space no longer drops the body: it **hovers**, holding its height, with a menu open too.
 - **Space climbs** (jetpack 11 m/s, 22 on Shift with nothing else held; wings 7 and 10), **Ctrl sinks** (12; 9), held to the ground it lands.
   Crouch is not read while flying.
 - **WASD flies with inertia** (jetpack 30 m/s², wings 12): the body carries and the keys lean it round. The jetpack cruises at the body's

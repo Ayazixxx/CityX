@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CityX.Items;
 using UnityEngine;
 
@@ -35,6 +36,9 @@ namespace CityX.Character
 
         /// <summary>Left further behind than this it is with its summoner again at once, metres.</summary>
         public const float CatchUpMetres = 40.0f;
+
+        /// <summary>It is never further above or below its summoner than this, metres: up a storey, on a roof or in the air with them, no jump lifts it.</summary>
+        public const float SameFloorMetres = 2.0f;
 
         /// <summary>The share of wild Wraiths that leave a Wraith Staff.</summary>
         public const float StaffDropChance = 0.03f;
@@ -103,12 +107,13 @@ namespace CityX.Character
                 return;
             }
             Transform master = _master.transform;
-            Vector3 spot = master.position - Flat(master.forward).normalized * FollowBehindMetres + Flat(master.right).normalized * FollowSideMetres;
+            Vector3 spot = master.position - Flat(master.forward).normalized * FollowBehindMetres + Flat(master.right).normalized * FollowSideMetres
+                + Vector3.up * WraithDrift.HoverHeight;
             Vector3 to = Flat(spot - transform.position);
             float distance = to.magnitude;
             if (distance > CatchUpMetres)
             {
-                transform.position = new Vector3(spot.x, transform.position.y, spot.z);
+                transform.position = spot;
                 distance = 0.0f;
             }
             float speed = Mathf.Min(FollowSpeed, distance * 2.0f);
@@ -119,25 +124,23 @@ namespace CityX.Character
             }
             _stalkSpeed = speed;
             TurnToward(distance > 1.0f ? to : Flat(master.forward), deltaTime);
-            Hover(deltaTime);
+            Hover(deltaTime, master.position.y);
+            Vector3 position = transform.position;
+            position.y = Mathf.Clamp(position.y, spot.y - SameFloorMetres, spot.y + SameFloorMetres);
+            transform.position = position;
         }
 
         /// <summary>
-        /// What a summon goes for: the nearest living enemy (an enemy pack's member, or a wild Wraith) within <see cref="GuardMetres"/> of its
-        /// summoner; null for none.
+        /// What a summon goes for: the nearest living enemy (an enemy pack's member, another machine's too, or a wild Wraith) within
+        /// <see cref="GuardMetres"/> of its summoner; null for none.
         /// </summary>
         private Component NearestHostile()
         {
             Vector3 from = _master != null ? _master.transform.position : transform.position;
             Component best = null;
             float nearest = GuardMetres;
-            foreach (Transform member in EnemyPack.Members)
-            {
-                if (member != null && member.TryGetComponent(out IDamageable body) && body.IsAlive)
-                {
-                    Consider(member, body as Component, ref best, ref nearest, from);
-                }
-            }
+            ConsiderEach(EnemyPack.Members, ref best, ref nearest, from);
+            ConsiderEach(EnemyPack.Copies, ref best, ref nearest, from);
             foreach (Wraith wraith in All)
             {
                 if (wraith != this && !wraith.IsSummoned && wraith.IsAlive)
@@ -146,6 +149,17 @@ namespace CityX.Character
                 }
             }
             return best;
+        }
+
+        private static void ConsiderEach(IReadOnlyList<Transform> enemies, ref Component best, ref float nearest, Vector3 from)
+        {
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                if (enemies[i] != null && enemies[i].TryGetComponent(out IDamageable body) && body.IsAlive)
+                {
+                    Consider(enemies[i], body as Component, ref best, ref nearest, from);
+                }
+            }
         }
 
         private static void Consider(Transform body, Component hit, ref Component best, ref float nearest, Vector3 from)

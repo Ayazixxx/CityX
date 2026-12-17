@@ -117,6 +117,64 @@ namespace CityX.Tests
             return request;
         }
 
+        /// <summary>
+        /// A friend let in while the host is still choosing a character: the host's city, which keeps the homes and the hour, stands only later and
+        /// nobody hears the friend's first question. They hear of both once they have a body, which is when the host's city is sure to be there.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AFriendInTheCityBeforeTheHostHearsOfTheHomesAndTheHourWithTheirBody()
+        {
+#if UNITY_EDITOR
+            LogAssert.ignoreFailingMessages = true;
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/NetworkedPlayer.prefab");
+            HomeRoom room = HomesPlayTests.EmptyRoom(_world);
+            var kept = new HomeBook(() => new HomeFile(_folder));
+            Assert.IsTrue(kept.Do(_world, Place(room, "furniture_bed", true), "a", "A").Ok, "setup: no home on the host");
+
+            ushort port = _nextPort++;
+            (NetworkManager server, HomesNetwork hostHomes) = Machine("Homes Server", kept);
+            NetworkedTimeOfDay hostHour = Hour(server, 900.0f);
+            hostHomes.enabled = hostHour.enabled = false;   // the host's city does not stand yet
+            Transport st = server.TransportManager.Transport;
+            st.SetPort(port);
+            st.SetServerBindAddress("127.0.0.1", IPAddressType.IPv4);
+            server.ServerManager.StartConnection(port);
+            yield return WaitUntil(() => server.IsServerStarted, "the server to start");
+
+            (NetworkManager friend, HomesNetwork homes) = Machine("Homes Friend", new HomeBook(null));
+            NetworkedTimeOfDay hour = Hour(friend, 100.0f);
+            yield return Join(friend, port);
+            for (float until = Time.realtimeSinceStartup + 1.0f; Time.realtimeSinceStartup < until;) yield return null;
+            Assert.IsFalse(hour.Follows || homes.NewsHeard > 0, "setup: somebody answered though no city stands");
+
+            hostHomes.enabled = hostHour.enabled = true;
+            yield return null;
+            NetworkObject body = server.GetPooledInstantiated(prefab, room.ToWorld(room.Inside.center), Quaternion.identity, asServer: true);
+            server.ServerManager.Spawn(body, server.ServerManager.Clients[friend.ClientManager.Connection.ClientId]);
+            yield return WaitUntil(() => homes.Book.At(_world, room.Key) != null, "the friend to be told of the host's homes");
+            yield return WaitUntil(() => hour.Follows, "the friend to be told the hour");
+#else
+            yield break;
+#endif
+        }
+
+        private sealed class Sky : ISkyClock
+        {
+            public float TimeOfDay { get; set; }
+            public float Pace => 1.0f;
+            public float CycleSeconds => 2040.0f;
+        }
+
+        private NetworkedTimeOfDay Hour(NetworkManager manager, float startsAt)
+        {
+            var holder = new GameObject("NetworkedTimeOfDay " + manager.name);
+            _made.Add(holder);
+            var network = holder.AddComponent<NetworkedTimeOfDay>();
+            network.Manager = manager;
+            network.Target = new Sky { TimeOfDay = startsAt };
+            return network;
+        }
+
         [UnityTest]
         public IEnumerator ARoomOnePlayerClaimsIsTheirsOnEveryMachine([Values(false, true)] bool badLine)
         {

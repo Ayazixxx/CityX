@@ -64,8 +64,25 @@ namespace CityX.Character
             return false;
         }
 
-        /// <summary>The nearest living player's body within <paramref name="reach"/> metres of <paramref name="from"/> that is not hidden from there, or null.</summary>
-        public static PlayerVitals NearestAlive(Vector3 from, float reach)
+        /// <summary>Whether any living player's body, this machine's own or a copy, has its feet where <paramref name="there"/> says.</summary>
+        public static bool AnyAliveAt(System.Predicate<Vector3> there)
+        {
+            foreach (PlayerInputReader reader in Everyone())
+            {
+                if (reader != null && there(reader.transform.position) && IsPlayer(reader)
+                    && !(reader.TryGetComponent(out PlayerVitals vitals) && !vitals.IsAlive))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The nearest living player's body within <paramref name="reach"/> metres of <paramref name="from"/> that is not hidden from there, or null; with
+        /// <paramref name="only"/>, the nearest it says yes to.
+        /// </summary>
+        public static PlayerVitals NearestAlive(Vector3 from, float reach, System.Predicate<IOpponent> only = null)
         {
             Searches++;
             PlayerVitals best = null;
@@ -82,7 +99,7 @@ namespace CityX.Character
                     continue;
                 }
                 float distance = Vector3.Distance(from, vitals.transform.position);
-                if (distance < nearest)
+                if (distance < nearest && (only == null || only(vitals)))
                 {
                     nearest = distance;
                     best = vitals;

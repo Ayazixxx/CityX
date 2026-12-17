@@ -126,6 +126,7 @@ namespace CityX.Weapons
 
         /// <summary>Who cast it: named with its blows, so the caster sees their damage (DamageDealt).</summary>
         private GameObject _striker;
+        private IDamageable _strikerBody;
         private float _sinceCheck = AcidRain.CheckSeconds;   // the first burn lands the moment the warning ends
         private ParticleSystem[] _particles = new ParticleSystem[0];
         private ParticleSystem _rain;
@@ -176,6 +177,7 @@ namespace CityX.Weapons
             storm._strength = strength;
             storm._ignore = ignore;
             storm._striker = striker;
+            storm._strikerBody = striker != null ? striker.GetComponent<IDamageable>() : null;
             storm.Cosmetic = cosmetic;
             storm.Begin();
             return storm;
@@ -401,7 +403,8 @@ namespace CityX.Weapons
                     continue;
                 }
                 IDamageable target = collider.GetComponentInParent<IDamageable>();
-                if (target == null || !target.IsAlive || !_seen.Add(target))
+                // (the caster by name as well as by their colliders: a barrier they raise since is a new one)
+                if (target == null || !target.IsAlive || ReferenceEquals(target, _strikerBody) || !_seen.Add(target))
                 {
                     continue;
                 }
@@ -411,9 +414,9 @@ namespace CityX.Weapons
                 {
                     continue;
                 }
-                if (target is IPoisonable quiet)
+                if (target is IPoisonable)
                 {
-                    quiet.TakePoison(amount);   // a burn, not a blow: no flinch, no block
+                    DamageContext.Poison(target, amount, head + Vector3.up, _striker);   // a burn, not a blow: no flinch, no block
                 }
                 else
                 {

@@ -1,3 +1,4 @@
+using FishNet.Object;
 using UnityEngine;
 
 namespace CityX.Character
@@ -22,6 +23,15 @@ namespace CityX.Character
             var enemy = body != null ? body.GetComponent<NetworkedEnemy>() : null;
             return enemy != null && enemy.IsSharedHere;
         }
+
+        /// <summary>The client whose player's body (or summon) <paramref name="body"/> is in a running session; HoboHurtNews.Nobody for any other.</summary>
+        public static int ClientOf(GameObject body) =>
+            body != null && body.TryGetComponent(out NetworkObject shared) && shared.IsSpawned && (PlayerBodies.IsPlayer(body) || Opponents.IsSummon(body))
+                ? shared.OwnerId : HoboHurtNews.Nobody;
+
+        /// <summary>The body the player of <paramref name="client"/> plays, as the machine holding <paramref name="enemy"/> has it; null for none.</summary>
+        public static GameObject PlayerOf(GameObject enemy, int client) =>
+            client != HoboHurtNews.Nobody && enemy.TryGetComponent(out NetworkedDamage session) ? session.PlayerBodyOf(client) : null;
 
         /// <summary>
         /// Asks the session to bring <paramref name="kind"/> in here, run by this machine (EnemyNetwork; the Wraith Staff's summon). False with

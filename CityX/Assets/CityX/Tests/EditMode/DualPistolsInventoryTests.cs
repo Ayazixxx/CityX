@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CityX.Character;
 using CityX.Items;
 using NUnit.Framework;
@@ -95,6 +96,26 @@ namespace CityX.Tests
             Assert.IsNull(In(EquipSlots.Secondary), "the secondary pair waits in its holsters");
             Assert.IsNull(In(EquipSlots.SecondaryOffHand));
             Assert.AreEqual(EquipSlots.Primary, _inventory.ActiveWeaponSlot);
+        }
+
+        /// <summary>A drink from the bar takes the slot of the pair in hand (QuickDrink), and the slot has both back after it.</summary>
+        [Test]
+        public void APairLendsItsSlotToADrinkAndHasItBack()
+        {
+            EquipPistols(4);
+            Assert.IsTrue(_inventory.CycleWeapon(_player));   // the second pair in hand
+            Assert.IsTrue(_inventory.AddItem(ItemRegistry.CombatSword, 1));
+            var lent = new List<string>();
+            Assert.IsTrue(_inventory.LendSlot(ItemRegistry.CombatSword, lent, _player));
+            Assert.AreEqual(ItemRegistry.CombatSword, _inventory.EquippedItemId(EquipSlots.Secondary), "what took the slot is not in it");
+            Assert.IsTrue(In(EquipSlots.Secondary).InRightHand, "it is not in the hand");
+            Assert.IsTrue(string.IsNullOrEmpty(_inventory.EquippedItemId(EquipSlots.SecondaryOffHand)), "a pistol is still in the left hand");
+            Assert.AreEqual(2, _inventory.CountInStorage(ItemRegistry.Pistol), "the pair is not in the bag");
+
+            _inventory.GiveBackSlot(EquipSlots.Secondary, lent, ItemRegistry.CombatSword, _player);
+            Assert.AreEqual(1, _inventory.CountInStorage(ItemRegistry.CombatSword), "what stood in was lost");
+            Assert.AreEqual(0, _inventory.CountInStorage(ItemRegistry.Pistol));
+            Assert.IsTrue(In(EquipSlots.Secondary).InRightHand && In(EquipSlots.SecondaryOffHand).InLeftHand, "the pair is not in the hands again");
         }
 
         [Test]

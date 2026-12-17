@@ -92,8 +92,9 @@ and they all have a random chance of having any of these answers"
   hit him, weapon out). Ending it any other way (Escape, E, walking off) sets him off all the same: my call, so nobody slips a threat by closing
   the window. In a session it goes through the server (`NetworkedCorpseLoot.TellProvoked`) to the machine that runs him.
 - **Let's trade** opens the trade window (`TradeWindowView`), Steam's layout and colours: the inventory on the left with a tab for yours and his,
-  "Your offer" and "Hobo's offer" on the right, Make offer. A click puts an item in the offer on its side, a click on an offered item takes
-  it back. He has everything on him (next section). He always accepts for now. What he is given he carries: he throws a
+  "Your offer" and "Hobo's offer" on the right, Make offer. A tile is a stack with its count; a click puts one of it in the offer on its side, a
+  click on an offered one takes it back. Twelve different things a side (`TradeOffer.MostKindsASide`, the tiles there are). Dying ends it, and
+  a talk. He has everything on him (next section). He always accepts for now. What he is given he carries: he throws a
   traded bottle like his own, and it is found on his body if he falls. Only the player's bag is traded (not what they wear or hold); stacks go one
   by one. He carries twenty things at most (`CarriedLoot.Most`, what the window shows): more is "He can't carry that much".
 - **Outfits** (`RandomOutfit`): every hobo is dressed at random a slot at a time (gloves, shirt, coat, trousers, shoes) from what the owner's four

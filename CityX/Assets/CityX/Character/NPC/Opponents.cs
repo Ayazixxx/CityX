@@ -75,10 +75,13 @@ namespace CityX.Character
         public static float FightingDistance(Vector3 apart) =>
             Mathf.Abs(apart.y) > AnotherFloorMetres ? apart.magnitude : new Vector2(apart.x, apart.z).magnitude;
 
-        /// <summary>The nearest living opponent within <paramref name="reach"/> metres of <paramref name="from"/>: a player's body or a summon; null for none.</summary>
-        public static IOpponent NearestAlive(Vector3 from, float reach)
+        /// <summary>
+        /// The nearest living opponent within <paramref name="reach"/> metres of <paramref name="from"/>: a player's body or a summon; null for none. With
+        /// <paramref name="only"/> (one an enemy can see), the nearest it says yes to.
+        /// </summary>
+        public static IOpponent NearestAlive(Vector3 from, float reach, System.Predicate<IOpponent> only = null)
         {
-            IOpponent best = PlayerBodies.NearestAlive(from, reach);
+            IOpponent best = PlayerBodies.NearestAlive(from, reach, only);
             float nearest = best != null ? Vector3.Distance(from, best.transform.position) : reach;
             foreach (IOpponent summon in _summons)
             {
@@ -87,7 +90,7 @@ namespace CityX.Character
                     continue;
                 }
                 float distance = Vector3.Distance(from, summon.transform.position);
-                if (distance < nearest)
+                if (distance < nearest && (only == null || only(summon)))
                 {
                     nearest = distance;
                     best = summon;

@@ -44,6 +44,9 @@ namespace CityX.UI
         /// <summary>Each slot's painted skin being unpacked on a worker (null: not begun, or no paint).</summary>
         private readonly List<Task<(Color32[] Texels, Color32[] Finish)>> _skins = new List<Task<(Color32[], Color32[])>>();
 
+        /// <summary>The skin textures and materials made for each figure, which go with it: destroying a body leaves them in memory.</summary>
+        private readonly List<List<Object>> _drawnIn = new List<List<Object>>();
+
         /// <summary>How many figures' skins are unpacked ahead of their being made: 5 MB each while they wait.</summary>
         private const int SkinsAhead = 4;
         private Transform _row;
@@ -81,6 +84,7 @@ namespace CityX.UI
                     _figures.Add(null);
                     _eyes.Add(null);
                     _skins.Add(null);
+                    _drawnIn.Add(null);
                 }
             }
             // Those in sight at once; the rest one a frame (MakeOneMissing), so opening a long row does not stall. Never under a stage that is
@@ -206,6 +210,7 @@ namespace CityX.UI
             _figures.Clear();
             _eyes.Clear();
             _skins.Clear();
+            _drawnIn.Clear();
             OnlyInSight = false;
         }
 
@@ -337,6 +342,14 @@ namespace CityX.UI
                 _figures[slot] = null;
                 _eyes[slot] = null;
             }
+            if (slot < _drawnIn.Count && _drawnIn[slot] != null)
+            {
+                foreach (Object made in _drawnIn[slot])
+                {
+                    Destroy(made);
+                }
+                _drawnIn[slot] = null;
+            }
         }
 
         // --- a figure ---
@@ -366,7 +379,7 @@ namespace CityX.UI
             body.transform.localRotation = Quaternion.identity;
             StripWorldComponents(body);
             BeginSkin(slot);
-            ApplyCosmetics(body, character, _skins[slot].Result);
+            _drawnIn[slot] = ApplyCosmetics(body, character, _skins[slot].Result);
             _skins[slot] = null;   // let go of: the texture has it now
             PutOnClothes(body, character);
             foreach (Transform part in body.GetComponentsInChildren<Transform>(true))
@@ -421,13 +434,17 @@ namespace CityX.UI
         /// The character's paint, skin and hair, as CharacterIdentity puts them on the body played, but not by that component: it also counts
         /// play time and saves, and a character looked at in a list is not being played.
         /// </summary>
-        private void ApplyCosmetics(GameObject body, CharacterSave character, (Color32[] Texels, Color32[] Finish) skin)
+        /// <returns>The textures and materials made for it.</returns>
+        private List<Object> ApplyCosmetics(GameObject body, CharacterSave character, (Color32[] Texels, Color32[] Finish) skin)
         {
             SpeciesBody.Wear(body, character.Species);   // before the paint, which its tail wears too
             FaceParts.Wear(body, character.Face);
             Texture2D atlas = skin.Texels != null ? BodyPaint.Worn(skin.Texels) : null;
             Texture2D finish = atlas != null && skin.Finish != null ? BodyPaint.WornFinish(skin.Finish) : null;
 
+            var made = new List<Object>();
+            if (atlas != null) made.Add(atlas);
+            if (finish != null) made.Add(finish);
             foreach (Renderer renderer in BodySurface.Renderers(body.transform))
             {
                 Material instance = renderer.material;
@@ -435,6 +452,7 @@ namespace CityX.UI
                 {
                     continue;
                 }
+                made.Add(instance);
                 if (atlas != null)
                 {
                     if (instance.HasProperty("_BaseMap")) instance.SetTexture("_BaseMap", atlas);
@@ -461,6 +479,7 @@ namespace CityX.UI
                 hair.SetColour(character.HairColour);
                 hair.SetBeard(string.IsNullOrEmpty(character.Beard) ? CharacterHair.None : character.Beard);
             }
+            return made;
         }
 
         /// <summary>

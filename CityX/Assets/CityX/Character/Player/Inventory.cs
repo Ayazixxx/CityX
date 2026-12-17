@@ -202,11 +202,13 @@ namespace CityX.Character
             }
         }
 
+        private static readonly string[] PairSlots = { PistolPairs.PrimaryPair, PistolPairs.SecondaryPair };
+
         /// <summary>Every left-hand pistol back to storage (false if storage could not take one).</summary>
         private bool UnpairAll()
         {
             bool all = true;
-            foreach (string pair in new[] { PistolPairs.PrimaryPair, PistolPairs.SecondaryPair })
+            foreach (string pair in PairSlots)
             {
                 if (!string.IsNullOrEmpty(EquippedItemId(pair)))
                 {
@@ -214,6 +216,21 @@ namespace CityX.Character
                 }
             }
             return all;
+        }
+
+        /// <summary>Whether storage takes the left-hand pistols in <paramref name="pairs"/> and what is in <paramref name="slot"/> besides: asked before any of it moves.</summary>
+        private bool PairsFitInStorage(string slot, params string[] pairs)
+        {
+            int pistols = 0, empty = 0;
+            foreach (string pair in pairs)
+            {
+                pistols += string.IsNullOrEmpty(EquippedItemId(pair)) ? 0 : 1;
+            }
+            foreach (StorageSlot stored in Storage)
+            {
+                empty += stored.IsEmpty ? 1 : 0;
+            }
+            return pistols == 0 || empty >= pistols + (string.IsNullOrEmpty(EquippedItemId(slot)) ? 0 : 1);
         }
 
         /// <summary>
@@ -346,6 +363,10 @@ namespace CityX.Character
             {
                 return false;   // a thing only carried (a snapped plastic fork): it has a model to lie on the ground, and no slot
             }
+            if (PrefabFor(itemId) == null)
+            {
+                return false;
+            }
             bool weapon = IsWeaponSlot(slot);
             bool drawNow = true;
             if (weapon)
@@ -359,20 +380,17 @@ namespace CityX.Character
                 string main = PistolPairs.SlotOfPair(slot) ?? slot;
                 drawNow = PistolPairs.IsPair(slot) ? inHand == main : inHand == null || inHand == slot;
                 // A weapon that cannot be paired, taking the place of one that was: the left-hand pistol goes back to storage first.
-                if (!PistolPairs.KeepsPair(itemId, PairedItemId(slot)) && !UnequipToSlot(PistolPairs.PairOf(slot), player))
+                string pair = PistolPairs.PairOf(slot);
+                if (!PistolPairs.KeepsPair(itemId, PairedItemId(slot)) && !(PairsFitInStorage(slot, pair) && UnequipToSlot(pair, player)))
                 {
                     return false;
                 }
             }
-            else if (slot == EquipSlots.Shield && !UnpairAll())
+            else if (slot == EquipSlots.Shield && !(PairsFitInStorage(slot, PairSlots) && UnpairAll()))
             {
                 return false;   // the left arm takes the shield: no pistol left in that hand
             }
 
-            if (PrefabFor(itemId) == null)
-            {
-                return false;
-            }
             if (slot == TopLayers.Top)
             {
                 slot = WearOnTop(itemId);   // a shirt under a coat, a coat over a shirt
@@ -538,7 +556,8 @@ namespace CityX.Character
                 string worn = IsWeaponSlot(definition.EquipSlot) ? string.Empty
                     : definition.EquipSlot == TopLayers.Top ? TopLayers.Replaces(itemId, EquippedItemId)
                     : EquippedItemId(definition.EquipSlot);
-                if (string.IsNullOrEmpty(worn) || HasRoomFor(worn))
+                bool pairsFit = definition.EquipSlot != EquipSlots.Shield || PairsFitInStorage(definition.EquipSlot, PairSlots);
+                if (pairsFit && (string.IsNullOrEmpty(worn) || HasRoomFor(worn)))
                 {
                     return true;
                 }

@@ -44,7 +44,7 @@ All the numbers are mine (`ParachuteFlight`), but the two seconds (the owner's).
 - `Weapons/Gear/Parachute.cs`: the worn pack. `PlayerInputReader` ticks it every frame it is worn (`IParachute`); once it has the body it
   gives it its velocity (`PlayerLocomotion.ForceVelocity`) and its heading, and the walk gets no keys, the body no aim to turn to. Under the
   canopy the fall's height never hurts (`PlayerVitals.ResetFallTracking`); the landing does, by the model. A frame it is not ticked (the body
-  on a wall, on a rope, knocked down) ends whatever was out.
+  on a wall, on a rope, knocked down) ends whatever was out. A menu opened in the air does not: the held body glides on with no keys.
 - `Weapons/Gear/ParachuteRider.cs`: on every body (wired in `PlayerAbilityWiring`), it shows the jump: the poses, the canopy, the sounds.
 - The poses are made in Blender (`CityX/SourceArt/Parachute/parachute_pose.py`, `parachute_build.py`, into
   `Character/Resources/Parachute/ParachuteMotion.json`): the box and the dive (made standing, laid face down by the game), the pull, hanging on

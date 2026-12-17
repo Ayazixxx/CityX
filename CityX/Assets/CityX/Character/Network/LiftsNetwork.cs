@@ -18,7 +18,8 @@ namespace CityX.Character
         public byte Ask;
 
         /// <summary>From the server: where its own lift goes now that this has been done, and after that (Lifts.ErrandOf).</summary>
-        public int Target, Waiting;
+        public int Target;
+        public int[] Waiting;
     }
 
     /// <summary>A joining player asking where the lifts are.</summary>
@@ -26,11 +27,13 @@ namespace CityX.Character
     {
     }
 
-    /// <summary>Every lift that is not where it began and every landing whose doors were forced, for a joining player.</summary>
+    /// <summary>Every lift that is not where it began, the storeys still waiting for one and every landing whose doors were forced, for a joining player.</summary>
     public struct LiftStateMessage : IBroadcast
     {
         public int[] Building;
         public int[] Floor;
+        public int[] WaitingBuilding;
+        public int[] WaitingFloor;
         public int[] PriedBuilding;
         public int[] PriedFloor;
     }
@@ -115,22 +118,17 @@ namespace CityX.Character
             {
                 return;
             }
-            List<(int Building, int Floor)> moved = Lifts.Shared.AllMoved(), pried = Lifts.Shared.AllPried();
-            var state = new LiftStateMessage
-            {
-                Building = new int[moved.Count], Floor = new int[moved.Count], PriedBuilding = new int[pried.Count], PriedFloor = new int[pried.Count],
-            };
-            for (int i = 0; i < moved.Count; i++)
-            {
-                state.Building[i] = moved[i].Building;
-                state.Floor[i] = moved[i].Floor;
-            }
-            for (int i = 0; i < pried.Count; i++)
-            {
-                state.PriedBuilding[i] = pried[i].Building;
-                state.PriedFloor[i] = pried[i].Floor;
-            }
+            var state = new LiftStateMessage();
+            Split(Lifts.Shared.AllMoved(), out state.Building, out state.Floor);
+            Split(Lifts.Shared.AllWaiting(), out state.WaitingBuilding, out state.WaitingFloor);
+            Split(Lifts.Shared.AllPried(), out state.PriedBuilding, out state.PriedFloor);
             Session.ServerManager.Broadcast(sender, state);
+        }
+
+        private static void Split(List<(int Building, int Floor)> landings, out int[] buildings, out int[] floors)
+        {
+            buildings = landings.ConvertAll(landing => landing.Building).ToArray();
+            floors = landings.ConvertAll(landing => landing.Floor).ToArray();
         }
 
         private void OnUseAtClient(LiftMessage message, Channel channel)
@@ -149,20 +147,19 @@ namespace CityX.Character
             {
                 return;   // a host's lifts are the server's own
             }
-            int moved = Mathf.Min(state.Building?.Length ?? 0, state.Floor?.Length ?? 0);
-            for (int i = 0; i < moved; i++)
+            Each(state.Building, state.Floor, (lift, floor) => Lifts.Shared.Place(lift, floor));
+            Each(state.WaitingBuilding, state.WaitingFloor, (lift, floor) => Lifts.Shared.Do(lift, floor, LiftAsk.Call, Time.time));
+            Each(state.PriedBuilding, state.PriedFloor, (lift, floor) => Lifts.Shared.PlacePried(lift, floor));
+        }
+
+        private static void Each(int[] buildings, int[] floors, System.Action<LiftPlan, int> landing)
+        {
+            int count = Mathf.Min(buildings?.Length ?? 0, floors?.Length ?? 0);
+            for (int i = 0; i < count; i++)
             {
-                if (Acceptable(new LiftMessage { Building = state.Building[i], Floor = state.Floor[i] }, out LiftPlan lift))
+                if (Acceptable(new LiftMessage { Building = buildings[i], Floor = floors[i] }, out LiftPlan lift))
                 {
-                    Lifts.Shared.Place(lift, state.Floor[i]);
-                }
-            }
-            int pried = Mathf.Min(state.PriedBuilding?.Length ?? 0, state.PriedFloor?.Length ?? 0);
-            for (int i = 0; i < pried; i++)
-            {
-                if (Acceptable(new LiftMessage { Building = state.PriedBuilding[i], Floor = state.PriedFloor[i] }, out LiftPlan lift))
-                {
-                    Lifts.Shared.PlacePried(lift, state.PriedFloor[i]);
+                    landing(lift, floors[i]);
                 }
             }
         }
@@ -175,7 +172,7 @@ namespace CityX.Character
         {
             lift = null;
             CityWorld world = CurrentWorld.Instance;
-            if (world == null || message.Floor < 0 || message.Ask > (byte)LiftAsk.Pry)
+            if (world == null || message.Floor < 0 || message.Ask > (byte)LiftAsk.Hold)
             {
                 return false;
             }

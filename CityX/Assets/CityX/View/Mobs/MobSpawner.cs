@@ -296,7 +296,7 @@ namespace CityX.View
                 return;
             }
             Listen(EnemyNetwork.Current);
-            Look(Streamer.World.Plan, player.transform.position);
+            Look(Streamer.World.Plan, Ragdoll.PlaceOf(player.transform));
         }
 
         /// <summary>

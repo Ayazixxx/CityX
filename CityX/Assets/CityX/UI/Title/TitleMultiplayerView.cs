@@ -129,6 +129,7 @@ namespace CityX.UI
             }
 
             Unsubscribe();
+            StopWatchingTheHost();
             // See Host()'s own comment on why this is here and not on Awake.
             Object.DontDestroyOnLoad(Bootstrap.gameObject);
             bool starting = Bootstrap.Begin(GameMode.RemoteClient, LaunchArgs.For(GameMode.RemoteClient, address, port));
@@ -155,6 +156,7 @@ namespace CityX.UI
         public void Back()
         {
             Unsubscribe();
+            StopWatchingTheHost();
             UseThisPcsCharacters();
             if (Bootstrap != null)
             {
@@ -180,6 +182,7 @@ namespace CityX.UI
                 // The characters are now the joined server's (docs/SERVER_SAVING.md), not this PC's.
                 UseThisPcsCharacters();
                 CharacterSources.Current = new RemoteCharacterSource(Bootstrap.Manager);
+                Bootstrap.Manager.ClientManager.OnClientConnectionState += OnJoinedConnectionState;
                 EnterGame();
             }
             else if (args.ConnectionState == LocalConnectionState.Stopped)
@@ -187,6 +190,38 @@ namespace CityX.UI
                 _joinPending = false;
                 Unsubscribe();
                 SetStatus("Couldn't connect -- check the address and that they're actually hosting.");
+            }
+        }
+
+        private void OnDestroy()
+        {
+            StopWatchingTheHost();
+        }
+
+        /// <summary>
+        /// Joined, with a character still being chosen or drawn (this panel is hidden then), the host has gone: back here, said so. Left on the list
+        /// or in the creator, PLAY and DONE would ask a server that is not there.
+        /// </summary>
+        private void OnJoinedConnectionState(ClientConnectionStateArgs args)
+        {
+            if (args.ConnectionState != LocalConnectionState.Stopped)
+            {
+                return;
+            }
+            StopWatchingTheHost();
+            UseThisPcsCharacters();
+            if (Title != null)
+            {
+                Title.Show(TitleScreen.Panel.Multiplayer);
+            }
+            SetStatus("The host has left.");   // (after the panel is up: opening, it writes this computer's addresses there)
+        }
+
+        private void StopWatchingTheHost()
+        {
+            if (Bootstrap != null && Bootstrap.Manager != null)
+            {
+                Bootstrap.Manager.ClientManager.OnClientConnectionState -= OnJoinedConnectionState;
             }
         }
 

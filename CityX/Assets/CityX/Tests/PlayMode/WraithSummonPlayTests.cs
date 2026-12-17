@@ -97,6 +97,54 @@ namespace CityX.Tests
             Assert.Less(apart, 4.0f, "it did not keep up with its summoner");
         }
 
+        /// <summary>Its summoner gone up some storeys, or travelled to higher ground, it is at their shoulder there, not under their feet.</summary>
+        [UnityTest]
+        public IEnumerator ItIsWithItsSummonerHoweverHighTheyGo()
+        {
+            const float Storeys = 12.0f, Uphill = 20.0f;
+            Assert.IsTrue(_caster.TrySummon(Vector3.forward));
+            Wraith summon = _caster.Current;
+            _player.GetComponent<PlayerLocomotion>().enabled = false;   // put where the test says, and left there
+            _player.GetComponent<CharacterController>().enabled = false;
+            foreach (Vector3 floor in new[] { new Vector3(0.0f, Storeys, 0.0f), new Vector3(400.0f, Uphill, 0.0f) })
+            {
+                GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                slab.transform.position = floor + Vector3.down * 0.5f;
+                slab.transform.localScale = new Vector3(30.0f, 1.0f, 30.0f);
+                _made.Add(slab);
+                _player.transform.position = floor;
+                Physics.SyncTransforms();
+                for (float t = 0.0f; t < 3.0f; t += Time.deltaTime)
+                {
+                    yield return null;
+                }
+                Assert.Less(Flat(summon.transform.position - floor).magnitude, 4.0f, "it was left behind");
+                Assert.That(summon.transform.position.y - floor.y, Is.InRange(0.0f, 1.0f), "it is not on the floor its summoner is on");
+            }
+        }
+
+        /// <summary>An enemy another player's machine runs (here only his body, his mind off) is as much an enemy of its summoner's.</summary>
+        [UnityTest]
+        public IEnumerator ItGoesForAnEnemyAnotherMachineRuns()
+        {
+#if UNITY_EDITOR
+            GameObject hobo = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Swordsman.prefab"),
+                new Vector3(0.0f, 0.05f, 8.0f), Quaternion.identity);
+            _made.Add(hobo);
+            hobo.GetComponent<CityX.Weapons.SwordsmanBrain>().enabled = false;
+            EnemyPack.JoinAsCopy(hobo.transform);
+            Assert.IsTrue(_caster.TrySummon(Vector3.forward));
+            Wraith summon = _caster.Current;
+            for (float t = 0.0f; t < 5.0f && summon.Prey == null; t += Time.deltaTime)
+            {
+                yield return null;
+            }
+            Assert.AreEqual(hobo.GetComponent<PlayerVitals>(), summon.Prey);
+#else
+            yield break;
+#endif
+        }
+
         /// <summary>It goes for the enemy near you and bites it; the enemy, finding it nearer than you, fights it back.</summary>
         [UnityTest]
         public IEnumerator ItFightsAnEnemyNearYouAndTheEnemyFightsIt()
@@ -164,6 +212,24 @@ namespace CityX.Tests
             yield return null;
             Assert.IsFalse(summon.IsAlive, "the summon stayed after its summoner died");
             Assert.IsFalse(Opponents.IsSummon(summon.gameObject));
+        }
+
+        /// <summary>Your poison leaves your own summon alone, as your blows do; a wild Wraith breathes it.</summary>
+        [UnityTest]
+        public IEnumerator YourPoisonDoesNotTakeHoldOfYourSummon()
+        {
+#if UNITY_EDITOR
+            Assert.IsTrue(_caster.TrySummon(Vector3.forward));
+            Wraith summon = _caster.Current;
+            GameObject wild = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Wraith.prefab"),
+                new Vector3(25.0f, 1.0f, 25.0f), Quaternion.identity);
+            _made.Add(wild);
+            yield return null;
+            Assert.IsNull(PoisonEffect.Apply(summon.gameObject, 3.0f, 10.0f, caster: _player.gameObject), "your poison took hold of your summon");
+            Assert.IsNotNull(PoisonEffect.Apply(wild, 3.0f, 10.0f, caster: _player.gameObject), "a wild Wraith breathed it unharmed");
+#else
+            yield break;
+#endif
         }
 
         [UnityTest]

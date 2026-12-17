@@ -55,6 +55,18 @@ namespace CityX.Tests
             Assert.AreSame(body, BodyCover.Cut(body, new List<(byte[], int)>()), "with nothing worn the body is not whole");
         }
 
+        /// <summary>Each copy of a garment comes out of its prefab with a mask of its own: a street in the same jeans shares one skin all the same.</summary>
+        [Test]
+        public void CopiesOfTheSameGarmentsShareOneCutSkin()
+        {
+            Mesh body = Body();
+            Mesh first = BodyCover.Cut(body, new List<(byte[], int)> { (Mask(3, 4), Triangles), (Mask(12), Triangles) });
+            Mesh second = BodyCover.Cut(body, new List<(byte[], int)> { (Mask(3, 4), Triangles), (Mask(12), Triangles) });
+            Assert.AreSame(first, second, "the second wearer had a skin cut of their own");
+            Assert.AreNotSame(first, BodyCover.Cut(body, new List<(byte[], int)> { (Mask(3, 5), Triangles), (Mask(12), Triangles) }),
+                "another garment was taken for the same one");
+        }
+
         /// <summary>What a robot has round its skin goes with the skin it lies by; a piece that lies by none is always drawn.</summary>
         [Test]
         public void PartsRoundTheSkinAreHiddenWithTheTriangleTheyLieBy()

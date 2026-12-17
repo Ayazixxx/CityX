@@ -199,15 +199,25 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator ThePointerStaysFreeUnderTheDeathScreenWhenAMenuClosesOverIt()
         {
-            MakeHud(out PlayerVitals vitals);
+            PlayerHud hud = MakeHud(out PlayerVitals vitals);
+            Cursor.lockState = CursorLockMode.None;   // as a menu open when they die has it
             yield return null;
             vitals.TakeDamage(vitals.MaxHealth);
             yield return null;
 
             Cursor.lockState = CursorLockMode.Locked;
+            bool captures = Cursor.lockState == CursorLockMode.Locked;   // (a run with no window has no pointer to capture)
             yield return null;
 
             Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "the pointer is captured under the death screen");
+
+            hud.RespawnButton.onClick.Invoke();
+            CursorLockMode after = Cursor.lockState;
+            Cursor.lockState = CursorLockMode.None;
+            if (captures)
+            {
+                Assert.AreEqual(CursorLockMode.Locked, after, "the pointer is loose in the game after respawning");
+            }
         }
 
         [UnityTest]

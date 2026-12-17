@@ -213,6 +213,38 @@ namespace CityX.Tests
             Assert.AreEqual(PlayerVitals.BaseMaxHealth, player.Health, 0.001f, "it cut a player the other side of a wall");
         }
 
+        /// <summary>Waiting its turn it backs off from whoever walks at it, as far as the wall behind it and no further.</summary>
+        [Test]
+        public void WaitingItsTurnItDoesNotBackOffThroughAWall()
+        {
+            const float WallFace = -1.5f;
+            CrimsonClaw claw = CreateCrimsonClaw(out _, out _);
+            PlayerVitals player = CreatePlayer(new Vector3(0.0f, 0.0f, 2.0f));
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _spawned.Add(wall);
+            wall.transform.position = new Vector3(0.0f, 0.0f, WallFace - 0.5f);
+            wall.transform.localScale = new Vector3(20.0f, 8.0f, 1.0f);
+            var packmate = new GameObject("Packmate whose turn it is");
+            _spawned.Add(packmate);
+            Physics.SyncTransforms();
+            EnemyPack.Turns.Clear();
+            try
+            {
+                for (int i = 0; i < 200; i++)
+                {
+                    Assert.IsTrue(EnemyPack.Turns.Ask(packmate.transform, player, TurnKind.Melee, Time.time), "setup: the turn was not the packmate's");
+                    player.transform.position = claw.transform.position + Vector3.forward * 2.0f;
+                    claw.Tick(0.02f);
+                }
+                Assert.Less(claw.transform.position.z, -0.1f, "setup: it never backed off");
+                Assert.Greater(claw.transform.position.z, WallFace, "it backed into the wall");
+            }
+            finally
+            {
+                EnemyPack.Turns.Clear();
+            }
+        }
+
         /// <summary>A street's bystanders wear the player's body too: while the player's controls were off it went for whichever was found first.</summary>
         [Test]
         public void ItGoesForThePlayerNotForABystanderInThePlayersBody()

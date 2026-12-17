@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -108,7 +109,30 @@ namespace CityX.UI
                 NameField.text = string.Empty;
                 NameField.ActivateInputField();
             }
+            SayOverTheName(NameQuestion);
             NamePanel.SetActive(true);
+        }
+
+        private const string NameQuestion = "NAME YOUR CHARACTER";
+
+        /// <summary>The room over the name's box: two lines of a refusal.</summary>
+        private static readonly Vector2 OverTheName = new Vector2(340.0f, 40.0f);
+
+        /// <summary>The server would not make the character: the name box is back with <paramref name="why"/> over it, and the drawing is kept.</summary>
+        public void Refused(string why)
+        {
+            AskName();
+            SayOverTheName(why);
+        }
+
+        private void SayOverTheName(string what)
+        {
+            Transform title = TransformSearch.FindDeep(NamePanel.transform, "Title");
+            if (title != null && title.TryGetComponent(out Text label))
+            {
+                label.rectTransform.sizeDelta = OverTheName;
+                label.text = what;
+            }
         }
 
         public void ConfirmName()

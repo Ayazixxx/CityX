@@ -261,7 +261,7 @@ namespace CityX.Tests
             for (int i = 0; i < 30; i++) yield return null;
             Assert.AreEqual(1.0f, wings.Beat.Fold, 0.01f, "the copy's wings should be folded while its wearer is on the ground");
 
-            // The wearer flies (the synced JetpackThrusting parameter) and the copy is seen climbing.
+            // The wearer flies (NetworkedAnimatorSync.IsFlying) and the copy is seen climbing.
             wings.SetCosmeticActive(true);
             var controller = copy.GetComponent<CharacterController>();
             controller.enabled = false;

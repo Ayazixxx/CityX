@@ -15,6 +15,7 @@ namespace CityX.View
     /// On the city's streamer, which makes it as it wakes, with what a player presses (LiftInteractor) and what keeps a session's
     /// machines the same (Character.LiftsNetwork).
     /// </summary>
+    [DefaultExecutionOrder(-210)]   // before the copies are put in their place (NetworkedBodyMotion): a rider's is shown in the cabin as it stands this frame
     [RequireComponent(typeof(CityStreamer))]
     public sealed partial class LiftView : MonoBehaviour
     {
@@ -84,6 +85,33 @@ namespace CityX.View
         {
             Lifts.Shared.Tick(Time.time);
             LookForStations();
+            HoldForWhoIsInTheWay();
+        }
+
+        /// <summary>
+        /// While this machine's player stands in a lift's doorway its doors do not shut, as a monorail car's do not (MonorailTrains): each machine asks
+        /// for its own body, so nobody is asked about twice, and a dead one holds nothing.
+        /// </summary>
+        private void HoldForWhoIsInTheWay()
+        {
+            foreach (LiftCabin cabin in _cabins.Values)
+            {
+                if (cabin == null || !Lifts.Shared.WantsHolding(cabin.Lift, Time.time))
+                {
+                    continue;
+                }
+                GameObject player = LocalPlayerBody.Find();
+                if (player == null || player.TryGetComponent(out PlayerVitals vitals) && !vitals.IsAlive)
+                {
+                    return;
+                }
+                int floor = Lifts.Shared.FloorOf(cabin.Lift);
+                if (cabin.Lift.InTheDoorway(floor, player.transform.position))
+                {
+                    Lifts.Shared.Use(cabin.Lift, floor, LiftAsk.Hold, Time.time);
+                    return;
+                }
+            }
         }
 
         /// <summary>A storey's walls were built: its landing's doors go in its doorway, and the building's cabin is made if it is not there.</summary>
@@ -105,7 +133,7 @@ namespace CityX.View
             }
         }
 
-        /// <summary>No storey of a building is built any more: its cabin goes.</summary>
+        /// <summary>No storey of a building is built any more, nor on its way: its cabin goes.</summary>
         internal void BuildingDropped(int building)
         {
             if (_cabins.TryGetValue(building, out LiftCabin cabin))
@@ -145,8 +173,7 @@ namespace CityX.View
             go.AddComponent<MeshRenderer>().sharedMaterial = Metal;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             // Its own doors, between the shaft's wall and its front.
-            float plane = -(FloorPlan.WallThickness * 0.5f + LiftPlan.CabinGap + LiftPlan.CabinFront * 0.5f);
-            LiftDoors doors = LiftDoors.Make(go.transform, lift, -1, plane, LiftPlan.CabinSill, LeafOf(lift), Metal);
+            LiftDoors doors = LiftDoors.Make(go.transform, lift, -1, LiftPlan.CabinDoorsOut, LiftPlan.CabinSill, LeafOf(lift), Metal);
 
             var lamp = new GameObject("Lamp").AddComponent<Light>();
             lamp.transform.SetParent(go.transform, false);
@@ -187,6 +214,7 @@ namespace CityX.View
         {
             Physics.SyncTransforms();   // the cabin's floor is where the body is going before the body is
             var controller = player.GetComponent<CharacterController>();
+            bool wasStanding = controller != null && controller.enabled;   // (a body lying limp in the cabin has it off, and keeps it off)
             if (controller != null)
             {
                 controller.enabled = false;
@@ -194,7 +222,7 @@ namespace CityX.View
             player.transform.position += Vector3.up * up;
             if (controller != null)
             {
-                controller.enabled = true;
+                controller.enabled = wasStanding;
             }
             Physics.SyncTransforms();
         }

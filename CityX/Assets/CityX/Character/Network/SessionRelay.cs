@@ -15,6 +15,10 @@ namespace CityX.Character
     /// server, and a client of it, the relay hooks or unhooks what it hears (<see cref="HearAsServer"/>, <see cref="HearAsClient"/>); and
     /// once the server has let this client in, the relay can ask for what it missed (<see cref="OnLetIn"/>: a broadcast sent before that
     /// is dropped). With no session running (singleplayer) it does nothing.
+    ///
+    /// A JOINER ASKS TWICE. The host's server is up from the title screen but its relays stand in the city, and a friend whose city loads first
+    /// is let in while nobody there hears the question. The server gives a joiner a body only once its own city stands (NetworkedPlayerSpawner),
+    /// so the relay asks again as that body comes: an answer heard twice must change nothing.
     /// </summary>
     public abstract class SessionRelay : MonoBehaviour
     {
@@ -22,7 +26,7 @@ namespace CityX.Character
         public NetworkManager Manager;
 
         private bool _hearsAsServer;
-        private bool _letIn;
+        private bool _letIn, _askedWithBody;
 
         /// <summary>The session, once one has been found.</summary>
         protected NetworkManager Session { get; private set; }
@@ -57,11 +61,18 @@ namespace CityX.Character
                 HearAsClient(Session.ClientManager, client);
                 HearsAsClient = client;
                 _letIn = false;
+                _askedWithBody = false;
             }
 
-            if (HearsAsClient && !_letIn && Session.ClientManager.Connection != null && Session.ClientManager.Connection.IsAuthenticated)
+            if (!HearsAsClient || _askedWithBody || Session.ClientManager.Connection == null || !Session.ClientManager.Connection.IsAuthenticated)
+            {
+                return;
+            }
+            bool body = Session.ClientManager.Connection.FirstObject != null;
+            if (!_letIn || body)
             {
                 _letIn = true;
+                _askedWithBody = body || server;   // (a host is told by itself, and that is heard)
                 OnLetIn(Session.ClientManager);
             }
         }
@@ -72,7 +83,10 @@ namespace CityX.Character
         /// <summary>This machine has started (<paramref name="on"/>) or stopped being a client of the session: hook or unhook what it hears from the server.</summary>
         protected abstract void HearAsClient(ClientManager client, bool on);
 
-        /// <summary>The server has let this client in: the moment a joining player asks for the state it missed.</summary>
+        /// <summary>
+        /// The server has let this client in: the moment a joining player asks for the state it missed. Called again as this client's own body
+        /// comes into the session, when the server's city is sure to stand.
+        /// </summary>
         protected virtual void OnLetIn(ClientManager client)
         {
         }

@@ -57,6 +57,12 @@ Emotes are chat commands now (/pushups); on a controller they can go on a wheel 
 Every menu moves with the left stick or D-pad, A to choose, B to go back. The skill menu, the belt character select and the intro already
 do; the inventory, the map, the player menu, the loot screen and the pause menu need it; the character creator gets a cursor (below).
 
+- A screen that reads the controller itself (the belt, the skill menu, a lift's buttons) tells `PadMenuSelection` so, and no button is chosen
+  under it meanwhile. On the belt, up on the D-pad gives A to the buttons (CREATE NEW, the bin, the pencil); rolling takes it back.
+- A button pressed while a screen has the controls is the screen's until it is let go (`PadLayout.LeaveToTheScreen`): the B that closes a menu is
+  no dash, the A on RESUME no jump.
+- In a talk, which never holds the body, A and the D-pad's up and down are the answers'; the stick, the dash and the triggers are still the body's.
+
 ## The character creator
 
 Owner, 2026-11-23: "make the controller work in the character creator as well". The creator is mostly pointing: painting the body on the PAINT

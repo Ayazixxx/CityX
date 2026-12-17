@@ -673,9 +673,11 @@ namespace CityX.View
             }
             BuildingSite owner = _world.Building(building);
             var chunk = new Vector2Int(owner.OwnerChunkX, owner.OwnerChunkY);
-            if (_far.Contains(chunk))
+            if (_far.Contains(chunk) && !_inFlight.Contains(chunk))
             {
-                return;   // the distant version of a building is its shell: no doors to draw (it is built in full when you come close)
+                // The distant version of a building is its shell: no doors to draw. (Its full version, already on its way, may have read the door
+                // before this: the change follows it.)
+                return;
             }
             RefreshChunk(chunk, false);
         }

@@ -170,6 +170,51 @@ namespace CityX.Tests
             Assert.IsTrue(GlacierSpikesRules.Strikes(start, way, length, 20.0f, new Vector3(-3.6f, 0.0f, 19.0f), 0.0f), "the wide far end missed its edge");
         }
 
+        /// <summary>Flat ground with one solid block on it, beside the line.</summary>
+        private sealed class OneBlock : IGlacierGround
+        {
+            public Bounds Block;
+
+            public bool TryGround(Vector3 above, float depth, out float y)
+            {
+                y = 0.0f;
+                return above.y >= 0.0f && above.y <= depth;
+            }
+
+            public float ClearDistance(Vector3 from, Vector3 to)
+            {
+                float whole = Vector3.Distance(from, to);
+                return Block.IntersectRay(new Ray(from, to - from), out float distance) ? Mathf.Min(whole, Mathf.Max(0.0f, distance)) : whole;
+            }
+        }
+
+        /// <summary>
+        /// The ice does not come at a body through a wall between it and the line, but does at one in the open whatever the ground between:
+        /// up on a terrace, below a drop, behind a kerb or a low wall the crystals tower over.
+        /// </summary>
+        [Test]
+        public void AHousesWallSheltersABodyBesideTheLineAndUnevenGroundDoesNot()
+        {
+            var world = new OneBlock { Block = new Bounds(new Vector3(50.0f, 0.0f, 50.0f), Vector3.one) };
+            var path = new GlacierSpikesPath();
+            Assert.IsTrue(path.Walk(Vector3.zero, Vector3.forward, world));
+            var beside = new Vector3(2.5f, 0.0f, 12.0f);
+            Assert.IsTrue(path.Reaches(beside, world), "spared on open flat ground");
+
+            void Put(float fromX, float toX, float fromY, float toY) =>
+                world.Block.SetMinMax(new Vector3(fromX, fromY, -50.0f), new Vector3(toX, toY, 50.0f));
+            Put(1.2f, 1.4f, 0.0f, 8.0f);
+            Assert.IsFalse(path.Reaches(beside, world), "struck through the wall of a house");
+            Put(1.2f, 1.4f, 0.0f, 1.8f);
+            Assert.IsTrue(path.Reaches(beside, world), "spared behind a low wall");
+            Put(0.6f, 9.0f, -5.0f, 3.0f);
+            Assert.IsTrue(path.Reaches(beside + Vector3.up * 3.0f, world), "spared in the open on a terrace above the line");
+            Put(-9.0f, 2.0f, -5.0f, -0.01f);
+            Assert.IsTrue(path.Reaches(beside + Vector3.down * 1.5f, world), "spared in the open below a drop");
+            Put(-9.0f, 9.0f, 2.9f, 3.1f);
+            Assert.IsFalse(path.Reaches(beside + Vector3.up * 3.1f, world), "struck on the floor above through the ceiling");
+        }
+
         /// <summary>A world of flat ground with a stair up and an optional wall across the line, for the line to walk.</summary>
         private sealed class StairsAndWall : IGlacierGround
         {

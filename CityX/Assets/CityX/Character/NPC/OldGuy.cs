@@ -106,7 +106,10 @@ namespace CityX.Character
         {
             GameObject player = LocalPlayerBody.Find();
             Inventory bag = player != null ? player.GetComponent<Inventory>() : null;
-            bag?.AddItem(ThrowingStoneKinds.Rock, 1);
+            if (bag != null && bag.AddItem(ThrowingStoneKinds.Rock, 1))
+            {
+                GroundPickup.MarkGiven();
+            }
         }
 
         /// <summary>One node per line, with <paramref name="first"/> (when given) before them.</summary>

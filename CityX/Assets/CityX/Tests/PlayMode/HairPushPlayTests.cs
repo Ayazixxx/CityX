@@ -156,6 +156,16 @@ namespace CityX.Tests
             yield return null;
             Assert.IsFalse(HairPush.Tucks(body), "the hair is still tucked in with the coat off");
 
+            // Put on together with the rest of an outfit, as a character is dressed when it loads.
+            coat = Top("Assets/CityX/Wearables/MidnightCoat.prefab").GetComponent<CityX.Items.IEquippableItem>();
+            OutfitChange.Begin();
+            coat.OnEquip(_player, CityX.Items.ItemInstanceData.None);
+            OutfitChange.End();
+            Assert.IsTrue(HairPush.Tucks(body), "put on with other clothes, the coat does not tuck the hair in");
+            coat.OnUnequip(_player);
+            yield return null;
+            Assert.IsFalse(HairPush.Tucks(body), "the hair is still tucked in with the coat off again");
+
             // Another player's copy wears it the same way (put on as the network puts it on a copy).
             var copy = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"), new Vector3(-50.0f, 0.05f, 30.0f), Quaternion.identity);
             copy.GetComponent<PlayerInputReader>().enabled = false;

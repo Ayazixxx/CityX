@@ -69,7 +69,7 @@ is rechecked every half second against where you are now.
 
 **Shared in a session** (2026-10-27, docs/MULTIPLAYER_STATE.md "Enemies"): the machine that spawned him runs him; every other player sees a
 copy whose rifle flashes, cracks and throws brass at each shot and plays his reloads (`gun_fire` and the reload names, announced as a
-player's are). He shoots whichever player is nearest, another player's copy too; his rounds reach that player's own body through it.
+player's are). He shoots whoever hurt him for as long as he sees them, else the nearest player he sees, another player's copy too; his rounds reach that player's own body through it.
 
 ## 2026-10-17: he had no animation
 

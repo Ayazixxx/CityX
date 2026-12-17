@@ -109,7 +109,7 @@ namespace CityX.UI
             // Any other menu (the stats, the loadout, the book, the C menu, the inventory, the map, an item's card...) holds the keys while it is
             // open and closes on Escape too: the press that closed it, whichever of the two read it first this frame, is not a pause.
             // (Open in a shared world, this menu holds them itself, and the Escape is its own.)
-            if (!IsOpen && (PlayerInputReader.AnyHeld || PlayerInputReader.KeysGivenBackOnFrame == Time.frameCount))
+            if (!IsOpen && !PlayerInputReader.NoMenuReadsThisPress)
             {
                 return;
             }
@@ -136,11 +136,9 @@ namespace CityX.UI
             {
                 Time.timeScale = 0.0f;
             }
-            else
-            {
-                _heldKeys = LocalPlayerBody.Find<PlayerInputReader>();
-                if (_heldKeys != null) _heldKeys.Hold(this);
-            }
+            // In both the keys are the menu's: a stopped clock stops no key, and a click on it fired the gun, an E opened the door.
+            _heldKeys = LocalPlayerBody.Find<PlayerInputReader>();
+            if (_heldKeys != null) _heldKeys.Hold(this);
 
             if (Dim != null) Dim.SetActive(true);
             ShowPause();

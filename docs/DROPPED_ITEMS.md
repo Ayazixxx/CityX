@@ -26,8 +26,8 @@ Only the weapon in hand drops for now.)
     answers sets it down again, `Inventory.AddOrSetDown`);
   - a dead player picks up nothing.
 - **No ground under it yet** (another player's drop far away, where this machine has not built the street): it waits in the air where it was
-  dropped and falls once there is ground within 60 m below. If it falls 60 m past where it was dropped (its street unloaded), it goes back
-  there to wait.
+  dropped and falls once there is ground below it, however far down. Every 60 m it falls it looks again: with nothing under it any more (its
+  street unloaded), it goes back there to wait.
 
 - **Dropped from the bag** (owner, 2026-12-02: "make a way to drop items out of inventory"): in the inventory, a right-click on a slot, carried or worn, drops
   one of it in front of the player, with Shift up to ten of a stack (`Inventory.DropOne`, `InventoryPanelView.DropUnder`). It is shared, taken and kept as a
@@ -41,10 +41,10 @@ scene builder) keeps the records the same, with FishNet broadcasts like the glas
 - **A player's drop is shared.** It is shown on the dropper's machine at once and sent to the server, which checks it and tells everyone:
   - a known item, finite and sane numbers, at most 40 m/s;
   - an id of the sender's own: the high half is the client's id + 1, so ids never meet;
-  - the sender's body within 8 m of the drop;
+  - the sender's body within 8 m of the drop, or 60 m for a brick or a rock, which is put down where its throw landed;
   - at most 4 drops a second per player, and 300 lying at once (the oldest is cleared away).
 - **Picking up a shared item asks the server**:
-  - the first player to ask gets it, if their body is within 12 m of where it was dropped;
+  - the first player to ask gets it, if their body is within 12 m of where it was dropped, or of where it can have fallen to from there;
   - the server tells every machine it is gone, and only then does it go into that player's inventory;
   - so two players can never both take the same sword.
 - **A player who joins** is sent everything lying around, where it now lies on the server's machine.

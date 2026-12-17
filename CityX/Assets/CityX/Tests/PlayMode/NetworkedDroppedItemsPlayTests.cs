@@ -321,6 +321,14 @@ namespace CityX.Tests
             int got = Count(aPockets, ItemRegistry.SpikeSword) + Count(bPockets, ItemRegistry.SpikeSword) - bBefore;
             Assert.AreEqual(1, got, "two players asking at once must not both get the sword");
 
+            // A brick player A threw lies 12 m from them, where it landed: B, beside it there, picks it up.
+            DroppedItem brick = onA.Drop(new ItemDrop { ItemId = ThrowingStoneKinds.Brick, Position = new Vector3(12.0f, 0.5f, 0.0f), Rotation = Quaternion.identity },
+                shared: true);
+            long brickId = brick.Id;
+            yield return WaitUntil(() => onB.Has(brickId), "player B to see the brick player A threw");
+            Assert.IsTrue(onB.Take(brickId, bPockets));
+            yield return WaitUntil(() => bPockets.HasItem(ThrowingStoneKinds.Brick) && !onA.Has(brickId), "player B to get the brick");
+
             // A drop 300 m from the dropper's body is refused.
             int heard = netB.DropsHeard;
             onA.Drop(Sword(new Vector3(300.0f, 1.6f, 0.0f)), shared: true);

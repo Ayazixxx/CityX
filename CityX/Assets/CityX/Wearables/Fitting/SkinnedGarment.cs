@@ -29,7 +29,7 @@ namespace CityX.Wearables
     /// wearer the same way (ICosmeticMountable), and keeps running there
     /// (ICosmeticKeepsRunning) for what it does to the body each frame.
     /// </summary>
-    public abstract class SkinnedGarment : MonoBehaviour, IEquippableItem, ICosmeticMountable, ICosmeticKeepsRunning, IWornItem
+    public abstract class SkinnedGarment : MonoBehaviour, IEquippableItem, ICosmeticMountable, ICosmeticKeepsRunning, IWornItem, OutfitChange.IMadeOfAllWorn
     {
         public const float InteractRange = 2.5f;
 
@@ -178,11 +178,29 @@ namespace CityX.Wearables
                 Combiner.Register(OverlayId, GarmentMesh, OverlayMaterial);
             }
             CoverBody(player);
-            if (TucksHairUnderCollar && GarmentCollar.TuckHairUnder(animator, GarmentMesh, CollarRimHalfWidth))
+            _wearer = animator;
+            if (TucksHairUnderCollar && !OutfitChange.Waits(this))
             {
-                _tuckedUnder = animator;
+                TuckTheHair();
             }
             OnEquipped(player);
+        }
+
+        /// <summary>Put on with other clothes (OutfitChange), the hair is tucked in once they are all made one: the collar's own bone is not there before.</summary>
+        void OutfitChange.IMadeOfAllWorn.Make()
+        {
+            if (Combiner != null)
+            {
+                TuckTheHair();
+            }
+        }
+
+        private void TuckTheHair()
+        {
+            if (GarmentCollar.TuckHairUnder(_wearer, GarmentMesh, CollarRimHalfWidth))
+            {
+                _tuckedUnder = _wearer;
+            }
         }
 
         /// <summary>
@@ -198,7 +216,7 @@ namespace CityX.Wearables
         /// </summary>
         protected virtual float CollarRimHalfWidth => float.PositiveInfinity;
 
-        private Animator _tuckedUnder;
+        private Animator _wearer, _tuckedUnder;
 
         /// <summary>What this garment hid of the body drawn again (WornBodyCover) and the worn skin unregistered.</summary>
         private void TakeOff()

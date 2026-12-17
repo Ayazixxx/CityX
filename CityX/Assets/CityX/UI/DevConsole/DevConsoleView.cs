@@ -134,6 +134,8 @@ namespace CityX.UI
         private PlayerLocomotion _playerLocomotion;
         private bool _pausedGameOnOpen;
         private float _timeScaleBeforeOpen = 1.0f;
+        private readonly FreedCursor _cursor = new FreedCursor();
+        private bool _cameraWasOn;
 
         public bool IsOpen => Panel != null && Panel.activeSelf;
 
@@ -256,10 +258,10 @@ namespace CityX.UI
                 Input.ActivateInputField();
             }
             History.EndWalk();
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            _cursor.Free();
 
             if (InputReader != null) InputReader.Hold(this);
+            _cameraWasOn = OrbitCamera != null && OrbitCamera.enabled;   // (opened over a page, the page has it resting already)
             if (OrbitCamera != null) OrbitCamera.enabled = false;
 
             // THE ANIMATOR IS NO LONGER DISABLED HERE -- Requested, after
@@ -347,11 +349,10 @@ namespace CityX.UI
             {
                 Panel.SetActive(false);
             }
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            _cursor.Restore();
 
             if (InputReader != null) InputReader.Release(this);
-            if (OrbitCamera != null) OrbitCamera.enabled = true;
+            if (OrbitCamera != null && _cameraWasOn) OrbitCamera.enabled = true;
 
             // NOTHING TO DO WITH _playerAnimator HERE ANY MORE -- Open() no
             // longer disables it (see Open's own doc comment), so there is

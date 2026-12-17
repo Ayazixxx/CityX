@@ -14,7 +14,7 @@ Owner's request: "make the acid rain ... in a large area but not the entire worl
   - The burn scales with the caster's Strength, like all damage.
   - It reaches 40 m below the centre (streets running downhill) and up to the clouds, 1.5 km above it (since 2026-10-15). Anything higher than the clouds is above the rain; a jetpack under them is in it.
 - **Shelter.** A roof is full shelter. A ray goes up from the top of each body to the clouds (1.5 km since 2026-10-15), and any solid thing in the way shelters it: a roof, a deck or a balcony. Another body does not count. The rain drops visibly stop on roofs too, because the particles collide with the world and die.
-- **The caster** is never burned. A burn is quiet: a player takes it as poison (`IPoisonable`), with no flinch and no block.
+- **The caster** is never burned, whatever they raise under it, and a kill by the rain is theirs (`DamageContext.Poison`). A burn is quiet: a player takes it as poison (`IPoisonable`), with no flinch and no block.
 - **The look** (`AcidRainBuilder`):
   - a deck of huge, slow-churning storm-grey clouds at the cloud layer, 1.5 km up and 900 m across (`CloudLayer`, the height Self Smite's bolt comes from; owner, 2026-10-15: "make that appear from the height of the clouds"). The poison gas's puff flipbook, tinted; grey, not green, on request. At that distance the puffs are 550 to 850 m across, so some 45 cover the sky where 1,700 small ones used to: cheaper to draw;
   - a lighter underbelly;

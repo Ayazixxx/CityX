@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CityX.Character;
 using CityX.View;
 using CityX.World;
 using CityX.World.Plan;
@@ -64,7 +65,7 @@ namespace CityX.UI
         }
 
         /// <summary>How far, straight, from the player to the waypoint, metres.</summary>
-        public float StraightMetres => Player == null ? 0.0f : Vector2.Distance(Flat(Player.position), Point);
+        public float StraightMetres => Player == null ? 0.0f : Vector2.Distance(Flat(Ragdoll.PlaceOf(Player)), Point);
 
         private void Update()
         {
@@ -72,7 +73,7 @@ namespace CityX.UI
             {
                 return;
             }
-            Vector2 here = Flat(Player.position);
+            Vector2 here = Flat(Ragdoll.PlaceOf(Player));
             if (Vector2.Distance(here, Point) <= ArriveMetres)
             {
                 Clear();   // arrived
@@ -93,7 +94,7 @@ namespace CityX.UI
         public void Reroute()
         {
             Route.Clear();
-            Vector2 here = Player != null ? Flat(Player.position) : Point;
+            Vector2 here = Player != null ? Flat(Ragdoll.PlaceOf(Player)) : Point;
             _routedFrom = here;
             CityWorld world = World();
             List<Vec2> found = world != null ? RouteFinder.Find(world.Plan.Data, new Vec2(here.x, here.y), new Vec2(Point.x, Point.y)) : null;

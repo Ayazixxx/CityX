@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CityX.Character;
 using CityX.Items;
 using UnityEngine;
@@ -145,6 +146,9 @@ namespace CityX.Weapons
 
         /// <summary>His target is whoever last hit him: kept while they are alive and near, not swapped for the nearest.</summary>
         private bool _grudge;
+
+        /// <summary>Everyone who has hurt or provoked one calm until hurt: the only ones he fights.</summary>
+        private readonly List<IOpponent> _offenders = new List<IOpponent>();
         private IOpponent _target;
         private SoulsSwordCombat _targetCombat;
         private MeleeAttacker _targetMelee;
@@ -295,7 +299,7 @@ namespace CityX.Weapons
                 IOpponent striker = Opponents.WhoStruck(_vitals, NoticeMetres);
                 if (striker != null)
                 {
-                    _grudge = true;
+                    HoldAgainst(striker);
                     if (striker != _target)
                     {
                         SetTarget(striker);
@@ -320,9 +324,39 @@ namespace CityX.Weapons
             _nextSearch = 0.0f;
             if (talker != null && talker.TryGetComponent(out IOpponent threatened) && Opponents.Alive(threatened))
             {
-                _grudge = true;
+                HoldAgainst(threatened);
                 SetTarget(threatened);
             }
+        }
+
+        private void HoldAgainst(IOpponent offender)
+        {
+            _grudge = true;
+            if (!_offenders.Contains(offender))
+            {
+                _offenders.Add(offender);
+            }
+        }
+
+        /// <summary>The nearest of those who hurt him, still alive and about; null for none.</summary>
+        private IOpponent NearestOffender()
+        {
+            IOpponent best = null;
+            float nearest = NoticeMetres;
+            foreach (IOpponent offender in _offenders)
+            {
+                if (!Opponents.Alive(offender) || PlayerVitals.IsHiddenFrom(offender, transform.position))
+                {
+                    continue;
+                }
+                float distance = Vector3.Distance(transform.position, offender.transform.position);
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    best = offender;
+                }
+            }
+            return best;
         }
 
         /// <summary>
@@ -544,9 +578,9 @@ namespace CityX.Weapons
             {
                 _turnHeldFor = 0.0f;
             }
-            bool blocked = turn && !attacking && EnemyPack.AllyInTheWay(transform, transform.position, _target.transform.position);   // (asked only when it decides)
+            bool blocked = turn && !attacking && EnemyPack.AllyInTheWay(transform, transform.position, TargetPlace);   // (asked only when it decides)
             senses.Waiting = !attacking && wants && (!turn || blocked);   // further off he comes in as ever, to ask
-            senses.CrowdSide = EnemyPack.CrowdSide(transform, _target.transform.position);
+            senses.CrowdSide = EnemyPack.CrowdSide(transform, TargetPlace);
         }
 
         private DuelistMind.Senses Sense()
@@ -565,7 +599,7 @@ namespace CityX.Weapons
             {
                 return senses;
             }
-            Vector3 apart = _target.transform.position - transform.position;
+            Vector3 apart = TargetPlace - transform.position;
             senses.Distance = Opponents.FightingDistance(apart);
             apart.y = 0.0f;
             senses.TargetAttacking = (_targetCombat != null && _targetCombat.IsEquipped
@@ -624,7 +658,7 @@ namespace CityX.Weapons
             {
                 _wander?.Reset();
                 _stroll?.Reset();
-                float toward = Opponents.Alive(_target) ? YawTo(_target.transform.position) : transform.eulerAngles.y;
+                float toward = Opponents.Alive(_target) ? YawTo(TargetPlace) : transform.eulerAngles.y;
                 yaw = Facing(stunned ? toward : ChasesRound(toward, ref intent.Move, deltaTime), deltaTime);
             }
 
@@ -729,6 +763,9 @@ namespace CityX.Weapons
             return _facingYaw;
         }
 
+        /// <summary>Where whom he fights is: the torso of one thrown limp or swinging on a rope, whose root stays where it went limp.</summary>
+        private Vector3 TargetPlace => Ragdoll.PlaceOf(_target.transform);
+
         private float YawTo(Vector3 point)
         {
             Vector3 toward = point - transform.position;
@@ -789,13 +826,15 @@ namespace CityX.Weapons
             {
                 return;   // he minds his own business until somebody hurts him
             }
-            if (_grudge && Opponents.Alive(_target) && Vector3.Distance(transform.position, _target.transform.position) <= NoticeMetres
+            if (_grudge && Opponents.Alive(_target) && Vector3.Distance(transform.position, TargetPlace) <= NoticeMetres
                 && !PlayerVitals.IsHiddenFrom(_target, transform.position))
             {
                 return;   // the one who hit him, while they are still about
             }
             _grudge = false;
-            IOpponent best = Opponents.NearestAlive(transform.position, NoticeMetres);
+            // One calm until hurt goes for those who hurt him and nobody else: the one who did dead or gone, a passer-by has done nothing.
+            IOpponent best = PeacefulUntilHurt && !_claimed && _offenders.Count > 0 ? NearestOffender()
+                : Opponents.NearestAlive(transform.position, NoticeMetres);
             if (WaitsToSee && best != null)
             {
                 if (Notices(transform, best.transform))

@@ -76,7 +76,7 @@ namespace CityX.Character
         /// A thing lying only on this machine (put there by the console, or the tutorial house's): no server saw it given. An admin's next save
         /// says so, so a server on another machine lets it into the bag (docs/SERVER_SAVING.md, step 3b); anyone else's is theirs alone.
         /// </summary>
-        private static void MarkGiven()
+        internal static void MarkGiven()
         {
             if (PlaySession.IsAdmin)
             {

@@ -99,6 +99,13 @@ namespace CityX.Tests
             first.Close();
             Assert.AreEqual(NpcTalker.Page.Closed, first.Showing);
 
+            second.Talk(npc);
+            second.StartTrade();
+            two.GetComponent<PlayerVitals>().TakeDamage(10000.0f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(NpcTalker.Page.Closed, second.Showing, "a dead player still trades");
+
             hobo.GetComponent<PlayerVitals>().TakeDamage(10000.0f);
             yield return null;
             CollectionAssert.Contains(hobo.GetComponent<CorpseLoot>().Container.Items, ThrowingStoneKinds.Brick, "the brick he was given is not on his body");

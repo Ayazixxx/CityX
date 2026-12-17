@@ -162,7 +162,7 @@ namespace CityX.Character
                 return;
             }
             ((IDamageable)_wraith).ApplyHit(amount, fromPosition, 0.0f);
-            if (!_wraith.IsAlive)
+            if (!_wraith.IsAlive && !_wraith.IsSummoned)   // (a summon is killed by enemies alone, whichever player's machine runs them)
             {
                 EnemyNetwork.CreditKill(NetworkManager, attackerClientId, ((IXpReward)_wraith).XpReward);
             }

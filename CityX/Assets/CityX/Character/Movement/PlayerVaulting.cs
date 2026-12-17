@@ -64,6 +64,9 @@ namespace CityX.Character
         private float _leanDegrees = LeanDegrees;
         private float _apexAboveTop = ClearanceMetres;
 
+        /// <summary>How long after a vault the next one can start, seconds.</summary>
+        private const float AgainAfterSeconds = 0.25f;
+
         public bool IsVaulting { get; private set; }
 
         /// <summary>Where the vault is, 0 (start) to 1 (landed). Meaningless outside a vault.</summary>
@@ -104,6 +107,33 @@ namespace CityX.Character
                 _locomotion.WasCarried -= OnCarried;
                 _locomotion.WasCarried += OnCarried;
             }
+            var ragdoll = GetComponent<Ragdoll>();
+            if (ragdoll != null)
+            {
+                ragdoll.WentLimp -= LetGo;
+                ragdoll.WentLimp += LetGo;
+            }
+        }
+
+        /// <summary>
+        /// Thrown limp or killed on the way over: the vault ends where the body is. Gone on with, it took the body back to the obstacle once
+        /// it was up again.
+        /// </summary>
+        public void LetGo()
+        {
+            if (!IsVaulting)
+            {
+                return;
+            }
+            IsVaulting = false;
+            _cooldown = AgainAfterSeconds;
+            StopClip();
+            if (_controller != null)
+            {
+                _controller.enabled = true;
+            }
+            _locomotion?.SetLedgeHands(0.0f, Vector3.zero, Vector3.zero);
+            _locomotion?.SetVerticalVelocity(0.0f);
         }
 
         /// <summary>What the body stands on moved it (a monorail car): what is being vaulted is on it, and went with it.</summary>
@@ -259,7 +289,7 @@ namespace CityX.Character
         private void Complete()
         {
             IsVaulting = false;
-            _cooldown = 0.25f;
+            _cooldown = AgainAfterSeconds;
             Vector3 land = _vault.Land;
             if (Physics.Raycast(land + Vector3.up * 0.6f, Vector3.down, out RaycastHit hit, 1.6f + VaultProbe.MaxDropMetres, ~0, QueryTriggerInteraction.Ignore))
             {

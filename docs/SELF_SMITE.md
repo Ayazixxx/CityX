@@ -34,6 +34,8 @@ Power raises both hits 2% a point and Armor Penetration goes with them, as with 
 **Knocked out of it** (a blow that staggers, a fall into a ragdoll, death): the caster is free at once; before the strike the bolt still comes down
 where they stood, with no burst.
 
+The burst stops at walls (`BlowPath.IsWalledFromBurst`): whoever stands on a wall's far side is neither hurt nor thrown.
+
 ## The bolt from the clouds (`CloudLayer`, `SelfSmiteBolt`, `SelfSmiteBoltShape`)
 
 - **The cloud layer is 1.5 km above the ground** under the caster (`CloudLayer.HeightMetres`; real thunderclouds' bases are 1 to 2 km up). The
@@ -58,7 +60,8 @@ caster is free. The torso follows the clip as it does a sword swing's (`PlayerLo
 
 ## Multiplayer
 
-`IReplicatedAbility` id `self-smite`, fired once as it is cast. Every other player's copy plays the same animation under the same cloud, bolt,
+`IReplicatedAbility` id `self-smite`, fired as it is cast, and once more (`KnockedOut`) if the caster is knocked out of it before the strike:
+their copies then show the bolt and no burst. Every other player's copy plays the same animation under the same cloud, bolt,
 burst, light, sky flash and thunder, hurting nothing (a copy is never rooted: it moves with the network). The damage is the caster's machine's;
 a hit on another player's copy goes to its owner like every hit, and so now does **the throw** (`IRemoteDamageRelay.TryRelayKnockdown`,
 `NetworkedDamage`, `PlayerVitals.TriggerLaunchKnockdown`): the victim is thrown on their own machine, and the copy on the attacker's still falls so

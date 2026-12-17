@@ -10,7 +10,7 @@ you have to claim a room ... you must place a bed in it or something", and furni
 - **A bed claims it:** one put down from the bag, or one already standing there (E on it), which brings the room's other found furniture with it. One room
   for each character. The bed leaves last; taking it up gives the room up.
 - **Found furniture:** 60 rooms in 100 have some, what suits the building (beds and wardrobes in flats and hotels, desks and filing cabinets in offices,
-  crates and lockers in sheds), more in a big room. Hold E takes a piece into the bag. Gone is gone for everybody until the world is started again.
+  crates and lockers in sheds), more in a big room. Hold E takes a piece into the bag, unless somebody is sitting on it. Gone is gone for everybody until the world is started again.
 - **Putting down:** click the furniture in the bag; it is a ghost before you, green where it can stand and red with the reason where it cannot. E puts it
   down, R turns it, Esc stops. You go on walking and fighting. A piece with a back goes to the wall by itself.
 - **Storage:** what has doors, drawers or a lid keeps things: E opens it and its window. Only the owner can. Empty it before taking it up (hold E).

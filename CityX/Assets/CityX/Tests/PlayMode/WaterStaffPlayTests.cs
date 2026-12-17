@@ -45,6 +45,7 @@ namespace CityX.Tests
             }
             _made.Clear();
             foreach (WaterJet jet in Object.FindObjectsByType<WaterJet>(FindObjectsSortMode.None)) Object.Destroy(jet.gameObject);
+            FireScene.Clear();
         }
 
         private GameObject Body(Vector3 at, float yawDegrees = 0.0f)
@@ -129,6 +130,47 @@ namespace CityX.Tests
             Assert.AreEqual(0, beside.Hits, "the body beside the line should be untouched");
             Assert.AreEqual(CityX.Core.BlowElement.Water, ahead.MadeOf, "the jet is no water to a robot");
             Assert.Less(vitals.Mana, mana - WaterJetRules.ManaPerSecond * 0.8f, "the jet should drink mana");
+        }
+
+        /// <summary>The stream is half a metre thick either side of its middle: where it lands on a wall, that is past the wall.</summary>
+        [UnityTest]
+        public IEnumerator LandingOnAThinWallItDoesNotTouchWhoeverStandsRightBehindIt()
+        {
+            GameObject player = Body(Vector3.zero);
+            StaffItem staff = Staff();
+            staff.OnEquip(player, ItemInstanceData.None);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = new Vector3(0.0f, 2.0f, 5.0f);
+            wall.transform.localScale = new Vector3(8.0f, 4.0f, 0.1f);
+            _made.Add(wall);
+            Dummy behind = Target(new Vector3(0.0f, 2.2f, 5.4f));
+            Physics.SyncTransforms();
+            yield return Hold(player, staff, true, 1.0f);
+            Assert.AreEqual(0, behind.Hits, "the jet reached through the wall it landed on");
+            Object.Destroy(wall);
+            yield return Hold(player, staff, true, 0.5f);
+            Assert.Greater(behind.Hits, 0, "with the wall gone it still does not reach them");
+        }
+
+        /// <summary>
+        /// A burning body loses health on the machine of whoever set it alight. There another player's water is only shown, and has to put it out
+        /// all the same.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AnotherPlayersJetPutsOutABodySetAlightHere()
+        {
+            GameObject copy = Body(Vector3.zero);
+            StaffItem staff = Staff();
+            staff.MountCosmetic(copy);
+            yield return null;
+            Vector3 tip = StaffItem.TipOf(copy.GetComponent<PlayerLocomotion>()).position;
+            Dummy burning = Target(tip + Vector3.forward * 4.0f);
+            Physics.SyncTransforms();
+            FireScene.SetAlight(burning, null, 10.0f);
+            Assert.IsTrue(FireScene.IsBurning(burning), "setup: it does not burn");
+            copy.GetComponent<WaterJetCaster>().PlayRemote(new AbilityEvent(LiquidJetCaster.JetStarted, tip, Vector3.forward));
+            Assert.IsFalse(FireScene.IsBurning(burning), "the water another player holds on it did not put it out here");
+            Assert.AreEqual(0, burning.Hits, "another player's jet hurt it here");
         }
 
         [UnityTest]

@@ -20,6 +20,9 @@ namespace CityX.Weapons
     {
         public const float BaseDamage = 25.0f;
 
+        /// <summary>A ball that meets nothing (shot at the sky) goes out after this long: as far off as other players are shown the fire it lights.</summary>
+        public const float LifetimeSeconds = FireSync.ReachMetres / FireballCaster.FireballSpeed;
+
         public GameObject BurstPrefab;
         public AudioClip ImpactSound;
 
@@ -48,6 +51,9 @@ namespace CityX.Weapons
 
         /// <summary>At the blast's edge, the share of the hit's damage still dealt (all of it at the middle).</summary>
         public const float BlastEdgeShare = 0.3f;
+
+        /// <summary>The blast is looked out from this far off the surface it landed on, metres: from in it, the surface itself would be in the way.</summary>
+        private const float OffTheSurfaceMetres = 0.2f;
 
         public float Size => _size;
 
@@ -157,6 +163,11 @@ namespace CityX.Weapons
         {
             float deltaTime = Time.deltaTime;
             _age += deltaTime;
+            if (_age >= LifetimeSeconds)
+            {
+                Destroy(gameObject);
+                return;
+            }
             if (_glow != null)
             {
                 float noise = Mathf.PerlinNoise(Time.time * GlowFlickerSpeed, _flickerSeed) * 2.0f - 1.0f;
@@ -215,7 +226,7 @@ namespace CityX.Weapons
 
             if (!Cosmetic && _blastRadius > 0.0f)
             {
-                Blast(point, target);
+                Blast(point, point + normal * OffTheSurfaceMetres, target);
             }
             if (!Cosmetic)
             {
@@ -244,17 +255,20 @@ namespace CityX.Weapons
 
         /// <summary>
         /// A charged ball's burst burns everyone within <see cref="_blastRadius"/> of where it landed but the one it hit (who took the whole hit)
-        /// and its caster: the full hit's damage at the middle, <see cref="BlastEdgeShare"/> of it at the edge.
+        /// and its caster: the full hit's damage at the middle, <see cref="BlastEdgeShare"/> of it at the edge. Nobody a wall shelters from it,
+        /// seen from <paramref name="outside"/>, just off the surface it landed on.
         /// </summary>
-        private void Blast(Vector3 point, IDamageable alreadyHit)
+        private void Blast(Vector3 point, Vector3 outside, IDamageable alreadyHit)
         {
+            Transform thrower = _striker != null ? _striker.transform : null;
             float damage = CombatTuning.DamageFor(BaseDamage * _size, _casterStrength);
             IDamageable caster = _striker != null ? _striker.GetComponent<IDamageable>() : null;
             var burnt = new System.Collections.Generic.List<IDamageable>();
             foreach (Collider collider in Physics.OverlapSphere(point, _blastRadius, ~0, QueryTriggerInteraction.Ignore))
             {
                 IDamageable target = collider.GetComponentInParent<IDamageable>();
-                if (target == null || !target.IsAlive || ReferenceEquals(target, alreadyHit) || ReferenceEquals(target, caster) || burnt.Contains(target))
+                if (target == null || !target.IsAlive || ReferenceEquals(target, alreadyHit) || ReferenceEquals(target, caster) || burnt.Contains(target)
+                    || BlowPath.IsWalledFromBurst(outside, collider, thrower))
                 {
                     continue;
                 }

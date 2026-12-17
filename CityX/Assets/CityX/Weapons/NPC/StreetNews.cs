@@ -29,7 +29,7 @@ namespace CityX.Weapons
             ShotHeard?.Invoke(from, shooter);
         }
 
-        /// <summary>A hobo hurt. On another machine's copy of him who did it is not said: whoever just fired, or the player nearest him, did.</summary>
+        /// <summary>A hobo hurt. Where it is not known who did it (<paramref name="attacker"/> null), whoever just fired, or the player nearest him, did.</summary>
         public static void TellHoboHurt(GameObject hobo, GameObject attacker, bool byGun)
         {
             if (attacker == null)

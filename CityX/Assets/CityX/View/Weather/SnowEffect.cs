@@ -123,7 +123,7 @@ namespace CityX.View
             UploadHeights();
             BuildFlakes();
             _wind = gameObject.AddComponent<AudioSource>();
-            _wind.clip = SnowSounds.Wind;
+            SnowSounds.Prepare();
             _wind.loop = true;
             _wind.playOnAwake = false;
             _wind.spatialBlend = 0.0f;
@@ -279,6 +279,7 @@ namespace CityX.View
             }
             if (!_wind.isPlaying)
             {
+                _wind.clip = SnowSounds.Wind;
                 _wind.Play();
             }
             _shelter = Mathf.MoveTowards(_shelter, _map.Shelter(centre), ShelterEasePerSecond * deltaTime);

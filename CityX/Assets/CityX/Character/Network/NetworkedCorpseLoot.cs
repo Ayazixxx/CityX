@@ -87,7 +87,10 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>Whether <paramref name="items"/> holds no more of anything than <paramref name="had"/> did, whatever state it is in by now.</summary>
+        /// <summary>
+        /// Whether <paramref name="items"/> holds no more of anything than <paramref name="had"/> did, whatever state it is in by now: a snapped
+        /// plastic knife is the whole one he no longer has.
+        /// </summary>
         public static bool CarriesNoMoreThan(string[] items, List<string> had)
         {
             var left = new Dictionary<string, int>();
@@ -97,15 +100,32 @@ namespace CityX.Character
                 left.TryGetValue(id, out int count);
                 left[id] = count + 1;
             }
+            var leftovers = new List<string>();
             foreach (string token in items)
             {
                 string id = ItemToken.IdOf(token);
-                if (id == null || !left.TryGetValue(id, out int count) || count == 0)
+                if (!TakeOne(left, id))
+                {
+                    leftovers.Add(id);
+                }
+            }
+            foreach (string id in leftovers)
+            {
+                if (!TakeOne(left, ItemRegistry.WholeOf(id)))
                 {
                     return false;
                 }
-                left[id] = count - 1;
             }
+            return true;
+        }
+
+        private static bool TakeOne(Dictionary<string, int> left, string id)
+        {
+            if (id == null || !left.TryGetValue(id, out int count) || count == 0)
+            {
+                return false;
+            }
+            left[id] = count - 1;
             return true;
         }
 

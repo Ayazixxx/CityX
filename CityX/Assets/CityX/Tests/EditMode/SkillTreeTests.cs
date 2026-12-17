@@ -416,6 +416,33 @@ namespace CityX.Tests
         }
 
         [Test]
+        public void ASuperJumpForgivesNoLaterFall([Values("flown up in between", "died in between")] string between)
+        {
+            var holder = new GameObject("Vitals");
+            try
+            {
+                PlayerVitals vitals = holder.AddComponent<PlayerVitals>();
+                float high = PlayerVitals.SafeFallDistance + 4.0f;
+                vitals.ForgiveFallAbove(0.0f);
+                vitals.TickFallDamage(false, 0.0f);
+                if (between == "died in between")
+                {
+                    vitals.Revive();
+                    vitals.TickFallDamage(false, high);
+                }
+                else
+                {
+                    vitals.ResetFallTracking(high);
+                }
+                Assert.Greater(vitals.TickFallDamage(true, 0.0f), 0.0f, "a fall from that high after the super jump was over");
+            }
+            finally
+            {
+                Object.DestroyImmediate(holder);
+            }
+        }
+
+        [Test]
         public void ANewCharacterStartsWithAPointAndASaveFromBeforeTheTreeSaysSo()
         {
             CharacterSave made = CharacterSave.Create("New", Color.white);

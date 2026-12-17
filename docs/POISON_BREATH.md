@@ -13,7 +13,9 @@ what it touches. Lasts 10 s for now (details to be tuned together), drain rate c
     The ticks keep their beat through a new dose (2026-11-05): a dose used to start the half-second tick over, and with the cloud dosing
     five times a second none ever landed while a body stood in the gas, only once it had left
     (`PoisonGasPlayTests.StandingInTheCloudHurtsFromTheStartNotOnlyAfterLeavingIt`).
-  - **Never affects the caster** (their colliders are skipped).
+  - **Never affects the caster**, whatever they raise in it (a barrier), nor a summon of theirs (`Opponents.SameSide`).
+  - **A kill by poison is the caster's**, paid once, also when the poisoned body is run by another machine (`DamageContext.Poison`).
+  - Killed or thrown down before the gas leaves the mouth, they breathe none.
   - A player takes it quietly (`IPoisonable.TakePoison`: no flinch, no block, no i-frames); anything else takes each tick as a zero-stun hit.
     Poison can kill. Victims show a few rising purple bubbles that go when it ends.
 - **Multiplayer from the start** (`IReplicatedAbility`, id `poison-gas`): other players see the cloud (a cosmetic copy that poisons nothing), the hiss and

@@ -402,12 +402,51 @@ namespace CityX.Character
             EquippedFlamethrower?.Tick(false, transform.position, transform.forward, gameObject, deltaTime);
         }
 
-        /// <summary>Something else has the body this frame (a ladder, a wall, a vault, a spell that roots it): no footstep is heard, the trigger is let go of, and it is no longer crouched.</summary>
+        /// <summary>
+        /// Something else has the body this frame (a ladder, a wall, a vault): no footstep is heard, the trigger is let go of, it is no
+        /// longer crouched, it flies no more, and what it fell to get here is done with (a fall from here counts from here).
+        /// </summary>
         private void BodyIsTaken(float deltaTime)
         {
             _audio?.SilenceFootsteps();
             LetGoOfTheTrigger(deltaTime);
+            EndTheFlight();
+            _vitals?.ResetFallTracking(transform.position.y);
             _locomotion.ComeOutOfTheCrouch(deltaTime);
+        }
+
+        /// <summary>
+        /// The body is about to be put somewhere else (/home): a seat, a ladder, a wall or a vault that has it lets go first, or it takes the
+        /// body back at the first step.
+        /// </summary>
+        public void HaveTheBodyLetGo()
+        {
+            if (TryGetComponent(out PlayerSitting sitting))
+            {
+                sitting.Stand();
+            }
+            if (_ladder != null) _ladder.LetGo(Vector3.zero);
+            if (_climbing != null) _climbing.LetGo();
+            if (_vaulting != null) _vaulting.LetGo();
+            if (_wallStick != null) _wallStick.LetGo();
+        }
+
+        /// <summary>
+        /// The body is no longer the flight gear's (limp, seated, on a ladder): its own Tick, which is not reached then, is all that puts out
+        /// its flame and sound and levels the body, so both are done here. A body that came down leaning got up leaning.
+        /// </summary>
+        private void EndTheFlight()
+        {
+            if (EquippedFlightGear == null)
+            {
+                return;
+            }
+            if (EquippedFlightGear.IsFlying)
+            {
+                _locomotion.SettleAnimatorToIdle();
+            }
+            EquippedFlightGear.StopThrustEffects();
+            EquippedFlightGear.ResetTilt();
         }
 
         private void OnDestroy()
@@ -453,9 +492,14 @@ namespace CityX.Character
             // from player.gd's own input handling.
             //
             // A SEAT OWNS THE FRAME THE SAME WAY: PlayerSitting reads E and the movement keys only to stand the body up again.
+            // Whoever sits down rests all the same: health, mana, breath and the spells' cooldowns come back.
+            float deltaTime = Time.deltaTime;
+            TickRecovery(deltaTime);
             if (_seatedCar != null || _onASeat)
             {
-                LetGoOfTheTrigger(Time.deltaTime);
+                _vitals?.TickStamina(false, deltaTime);
+                LetGoOfTheTrigger(deltaTime);
+                EndTheFlight();
                 return;
             }
 
@@ -465,24 +509,11 @@ namespace CityX.Character
                 _isBreakdancing = false;
             }
 
-            float deltaTime = Time.deltaTime;
-            if (_vitals != null)
-            {
-                _vitals.TickHitstun(deltaTime);
-                _vitals.TickMana(deltaTime);
-                _vitals.TickHealthRegen(deltaTime);
-            }
             if (_melee != null)
             {
                 _melee.Tick(deltaTime);
             }
             SoulsSword?.Tick(deltaTime);
-            _fireballCaster?.Tick(deltaTime);
-            _iceShards?.Tick(deltaTime);
-            _arcaneOrb?.Tick(deltaTime);
-            _arcaneBarrier?.Tick(deltaTime);
-            _poisonBreath?.Tick(deltaTime);
-            _swordWave?.Tick(deltaTime);
 
             // DEATH IS POLLED HERE, NOT EVENT-DRIVEN -- see GrabCarry's own
             // doc comment for why an OnEnable subscription to
@@ -528,37 +559,13 @@ namespace CityX.Character
                 // walks, and any foot that came down would still be heard.
                 _audio?.SilenceFootsteps();
                 LetGoOfTheTrigger(deltaTime);
-
-                // SAME REASONING, FOR THE JETPACK -- Bug report:
-                // "when your using jetpack and crash into a surface and
-                // ragdoll, the jetpack also turns off even if your holding
-                // space." EquippedFlightGear.Tick (the only place that stops
-                // its own flame/thrust audio) is never reached again while
-                // this branch keeps returning early below, so holding
-                // Space through the crash would otherwise leave the flame
-                // burning and the thrust loop playing over a body that
-                // is not flying anywhere any more.
-                EquippedFlightGear?.StopThrustEffects();
-
-                // Bug report: "im still getting up at an angle when
-                // i ragdoll." Jetpack.Tick is the only thing that ever eases
-                // the body's own flight lean back toward upright, and it
-                // never runs while this branch keeps returning early -- so
-                // whatever lean was baked in at the exact instant of the
-                // crash used to sit there completely frozen through the
-                // whole limp ragdoll AND the entire get-up clip,
-                // several frames longer than it took the player to actually
-                // regain control. See ResetTilt's own doc comment for the
-                // full reasoning; called every frame while limp (same as
-                // StopThrustEffects just above) rather than once, so it also
-                // catches a jetpack that gets equipped mid-ragdoll.
-                EquippedFlightGear?.ResetTilt();
+                EndTheFlight();   // every frame, not once: a jetpack can be put on while lying there
                 bool roped = _grappleSwing != null && _grappleSwing.IsRoped;   // Space lets go of the rope, so it flips nobody up the same frame
-                if (roped && !IsHeld)
+                if (roped && !KeysAreTaken)
                 {
                     TickRopedSwing(controls, deltaTime);   // the rope's controls while the body hangs limp from it (GrappleSwing.Rope.cs)
                 }
-                else if (!IsHeld)
+                else if (!KeysAreTaken)
                 {
                     TickHookWhileDown(controls);
                 }
@@ -613,7 +620,7 @@ namespace CityX.Character
                     // SPACE GETS A BODY THAT IS DOWN BACK UP: once it has been down a second, from anywhere, with a flip (Saints Row IV's Ninja
                     // Reflexes, docs/RECOVERY.md; everyone's since 2026-11-28, owner: "space to recover after ragdolled for a sec should be apart of
                     // the base moveset"); else, once it has lain still a while, with the get-up.
-                    if (!IsHeld && !roped && controls.Jump.Pressed)
+                    if (!KeysAreTaken && !roped && controls.Jump.Pressed)
                     {
                         if (!(_ragdoll.LimpSeconds >= Ragdoll.RecoverAfterSeconds && _ragdoll.Recover(transform.forward)) && _ragdoll.CanStandUp)
                         {
@@ -704,8 +711,8 @@ namespace CityX.Character
                 return;
             }
 
-            // A MENU HAS THE KEYS (PlayerInputReader.Holds.cs): the body goes on with none read.
-            if (IsHeld)
+            // A MENU HAS THE KEYS, or the body is frozen solid (PlayerInputReader.Holds.cs): it goes on with none read.
+            if (KeysAreTaken)
             {
                 TickHeld(deltaTime);
                 return;
@@ -1434,30 +1441,49 @@ namespace CityX.Character
                 _wasJetpackCrashing = false;
             }
 
-            // AFTER the move, so grounded and height are this frame's, not the
-            // previous one's. Checking before would measure the fall one frame
-            // short and let a lethal drop land as a survivable one.
-            if (_vitals != null)
-            {
-                // Deep water breaks a fall: the fall is measured from where the body is in it (PlayerLocomotion.WaterBreaksFall).
-                if (_locomotion.WaterBreaksFall)
-                {
-                    _vitals.ResetFallTracking(transform.position.y);
-                }
-                float fallDamage =
-                    _vitals.TickFallDamage(_locomotion.IsGrounded, transform.position.y);
-                if (fallDamage > 0.0f)
-                {
-                    // Only a landing that actually HURT. A drop inside the safe
-                    // distance deals nothing and makes no noise, which is what
-                    // keeps the sound meaning something rather than firing on
-                    // every hop off a kerb.
-                    _audio?.PlayFallImpact();
-                }
-            }
+            TickTheFall();
 
             _audio?.UpdateFootsteps(
                 _locomotion.CurrentSpeed > 0.01f, _locomotion.IsGrounded, _locomotion.IsSprinting);
+        }
+
+        /// <summary>What comes back by itself, whatever has the body: health, mana, the stun and the dodge running out, the spells' cooldowns.</summary>
+        private void TickRecovery(float deltaTime)
+        {
+            if (_vitals != null)
+            {
+                _vitals.TickHitstun(deltaTime);
+                _vitals.TickMana(deltaTime);
+                _vitals.TickHealthRegen(deltaTime);
+            }
+            _fireballCaster?.Tick(deltaTime);
+            _iceShards?.Tick(deltaTime);
+            _arcaneOrb?.Tick(deltaTime);
+            _arcaneBarrier?.Tick(deltaTime);
+            _poisonBreath?.Tick(deltaTime);
+            _swordWave?.Tick(deltaTime);
+        }
+
+        /// <summary>
+        /// The fall, watched and paid for on landing. AFTER the body's move, so grounded and height are this frame's: before it, the fall is
+        /// measured one frame short and a lethal drop can land as a survivable one.
+        /// </summary>
+        private void TickTheFall()
+        {
+            if (_vitals == null)
+            {
+                return;
+            }
+            // Deep water breaks a fall: the fall is measured from where the body is in it (PlayerLocomotion.WaterBreaksFall).
+            if (_locomotion.WaterBreaksFall)
+            {
+                _vitals.ResetFallTracking(transform.position.y);
+            }
+            // Only a landing that hurt is heard, not every hop off a kerb.
+            if (_vitals.TickFallDamage(_locomotion.IsGrounded, transform.position.y) > 0.0f)
+            {
+                _audio?.PlayFallImpact();
+            }
         }
 
         /// <summary>

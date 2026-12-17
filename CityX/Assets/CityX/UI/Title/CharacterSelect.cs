@@ -139,6 +139,8 @@ namespace CityX.UI
         public void Show(Mode mode)
         {
             _mode = mode;
+            _shownOnFrame = Time.frameCount;
+            _padOnButtons = false;
             if (ListPanel != null) ListPanel.SetActive(mode == Mode.List);
             if (CreatePanel != null) CreatePanel.SetActive(mode == Mode.Creating);
             if (ConfirmPanel != null) ConfirmPanel.SetActive(mode == Mode.Confirming);
@@ -314,6 +316,12 @@ namespace CityX.UI
         private void Refuse(string why)
         {
             Debug.LogWarning($"CityX: {why}");
+            // A character just drawn: said in the creator, which is what is on the screen, with the drawing still there.
+            if (Title != null && Title.Showing == TitleScreen.Panel.Creator && Title.CreatorPanel.TryGetComponent(out CreatorOverlays creator))
+            {
+                creator.Refused(why);
+                return;
+            }
             if (EmptyNotice != null)
             {
                 _emptyText ??= EmptyNotice.text;

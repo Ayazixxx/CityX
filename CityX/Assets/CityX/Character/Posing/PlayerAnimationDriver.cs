@@ -374,11 +374,14 @@ namespace CityX.Character
         /// <summary>The enemy this body is a copy of has his weapon out (<see cref="WeaponDrawnName"/>, from the network).</summary>
         public event System.Action RemoteWeaponDrawn;
 
-        /// <summary>The names a hobo hurt is announced by, with a gun or otherwise, so hobos run by other machines take notice (StreetNews).</summary>
+        /// <summary>
+        /// The names a hobo hurt is announced by, with a gun or otherwise, so hobos run by other machines take notice (StreetNews); who did it
+        /// goes after them (HoboHurtNews).
+        /// </summary>
         public const string HoboShotName = "hobo_shot", HoboStruckName = "hobo_struck";
 
-        /// <summary>The hobo this body is a copy of was hurt (from the network); true with a gun.</summary>
-        public event System.Action<bool> RemoteHoboHurt;
+        /// <summary>The hobo this body is a copy of was hurt (from the network); true with a gun, and the client whose player did it (HoboHurtNews.Nobody when not said).</summary>
+        public event System.Action<bool, int> RemoteHoboHurt;
 
         /// <summary>The names an NPC is announced by as not to be talked to (hostile, or running), and as one that can be again.</summary>
         public const string TalkOverName = "talk_over", TalkAgainName = "talk_again";
@@ -541,9 +544,9 @@ namespace CityX.Character
                 RemoteWeaponDrawn?.Invoke();
                 return;
             }
-            if (stateName == HoboShotName || stateName == HoboStruckName)
+            if (HoboHurtNews.TryParse(stateName, out bool byGun, out int striker))
             {
-                RemoteHoboHurt?.Invoke(stateName == HoboShotName);
+                RemoteHoboHurt?.Invoke(byGun, striker);
                 return;
             }
             if (stateName == TalkOverName || stateName == TalkAgainName)

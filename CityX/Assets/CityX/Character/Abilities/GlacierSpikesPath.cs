@@ -117,5 +117,21 @@ namespace CityX.Character
 
         /// <summary>The ground's height under <paramref name="point"/>, read off the line where it passes beside it.</summary>
         public float HeightBeside(Vector3 point) => HeightAt(Vector3.Dot(point - Start, Direction));
+
+        /// <summary>
+        /// Whether the ice comes at a body whose feet are at <paramref name="feet"/>: nothing solid between its chest and the line beside it,
+        /// straight across or over the top. The crystals stand taller than a person, so a bank, a ledge or a low wall shelters nobody; the wall
+        /// of a house does.
+        /// </summary>
+        public bool Reaches(Vector3 feet, IGlacierGround ground)
+        {
+            float along = Mathf.Clamp(Vector3.Dot(feet - Start, Direction), 0.0f, Length);
+            Vector3 foot = Start + Direction * along;
+            foot.y = HeightAt(along);
+            Vector3 beside = foot + Vector3.up * BlowPath.ChestMetres;
+            Vector3 over = foot + Vector3.up * GlacierSpikesRules.ReachAbove;
+            Vector3 chest = feet + Vector3.up * BlowPath.ChestMetres;
+            return !Blocked(ground, beside, chest) || (!Blocked(ground, beside, over) && !Blocked(ground, over, chest));
+        }
     }
 }

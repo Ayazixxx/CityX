@@ -32,7 +32,8 @@ to you".
   so two end up on opposite sides of you.
 - **A clear line**: none of them swings or shoots while a packmate stands across the line to you. A Shoota steps sideways to clear it.
 - **No friendly fire**: a blow from one enemy on another does nothing (`DamageContext.Strike` asks `EnemyPack.AreAllies`). This includes a
-  swing a packmate stepped into and a stray bullet.
+  swing a packmate stepped into and a stray bullet, and in a session an enemy another player's machine runs (`EnemyPack.Copies`). Turns, room
+  and a clear line are only kept among the enemies one machine runs.
 - Alone, every enemy fights exactly as before.
 
 Enemies hostile to each other (and to you) come later. The pack then needs sides instead of "every enemy".

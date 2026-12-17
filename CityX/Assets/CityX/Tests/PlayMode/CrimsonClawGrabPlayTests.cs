@@ -58,6 +58,30 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>Killed, it lies about in pieces; taken out of the world, its pieces go with it.</summary>
+        [UnityTest]
+        public IEnumerator ItsPiecesGoWhenItIsTakenAway()
+        {
+            DamageContext.Strike(_claw, CrimsonClaw.MaxHealth * 10.0f, _player.transform.position, 0.0f, DamageKind.Physical, 0.0f, null, _player);
+            yield return null;
+            Assert.IsFalse(_claw.IsAlive, "setup: it lived");
+            Assert.AreEqual(3, Pieces(), "setup: its head and two claws");
+            EnemySession.Remove(_claw.gameObject);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, Pieces(), "its pieces are still lying in the street");
+        }
+
+        private static int Pieces()
+        {
+            int pieces = 0;
+            foreach (Grabbable loose in Object.FindObjectsByType<Grabbable>(FindObjectsSortMode.None))
+            {
+                pieces += loose.name == "CrimsonClawDebris" ? 1 : 0;
+            }
+            return pieces;
+        }
+
         [UnityTest]
         public IEnumerator ItCatchesHoldsAndThrowsThePlayerInFrontOfIt()
         {

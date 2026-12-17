@@ -137,6 +137,37 @@ namespace CityX.Character
                 _locomotion.WasCarried -= OnCarried;
                 _locomotion.WasCarried += OnCarried;
             }
+            var ragdoll = GetComponent<Ragdoll>();
+            if (ragdoll != null)
+            {
+                ragdoll.WentLimp -= LetGo;
+                ragdoll.WentLimp += LetGo;
+            }
+        }
+
+        /// <summary>
+        /// Thrown limp or killed on the wall or halfway over a ledge: it lets go where it is, with no push. Held on to, the climb went on
+        /// once the body was up again and took it back to the wall.
+        /// </summary>
+        public void LetGo()
+        {
+            if (!IsClimbing && !IsToppingOut)
+            {
+                return;
+            }
+            if (IsToppingOut)
+            {
+                IsToppingOut = false;
+                if (_animator != null)
+                {
+                    _animator.speed = _animatorSpeedBefore;
+                }
+                if (_controller != null)
+                {
+                    _controller.enabled = true;
+                }
+            }
+            EndClimb(false, 0.0f);
         }
 
         /// <summary>What the body stands on moved it (a monorail car): the wall it climbs and the ledge it pulls up on went with it.</summary>

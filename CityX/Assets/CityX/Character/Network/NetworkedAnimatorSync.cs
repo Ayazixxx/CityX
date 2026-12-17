@@ -67,13 +67,24 @@ namespace CityX.Character
         private static readonly int JumpTriggerParameter = Animator.StringToHash("Jump");
         private static readonly int DashTriggerParameter = Animator.StringToHash("Dash");
 
-        /// <summary>The yes-or-no part of the continuous state, as it travels: a bit each, in this order, and the push-up's phase above them.</summary>
+        /// <summary>The yes-or-no part of the continuous state, as it travels: a bit each, in this order, then that it flies, and the push-up's phase above them.</summary>
         private static readonly int[] StateFlags =
         {
             GroundedParameter, CrouchingParameter, ShieldRaisedParameter, AimingParameter, SwordEquippedParameter, Sword1HEquippedParameter,
             GunEquippedParameter, JetpackThrustingParameter, DancingParameter, BreakdancingParameter, ChargingJumpParameter,
         };
 
+        private static readonly int FlyingBit = 1 << StateFlags.Length;
+
+        private static readonly int PushUpPhaseShift = StateFlags.Length + 1;
+
+        /// <summary>
+        /// On another player's copy: its wearer is flying (a jetpack, wings). Told apart from the Animator's JetpackThrusting, which is the
+        /// flight's pose and gives way to an aim or a cast in the air, where the flame burns and the wings beat on.
+        /// </summary>
+        public bool IsFlying { get; private set; }
+
+        private PlayerInputReader _reader;
         private Animator _animator;
         private PlayerLocomotion _locomotion;
         private PlayerAnimationDriver _animationDriver;
@@ -87,6 +98,7 @@ namespace CityX.Character
             _animationDriver = GetComponent<PlayerAnimationDriver>();
             _climbing = GetComponent<PlayerClimbing>();
             _motion = GetComponent<NetworkedBodyMotion>();
+            _reader = GetComponent<PlayerInputReader>();
         }
 
         public override void OnStartNetwork()
@@ -499,7 +511,11 @@ namespace CityX.Character
 
         private int ReadFlags()
         {
-            int flags = _animator.GetInteger(PushUpPhaseParameter) << StateFlags.Length;
+            int flags = _animator.GetInteger(PushUpPhaseParameter) << PushUpPhaseShift;
+            if (_reader != null && _reader.EquippedFlightGear != null && _reader.EquippedFlightGear.IsFlying)
+            {
+                flags |= FlyingBit;
+            }
             for (int i = 0; i < StateFlags.Length; i++)
             {
                 if (_animator.GetBool(StateFlags[i]))
@@ -516,7 +532,8 @@ namespace CityX.Character
             {
                 _animator.SetBool(StateFlags[i], (flags & (1 << i)) != 0);
             }
-            _animator.SetInteger(PushUpPhaseParameter, flags >> StateFlags.Length);
+            IsFlying = (flags & FlyingBit) != 0;
+            _animator.SetInteger(PushUpPhaseParameter, flags >> PushUpPhaseShift);
         }
 
         // Unreliably, as the body's place is: said again a twentieth of a second later, a lost one is made good by the next, where a reliable

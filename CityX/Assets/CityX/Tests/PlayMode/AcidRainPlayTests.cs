@@ -136,6 +136,22 @@ namespace CityX.Tests
             Assert.AreEqual(1000.0f, outside.Health, 0.01f, "someone outside the storm was burned");
         }
 
+        /// <summary>A barrier raised under one's own storm is a collider the storm was never told to leave alone.</summary>
+        [UnityTest]
+        public IEnumerator WhatTheCasterRaisesInTheirOwnStormDoesNotLetItBurnThem()
+        {
+            Ground();
+            SparringDummy caster = Dummy(new Vector3(3, 0, 0));
+            AcidRainStorm storm = AcidRainStorm.Spawn(_prefab, Vector3.zero, 0, caster.GetComponentsInChildren<Collider>(), striker: caster.gameObject);
+            var barrier = new GameObject("Barrier");
+            barrier.transform.SetParent(caster.transform, false);
+            barrier.AddComponent<BoxCollider>();
+            Physics.SyncTransforms();
+            yield return null;
+            Run(storm, 6.0f);
+            Assert.AreEqual(1000.0f, caster.Health, 0.01f, "the storm burned its caster through their own barrier");
+        }
+
         [UnityTest]
         public IEnumerator AnotherPlayersStormOnThisMachineBurnsNothingAndEveryStormEnds()
         {

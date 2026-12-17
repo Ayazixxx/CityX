@@ -344,6 +344,34 @@ namespace CityX.Tests
         // --- held items ---
 
         [UnityTest]
+        public IEnumerator AJetpacksCopyIsSeenToFlyWhileItsWearerAims()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            Assert.IsTrue(_aOnA.GetComponent<Inventory>().EquipItemId(ItemRegistry.Jetpack, _aOnA.gameObject), "the jetpack could not be equipped on player A");
+            var reader = _aOnA.GetComponent<PlayerInputReader>();
+            reader.enabled = false;   // the gear is ticked here: the reader, on its feet, would land it
+            IFlightGear gear = reader.EquippedFlightGear;
+            Assert.IsNotNull(gear, "setup: the jetpack is not the reader's flight gear");
+            var copy = _aOnB.GetComponent<NetworkedAnimatorSync>();
+            // (Aiming, the body has the aim's pose: the flight's own parameter is off the whole time.)
+            yield return WaitUntil(() =>
+            {
+                gear.Tick(new FlightInput { ThrustHeld = true, Airborne = true }, Time.deltaTime);
+                return copy.IsFlying;
+            }, "player A's copy to be seen flying");
+            Assert.IsFalse(_aOnB.GetComponentInChildren<Animator>().GetBool("JetpackThrusting"), "setup: the copy has the flight's pose, so this proves nothing");
+            yield return WaitUntil(() =>
+            {
+                gear.StopThrustEffects();
+                return !copy.IsFlying;
+            }, "player A's copy to be seen landed");
+#else
+            yield break;
+#endif
+        }
+
+        [UnityTest]
         public IEnumerator AHeldSwordAndABackJetpackShowOnAnotherPlayersCopyAndGoWhenPutAway()
         {
 #if UNITY_EDITOR

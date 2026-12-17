@@ -57,8 +57,8 @@ The first slice of the design in `docs/GAME_DESIGN.md` (Hobos). Not in it yet: o
 - **Random hair is for any NPC** (owner, 2026-12-02: "we are making theses sytems to be reused"): `RandomHair` takes a list of hairstyles, a gradient of
   one or more evenly spaced colours, or both, and rolls them from the NPC's persona, so nothing is sent and every screen shows the same. A character
   built by `DuelistBuilder` gets it by `Recipe.HairStyles` / `HairColours`; a hobo look by a line in `HairStylesOf` / `HairColoursOf`.
-- **Hit one** and he fights back: whoever is nearest when he is hurt (the one who hit him, nearly always). He fights with the
-  swordsman's mind (guards, dashes, punishes) and the weapon's own moves, as the player swings it.
+- **Hit one** and he fights back, at those who hit him and nobody else: with them dead or gone he goes for no bystander, though he stays in his mood (no
+  talk) and turns on them again should they come back. Other machines are told who hit him (`HoboHurtNews`). He fights with the swordsman's mind (guards, dashes, punishes) and the weapon's own moves, as the player swings it.
 - **As the weapon in his hand is fought with** (owner, 2026-12-02: "make chain users use jump attacks and also add that to the chain users movesets
   ingame", "make knife users go for backstabs if the opportunity is open"): the weapon he holds decides his style (`DuelistStyle.ForWeapon`), so one who
   trades his changes it. With a **chain** he keeps further off, has no guard, and now and then jumps in from a little outside his reach and brings the

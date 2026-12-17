@@ -15,6 +15,17 @@ namespace CityX.UI
             Cursor.visible = true;
         }
 
+        /// <summary>
+        /// Free still, whoever has captured it since (a page opened over this one or before it, closing): it is then captured again at the end.
+        /// </summary>
+        public void StayFree()
+        {
+            if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                Free();
+            }
+        }
+
         public void Restore()
         {
             if (_wasCaptured)

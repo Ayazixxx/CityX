@@ -63,20 +63,17 @@ namespace CityX.Weapons
         {
             bool alive = _vitals == null || !_vitals.IsDead;
             bool beaming = held && alive && _feed.Draw(_vitals, ArcaneBeamRules.ManaPerSecond, deltaTime);
-            Vector3 from = tip != null ? tip.position : transform.position + Vector3.up * 1.8f;
-            Vector3 direction = PlayerInputReader.CrosshairDirection(from, eye, look, transform);
-            if (beaming && !IsBeaming)
-            {
-                Begin(tip, from, direction);
-            }
-            else if (!beaming && IsBeaming)
+            if (!beaming)
             {
                 End();
-            }
-            if (!IsBeaming)
-            {
                 SpellTicks.Rest(ref _sinceTick, deltaTime, ArcaneBeamRules.TickSeconds);
                 return;
+            }
+            Vector3 from = StaffItem.ShotFrom(this, tip);
+            Vector3 direction = PlayerInputReader.CrosshairDirection(from, eye, look, transform);
+            if (!IsBeaming)
+            {
+                Begin(tip, from, direction);
             }
             _locomotion?.HoldStaffOut();
             Burn(from, direction, deltaTime);
@@ -185,8 +182,9 @@ namespace CityX.Weapons
                 return;
             }
             _locomotion?.HoldStaffOut();
-            bool lands = FirstHit(tip.position, _remoteDirection, transform, out Vector3 end, out _);
-            _remoteBeam?.Aim(tip.position, end, lands, Time.deltaTime);
+            Vector3 from = StaffItem.ShotFrom(this, tip);
+            bool lands = FirstHit(from, _remoteDirection, transform, out Vector3 end, out _);
+            _remoteBeam?.Aim(from, end, lands, Time.deltaTime);
         }
 
         /// <summary>Another player's beam, on this copy of their staff: running and pointing where they point it, their staff held out, stopping with theirs.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CityX.Character
@@ -446,8 +447,10 @@ namespace CityX.Character
                 Vector3 toward = toTarget / Mathf.Max(distance, 1e-3f);
                 Vector3 round = Vector3.Cross(Vector3.up, toward) * -EnemyPack.CrowdSide(transform, _target.transform.position);
                 Vector3 inOut = distance < WaitMetres - 0.5f ? -toward : Vector3.zero;
-                Vector3 drift = Vector3.ClampMagnitude(round * 0.5f + inOut + EnemyPack.Separation(transform), 1.0f);
-                transform.position += drift * WaitSpeed * deltaTime;
+                Vector3 drift = Vector3.ClampMagnitude(round * 0.5f + inOut + EnemyPack.Separation(transform), 1.0f) * (WaitSpeed * deltaTime);
+                Vector3 backOrForth = Vector3.Project(drift, toward);
+                MoveUpToAWall(backOrForth);
+                MoveUpToAWall(drift - backOrForth);   // (apart: its back to a wall, it still drifts along it)
                 TurnTowards(_target.transform.position, TurnDegreesPerSecond * deltaTime);
             }
         }
@@ -484,7 +487,19 @@ namespace CityX.Character
             }
             Vector3 ahead = transform.forward;
             ahead.y = 0.0f;
-            transform.position += ahead.normalized * (speed * deltaTime);
+            MoveUpToAWall(ahead.normalized * (speed * deltaTime));
+        }
+
+        /// <summary>Half its width, metres: no nearer a wall than this as it waits or presses in, since no body of its own would stop it.</summary>
+        private const float HalfWidthMetres = 0.45f * ModelScale;
+
+        private void MoveUpToAWall(Vector3 step)
+        {
+            Vector3 reach = step + step.normalized * HalfWidthMetres;
+            if (!Sight.SolidBetween(transform.position, transform.position + reach, transform, null))
+            {
+                transform.position += step;
+            }
         }
 
         /// <summary>Waiting its turn (another of the pack is attacking), it hovers out about here, metres: just out of its reach.</summary>
@@ -803,6 +818,13 @@ namespace CityX.Character
 
         private void OnDestroy()
         {
+            foreach (GameObject piece in _pieces)
+            {
+                if (piece != null)
+                {
+                    Destroy(piece);   // what it fell into lies there as long as any other body does (docs/MOB_SPAWNING.md)
+                }
+            }
             if (_eyes == null)
             {
                 return;
@@ -900,6 +922,8 @@ namespace CityX.Character
             SpawnRagdollPieces();
         }
 
+        private readonly List<GameObject> _pieces = new List<GameObject>(3);
+
         /// <summary>
         /// Detaches Body and both claw pivots into 3 independent Rigidbody
         /// debris pieces -- Transform.SetParent's own keepWorldTransform (true) is
@@ -938,9 +962,10 @@ namespace CityX.Character
         /// pickup works on the debris, same as any other loose Rigidbody in
         /// this project.
         /// </summary>
-        private static GameObject MakeRagdollBody(Vector3 position, Quaternion rotation)
+        private GameObject MakeRagdollBody(Vector3 position, Quaternion rotation)
         {
             var body = new GameObject("CrimsonClawDebris");
+            _pieces.Add(body);
             body.transform.SetPositionAndRotation(position, rotation);
             Rigidbody rb = body.AddComponent<Rigidbody>();
             rb.linearDamping = RagdollLinearDamp;

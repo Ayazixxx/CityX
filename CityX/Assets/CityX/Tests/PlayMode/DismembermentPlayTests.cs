@@ -144,6 +144,21 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator ABodyClearedAwayInPiecesTakesItsCutSkinWithIt()
+        {
+            GameObject body = Body(Vector3.zero);
+            yield return Stand(body);
+            Mesh whole = BodySurface.Skin(body.transform).sharedMesh;
+            Kill(body, BonePoint(body, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 0.5f), 60.0f, edged: true);
+            Mesh cut = BodySurface.Skin(body.transform).sharedMesh;
+            Assert.AreNotSame(whole, cut, "setup: the skin was not cut");
+
+            Object.Destroy(body);
+            yield return null;
+            Assert.IsTrue(cut == null, "the cut skin is still in memory");
+        }
+
+        [UnityTest]
         public IEnumerator ABluntOverkillBurstsTheHeadIntoGore()
         {
             GameObject body = Body(Vector3.zero);

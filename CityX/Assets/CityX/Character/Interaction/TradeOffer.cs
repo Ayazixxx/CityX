@@ -19,6 +19,45 @@ namespace CityX.Character
         /// <summary>The most on either side of one trade (the server refuses more).</summary>
         public const int MostASide = 20;
 
+        /// <summary>The most different things on either side: the window has a tile for each, so nothing is given away unseen.</summary>
+        public const int MostKindsASide = 12;
+
+        /// <summary>One tile of the window: so many of one thing.</summary>
+        public readonly struct Stack
+        {
+            public readonly string Token;
+
+            /// <summary>What he uses it for, or null (NpcGear.UsesOf).</summary>
+            public readonly string Use;
+
+            public readonly int Count;
+
+            /// <summary>Where the first of them stands in the list the stacks were made of.</summary>
+            public readonly int First;
+
+            public Stack(string token, string use, int count, int first)
+            {
+                Token = token;
+                Use = use;
+                Count = count;
+                First = first;
+            }
+        }
+
+        /// <summary><paramref name="items"/> a stack to a kind, in the order each first comes; two used differently are two kinds.</summary>
+        public static List<Stack> Stacks(IList<string> items, IList<string> uses = null)
+        {
+            var stacks = new List<Stack>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                string token = items[i], use = uses?[i];
+                int at = stacks.FindIndex(stack => stack.Token == token && stack.Use == use);
+                if (at < 0) stacks.Add(new Stack(token, use, 1, i));
+                else stacks[at] = new Stack(token, use, stacks[at].Count + 1, stacks[at].First);
+            }
+            return stacks;
+        }
+
         public bool IsEmpty => Yours.Count == 0 && Theirs.Count == 0;
 
         public void Clear()
@@ -52,12 +91,15 @@ namespace CityX.Character
             return left;
         }
 
-        /// <summary>Puts the <paramref name="index"/>-th of <paramref name="have"/> that is not offered yet on that side. False if there is none.</summary>
+        /// <summary>
+        /// Puts the <paramref name="index"/>-th of <paramref name="have"/> that is not offered yet on that side. False if there is none, or no room.
+        /// </summary>
         public bool Put(IList<string> have, int index, bool yours)
         {
             List<string> side = yours ? Yours : Theirs;
             List<string> left = NotOffered(have, side);
-            if (index < 0 || index >= left.Count || side.Count >= MostASide)
+            if (index < 0 || index >= left.Count || side.Count >= MostASide
+                || !side.Contains(left[index]) && Stacks(side).Count >= MostKindsASide)
             {
                 return false;
             }

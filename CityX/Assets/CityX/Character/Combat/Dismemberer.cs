@@ -132,6 +132,15 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>The meshes a cut made are not the renderers' to take with them: a body cleared away in pieces left its skin in memory for good.</summary>
+        private void OnDestroy()
+        {
+            foreach (var (_, _, kept) in _cut)
+            {
+                Destroy(kept);
+            }
+        }
+
         private void OnCorpseStruck(Blow blow)
         {
             StrikeCorpse(blow, _vitals.MaxHealth);

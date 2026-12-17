@@ -99,6 +99,30 @@ namespace CityX.Tests
             Assert.AreEqual(0, shoota.RoundsFired, "he shot at someone he could not see");
         }
 
+        /// <summary>Two players: he shoots the one he sees, not a nearer one behind a wall; and the one who hurts him, not a nearer one who does nothing.</summary>
+        [UnityTest]
+        public IEnumerator HeGoesForTheOneHeSeesAndForTheOneWhoHurtHim()
+        {
+            (ShootaBrain shoota, PlayerVitals far) = Stage(15.0f);
+            shoota.Target = null;   // he looks for himself
+            GameObject nearObject = Object.Instantiate(Load(PlayerPath), new Vector3(-6.0f, 0.05f, 3.0f), Quaternion.identity);
+            _made.Add(nearObject);
+            var near = nearObject.GetComponent<PlayerVitals>();
+            near.InfiniteHealth = true;
+            GameObject wall = Box(new Vector3(-3.0f, 2.5f, 1.5f), new Vector3(0.5f, 5.0f, 8.0f));
+            Physics.SyncTransforms();
+            yield return Seconds(1.5f);
+            Assert.AreEqual(far, shoota.Target, "he is after the one behind the wall, with another in plain sight");
+
+            Object.DestroyImmediate(wall);
+            Physics.SyncTransforms();
+            yield return Seconds(1.5f);
+            Assert.AreEqual(near, shoota.Target, "setup: the nearer one, now in sight, is not his target");
+            DamageContext.Strike(shoota.GetComponent<PlayerVitals>(), 1.0f, far.transform.position, 0.0f, DamageKind.Physical, 0.0f, null, far.gameObject);
+            yield return Seconds(1.5f);
+            Assert.AreEqual(far, shoota.Target, "shot by the one further off, he went on at the one who did nothing");
+        }
+
         [UnityTest]
         public IEnumerator HurtHeRunsBehindACrateAndOutOfRoundsHeReloadsInCover()
         {

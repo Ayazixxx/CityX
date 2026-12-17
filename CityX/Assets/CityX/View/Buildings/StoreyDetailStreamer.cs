@@ -35,13 +35,27 @@ namespace CityX.View
         private readonly MeshBuffer _buffer = new MeshBuffer();
         private readonly List<CityMeshBuilder.RoomGlow> _glows = new List<CityMeshBuilder.RoomGlow>();
 
+        /// <summary>The storeys standing whose mesh is to be made again (a door of theirs was moved).</summary>
+        private readonly List<long> _again = new List<long>();
+
+        /// <summary>The buildings with no storey left whose lift's cabin still stands, because other storeys of theirs are on their way.</summary>
+        private readonly List<int> _emptied = new List<int>();
+
         /// <summary>The storey being worked out off the main thread, or null.</summary>
         private Job _job;
+
+        /// <summary>A storey that stands has a new mesh: its building, its storey, and the doors the mesh was made without (they were swinging).</summary>
+        internal event System.Action<int, int, int[]> Remeshed;
 
         /// <summary>A storey on its way: its walls worked out, then (its mesh made on the main thread) its collider cooked.</summary>
         private sealed class Job
         {
             public long Key;
+
+            /// <summary>The storey stands already: it is given the new mesh and nothing else of it changes.</summary>
+            public bool Again;
+
+            public int[] Without;
             public Task Work;
             public MeshArrays Arrays;
             public readonly List<CityMeshBuilder.RoomGlow> Glows = new List<CityMeshBuilder.RoomGlow>();
@@ -62,7 +76,7 @@ namespace CityX.View
         public int BuiltCount => _built.Count;
 
         /// <summary>Whether a storey is still wanted or on its way.</summary>
-        public bool Busy => _job != null || _wanted.Count > 0;
+        public bool Busy => _job != null || _wanted.Count > 0 || _again.Count > 0;
 
         /// <summary>Whether a storey of a building has its walls built now.</summary>
         public bool IsBuilt(int building, int floor) => _built.ContainsKey(Key(building, floor));
@@ -82,7 +96,7 @@ namespace CityX.View
 
         private void Update()
         {
-            if (Time.unscaledTime < _nextLook && _wanted.Count == 0)
+            if (Time.unscaledTime < _nextLook && !Busy)
             {
                 return;
             }
@@ -104,11 +118,18 @@ namespace CityX.View
         {
             if (_job == null)
             {
+                // A moved door first: somebody is waiting to walk through it.
+                while (_again.Count > 0 && _job == null)
+                {
+                    long key = _again[0];
+                    _again.RemoveAt(0);
+                    if (_built.ContainsKey(key)) _job = Begin(key, true);
+                }
                 while (_wanted.Count > 0 && _job == null)
                 {
                     long key = _wanted[_wanted.Count - 1];
                     _wanted.RemoveAt(_wanted.Count - 1);
-                    if (!_built.ContainsKey(key)) _job = Begin(key);
+                    if (!_built.ContainsKey(key)) _job = Begin(key, false);
                 }
                 return;
             }
@@ -123,9 +144,9 @@ namespace CityX.View
                 _job = null;
                 return;
             }
-            if (_built.ContainsKey(job.Key))
+            if (_built.ContainsKey(job.Key) != job.Again)
             {
-                Abandon();   // built at once meanwhile (BuildAround)
+                Abandon();   // built at once meanwhile (BuildAround), or dropped before its new mesh came
                 return;
             }
             int building = (int)(job.Key >> 10), floor = (int)(job.Key & 1023);
@@ -140,19 +161,24 @@ namespace CityX.View
                 }
             }
             _job = null;
+            if (job.Again)
+            {
+                Swap(_built[job.Key], job.Mesh);
+                Remeshed?.Invoke(building, floor, job.Without);
+                return;
+            }
             _built[job.Key] = Stand(building, floor, job.Mesh, job.Arrays.Triangles.Length > 0, job.Glows);
         }
 
-        private Job Begin(long key)
+        private Job Begin(long key, bool again)
         {
-            var job = new Job { Key = key };
             int floor = (int)(key & 1023);
             BuildingSite site = _world.Plan.Buildings[(int)(key >> 10)];
-            int[] swinging = RoomDoorSwings.Of(_city).SwingingOn((int)(key >> 10), floor).ToArray();
+            var job = new Job { Key = key, Again = again, Without = RoomDoorSwings.Of(_city).SwingingOn((int)(key >> 10), floor).ToArray() };
             job.Work = Task.Run(() =>
             {
                 var buffer = new MeshBuffer();
-                CityMeshBuilder.BuildStorey(site, floor, buffer, job.Glows, swinging);
+                CityMeshBuilder.BuildStorey(site, floor, buffer, again ? null : job.Glows, job.Without);
                 job.Arrays = ArraysOf(buffer);
             });
             return job;
@@ -234,6 +260,41 @@ namespace CityX.View
             {
                 Drop(key);
             }
+            LetCabinsGo();
+        }
+
+        /// <summary>
+        /// The lifts' cabins of the buildings with no storey built, wanted or on its way go. Not as their last storey is dropped: a lift carries its
+        /// rider past every storey that is built in one go, and the cabin is all there is under their feet until the storeys up there stand.
+        /// </summary>
+        private void LetCabinsGo()
+        {
+            for (int i = _emptied.Count - 1; i >= 0; i--)
+            {
+                int building = _emptied[i];
+                bool stands = HasStorey(_built.Keys, building);
+                if (!stands && HasStorey(_wanted, building))
+                {
+                    continue;
+                }
+                _emptied.RemoveAt(i);
+                if (!stands)
+                {
+                    LiftView.Of(_city).BuildingDropped(building);
+                }
+            }
+        }
+
+        private static bool HasStorey(IEnumerable<long> storeys, int building)
+        {
+            foreach (long key in storeys)
+            {
+                if ((int)(key >> 10) == building)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void Build(int most)
@@ -293,18 +354,21 @@ namespace CityX.View
         }
 
         /// <summary>
-        /// Builds a storey's mesh again where it stands (a door of it was moved), keeping the object: its lights stay lit and its lift's
-        /// doors where they are.
+        /// Has a storey's mesh made again where it stands (a door of it was moved), off the main thread as the storey was: <see cref="Remeshed"/>
+        /// says when it is there. The object is kept: its lights stay lit and its lift's doors where they are. A storey still on its way may have
+        /// read the door before it moved: it is made again as soon as it stands.
         /// </summary>
         internal void Remesh(int building, int floor)
         {
-            if (!_built.TryGetValue(Key(building, floor), out GameObject storey) || storey == null)
+            long key = Key(building, floor);
+            if ((_built.ContainsKey(key) || _job != null && _job.Key == key) && !_again.Contains(key))
             {
-                return;
+                _again.Add(key);
             }
-            _buffer.Clear();
-            CityMeshBuilder.BuildStorey(_world.Plan.Buildings[building], floor, _buffer, null, RoomDoorSwings.Of(_city).SwingingOn(building, floor));
-            Mesh mesh = MeshOf(_buffer, storey.name);
+        }
+
+        private static void Swap(GameObject storey, Mesh mesh)
+        {
             var filter = storey.GetComponent<MeshFilter>();
             Destroy(filter.sharedMesh);
             filter.sharedMesh = mesh;
@@ -351,15 +415,11 @@ namespace CityX.View
                     Destroy(storey.GetComponent<MeshFilter>().sharedMesh);
                     Destroy(storey);
                 }
+                _again.Remove(key);
                 int building = (int)(key >> 10);
-                bool more = false;
-                foreach (long other in _built.Keys)
+                if (!_emptied.Contains(building) && !HasStorey(_built.Keys, building))
                 {
-                    more |= (int)(other >> 10) == building;
-                }
-                if (!more)
-                {
-                    LiftView.Of(_city).BuildingDropped(building);   // nothing of it is near any more: its lift's cabin goes too
+                    _emptied.Add(building);
                 }
             }
         }
@@ -378,6 +438,8 @@ namespace CityX.View
                 Drop(key);
             }
             _wanted.Clear();
+            _again.Clear();
+            LetCabinsGo();
         }
 
         private void OnDestroy()

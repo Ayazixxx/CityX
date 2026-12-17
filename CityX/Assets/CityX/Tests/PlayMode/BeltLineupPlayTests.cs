@@ -205,6 +205,25 @@ namespace CityX.Tests
             Assert.AreEqual(1, CityX.Wearables.GarmentSets.Count - before, "the clothes were made a mesh more than once on the way to being dressed");
         }
 
+        /// <summary>The list opened and shut leaves nothing of its figures' skins behind: a texture made for a body does not go with the body by itself.</summary>
+        [UnityTest]
+        public IEnumerator ARowPutAwayTakesItsPaintedSkinsWithIt()
+        {
+            var paint = new BodyPaint(new Color(0.5f, 0.3f, 0.2f));
+            CharacterSave save = Character("Painted");
+            save.SetPaint(paint.Encode());
+            _lineup.Show(new List<CharacterSave> { save });
+            yield return null;
+            Material worn = BodySurface.Skin(_lineup.FigureAt(0).transform).sharedMaterial;
+            Texture atlas = worn.mainTexture;
+            Assert.IsNotNull(atlas, "setup: the figure has no paint");
+
+            _lineup.Clear();
+            yield return null;
+            Assert.IsTrue(atlas == null, "the painted skin is still in memory");
+            Assert.IsTrue(worn == null, "its material is still in memory");
+        }
+
         /// <summary>A saved character's hair colour is on the hair of their figure, not the default.</summary>
         [UnityTest]
         public IEnumerator ACharactersHairColourShowsOnTheirFigure()

@@ -109,7 +109,7 @@ namespace CityX.Weapons
                 return;
             }
             float size = Mathf.Lerp(1.0f, StaffMostSize, fraction);
-            Vector3 from = _tip != null ? _tip.position : transform.position + Vector3.up * 1.8f;
+            Vector3 from = StaffItem.ShotFrom(this, _tip);
             Vector3 forward = PlayerInputReader.CrosshairDirection(from, _eye, _look, transform);
             float spellPower = PlayerVitals.SpellPowerOf(_vitals);
             float penetration = _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;

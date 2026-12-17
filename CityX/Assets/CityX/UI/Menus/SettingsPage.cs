@@ -170,9 +170,26 @@ namespace CityX.UI
             SaveSettings();
         }
 
+        /// <summary>The controls are being set to what is on file: each tells its listener, which must not save the page half set.</summary>
+        private bool _loading;
+
+        /// <summary>The saved volume from the first sound on: the title's own page, which would apply it, sleeps until it is opened.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        public static void ApplySavedVolume()
+        {
+            AudioListener.volume = GameSettings.Load().MasterVolume;
+        }
+
         protected void LoadSettings()
         {
-            GameSettingsData data = GameSettings.Load();
+            _loading = true;
+            SetFromFile(GameSettings.Load());
+            _loading = false;
+            VoiceSettingsChanged();
+        }
+
+        private void SetFromFile(GameSettingsData data)
+        {
             _resolutionIndex = DisplaySettings.Clamp(data.ResolutionIndex);
 
             if (ResolutionLabel != null)
@@ -208,12 +225,14 @@ namespace CityX.UI
             // decides Screen.fullScreenMode.
             if (FullscreenToggle != null) FullscreenToggle.isOn = data.Fullscreen;
             else Screen.fullScreenMode = data.Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-
-            VoiceSettingsChanged();
         }
 
         private void SaveSettings()
         {
+            if (_loading)
+            {
+                return;
+            }
             string[] inputOptions = VoiceDeviceOptions.InputOptions();
             string[] outputOptions = VoiceDeviceOptions.OutputOptions();
             GameSettings.Save(new GameSettingsData

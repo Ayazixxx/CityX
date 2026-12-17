@@ -103,7 +103,8 @@ namespace CityX.UI
 
             if (!IsOpen)
             {
-                if (keyboard.enterKey.wasPressedThisFrame && !TypingFocus.HasTheKey)
+                // Not over a page that reads the keyboard (it would read what is typed), nor on the Enter that finished one (a graffiti).
+                if (keyboard.enterKey.wasPressedThisFrame && !TypingFocus.HasTheKey && PlayerInputReader.NoMenuReadsThisPress)
                 {
                     Open();
                 }

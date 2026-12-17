@@ -1,3 +1,4 @@
+using CityX.Character;
 using CityX.View;
 using CityX.World;
 using UnityEngine;
@@ -72,7 +73,7 @@ namespace CityX.UI
         public MapFrame Frame()
         {
             Rect rect = rectTransform.rect;
-            Vector3 p = Player != null ? Player.position : Vector3.zero;
+            Vector3 p = Player != null ? Ragdoll.PlaceOf(Player) : Vector3.zero;
             Transform view = ViewTransform;
             Vector3 forward = view != null ? view.forward : Vector3.forward;
             Rotation = MapFrame.RotationPuttingUp(new Vector2(forward.x, forward.z));
@@ -104,7 +105,7 @@ namespace CityX.UI
             {
                 MapPainter.DrawWaypoint(vh, frame, Waypoint.Point, WaypointSize, clampRadius: edge);
             }
-            MapPainter.DrawPlayer(vh, frame, Player.position, Player.forward, PlayerMarkerSize);
+            MapPainter.DrawPlayer(vh, frame, Ragdoll.PlaceOf(Player), Player.forward, PlayerMarkerSize);
             PlaceNorth(frame);
         }
 

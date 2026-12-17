@@ -785,13 +785,20 @@ namespace CityX.Character
             return found;
         }
 
-        /// <summary>The middle of a target's body -- what the camera should look at, not its feet.</summary>
-        private static Vector3 AimPoint(Transform target)
+        /// <summary>
+        /// The middle of a target's body -- what the camera should look at, not its feet. Thrown limp, its torso. (Not the controller's
+        /// bounds: a disabled collider's are an empty box at the world's origin.)
+        /// </summary>
+        public static Vector3 AimPoint(Transform target)
         {
+            if (Ragdoll.TryLimpTorso(target, out Vector3 torso))
+            {
+                return torso;
+            }
             var controller = target.GetComponentInChildren<CharacterController>();
             if (controller != null)
             {
-                return controller.bounds.center;
+                return controller.transform.TransformPoint(controller.center);
             }
             var collider = target.GetComponentInChildren<Collider>();
             return collider != null ? collider.bounds.center : target.position + Vector3.up;
@@ -811,7 +818,7 @@ namespace CityX.Character
             var damageable = LockedTarget != null ? LockedTarget.GetComponentInParent<IDamageable>() : null;
             bool playerDead = _vitals != null && _vitals.IsDead;
             float distance = Target != null && LockedTarget != null
-                ? Vector3.Distance(Target.position, LockedTarget.position)
+                ? Vector3.Distance(Ragdoll.PlaceOf(Target), Ragdoll.PlaceOf(LockedTarget))
                 : float.MaxValue;
 
             if (Target == null || LockedTarget == null || playerDead

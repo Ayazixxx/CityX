@@ -9,6 +9,9 @@ namespace CityX.View
     /// taken out of that mesh for the quarter second it swings, shown as a leaf of its own turning on its hinge, and built back in the
     /// other way when it gets there. A door moved on a storey that is not built swings nowhere: its storey is built with it as it is.
     ///
+    /// The storey's new mesh is made off the main thread, so each change of hands waits for it, as a balcony door's does
+    /// (BalconyDoorSlides): the leaf shows and starts as the mesh without the door lands, and goes as the one with it lands.
+    ///
     /// On the city's streamer, with what a player's hand does (RoomDoorInteractor) and what keeps a session's machines the same
     /// (Character.RoomDoorsNetwork).
     /// </summary>
@@ -23,6 +26,14 @@ namespace CityX.View
             public Transform Leaf;
             public Quaternion Shut;
             public float OpenDegrees, From, To, Elapsed;
+
+            /// <summary>The storey's mesh on screen has the door in it: the leaf is not shown.</summary>
+            public bool InTheMesh = true;
+
+            /// <summary>It is where it was going, and the storey's mesh is being made with it there.</summary>
+            public bool Arrived;
+
+            public float Share => Mathf.Lerp(From, To, Mathf.SmoothStep(0.0f, 1.0f, Mathf.Clamp01(Elapsed / SwingSeconds)));
         }
 
         private CityStreamer _city;
@@ -30,7 +41,7 @@ namespace CityX.View
         private readonly List<int> _scratch = new List<int>();
         private readonly MeshBuffer _buffer = new MeshBuffer();
 
-        /// <summary>How many doors are swinging now (for tests).</summary>
+        /// <summary>How many doors are swinging now or being built back in (for tests).</summary>
         public int Swinging => _swings.Count;
 
         public static RoomDoorSwings Of(CityStreamer city)
@@ -53,11 +64,16 @@ namespace CityX.View
         private void OnEnable()
         {
             RoomDoorState.Shared.Changed += OnMoved;
+            StoreyDetailStreamer.Of(_city).Remeshed += OnRemeshed;
         }
 
         private void OnDisable()
         {
             RoomDoorState.Shared.Changed -= OnMoved;
+            if (_city.TryGetComponent(out StoreyDetailStreamer storeys))
+            {
+                storeys.Remeshed -= OnRemeshed;
+            }
             foreach (Swing swing in _swings)
             {
                 Drop(swing);
@@ -65,13 +81,13 @@ namespace CityX.View
             _swings.Clear();
         }
 
-        /// <summary>The doors of a storey that are swinging now, which its mesh leaves out. The list is this object's own: read it at once.</summary>
+        /// <summary>The doors of a storey on their way, which its mesh leaves out. The list is this object's own: read it at once.</summary>
         internal List<int> SwingingOn(int building, int floor)
         {
             _scratch.Clear();
             foreach (Swing swing in _swings)
             {
-                if (swing.Building == building && swing.Floor == floor)
+                if (swing.Building == building && swing.Floor == floor && !swing.Arrived)
                 {
                     _scratch.Add(swing.Door);
                 }
@@ -83,8 +99,13 @@ namespace CityX.View
         {
             CityWorld world = _city != null ? _city.World : null;
             StoreyDetailStreamer storeys = _city != null ? StoreyDetailStreamer.Of(_city) : null;
-            if (world == null || building < 0 || building >= world.BuildingCount || !storeys.IsBuilt(building, floor))
+            if (world == null || building < 0 || building >= world.BuildingCount)
             {
+                return;
+            }
+            if (!storeys.IsBuilt(building, floor))
+            {
+                storeys.Remesh(building, floor);   // on its way, it may have read the door before this
                 return;
             }
             BuildingSite site = world.Building(building);
@@ -102,12 +123,34 @@ namespace CityX.View
             }
             else
             {
-                swing.From = Mathf.Lerp(swing.From, swing.To, Mathf.Clamp01(swing.Elapsed / SwingSeconds));   // turned back half way
+                swing.From = swing.Share;   // turned back on its way, from where it is
             }
             swing.To = open ? 1.0f : 0.0f;
             swing.Elapsed = 0.0f;
+            swing.Arrived = false;
             Turn(swing);
             storeys.Remesh(building, floor);   // without it, while it swings
+        }
+
+        /// <summary>A storey's new mesh is on screen; <paramref name="without"/>: the doors it was made without.</summary>
+        private void OnRemeshed(int building, int floor, int[] without)
+        {
+            for (int i = _swings.Count - 1; i >= 0; i--)
+            {
+                Swing swing = _swings[i];
+                if (swing.Building != building || swing.Floor != floor || swing.Leaf == null)
+                {
+                    continue;
+                }
+                swing.InTheMesh = System.Array.IndexOf(without, swing.Door) < 0;
+                if (swing.InTheMesh && swing.Arrived)
+                {
+                    _swings.RemoveAt(i);
+                    Drop(swing);   // built in where it stands: nothing is seen to change
+                    continue;
+                }
+                swing.Leaf.gameObject.SetActive(!swing.InTheMesh);
+            }
         }
 
         private Swing Begin(BuildingSite site, int floor, in RoomDoor door, Transform storey)
@@ -126,6 +169,7 @@ namespace CityX.View
             CityMeshBuilder.BuildRoomDoorLeaf(site, door, _buffer);
             go.AddComponent<MeshFilter>().sharedMesh = StoreyDetailStreamer.MeshOf(_buffer, go.name);
             go.AddComponent<MeshRenderer>().sharedMaterial = _city.StructureMaterial;
+            go.SetActive(false);
             return new Swing
             {
                 Building = site.Id, Floor = floor, Door = door.Index, Leaf = go.transform,
@@ -135,8 +179,7 @@ namespace CityX.View
 
         private static void Turn(Swing swing)
         {
-            float u = Mathf.SmoothStep(0.0f, 1.0f, Mathf.Clamp01(swing.Elapsed / SwingSeconds));
-            swing.Leaf.localRotation = Quaternion.AngleAxis(swing.OpenDegrees * Mathf.Lerp(swing.From, swing.To, u), Vector3.up) * swing.Shut;
+            swing.Leaf.localRotation = Quaternion.AngleAxis(swing.OpenDegrees * swing.Share, Vector3.up) * swing.Shut;
         }
 
         private void Update()
@@ -144,17 +187,23 @@ namespace CityX.View
             for (int i = _swings.Count - 1; i >= 0; i--)
             {
                 Swing swing = _swings[i];
-                swing.Elapsed += Time.deltaTime;
-                if (swing.Leaf == null || swing.Elapsed >= SwingSeconds)
+                if (swing.Leaf == null)
                 {
-                    // There (or its storey went): into the storey's mesh as it stands now.
+                    // Its storey went, and may have been begun again without it.
                     _swings.RemoveAt(i);
-                    Drop(swing);
                     StoreyDetailStreamer.Of(_city).Remesh(swing.Building, swing.Floor);
+                    continue;
                 }
-                else
+                if (swing.InTheMesh || swing.Arrived)
                 {
-                    Turn(swing);
+                    continue;
+                }
+                swing.Elapsed += Time.deltaTime;
+                Turn(swing);
+                if (swing.Elapsed >= SwingSeconds)
+                {
+                    swing.Arrived = true;
+                    StoreyDetailStreamer.Of(_city).Remesh(swing.Building, swing.Floor);   // with it, there
                 }
             }
         }

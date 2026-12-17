@@ -177,6 +177,7 @@ namespace CityX.UI
         private void OnDestroy()
         {
             Watch(null);
+            PadMenuSelection.LeaveTheControllerTo(this, false);
             if (_instance == this)
             {
                 _instance = null;
@@ -202,6 +203,7 @@ namespace CityX.UI
             }
             EnsureEventSystem();
             _root.SetActive(true);
+            PadMenuSelection.LeaveTheControllerTo(this, true);
             if (!_placedOnce)
             {
                 _placedOnce = true;
@@ -222,6 +224,7 @@ namespace CityX.UI
             }
             EndCarry(null);
             _root.SetActive(false);
+            PadMenuSelection.LeaveTheControllerTo(this, false);
             ClosedOnFrame = Time.frameCount;
             _focus.GiveBack(this, _input, _camera);
         }

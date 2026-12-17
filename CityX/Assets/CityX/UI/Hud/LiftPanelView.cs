@@ -114,6 +114,7 @@ namespace CityX.UI
             }
             _panel.gameObject.SetActive(true);
             _hold.Take(_body, this);
+            PadMenuSelection.LeaveTheControllerTo(this, true);
             Fill();
         }
 
@@ -123,6 +124,7 @@ namespace CityX.UI
             {
                 _panel.gameObject.SetActive(false);
                 _hold.Give();
+                PadMenuSelection.LeaveTheControllerTo(this, false);
             }
             _lift = null;
         }

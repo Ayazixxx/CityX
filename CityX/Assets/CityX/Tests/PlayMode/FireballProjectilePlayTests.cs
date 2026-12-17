@@ -47,7 +47,8 @@ namespace CityX.Tests
         [TearDown]
         public void TearDown()
         {
-            Object.DestroyImmediate(_fireballPrefab);
+            if (_fireballPrefab != null) Object.DestroyImmediate(_fireballPrefab);   // (a ball like any other: it may have gone out)
+            Time.timeScale = 1.0f;
         }
 
         private static IEnumerator WaitUntilDestroyedOrTimeout(GameObject target, float timeoutSeconds)
@@ -100,6 +101,22 @@ namespace CityX.Tests
             Assert.IsTrue(fireballObject == null, "the fireball should have destroyed itself on impact with terrain too");
 
             Object.DestroyImmediate(terrainObject);
+        }
+
+        /// <summary>It has no weight and no reach: shot at the sky it meets nothing, and flew on for as long as the game ran.</summary>
+        [UnityTest]
+        public IEnumerator ShotAtTheSkyItGoesOutInTheEnd()
+        {
+            GameObject ball = FireballProjectile.Spawn(_fireballPrefab, new Vector3(0.0f, 500.0f, 0.0f), Vector3.up * 20.0f, 0, null).gameObject;
+            Time.timeScale = 10.0f;
+            float flown = 0.0f;
+            while (ball != null && flown < FireballProjectile.LifetimeSeconds + 1.0f)
+            {
+                yield return null;
+                flown += Time.deltaTime;
+            }
+            Assert.IsTrue(ball == null, "a ball that met nothing is still flying");
+            Assert.Greater(flown, FireballProjectile.LifetimeSeconds - 1.0f, "it went out long before its time");
         }
 
         [UnityTest]

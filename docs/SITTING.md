@@ -6,7 +6,8 @@ Owner: "make it so you can press E to sit on chairs/couches/seats."
 - Look at a seat within reach: the prompt names it ("Bench", "Sofa", "Chair"...) with **[E] Sit**. E sits the body on it, turned the way
   the seat faces; a seat with no back (a block, a cube) is sat on from whichever of its sides is looked at.
 - **E again, a step or a jump** stands it up where it stood before. Knocked down or killed, it is off the seat.
-- While seated the body takes no other keys (no attacks, no items), as in a car. The camera still looks round.
+- While seated the body takes no other keys (no attacks, no items), as in a car. The camera still looks round. It rests: health, mana, stamina
+  and the spells' cooldowns come back as on foot, and a flight it sat down out of is over.
 - A seat somebody sits on is taken; a sofa seats two, a bench two, a long tree bed's seat one every 1.1 m.
 - **What is a seat.** Indoors (furniture, found or in a home; hold E still takes it): sofa, armchair, chair, toilet. Out of doors: park
   and street benches, cafe chairs (those round an umbrella table too), seat blocks, cube seats, picnic tables' benches, round benches,

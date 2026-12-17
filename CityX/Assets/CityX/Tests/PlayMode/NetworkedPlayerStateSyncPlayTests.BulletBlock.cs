@@ -138,7 +138,17 @@ namespace CityX.Tests
                     health = vitals.Health;
                     yield return Frames(30);   // the pistol's own pace between shots
                     Assert.IsTrue(pistol.Fire(eye, (chest - eye).normalized, true, _aOnA.gameObject), "the second shot did not fire");
-                    yield return WaitUntil(() => shownAmount > 0.0f, "the number of the bullet that came through to show on A's screen");
+                    turned = ricochet.Ricochets + ricochet.Dropped;
+                    float deadline = Time.realtimeSinceStartup + TimeoutSeconds;
+                    while (shownAmount <= 0.0f && Time.realtimeSinceStartup < deadline)
+                    {
+                        yield return null;
+                    }
+                    // Seen to fail about one full run in five and never alone: the message says which half of the way it was lost on.
+                    Assert.Greater(shownAmount, 0.0f, "the number of the bullet that came through never showed on A's screen: B lost " +
+                        $"{health - vitals.Health:0.##} health, its guard (up: {vitals.IsBlocking}) turned {ricochet.Ricochets + ricochet.Dropped - turned} aside, " +
+                        $"its copy stood {Vector3.Distance(_bOnA.transform.position + new Vector3(0.0f, 1.5f, 0.0f), chest):0.00} m from where A aimed, " +
+                        $"answers awaited {_bOnA.GetComponent<NetworkedDamage>().AwaitingAnswers}");
                     float took = health - vitals.Health;
                     Assert.Greater(took, 0.0f, "the bullet that came through the guard did nothing");
                     Assert.AreEqual(took, shownAmount, 0.01f, "A's number is not what B took");

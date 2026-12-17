@@ -8,7 +8,7 @@ namespace CityX.UI
     /// <summary>
     /// THE LOOT WINDOW (docs/LOOTING.md): what is in the drawer, cupboard or chest this machine's player has opened (LootSearcher), Skyrim's
     /// container menu in spirit -- the container's name, its items one to a row with the picked one marked, and the keys. Built in code on its own
-    /// canvas, hidden until something is opened. A click on a row takes that item.
+    /// canvas, hidden until something is opened. A click on a row takes that item. Of more than it has rows for it shows the ones round the pick.
     /// </summary>
     public sealed class LootWindowView : MonoBehaviour
     {
@@ -29,6 +29,7 @@ namespace CityX.UI
         private readonly Image[] _rowBacks = new Image[MaxRows];
         private LootSearcher _searcher;
         private float _nextLook;
+        private int _first;
 
         public bool Showing => _panel != null && _panel.activeSelf;
 
@@ -67,7 +68,7 @@ namespace CityX.UI
                 rect.offsetMax = new Vector2(-8.0f, -(44.0f + i * 24.0f));
                 _rowBacks[i] = rowObject.AddComponent<Image>();
                 int index = i;
-                rowObject.AddComponent<Button>().onClick.AddListener(() => _searcher?.TakeAt(index));
+                rowObject.AddComponent<Button>().onClick.AddListener(() => _searcher?.TakeAt(_first + index));
                 _rows[i] = UiKit.MakeText(rect, "Name", "", 15, Row);
                 UiKit.Stretch((RectTransform)_rows[i].transform);
                 ((RectTransform)_rows[i].transform).offsetMin = new Vector2(8.0f, 0.0f);
@@ -95,6 +96,9 @@ namespace CityX.UI
             rect.offsetMax = new Vector2(-left, -10.0f);
         }
 
+        /// <summary>Which of <paramref name="count"/> things the top row shows, so that the picked one is always on a row.</summary>
+        public static int FirstShown(int selected, int count) => Mathf.Clamp(selected - MaxRows / 2, 0, Mathf.Max(0, count - MaxRows));
+
         private void Update()
         {
             if (Time.unscaledTime >= _nextLook && (_searcher == null || _searcher.Current == null))
@@ -110,14 +114,16 @@ namespace CityX.UI
             _title.text = _searcher.Current.Label;
             // As tall as what is in it (one row at least, for "Empty").
             ((RectTransform)_panel.transform).sizeDelta = new Vector2(320.0f, 76.0f + Mathf.Clamp(list.Items.Count, 1, MaxRows) * 24.0f);
+            _first = FirstShown(list.Selected, list.Items.Count);
             for (int i = 0; i < MaxRows; i++)
             {
-                bool has = i < list.Items.Count;
+                int at = _first + i;
+                bool has = at < list.Items.Count;
                 _rowBacks[i].gameObject.SetActive(has || (i == 0 && list.IsEmpty));
                 if (has)
                 {
-                    bool picked = i == list.Selected;
-                    _rows[i].text = ItemToken.NameOf(list.Items[i]);
+                    bool picked = at == list.Selected;
+                    _rows[i].text = ItemToken.NameOf(list.Items[at]);
                     _rows[i].color = picked ? Picked : Row;
                     _rowBacks[i].color = picked ? PickedBack : RowBack;
                 }

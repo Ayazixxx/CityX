@@ -18,7 +18,9 @@ fast body drift metres past a soft limit). The load goes into the torso and not 
 ragdoll's arm is two bodies; the hand bone only ends the forearm), the body's whole weight came down the arm's two joints and the solver let
 them part by 30-45 cm. The arm holds the rope line instead: the forearm is pulled toward the hook every tick (`ArmReachAccel`), so the hand
 reaches up the rope the hook draws. PhysX swings the hanging body under its own gravity and the rope's pull. Nothing kinematic is ever moved
-and the root is never moved while the body is limp (a dynamic body's parent moving teleports it). `GrappleSwing.Rope.cs`.
+and the root is never moved while the body is limp (a dynamic body's parent moving teleports it). `GrappleSwing.Rope.cs`. So the root says
+nothing of where a limp body is: whoever draws, follows or aims at a body (the map, the gunmen, the lock-on, a train) asks `Ragdoll.PlaceOf` or
+`Ragdoll.TryLimpTorso`. And what had the body when it went limp (a wall, a ledge, a vault, a ladder) lets go on `Ragdoll.WentLimp`.
 
 ## A hook that works (2026-12-11)
 

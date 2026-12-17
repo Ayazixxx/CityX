@@ -18,11 +18,13 @@ namespace CityX.Net
         private readonly Dictionary<int, Action<CharacterReply>> _waiting = new Dictionary<int, Action<CharacterReply>>();
         private readonly Dictionary<int, List<CharacterSave>> _lists = new Dictionary<int, List<CharacterSave>>();
         private int _nextTicket = 1;
+        private bool _serverHasGone;
 
         public RemoteCharacterSource(NetworkManager manager)
         {
             _manager = manager;
             _manager.ClientManager.RegisterBroadcast<CharacterReply>(OnReply);
+            _manager.ClientManager.OnClientConnectionState += OnConnectionState;
         }
 
         public void Dispose()
@@ -30,6 +32,23 @@ namespace CityX.Net
             if (_manager != null)
             {
                 _manager.ClientManager.UnregisterBroadcast<CharacterReply>(OnReply);
+                _manager.ClientManager.OnClientConnectionState -= OnConnectionState;
+            }
+        }
+
+        /// <summary>The server has gone: it answers nothing any more, so whatever waits for it is told no, as is all that is asked from now on.</summary>
+        private void OnConnectionState(ClientConnectionStateArgs args)
+        {
+            if (args.ConnectionState != LocalConnectionState.Stopped)
+            {
+                return;
+            }
+            _serverHasGone = true;
+            var waiting = new List<KeyValuePair<int, Action<CharacterReply>>>(_waiting);
+            _waiting.Clear();
+            foreach (KeyValuePair<int, Action<CharacterReply>> question in waiting)
+            {
+                question.Value(new CharacterReply { Ticket = question.Key });
             }
         }
 
@@ -54,12 +73,17 @@ namespace CityX.Net
             Ask(CharacterRequest.Save, JsonUtility.ToJson(character), reply => SavesOnTheWay--, adminEdited);
         }
 
-        /// <summary>Saves sent that the server has not said it has.</summary>
+        /// <summary>Saves sent that the server has not said it has, and may yet.</summary>
         public int SavesOnTheWay { get; private set; }
 
         private void Ask(string kind, string payload, Action<CharacterReply> answered, bool adminEdited = false)
         {
             int ticket = _nextTicket++;
+            if (_serverHasGone)
+            {
+                answered(new CharacterReply { Ticket = ticket });
+                return;
+            }
             _waiting[ticket] = answered;
             _manager.ClientManager.Broadcast(new CharacterRequest { Ticket = ticket, Kind = kind, PlayerKey = PlayerKey.Local, Payload = payload, AdminEdited = adminEdited });
         }

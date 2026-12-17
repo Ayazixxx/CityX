@@ -256,7 +256,7 @@ namespace CityX.Character
         private void LetGoInTheAir()
         {
             IsVaulting = false;
-            _cooldown = 0.25f;
+            _cooldown = AgainAfterSeconds;
             transform.rotation = _yaw;
             if (_controller != null)
             {

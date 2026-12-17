@@ -99,10 +99,16 @@ namespace CityX.Character
         /// <summary>How far from the dropper's body a drop may start, metres (its hand, and a killing blow's fling).</summary>
         public const float DropReachMetres = 8.0f;
 
+        /// <summary>The same for a thing that is thrown to lie where it lands (a brick, a rock): as far as a throw off a roof goes, metres.</summary>
+        public const float ThrownDropReachMetres = 60.0f;
+
         /// <summary>How far from where it was dropped a player's body may be to pick it up, metres (it tumbles, and lands a little differently on each machine).</summary>
         public const float TakeReachMetres = 12.0f;
 
-        /// <summary>How far along the ground from where it was let go an item may have come to rest, metres: it falls, it does not fly across town.</summary>
+        /// <summary>
+        /// How far along the ground from where it was let go an item may have come to rest, metres, past what its own speed carried it while it fell:
+        /// it falls, it does not fly across town.
+        /// </summary>
         public const float FallDriftMetres = 30.0f;
 
         public const float MaxSpeed = 40.0f;
@@ -187,11 +193,20 @@ namespace CityX.Character
 
         // ---- this machine, through the relay ----
 
-        /// <summary>The high half is this client's own (its id + 1), so ids from different machines never meet; the low half counts.</summary>
+        /// <summary>
+        /// The high half is this client's own (its id + 1), so ids from different machines never meet; the low half counts, past whatever still lies
+        /// here under this client's number: the number may have been another player's before, or this one's on an earlier visit.
+        /// </summary>
         public long NewId()
         {
             int client = Session != null && Session.ClientManager.Connection != null ? Session.ClientManager.Connection.ClientId : 0;
-            return ((long)(client + 1) << 32) | (uint)++_counter;
+            long id;
+            do
+            {
+                id = ((long)(client + 1) << 32) | (uint)++_counter;
+            }
+            while (Target.Has(id));
+            return id;
         }
 
         public void SendDrop(ItemDrop drop)
@@ -215,11 +230,12 @@ namespace CityX.Character
 
         private void OnDropAtServer(NetworkConnection sender, ItemDropMessage message, Channel channel)
         {
-            if (sender == null || IdOwner(message.Id) != sender.ClientId || _lying.ContainsKey(message.Id))
+            if (sender == null || IdOwner(message.Id) != sender.ClientId)
             {
                 return;
             }
-            if (!Acceptable(message) || !Near(sender, message.Position, DropReachMetres) || !_rate.Allow(sender.ClientId, Time.unscaledTime))
+            if (_lying.ContainsKey(message.Id) || !Acceptable(message) || !Near(sender, message.Position, ReachFor(message.ItemId))
+                || !_rate.Allow(sender.ClientId, Time.unscaledTime))
             {
                 // Told, or it lies on the dropper's screen as a ghost that can never be picked up (bug hunt M11): there it stays theirs alone.
                 Session.ServerManager.Broadcast(sender, new ItemDropRefusedMessage { Id = message.Id });
@@ -251,7 +267,7 @@ namespace CityX.Character
                 Session.ServerManager.Broadcast(sender, new ItemTakenMessage { Id = request.Id, TakerClientId = -1 });
                 return;
             }
-            bool nearWhereItFell = CouldHaveFallenTo(drop.Position, request.At) && Near(sender, request.At, TakeReachMetres);
+            bool nearWhereItFell = CouldHaveFallenTo(drop.Position, request.At, drop.Velocity) && Near(sender, request.At, TakeReachMetres);
             if (!nearWhereItFell && !Near(sender, drop.Position, TakeReachMetres))
             {
                 // Asked for from across the city. Told, or it stays "asked for" on their machine and they can never pick it up.
@@ -264,12 +280,25 @@ namespace CityX.Character
             Session.ServerManager.Broadcast(new ItemTakenMessage { Id = request.Id, TakerClientId = sender.ClientId });
         }
 
-        /// <summary>Whether an item let go at <paramref name="released"/> could have come to rest at <paramref name="at"/>: not above it, nor far off to one side.</summary>
-        public static bool CouldHaveFallenTo(Vector3 released, Vector3 at)
+        /// <summary>
+        /// Whether an item let go at <paramref name="released"/> with <paramref name="velocity"/> could have come to rest at <paramref name="at"/>: not
+        /// above it, nor further off to one side than that speed carries it on the way down.
+        /// </summary>
+        public static bool CouldHaveFallenTo(Vector3 released, Vector3 at, Vector3 velocity = default)
         {
-            var along = new Vector2(at.x - released.x, at.z - released.z);
-            return WireChecks.Finite(at) && along.magnitude <= FallDriftMetres && at.y <= released.y + TakeReachMetres;
+            if (!WireChecks.Finite(at) || at.y > released.y + TakeReachMetres)
+            {
+                return false;
+            }
+            float gravity = -Physics.gravity.y;
+            float fall = Mathf.Max(0.0f, released.y - at.y);
+            float fallSeconds = (velocity.y + Mathf.Sqrt(velocity.y * velocity.y + 2.0f * gravity * fall)) / gravity;
+            float carried = new Vector2(velocity.x, velocity.z).magnitude * fallSeconds;
+            return new Vector2(at.x - released.x, at.z - released.z).magnitude <= FallDriftMetres + carried;
         }
+
+        /// <summary>How far from its dropper's body a drop of <paramref name="itemId"/> may start, metres.</summary>
+        public static float ReachFor(string itemId) => ThrowingStoneKinds.IsStone(itemId) ? ThrownDropReachMetres : DropReachMetres;
 
         private void OnStateRequestAtServer(NetworkConnection sender, ItemDropStateRequest request, Channel channel)
         {

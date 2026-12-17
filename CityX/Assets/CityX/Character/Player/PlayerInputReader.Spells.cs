@@ -184,12 +184,12 @@ namespace CityX.Character
                 // hand that isnt holding a weapon"), straight at what the crosshair is on: the palm sits far off the camera's line (the left
                 // one most), so aiming at a point a fixed way ahead missed beside anything nearer or farther (owner, 2026-11-16: "the fireball
                 // doesnt go towards where your crosshair is pointed its off a bit").
-                origin = _locomotion.CastPalmPoint(CrosshairAim(aimSource));
+                origin = BlowPath.OnThisSideOfAWall(chest, _locomotion.CastPalmPoint(CrosshairAim(aimSource)), transform);
                 direction = CrosshairDirection(origin, aimSource.position, aimSource.forward, transform);
                 return;
             }
             Vector3 aimPoint = CrosshairPoint(chest, aimSource.position, aimSource.forward, transform);
-            origin = _locomotion.PointWandNow(aimPoint);
+            origin = BlowPath.OnThisSideOfAWall(chest, _locomotion.PointWandNow(aimPoint), transform);
             Vector3 toAim = aimPoint - origin;
             direction = toAim.sqrMagnitude > 0.0001f ? toAim.normalized : aimSource.forward;
         }

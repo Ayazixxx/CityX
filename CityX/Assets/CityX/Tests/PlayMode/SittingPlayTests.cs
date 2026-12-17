@@ -221,6 +221,34 @@ namespace CityX.Tests
             yield return null;
             thing.Use(third);
             Assert.IsFalse(third.GetComponent<PlayerSitting>().IsSeated, "a third sat on a sofa of two");
+            if (third.GetComponent<Inventory>() == null) third.AddComponent<Inventory>();
+
+            // Nor is it taken up from under them, by who may take it, till both have stood up.
+            var asked = new Asked();
+            IHomeRelay before = Homes.Relay;
+            Homes.Relay = asked;
+            try
+            {
+                thing.Hold(third);
+                _sitting.Stand();
+                thing.Hold(third);
+                Assert.AreEqual(0, asked.Count, "furniture somebody sits on was taken up");
+                theirs.Stand();
+                thing.Hold(third);
+                Assert.AreEqual(1, asked.Count, "an empty sofa cannot be taken up");
+            }
+            finally
+            {
+                Homes.Relay = before;
+            }
+        }
+
+        /// <summary>Counts what is asked of the homes, and answers nothing.</summary>
+        private sealed class Asked : IHomeRelay
+        {
+            public int Count;
+
+            public void Ask(HomeRequest request, System.Action<HomeReply> answered) => Count++;
         }
     }
 }

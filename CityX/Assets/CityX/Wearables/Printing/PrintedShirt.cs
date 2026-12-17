@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CityX.Core;
 using UnityEngine;
 
@@ -70,11 +71,14 @@ namespace CityX.Wearables
                 read.ReadPixels(new Rect(0, 0, TextureSize, TextureSize), 0, 0, false);
                 read.Apply(false);
                 Color32[] cloth = read.GetPixels32();
-                for (int i = 0; i < cloth.Length; i++)
+                Parallel.For(0, TextureSize, row =>
                 {
-                    Color32 c = cloth[i];
-                    texels[i] = new Color32((byte)(c.r * tint.r), (byte)(c.g * tint.g), (byte)(c.b * tint.b), 255);
-                }
+                    for (int i = row * TextureSize; i < (row + 1) * TextureSize; i++)
+                    {
+                        Color32 c = cloth[i];
+                        texels[i] = new Color32((byte)(c.r * tint.r), (byte)(c.g * tint.g), (byte)(c.b * tint.b), 255);
+                    }
+                });
                 return texels;
             }
             finally

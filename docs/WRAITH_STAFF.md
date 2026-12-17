@@ -35,11 +35,13 @@ off of it not too much just enough that it is noticeable in the dark": a point l
 ## The summon
 
 A click (left button) with the staff summons a Wraith 2.5 m ahead of you for 40 mana (`WraithSummonCaster`), while none of yours is about:
-one at a time; when it dies (or you do) another can be summoned.
+one at a time; when it dies (or you do) another can be summoned. Online the server may refuse (too many enemies about) without a word: when
+none has come after the wait, the mana is given back (`SummonWait`).
 
 The summoned Wraith is the same Wraith on your side (`Wraith.Summon.cs`):
 
-- **Follows you:** it keeps to your right shoulder, a little behind, at up to 8 m/s, and is with you again at once if left 40 m behind.
+- **Follows you:** it keeps to your right shoulder, a little behind, at up to 8 m/s, and is with you again at once if left 40 m behind. It stays on your floor: never
+  more than 2 m above or below you, through a ceiling if need be, and beside you in the air.
 - **Fights for you:** it hunts the nearest enemy within 16 m of you (an enemy pack's member: Crimson Claw, swordsman, Shoota, giant; or a
   wild Wraith), with its own lunge and bite (30, then 6 every 0.45 s). Unlike a wild one it goes straight in from any side (an enemy
   fighting it always turns to face it, so waiting for its back it would only circle: `WraithHunt.Bold`), and rests only 2 s between bites

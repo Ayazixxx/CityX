@@ -64,6 +64,18 @@ namespace CityX.UI
         private bool _creating;
         private int _inspectWhenThere = -1;
 
+        /// <summary>A controller has gone up to the buttons (CREATE NEW, the bin, the pencil): its A is theirs, until the belt is rolled again.</summary>
+        private bool _padOnButtons;
+
+        /// <summary>The frame the row, the card or a question last came up on: the press that brought it up does not also choose on it.</summary>
+        private int _shownOnFrame = -1;
+
+        /// <summary>
+        /// A controller's A is this screen's own: it chooses the character in the middle, and plays the one whose card is up. With nobody on the
+        /// belt, a delete asked about or the creator up, the buttons have it as in every menu (PadMenuSelection).
+        /// </summary>
+        public bool ReadsTheController => !_padOnButtons && !_creating && (_mode == Mode.Inspecting || _mode == Mode.List && _line != null && NearestCharacter() >= 0);
+
         /// <summary>The row's motion, or null before the server has answered.</summary>
         public BeltLine Line => _line;
 
@@ -118,6 +130,7 @@ namespace CityX.UI
         private void OnDisable()
         {
             CloseTheRedraw();
+            PadMenuSelection.LeaveTheControllerTo(this, false);
             ViewFrom(0.0f);
             if (Intro != null)
             {
@@ -292,10 +305,20 @@ namespace CityX.UI
             Keyboard keyboard = Keyboard.current;
             Gamepad pad = Gamepad.current;
             int push = Push(keyboard, pad);
-            bool choose = (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
-                          || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            bool choose = _shownOnFrame != Time.frameCount
+                          && ((keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+                              || (pad != null && pad.buttonSouth.wasPressedThisFrame && ReadsTheController));
 
             bool rolling = _mode == Mode.List && !_creating && _line != null;
+            if (GameControls.Now.NavUp.Pressed)
+            {
+                _padOnButtons = true;
+            }
+            if (rolling && push != 0)
+            {
+                _padOnButtons = false;
+            }
+            PadMenuSelection.LeaveTheControllerTo(this, ReadsTheController);
             if (_line != null)
             {
                 _line.Push(rolling ? push : 0);

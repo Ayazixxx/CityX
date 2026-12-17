@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace CityX.Wearables
@@ -67,7 +68,8 @@ namespace CityX.Wearables
         /// <summary>
         /// Lays <paramref name="picture"/> (rows bottom up) over a square texture of <paramref name="size"/> texels already holding the cloth,
         /// centred at <paramref name="centreUv"/>, <paramref name="widthUv"/> wide, upright; only inside <paramref name="piece"/>, so nothing
-        /// spills onto the texture's other pieces (a sleeve, the other side). Its transparency lets the cloth through.
+        /// spills onto the texture's other pieces (a sleeve, the other side). Its transparency lets the cloth through. Its rows are shared out
+        /// among the processor's cores: on one, a shirt's two sides held the game up for a fifth of a second as its wearer appeared.
         /// </summary>
         public static void Overlay(Color32[] texels, int size, Color32[] picture, int pictureWidth, int pictureHeight, Vector2 centreUv, float widthUv,
             Rect piece)
@@ -77,13 +79,13 @@ namespace CityX.Wearables
             float bottom = Mathf.Max(centreUv.y - heightUv * 0.5f, piece.yMin), top = Mathf.Min(centreUv.y + heightUv * 0.5f, piece.yMax);
             int x0 = Mathf.Max(0, Mathf.FloorToInt(left * size)), x1 = Mathf.Min(size - 1, Mathf.CeilToInt(right * size));
             int y0 = Mathf.Max(0, Mathf.FloorToInt(bottom * size)), y1 = Mathf.Min(size - 1, Mathf.CeilToInt(top * size));
-            for (int y = y0; y <= y1; y++)
+            Parallel.For(y0, y1 + 1, y =>
             {
                 float v = (y + 0.5f) / size;
                 float up = (v - centreUv.y) / heightUv + 0.5f;
                 if (up < 0.0f || up > 1.0f || !InRange(v, piece.yMin, piece.yMax))
                 {
-                    continue;
+                    return;
                 }
                 for (int x = x0; x <= x1; x++)
                 {
@@ -101,7 +103,7 @@ namespace CityX.Wearables
                     Color cloth = texels[y * size + x];
                     texels[y * size + x] = Color.Lerp(cloth, new Color(ink.r, ink.g, ink.b, 1.0f), ink.a);
                 }
-            }
+            });
         }
 
         private static bool InRange(float value, float min, float max) => value >= min && value <= max;

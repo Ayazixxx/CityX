@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using CityX.Character;
 using CityX.Weapons;
 using CityX.World;
@@ -162,10 +163,41 @@ namespace CityX.Tests
             Assert.IsTrue(onA.GetComponent<SwordsmanBrain>().enabled, "the owner's swordsman has no brain running");
             Assert.IsFalse(onB.GetComponent<SwordsmanBrain>().enabled, "the other player's copy runs a brain of its own");
             Assert.IsNotNull(onB.GetComponentInChildren<SwordWeapon>(), "the copy holds no sword");
+            Assert.IsTrue(EnemyPack.Copies.Contains(onB.transform), "B's own enemies would strike the copy: it is not on their side");
+            Assert.IsTrue(EnemyPack.Members.Contains(onA.transform));
 
             // Moved by its owner: the copy follows.
             onA.transform.position += new Vector3(3.0f, 0.0f, 0.0f);
             yield return WaitUntil(() => Vector3.Distance(onA.transform.position, onB.transform.position) < 0.05f, "the copy to follow the owner's enemy");
+#else
+            Assert.Ignore("needs the editor to load the networked prefabs.");
+            yield break;
+#endif
+        }
+
+        /// <summary>The poison ticks on the poisoner's machine, against a copy; the kill is the owner's to see, and the poisoner's to be paid for, once.</summary>
+        [UnityTest]
+        public IEnumerator PoisonThatKillsAnEnemyAnotherMachineRunsPaysThePoisonerOnce()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            yield return StartEnemyNetworks();
+            NetworkObject onA = null, onB = null;
+            yield return SpawnFromA("swordsman", new Vector3(0.0f, 0.0f, 6.0f), (a, b) => { onA = a; onB = b; });
+            var real = onA.GetComponent<PlayerVitals>();
+            var copy = onB.GetComponent<PlayerVitals>();
+            onA.GetComponent<SwordsmanBrain>().enabled = false;
+            real.TakeDamage(real.Health - 1.0f);
+
+            PoisonEffect poison = PoisonEffect.Apply(onB.gameObject, 6.0f, 10.0f, caster: _bOnB.gameObject);
+            Assert.IsNotNull(poison);
+            poison.Tick(2.0f);   // several ticks on their way at once: one kills
+            yield return WaitUntil(() => real.IsDead, "B's poison to kill A's swordsman");
+            Assert.AreEqual(_bOnA.gameObject, real.LastStruckBy, "A's swordsman does not know who poisoned him");
+            yield return WaitUntil(() => _enemyNetworks[2].CreditedXp > 0, "B to be paid the kill");
+            yield return WaitUntil(() => copy.IsDead, "B's copy to fall");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(real.XpRewardOnDeath, _enemyNetworks[2].CreditedXp, "B was not paid the swordsman's XP once");
 #else
             Assert.Ignore("needs the editor to load the networked prefabs.");
             yield break;
@@ -269,17 +301,16 @@ namespace CityX.Tests
             var carriedOnB = onB.GetComponent<CarriedLoot>();
             yield return WaitUntil(() => onA.GetComponent<NpcPersona>().Settled && onB.GetComponent<NpcPersona>().Settled, "him to be dressed on both machines");
             const string spare = Items.GlassBottleKinds.Classic;
-            int at = carriedOnA.Count(spare);
-            Assert.Greater(at, 1, "the bottle hobo carries no spares");
-            Assert.AreEqual(at, carriedOnB.Count(spare));
-            carriedOnA.Spend(spare);   // two gone on the machine that runs him, with nothing thrown for B to see
-            carriedOnA.Spend(spare);
-            yield return WaitUntil(() => carriedOnB.Count(spare) == at - 2, "B's copy of him to carry what he carries");
+            int at = carriedOnA.Count(spare);   // (one to three, at random)
+            Assert.Greater(at, 0, "the bottle hobo carries no spares");
+            yield return WaitUntil(() => carriedOnB.Count(spare) == at, "B's copy of him to carry as many");
+            carriedOnA.Spend(spare);   // one gone on the machine that runs him, with nothing thrown for B to see
+            yield return WaitUntil(() => carriedOnB.Count(spare) == at - 1, "B's copy of him to carry what he carries");
 
             onA.GetComponent<PlayerVitals>().TakeDamage(10000.0f);
             var lootOnB = onB.GetComponent<CorpseLoot>();
             yield return WaitUntil(() => lootOnB.Container != null, "his body to be searchable on B's machine");
-            Assert.AreEqual(at - 2, lootOnB.Container.Items.FindAll(id => id == spare).Count, "B's view of his body lists bottles he no longer had");
+            Assert.AreEqual(at - 1, lootOnB.Container.Items.FindAll(id => id == spare).Count, "B's view of his body lists bottles he no longer had");
 #else
             Assert.Ignore("needs the editor to load the networked prefabs.");
             yield break;

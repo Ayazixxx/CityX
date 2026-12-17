@@ -890,10 +890,9 @@ namespace CityX.UI
         /// <summary>The pointer stays free under the death screen: a menu open as they died, closed after, put back the pointer it had found captured.</summary>
         private void LateUpdate()
         {
-            if (DeathScreen != null && DeathScreen.activeSelf && _bound != null && _bound.IsDead && Cursor.lockState == CursorLockMode.Locked)
+            if (DeathScreen != null && DeathScreen.activeSelf && _bound != null && _bound.IsDead)
             {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                _cursor.StayFree();
             }
         }
 
@@ -905,6 +904,7 @@ namespace CityX.UI
             if (_bound != null)
             {
                 _bound.Revive();
+                GameControls.AScreenHasClosed();
             }
         }
     }

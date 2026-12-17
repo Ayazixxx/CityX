@@ -17,6 +17,12 @@ namespace CityX.Wearables
     {
         private static readonly Dictionary<(Mesh body, byte[] mask), Mesh> Made = new Dictionary<(Mesh, byte[]), Mesh>();
 
+        /// <summary>
+        /// The masks met, by what is in them. Every copy of a garment comes out of its prefab with arrays of its own, and the cuts are known by
+        /// the array: without this each body dressed cut a skin for itself, and it was kept for good.
+        /// </summary>
+        private static readonly Dictionary<int, List<byte[]>> Met = new Dictionary<int, List<byte[]>>();
+
         /// <summary>The masks combined for several garments worn at once, kept so the same set cuts the same mesh again.</summary>
         private static readonly List<(byte[][] masks, byte[] combined)> Combined = new List<(byte[][], byte[])>();
 
@@ -201,12 +207,40 @@ namespace CityX.Wearables
             var masks = new List<byte[]>();
             foreach ((byte[] mask, int madeFor) in garments)
             {
-                if (mask != null && Fits(bodyTriangles, mask, madeFor) && !masks.Contains(mask))
+                if (mask == null || !Fits(bodyTriangles, mask, madeFor))
                 {
-                    masks.Add(mask);
+                    continue;
+                }
+                byte[] known = FirstLike(mask);
+                if (!masks.Contains(known))
+                {
+                    masks.Add(known);
                 }
             }
             return masks.Count == 0 ? null : masks.Count == 1 ? masks[0] : Union(masks);
+        }
+
+        /// <summary>The first mask met with the same bits: one array for every copy of a garment.</summary>
+        private static byte[] FirstLike(byte[] mask)
+        {
+            int hash = mask.Length;
+            foreach (byte bits in mask)
+            {
+                hash = unchecked(hash * 31 + bits);
+            }
+            if (!Met.TryGetValue(hash, out List<byte[]> alike))
+            {
+                Met[hash] = alike = new List<byte[]>(1);
+            }
+            foreach (byte[] met in alike)
+            {
+                if (met == mask || System.MemoryExtensions.SequenceEqual<byte>(met, mask))
+                {
+                    return met;
+                }
+            }
+            alike.Add(mask);
+            return mask;
         }
 
         /// <summary>Counted, not read: reading the body's triangles copied a megabyte of them for every garment put on.</summary>

@@ -63,6 +63,7 @@ namespace CityX.Weapons
         private bool _hasAimPoint;
         private Collider[] _ignore;
         private PlayerVitals _vitals;
+        private Ragdoll _ragdoll;
         private PlayerAnimationDriver _driver;
         private Animator _animator;
         private AudioSource _audio;
@@ -90,12 +91,18 @@ namespace CityX.Weapons
         public void Bind()
         {
             _vitals = GetComponent<PlayerVitals>();
+            _ragdoll = GetComponent<Ragdoll>();
             _driver = GetComponent<PlayerAnimationDriver>();
             _animator = GetComponentInChildren<Animator>();
         }
 
         public void Tick(float deltaTime)
         {
+            // A bullet or a jet of water kills or throws down with no stagger to cut the scream short.
+            if ((_vitals != null && _vitals.IsDead) || (_ragdoll != null && _ragdoll.IsLimp))
+            {
+                Interrupt();
+            }
             if (_cooldown > 0.0f)
             {
                 _cooldown -= deltaTime;
@@ -188,7 +195,7 @@ namespace CityX.Weapons
             Vector3 spawnAt = mouth + direction * SpawnForwardOffset;
             // A spell: Spell Power makes the poison stronger (2% a point, 2026-10-14).
             float spellPower = PlayerVitals.SpellPowerOf(_vitals);
-            PoisonGasCloud.Spawn(CloudPrefab, spawnAt, direction * CloudSpeed, spellPower, _ignore);
+            PoisonGasCloud.Spawn(CloudPrefab, spawnAt, direction * CloudSpeed, spellPower, _ignore, caster: gameObject);
             PlayHiss();
             Fired?.Invoke(new AbilityEvent(0, spawnAt, direction, CloudSpeed));
         }

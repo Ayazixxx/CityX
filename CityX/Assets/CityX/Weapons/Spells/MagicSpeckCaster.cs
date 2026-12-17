@@ -73,20 +73,25 @@ namespace CityX.Weapons
             {
                 return;
             }
-            Vector3 head = tip != null ? tip.position : transform.position + Vector3.up * 1.8f;
             bool wand = _locomotion != null && _locomotion.Wand != null;
+            bool shoots = _ready <= 0.0f && (held || _buffered > 0.0f);
+            if (!shoots && !(held && wand))
+            {
+                return;
+            }
+            Vector3 head = StaffItem.ShotFrom(this, tip);
             if (held && wand)
             {
                 // Held, the wand stays pointed between shots, following the crosshair.
                 _locomotion.HoldWandOut(PlayerInputReader.CrosshairPoint(head, eye, look, transform));
             }
-            if (_ready > 0.0f || (!held && _buffered <= 0.0f))
+            if (!shoots)
             {
                 return;
             }
 
             Vector3 aimPoint = PlayerInputReader.CrosshairPoint(head, eye, look, transform);
-            Vector3 from = wand ? _locomotion.PointWandNow(aimPoint) : head;
+            Vector3 from = wand ? BlowPath.OnThisSideOfAWall(HealingBeamCaster.ChestOf(this), _locomotion.PointWandNow(aimPoint), transform) : head;
             Vector3 direction = aimPoint - from;
             direction = direction.sqrMagnitude > 1e-4f ? direction.normalized : look.normalized;
             // Cast Speed shoots it faster, as it does every staff's shots.

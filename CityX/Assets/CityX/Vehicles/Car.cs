@@ -194,7 +194,7 @@ namespace CityX.Vehicles
             // exact "works like an RC car" bug its own comment describes:
             // a car with nobody in it should not respond to a bystander's
             // WASD at all.
-            if (_driver != null && !_transitioning)
+            if (_driver != null && !_transitioning && !PlayerInputReader.AnyHeld)   // (what is typed in the chat does not steer)
             {
                 // WASD or the left stick steers and drives; on a controller the triggers drive too (RT on, LT back), and A is the handbrake.
                 GameControls controls = GameControls.Now;
@@ -365,7 +365,7 @@ namespace CityX.Vehicles
                 return;
             }
 
-            if (!GameControls.Now.Interact.Pressed)
+            if (!InteractKey.Pressed)
             {
                 return;
             }

@@ -116,7 +116,8 @@ flying, is streamed to every copy (RagdollMirror).
 
 It steers round walls (`NpcSteering`) but never round the body it chases: the player read as a wall to the steering's probe, 6.6 m long at
 chest height, so it sidestepped one way and back while it faced each way it stepped. Now it always faces what it chases, turning at most
-360 degrees a second (it used to snap round).
+360 degrees a second (it used to snap round). Its drift while it waits its turn, and its pressing in, stop at a wall; taken away, its loose pieces
+go with it.
 
 ## Pictures and tests
 

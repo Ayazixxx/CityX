@@ -293,6 +293,110 @@ namespace CityX.Tests
             Assert.AreEqual(2, _lifts.FloorOf(lift));
         }
 
+        /// <summary>Everybody who was told their call was taken is come for, in the order they called, and a player who joins meanwhile has the same errands.</summary>
+        [Test]
+        public void EveryStoreyCalledFromDuringARideIsServedInTurn()
+        {
+            LiftPlan lift = ALift(powered: true);
+            float now = 0.0f;
+            Assert.IsTrue(_lifts.Do(lift, 4, LiftAsk.Call, now));
+            Assert.IsTrue(_lifts.Do(lift, 2, LiftAsk.Call, now));
+            Assert.IsTrue(_lifts.Do(lift, 1, LiftAsk.Call, now));
+            Assert.IsFalse(_lifts.Do(lift, 2, LiftAsk.Call, now), "a storey it is coming to already was asked for twice");
+            HasErrand(_lifts, lift, "both callers wait", 4, 2, 1);
+
+            var theirs = new Lifts();
+            foreach ((int building, int floor) in _lifts.AllMoved()) theirs.Place(LiftPlan.For(World.Building(building)), floor);
+            foreach ((int building, int floor) in _lifts.AllWaiting()) theirs.Do(LiftPlan.For(World.Building(building)), floor, LiftAsk.Call, now);
+            HasErrand(theirs, lift, "a joiner's lift goes on to the same callers", 2, 1);
+
+            Run(ref now, 60.0f);
+            CollectionAssert.AreEqual(new[] { (lift.Site.Id, 0, 4), (lift.Site.Id, 4, 2), (lift.Site.Id, 2, 1) }, _carried);
+            HasErrand(_lifts, lift, "nobody waits any more", 1);
+        }
+
+        /// <summary>Somebody in the doorway holds the doors, however long, and a storey picked meanwhile is gone to once they are out of the way.</summary>
+        [Test]
+        public void TheDoorsWaitForWhoeverStandsBetweenThemAndThenGoWhereTheyWereSent()
+        {
+            LiftPlan lift = ALift(powered: true);
+            float now = 0.0f;
+            _lifts.Do(lift, 0, LiftAsk.Call, now);
+            for (float until = now + 12.0f; now < until;)
+            {
+                Run(ref now, 0.1f);
+                if (_lifts.WantsHolding(lift, now)) Assert.IsTrue(_lifts.Do(lift, 0, LiftAsk.Hold, now));
+            }
+            Assert.AreEqual(LiftPhase.Open, _lifts.PhaseOf(lift), "the doors shut on whoever stands in them");
+
+            Assert.IsTrue(_lifts.Do(lift, 3, LiftAsk.Send, now));
+            Run(ref now, Lifts.DoorSeconds * 0.5f);
+            Assert.IsTrue(_lifts.WantsHolding(lift, now) && _lifts.Do(lift, 0, LiftAsk.Hold, now), "doors on their way shut are not held");
+            Assert.AreEqual(LiftPhase.Opening, _lifts.PhaseOf(lift));
+            HasErrand(_lifts, lift, "the storey picked is kept", 3);
+            Assert.IsFalse(_lifts.Do(lift, 2, LiftAsk.Hold, now), "held from a landing it does not stand at");
+            Run(ref now, 30.0f);
+            Assert.AreEqual(3, _lifts.FloorOf(lift), "held once, it never went");
+            Assert.IsFalse(_lifts.Do(lift, 3, LiftAsk.Hold, now), "shut doors were held");
+        }
+
+        [Test]
+        public void ABodyIsInTheDoorwayBetweenTheLandingsDoorsAndTheCabinsOnItsOwnStorey()
+        {
+            LiftPlan lift = ALift(powered: true);
+            float middle = (lift.DoorFrom + lift.DoorTo) * 0.5f;
+            Vector3 Feet(float along, float outward)
+            {
+                Vector2 at = lift.OnDoorWall(along, outward);
+                lift.LocalToWorld(at.x, at.y, out double x, out double z);
+                return new Vector3((float)x, lift.FloorY(1) + 0.05f, (float)z);
+            }
+            Assert.IsTrue(lift.InTheDoorway(1, Feet(middle, 0.0f)), "between the landing's doors");
+            Assert.IsTrue(lift.InTheDoorway(1, Feet(middle, LiftPlan.CabinDoorsOut)), "between the cabin's doors");
+            Assert.IsFalse(lift.InTheDoorway(0, Feet(middle, 0.0f)), "a storey under it");
+            Assert.IsFalse(lift.InTheDoorway(1, Feet(middle, 1.0f)), "waiting on the landing");
+            Assert.IsFalse(lift.InTheDoorway(1, Feet(lift.DoorTo + 0.3f, 0.0f)), "at the call button");
+            lift.LocalToWorld(lift.Cabin.center.x, lift.Cabin.center.y, out double cx, out double cz);
+            Assert.IsFalse(lift.InTheDoorway(1, new Vector3((float)cx, lift.FloorY(1) + 0.05f, (float)cz)), "in the middle of the cabin");
+        }
+
+        /// <summary>Two riders' machines carry them at slightly different moments: each sees the other in the cabin all the same.</summary>
+        [Test]
+        public void ARidersCopyIsShownInTheCabinWhicheverMachineIsFirst()
+        {
+            LiftPlan lift = ALift(powered: true);
+            Vector3 In(int floor, float above)
+            {
+                lift.LocalToWorld(lift.Cabin.center.x, lift.Cabin.center.y, out double x, out double z);
+                return new Vector3((float)x, lift.FloorY(floor) + above, (float)z);
+            }
+            void Shown(Vector3 expected, Vector3 told, string what) => Assert.Less(Vector3.Distance(expected, _lifts.InItsCabin(told)), 0.001f, what);
+
+            float now = 0.0f;
+            Shown(In(4, 0.05f), In(4, 0.05f), "a lift nobody has touched moves a body");
+            _lifts.Do(lift, 4, LiftAsk.Call, now);
+            Run(ref now, Lifts.RideSeconds(4) * 0.5f - 0.1f);
+            Assert.AreEqual(0, _lifts.FloorOf(lift));
+            Shown(In(0, 0.05f), In(0, 0.05f), "with the cabin");
+            Shown(In(0, 0.05f), In(4, 0.05f), "its owner's cabin is there already, the one here is not");
+            Run(ref now, 0.2f);
+            Assert.AreEqual(4, _lifts.FloorOf(lift));
+            Shown(In(4, 1.0f), In(0, 1.0f), "its owner's cabin has not gone yet, the one here has");
+            Shown(In(4, LiftPlan.CabinSill), In(2, 0.5f), "slid between the two storeys");
+            Vector3 outside = In(0, 0.05f) + Vector3.right * 20.0f;
+            Shown(outside, outside, "a body outside the shaft is moved");
+            Run(ref now, Lifts.RideSeconds(4));
+            Shown(In(0, 0.05f), In(0, 0.05f), "a lift that has arrived moves a body");
+        }
+
+        /// <summary>What a lift is about: first where it goes, then who waits.</summary>
+        private static void HasErrand(Lifts lifts, LiftPlan lift, string what, int target, params int[] waiting)
+        {
+            (int going, int[] after) = lifts.ErrandOf(lift);
+            Assert.AreEqual(target, going, what);
+            CollectionAssert.AreEqual(waiting, after, what);
+        }
+
         [Test]
         public void ADeadLiftDoesNotComeItsDoorsAreForcedAndPowerBringsItBack()
         {
@@ -387,13 +491,13 @@ namespace CityX.Tests
             foreach (int called in new[] { 3, 4 })   // as they reach the server, whose word goes to both
             {
                 server.Do(lift, called, LiftAsk.Call, 0.1f);
-                (int target, int waiting) = server.ErrandOf(lift);
+                (int target, int[] waiting) = server.ErrandOf(lift);
                 one.Hear(lift, called, LiftAsk.Call, target, waiting, 0.2f);
                 other.Hear(lift, called, LiftAsk.Call, target, waiting, 0.2f);
             }
-            Assert.AreEqual((3, 4), server.ErrandOf(lift), "setup: the first call to reach the server is not the one done first");
-            Assert.AreEqual((3, 4), one.ErrandOf(lift));
-            Assert.AreEqual((3, 4), other.ErrandOf(lift), "a lift sent elsewhere by its own player's call did not go where the server's went");
+            HasErrand(server, lift, "setup: the first call to reach the server is not the one done first", 3, 4);
+            HasErrand(one, lift, "the first caller's lift", 3, 4);
+            HasErrand(other, lift, "a lift sent elsewhere by its own player's call did not go where the server's went", 3, 4);
             for (float now = 0.2f; now < 60.0f; now += 0.1f)
             {
                 server.Tick(now);
@@ -421,13 +525,13 @@ namespace CityX.Tests
             float leaves = Lifts.RideSeconds(3) + Lifts.DoorSeconds + Lifts.OpenSeconds + Lifts.DoorSeconds;
             early.Tick(leaves + 0.2f);
             late.Tick(leaves - 0.2f);
-            Assert.AreEqual((4, -1), early.ErrandOf(lift), "setup: not gone on yet");
-            Assert.AreEqual((3, 4), late.ErrandOf(lift), "setup: gone on already");
+            HasErrand(early, lift, "setup: not gone on yet", 4);
+            HasErrand(late, lift, "setup: gone on already", 3, 4);
 
-            early.Hear(lift, 4, LiftAsk.Call, 3, 4, leaves + 0.2f);
-            Assert.AreEqual((4, -1), early.ErrandOf(lift), "a cabin on its way was called back to where the server's had been");
-            late.Hear(lift, 4, LiftAsk.Call, 4, -1, leaves - 0.2f);
-            Assert.AreEqual((4, -1), late.ErrandOf(lift));
+            early.Hear(lift, 4, LiftAsk.Call, 3, new[] { 4 }, leaves + 0.2f);
+            HasErrand(early, lift, "a cabin on its way was called back to where the server's had been", 4);
+            late.Hear(lift, 4, LiftAsk.Call, 4, null, leaves - 0.2f);
+            HasErrand(late, lift, "one behind did not go on", 4);
             late.Tick(60.0f);
             Assert.AreEqual(4, late.FloorOf(lift));
         }

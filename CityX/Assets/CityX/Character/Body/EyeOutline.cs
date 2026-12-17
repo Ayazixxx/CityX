@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CityX.Core;
 using UnityEngine;
 
@@ -97,14 +98,20 @@ namespace CityX.Character
         /// <summary>How far outside the white a place is, metres: less than none within it.</summary>
         public float PastTheWhite(Vector2 place)
         {
-            float nearest = float.MaxValue;
+            // In plain numbers, and squared until the end: a picture asks this of 16,384 places, and the first face drawn waits for it.
+            float nearest = float.MaxValue, x = place.x, y = place.y;
             bool inside = false;
             for (int i = 0, j = _white.Length - 1; i < _white.Length; j = i++)
             {
-                Vector2 a = _white[i], b = _white[j];
-                nearest = Mathf.Min(nearest, DismemberRules.DistanceToSegment(place, a, b));
-                if (a.y > place.y != b.y > place.y && place.x < (b.x - a.x) * (place.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+                float ax = _white[i].x, ay = _white[i].y, alongX = _white[j].x - ax, alongY = _white[j].y - ay;
+                float length = alongX * alongX + alongY * alongY;
+                float share = length > 0.0f ? ((x - ax) * alongX + (y - ay) * alongY) / length : 0.0f;
+                share = share < 0.0f ? 0.0f : share > 1.0f ? 1.0f : share;
+                float offX = x - ax - alongX * share, offY = y - ay - alongY * share, off = offX * offX + offY * offY;
+                if (off < nearest) nearest = off;
+                if (ay > y != ay + alongY > y && x < alongX * (y - ay) / alongY + ax) inside = !inside;
             }
+            nearest = Mathf.Sqrt(nearest);
             return inside ? -nearest : nearest;
         }
 
@@ -116,10 +123,13 @@ namespace CityX.Character
         {
             var past = new float[size * size];
             float metres = 2.0f * reach / size;
-            for (int i = 0; i < past.Length; i++)
+            Parallel.For(0, size, row =>
             {
-                past[i] = PastTheWhite(new Vector2((i % size + 0.5f) * metres - reach, (i / size + 0.5f) * metres - reach)) / metres;
-            }
+                for (int x = 0; x < size; x++)
+                {
+                    past[row * size + x] = PastTheWhite(new Vector2((x + 0.5f) * metres - reach, (row + 0.5f) * metres - reach)) / metres;
+                }
+            });
             return past;
         }
 

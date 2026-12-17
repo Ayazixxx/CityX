@@ -107,7 +107,7 @@ namespace CityX.View
                 _nearby = null;
             }
 
-            if (_nearby != null && GameControls.Now.Interact.Pressed)
+            if (_nearby != null && InteractKey.Pressed)
             {
                 Toggle();
             }

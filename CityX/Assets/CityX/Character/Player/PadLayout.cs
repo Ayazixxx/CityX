@@ -104,6 +104,24 @@ namespace CityX.Character
             return rightShoulder ? 4 + face : -1;
         }
 
+        /// <summary>
+        /// A face button down now was pressed on a screen (A on one of its buttons, B to close it), not for the body: it means nothing more until
+        /// it has come up. False when it is not down, or is a hotbar slot's.
+        /// </summary>
+        public bool LeaveToTheScreen(int face)
+        {
+            if (!_down[face] || _slotOf[face] >= 0)
+            {
+                return false;
+            }
+            _slotOf[face] = int.MaxValue;
+            if (face == East)
+            {
+                _crouching = false;
+            }
+            return true;
+        }
+
         public Frame Step(Buttons buttons, float deltaTime)
         {
             var frame = new Frame { SlotPressed = -1, SlotHeld = -1, SlotReleased = -1 };

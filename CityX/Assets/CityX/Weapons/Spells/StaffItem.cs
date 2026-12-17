@@ -42,6 +42,16 @@ namespace CityX.Weapons
             return item != null && item.Tip != null ? item.Tip : staff;
         }
 
+        /// <summary>Where a shot leaves a staff held with no head to find it by, above the feet, metres.</summary>
+        private const float HeadlessShotHeight = 1.8f;
+
+        /// <summary>Where <paramref name="bearer"/>'s shot leaves: the staff's head, or this side of a wall it reaches through (its bearer stands at it).</summary>
+        public static Vector3 ShotFrom(Component bearer, Transform tip)
+        {
+            Vector3 head = tip != null ? tip.position : bearer.transform.position + Vector3.up * HeadlessShotHeight;
+            return BlowPath.OnThisSideOfAWall(HealingBeamCaster.ChestOf(bearer), head, bearer.transform);
+        }
+
         /// <summary>The spell on <paramref name="body"/> this staff shoots.</summary>
         protected abstract IStaffCaster CasterOn(GameObject body);
 

@@ -15,7 +15,7 @@ namespace CityX.Character
     /// weapon), and every body it Burned (alight on their screens too, for show: the burning is dealt here and reaches that body as every
     /// blow does).
     /// </summary>
-    public sealed class FireEnhancementAbility : MonoBehaviour, IReplicatedAbility
+    public sealed class FireEnhancementAbility : MonoBehaviour, IReplicatedAbility, IFarAbility
     {
         public const string Id = "fire-enhancement";
 
@@ -29,6 +29,9 @@ namespace CityX.Character
         public const float RemoteBodyReach = 2.5f;
 
         string IReplicatedAbility.AbilityId => Id;
+
+        /// <summary>A burning shot sets alight whoever it reaches, as far off as any fire is told of.</summary>
+        float IFarAbility.ReachMetres => FireSync.ReachMetres;
 
         public event System.Action<AbilityEvent> Fired;
 
@@ -239,8 +242,13 @@ namespace CityX.Character
             {
                 return;
             }
+            bool burned = _burningSwing;
             _burningSwing = Take();
             _swingSeconds = 0.0f;
+            if (burned)
+            {
+                GoOut();
+            }
         }
 
         private void OnLanded(IDamageable target, float damage)

@@ -257,7 +257,7 @@ namespace CityX.UI
                 // Put it back rather than leaving it removed from storage
                 // and nowhere else -- see DevConsoleView.Equip's own copy
                 // of this same rollback.
-                Inventory.AddItem(slot.ItemId, 1, instanceData);
+                Inventory.AddOrSetDown(slot.ItemId, instanceData);
             }
             Refresh();
         }

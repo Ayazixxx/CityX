@@ -87,6 +87,30 @@ namespace CityX.Tests
             Assert.IsTrue(timid.GetComponent<NpcTalk>().CanTalk, "calm again, he cannot be talked to");
         }
 
+        /// <summary>The one who hit him dead, he goes for nobody: a friend standing by did nothing.</summary>
+        [UnityTest]
+        public IEnumerator WithTheOneWhoHitHimDeadHeLeavesTheirFriendAlone()
+        {
+            SetUpStreet();
+            SwordsmanBrain hobo = Hobo(new Vector3(0.0f, 0.05f, 6.0f), Timid);
+            GameObject friend = Object.Instantiate(Load("Assets/CityX/Character/Player.prefab"), new Vector3(0.0f, 0.05f, 16.0f), Quaternion.identity);
+            _made.Add(friend);
+            var striker = _player.GetComponent<PlayerVitals>();
+            yield return null;
+            Hit(hobo, DamageKind.Physical);
+            yield return Seconds(0.5f);
+            Assert.AreSame(striker, hobo.Target, "setup: he did not turn on the one who hit him");
+
+            striker.InfiniteHealth = false;
+            striker.TakeDamage(100000.0f);
+            yield return Seconds(2.5f);
+            Assert.IsNull(hobo.Target, "he went on to the friend, who never touched him");
+
+            DamageContext.Strike(hobo.GetComponent<PlayerVitals>(), 3.0f, friend.transform.position, 0.0f, DamageKind.Physical, 0.0f, null, friend);
+            yield return Seconds(0.5f);
+            Assert.AreSame(friend.GetComponent<PlayerVitals>(), hobo.Target, "hit by the friend, he does not fight back");
+        }
+
         [UnityTest]
         public IEnumerator ShotHeRunsAndABoldOneTurnsOnTheShooter()
         {

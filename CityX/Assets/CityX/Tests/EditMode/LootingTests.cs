@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CityX.Character;
+using CityX.UI;
 using CityX.View;
 using CityX.World;
 using NUnit.Framework;
@@ -57,6 +58,19 @@ namespace CityX.Tests
                 }
                 ContainerMotion.PoseAt(kind, 1.0f, 0.0f, out _, out Quaternion open);
                 Assert.Greater(Quaternion.Angle(Quaternion.identity, open), 80.0f, $"a {kind} hardly opens");
+            }
+        }
+
+        [Test]
+        public void TheWindowShowsTheRowsAroundThePick()
+        {
+            const int Things = 25;
+            Assert.AreEqual(0, LootWindowView.FirstShown(LootWindowView.MaxRows - 1, LootWindowView.MaxRows), "a list that fits is shown from its top");
+            for (int pick = 0; pick < Things; pick++)
+            {
+                int first = LootWindowView.FirstShown(pick, Things);
+                Assert.That(pick, Is.InRange(first, first + LootWindowView.MaxRows - 1), $"the pick, {pick}, is out of sight");
+                Assert.That(first, Is.InRange(0, Things - LootWindowView.MaxRows), "rows are empty with more to show");
             }
         }
 

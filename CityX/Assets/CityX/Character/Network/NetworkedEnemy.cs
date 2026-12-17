@@ -47,6 +47,7 @@ namespace CityX.Character
             {
                 return;
             }
+            bool packmate = EnemyPack.MemberOf(transform) != null;
             foreach (Behaviour behaviour in OwnerOnly)
             {
                 if (behaviour != null)
@@ -54,6 +55,16 @@ namespace CityX.Character
                     behaviour.enabled = false;
                 }
             }
+            if (packmate)
+            {
+                EnemyPack.JoinAsCopy(transform);   // his mind, switched off, has left the pack; he is on the enemies' side all the same
+            }
+        }
+
+        public override void OnStopNetwork()
+        {
+            base.OnStopNetwork();
+            EnemyPack.Leave(transform);
         }
 
         /// <summary>His id in the session, the same on every machine (an NPC's persona is made from it: NpcPersona).</summary>

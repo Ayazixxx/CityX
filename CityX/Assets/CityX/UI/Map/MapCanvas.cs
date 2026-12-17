@@ -1,3 +1,4 @@
+using CityX.Character;
 using CityX.View;
 using CityX.World;
 using UnityEngine;
@@ -161,7 +162,7 @@ namespace CityX.UI
 
         private MapFrame Frame()
         {
-            Vector3 p = Player != null ? Player.position : Vector3.zero;
+            Vector3 p = Player != null ? Ragdoll.PlaceOf(Player) : Vector3.zero;
             return new MapFrame(rectTransform.rect, p.x + _panWorld.x, p.z + _panWorld.y, CurrentScale());
         }
 
@@ -188,7 +189,7 @@ namespace CityX.UI
             {
                 MapPainter.DrawWaypoint(vh, frame, Waypoint.Point, WaypointSize);
             }
-            MapPainter.DrawPlayer(vh, frame, Player.position, Player.forward, PlayerMarkerSize);
+            MapPainter.DrawPlayer(vh, frame, Ragdoll.PlaceOf(Player), Player.forward, PlayerMarkerSize);
         }
     }
 }

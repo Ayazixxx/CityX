@@ -18,6 +18,38 @@ namespace CityX.Tests
     /// </summary>
     public sealed partial class NetworkedPlayerStateSyncPlayTests
     {
+        /// <summary>B hits a hobo A's machine runs, A standing nearer to him: told of it, B's machine knows it was B, so its own hobos turn on nobody else.</summary>
+        [UnityTest]
+        public IEnumerator WhoHitAHoboIsKnownOnEveryMachineNotGuessedFromWhoStandsNearest()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            yield return StartEnemyNetworks();
+            NetworkObject onA = null, onB = null;
+            yield return SpawnFromA("hobo_1_bottle", new Vector3(0.0f, 0.0f, 3.0f), (a, b) => { onA = a; onB = b; });
+            onA.GetComponent<SwordsmanBrain>().enabled = false;
+            GameObject blamed = null;
+            void Heard(GameObject hobo, GameObject attacker, bool byGun)
+            {
+                if (hobo == onB.gameObject) blamed = attacker;
+            }
+            StreetNews.HoboHurt += Heard;
+            try
+            {
+                DamageContext.Strike(onB.GetComponent<PlayerVitals>(), 5.0f, _bOnB.transform.position, 0.2f, DamageKind.Physical, 0.0f, null, _bOnB.gameObject);
+                yield return WaitUntil(() => blamed != null, "B's machine to hear that the hobo was hurt");
+                Assert.AreEqual(_bOnB.gameObject, blamed);
+            }
+            finally
+            {
+                StreetNews.HoboHurt -= Heard;
+            }
+#else
+            Assert.Ignore("needs the editor to load the networked prefabs.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator AHoboWearsTheSameOutfitAndTellsTheSameStoryOnEveryScreenAndATradeWithHimReachesThemAll()
         {

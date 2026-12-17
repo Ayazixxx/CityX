@@ -56,6 +56,10 @@ namespace CityX.UI
                 menu.Player = place;
                 menu.InputReader = reader;
             }
+            foreach (PauseMenuView pause in All<PauseMenuView>())
+            {
+                pause.VoiceCapture = body.GetComponent<PlayerVoiceCapture>();
+            }
             foreach (MapPanelView map in All<MapPanelView>())
             {
                 map.InputReader = reader;

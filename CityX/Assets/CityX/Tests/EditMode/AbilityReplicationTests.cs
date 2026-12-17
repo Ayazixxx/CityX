@@ -95,6 +95,9 @@ namespace CityX.Tests
             Assert.IsFalse(NetworkedAbilitySync.IsPlausible(downTheStreet, Vector3.up, 1, 0, 0, Vector3.zero), "another ability's event a street from its caster was believed");
             Assert.IsFalse(NetworkedAbilitySync.IsPlausible(downTheStreet * 5.0f, Vector3.up, 1, 0, 0, Vector3.zero, FireSync.ReachMetres), "a fire across the city from who lit it");
             Assert.GreaterOrEqual(NetworkedDamage.MaxRelayMetres, NetworkedPlayerIdentity.ViewRadius);
+            float burningShot = ((IFarAbility)Body().AddComponent<FireEnhancementAbility>()).ReachMetres;
+            Assert.IsTrue(NetworkedAbilitySync.IsPlausible(downTheStreet, Vector3.zero, 0, 0, 0, Vector3.zero, burningShot),
+                "a body set alight by a burning shot from down the street burns with no flames on anyone else's screen");
         }
 
         // ---- the owner announces what it does ----

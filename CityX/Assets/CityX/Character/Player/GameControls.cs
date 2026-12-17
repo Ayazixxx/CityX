@@ -143,6 +143,19 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>
+        /// A screen has just given the keys back: a controller's A or B still down was pressed on it (RESUME, back out), and its let-go is no
+        /// dash, held on it is no crouch, and the press itself no jump. Nor is the click that closed it a shot, pressed and let go in one frame.
+        /// </summary>
+        public static void AScreenHasClosed()
+        {
+            GameControls now = Now;
+            if (now._pad.LeaveToTheScreen(PadLayout.South)) now.Jump = default;
+            if (now._pad.LeaveToTheScreen(PadLayout.East)) now.Crouch = default;
+            now.Attack = default;
+            now.Aim = default;
+        }
+
         private void ReadKeyboardAndMouse()
         {
             Keyboard k = Keyboard;
@@ -209,6 +222,14 @@ namespace CityX.Character
             {
                 Move = stick;
             }
+            // In a conversation the body keeps its controls (Conversation), but A takes the answer and the D-pad goes through them: there A is
+            // no jump, and up and down are not the shoulder and the torch.
+            bool answering = Conversation.HasTheKeys;
+            if (answering && frame.Jump.Pressed && _pad.LeaveToTheScreen(PadLayout.South))
+            {
+                frame.Jump = default;
+            }
+
             Forward |= Stepped(ref _wasForward, stick.y > PadLayout.StickAsKey);
             Back |= Stepped(ref _wasBack, stick.y < -PadLayout.StickAsKey);
             Right |= Stepped(ref _wasRight, stick.x > PadLayout.StickAsKey);
@@ -227,8 +248,11 @@ namespace CityX.Character
             Attack |= Stepped(ref _wasAttack, pad.rightTrigger.ReadValue() > PadLayout.TriggerDown);
             Aim |= Stepped(ref _wasAim, pad.leftTrigger.ReadValue() > PadLayout.TriggerDown);
             LockOn |= ControlState.Of(pad.rightStickButton);
-            ShoulderSwap |= ControlState.Of(pad.dpad.up);
-            Torch |= ControlState.Of(pad.dpad.down);
+            if (!answering)
+            {
+                ShoulderSwap |= ControlState.Of(pad.dpad.up);
+                Torch |= ControlState.Of(pad.dpad.down);
+            }
             Inventory |= ControlState.Of(pad.dpad.right);
             TalkHeld |= ControlState.Of(pad.dpad.left);
             PlayerMenu |= ControlState.Of(pad.selectButton);

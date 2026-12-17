@@ -30,7 +30,7 @@ namespace CityX.Character
         /// <summary>Set on a body that other players can hit (see NetworkedDamage): another player's copy forwards hits to the real body instead of applying them.</summary>
         public IRemoteDamageRelay Relay;
 
-        /// <summary>Poison eats health quietly: no flinch, no block, no i-frames (see IPoisonable).</summary>
+        /// <summary>Poison eats health quietly: no flinch, no block, no i-frames (see IPoisonable). Whose it is: DamageContext.Poison.</summary>
         public void TakePoison(float amount)
         {
             if (Relay != null && amount > 0.0f && Relay.TryRelayPoison(amount))
@@ -40,6 +40,10 @@ namespace CityX.Character
             if (IsDead || amount <= 0.0f)
             {
                 return;
+            }
+            if (DamageContext.StrikerBody != null)
+            {
+                LastStruckBy = DamageContext.StrikerBody;
             }
             // Poison is a spell's (the gas, the acid): magic resistance stops its share.
             TakeDamage(amount * (1.0f - ResistanceTo(DamageKind.Magic, 0.0f)), false);
@@ -1030,6 +1034,12 @@ namespace CityX.Character
             return true;
         }
 
+        /// <summary>Mana spent on a spell that came to nothing, given back.</summary>
+        public void GiveManaBack(float amount)
+        {
+            _mana = Mathf.Min(MaxMana, _mana + Mathf.Max(0.0f, amount));
+        }
+
         /// <summary>Whether there is the mana for a spell of this cost (a held focus's share of it). Nothing is spent.</summary>
         public bool HasMana(float amount)
         {
@@ -1148,6 +1158,7 @@ namespace CityX.Character
             _mana = MaxMana;
             _exhausted = false;
             _wasAirborne = false;
+            _fallForgiven = false;
             _finisherRagdollRemaining = 0.0f;
             HitstunRemaining = 0.0f;
             Poise = PoiseCapacity;
@@ -1527,12 +1538,15 @@ namespace CityX.Character
         /// measures the genuine unpowered fall from THAT point, never the
         /// whole powered climb. No jetpack exists to port this from; this is
         /// the direct mechanical reading of the explicit ask ("it negates
-        /// fall damage from the last height it was on").
+        /// fall damage from the last height it was on"). A wall, a ladder, a
+        /// vault, the rope and deep water end a fall the same way. What was
+        /// forgiven of the fall before (ForgiveFallAbove) ends with it.
         /// </summary>
         public void ResetFallTracking(float currentY)
         {
             _wasAirborne = true;
             _highestAirborneY = currentY;
+            _fallForgiven = false;
         }
 
         /// <summary>

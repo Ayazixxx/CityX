@@ -125,7 +125,7 @@ namespace CityX.Weapons
             }
             bool byGun = kind == DamageKind.Bullet;
             GameObject attacker = _vitals.LastStruckBy;
-            _driver?.AnnounceState(byGun ? PlayerAnimationDriver.HoboShotName : PlayerAnimationDriver.HoboStruckName);
+            _driver?.AnnounceState(HoboHurtNews.NameFor(byGun, EnemySession.ClientOf(attacker)));
             StreetNews.TellHoboHurt(gameObject, attacker, byGun);
             _watchesUntil = -1.0f;
             if (!byGun || _claimed || _pinned || HoboNerves.FightsWhenShot(Nature))
@@ -135,6 +135,7 @@ namespace CityX.Weapons
             }
             _provoked = false;
             _grudge = false;
+            _offenders.Clear();
             SetTarget(null);
             StopThrowing();
             Flee(_vitals.LastBlowFrom, attacker);
@@ -236,7 +237,7 @@ namespace CityX.Weapons
             {
                 return toward;
             }
-            float apart = Vector3.Distance(transform.position, _target.transform.position);
+            float apart = Vector3.Distance(transform.position, TargetPlace);
             float going = toward + Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg;
             float way = WayRound(going, Mathf.Clamp(apart - 1.0f, 1.0f, WalkRound.RunReachMetres), mindsDrops: false, deltaTime, past: _target.transform);
             if (Mathf.Approximately(_round.Turn, 0.0f))
@@ -384,6 +385,7 @@ namespace CityX.Weapons
             if (_talk != null) _talk.Busy = busy;
         }
 
-        private void OnRemoteHoboHurt(bool byGun) => StreetNews.TellHoboHurt(gameObject, null, byGun);
+        private void OnRemoteHoboHurt(bool byGun, int striker) =>
+            StreetNews.TellHoboHurt(gameObject, EnemySession.PlayerOf(gameObject, striker), byGun);
     }
 }

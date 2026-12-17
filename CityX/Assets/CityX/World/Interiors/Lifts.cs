@@ -83,6 +83,22 @@ namespace CityX.World
             return Holds(new Vector2((float)x, (float)z)) && over > -0.5f && over < CabinHeight;
         }
 
+        /// <summary>How far on either side of a landing's doors and the cabin's a body's feet are when the doors would shut on it, metres (a body is half a metre wide).</summary>
+        public const float DoorwayReach = 0.3f;
+
+        /// <summary>Whether a body with its feet at <paramref name="feet"/> stands where the doors of a storey and the cabin's there would shut on it.</summary>
+        public bool InTheDoorway(int floor, Vector3 feet)
+        {
+            WorldToLocal(feet.x, feet.z, out double x, out double z);
+            float over = feet.y - FloorY(floor);
+            float along = (float)(DoorSide < 2 ? z : x);
+            float outward = Vector2.Dot(new Vector2((float)x, (float)z) - OnDoorWall(along, 0.0f), DoorOut);
+            return along > DoorFrom && along < DoorTo && outward < DoorwayReach && outward > CabinDoorsOut - DoorwayReach && over > -0.5f && over < CabinHeight;
+        }
+
+        /// <summary>Where the cabin's own doors slide, metres out of the shaft from the middle of its door wall (so under 0): between that wall and the cabin's front.</summary>
+        public const float CabinDoorsOut = -(FloorPlan.WallThickness * 0.5f + CabinGap + CabinFront * 0.5f);
+
         /// <summary>Out of the shaft through its doorway, level and one long.</summary>
         public Vector2 DoorOut => DoorSide == 0 ? Vector2.left : DoorSide == 1 ? Vector2.right : DoorSide == 2 ? Vector2.down : Vector2.up;
 
@@ -190,6 +206,9 @@ namespace CityX.World
 
         /// <summary>A dead lift's landing doors forced apart: they stay open.</summary>
         Pry = 2,
+
+        /// <summary>Somebody stands in the doorway: the doors wait, or open again, and the storey picked is kept.</summary>
+        Hold = 3,
     }
 
     /// <summary>Carries what somebody does at a lift to the other machines in a session (Character.LiftsNetwork).</summary>
@@ -213,6 +232,9 @@ namespace CityX.World
         /// <summary>Seconds: the doors opening or shutting, how long they stand open, a ride's start and stop together, and each storey of it.</summary>
         public const float DoorSeconds = 0.9f, OpenSeconds = 5.0f, RideBaseSeconds = 1.6f, SecondsAStorey = 0.7f, MostRideSeconds = 12.0f;
 
+        /// <summary>How often doors that stand open are held for whoever is in their way, seconds: well before they would shut.</summary>
+        public const float HoldEverySeconds = 1.0f;
+
         /// <summary>How long forced doors take to come apart.</summary>
         public const float PrySeconds = 0.7f;
 
@@ -230,7 +252,13 @@ namespace CityX.World
         private sealed class Car
         {
             public LiftPlan Plan;
-            public int Floor, Target, Waiting = -1;
+            public int Floor, Target;
+
+            /// <summary>The storey it left, once it has arrived at the other.</summary>
+            public int From;
+
+            /// <summary>The storeys it was called to while it was busy, in the order they called: it goes to each when it has done what it is doing.</summary>
+            public readonly List<int> Waiting = new List<int>();
             public LiftPhase Phase;
             public float Since, Ride;
             public bool Arrived;
@@ -283,26 +311,32 @@ namespace CityX.World
             return true;
         }
 
-        /// <summary>What a lift is about: where it is going (or stands), and where it is asked for after that (-1: nowhere).</summary>
-        public (int Target, int Waiting) ErrandOf(LiftPlan plan) =>
-            _cars.TryGetValue(plan.Id, out Car car) ? (car.Target, car.Waiting) : (plan.HomeFloor, -1);
+        /// <summary>What a lift is about: where it is going (or stands), and the storeys it is asked for at after that, in turn.</summary>
+        public (int Target, int[] Waiting) ErrandOf(LiftPlan plan) =>
+            _cars.TryGetValue(plan.Id, out Car car) ? (car.Target, car.Waiting.ToArray()) : (plan.HomeFloor, Array.Empty<int>());
+
+        /// <summary>Whether a lift's doors are shutting, or will before long unless they are held (<see cref="LiftAsk.Hold"/>).</summary>
+        public bool WantsHolding(LiftPlan plan, float now) => _cars.TryGetValue(plan.Id, out Car car)
+            && (car.Phase == LiftPhase.Closing || car.Phase == LiftPhase.Open && now - car.Since >= HoldEverySeconds);
 
         /// <summary>
         /// What the server says was done at a lift, and where its own goes now (<see cref="ErrandOf"/>): done here too, and the lift here goes where the
         /// server's goes. Two players who call one to two storeys in the same moment each have their own done first, and the cabin was at one storey for
         /// the one and at another for the other from then on.
         /// </summary>
-        public void Hear(LiftPlan plan, int floor, LiftAsk ask, int target, int waiting, float now)
+        public void Hear(LiftPlan plan, int floor, LiftAsk ask, int target, int[] waiting, float now)
         {
+            waiting ??= Array.Empty<int>();
             // Gone on already to the storey the server's still waits with: a moment ahead, not astray.
-            bool ahead = plan != null && FloorOf(plan) == target && TargetOf(plan) == waiting;
+            bool ahead = plan != null && waiting.Length > 0 && FloorOf(plan) == target && TargetOf(plan) == waiting[0];
             Do(plan, floor, ask, now);
-            if (plan == null || ahead || target < 0 || target >= plan.Floors || waiting < -1 || waiting >= plan.Floors || !plan.Powered)
+            if (plan == null || ahead || target < 0 || target >= plan.Floors || Array.Exists(waiting, w => w < 0 || w >= plan.Floors) || !plan.Powered)
             {
                 return;
             }
             Car car = CarOf(plan);
-            car.Waiting = waiting;
+            car.Waiting.Clear();
+            car.Waiting.AddRange(waiting);
             if (car.Target == target)
             {
                 return;
@@ -349,7 +383,7 @@ namespace CityX.World
                 return false;
             }
             Car car = CarOf(plan);
-            bool done = ask == LiftAsk.Call ? Call(car, floor, now) : Send(car, floor, now);
+            bool done = ask == LiftAsk.Call ? Call(car, floor, now) : ask == LiftAsk.Hold ? Hold(car, floor, now) : Send(car, floor, now);
             if (done)
             {
                 if (car.Phase != LiftPhase.Shut && !_busy.Contains(car))
@@ -404,19 +438,35 @@ namespace CityX.World
                 case LiftPhase.Closing:
                     if (here)
                     {
-                        // Open again from where the doors have got to.
-                        float shut = Mathf.Clamp01((now - car.Since) / DoorSeconds);
-                        car.Phase = LiftPhase.Opening;
-                        car.Since = now - (1.0f - shut) * DoorSeconds;
+                        OpenAgain(car, now);
                         return true;
                     }
                     break;
             }
-            if (car.Waiting == floor || car.Target == floor)
+            if (car.Target == floor || car.Waiting.Contains(floor))
             {
                 return false;   // on its way there already, or asked for there already
             }
-            car.Waiting = floor;   // it comes when it has done what it is doing
+            car.Waiting.Add(floor);   // it comes when it has done what it is doing
+            return true;
+        }
+
+        /// <summary>From where the shutting doors have got to.</summary>
+        private static void OpenAgain(Car car, float now)
+        {
+            float shut = Mathf.Clamp01((now - car.Since) / DoorSeconds);
+            car.Phase = LiftPhase.Opening;
+            car.Since = now - (1.0f - shut) * DoorSeconds;
+        }
+
+        private static bool Hold(Car car, int floor, float now)
+        {
+            if (car.Floor != floor || car.Phase != LiftPhase.Open && car.Phase != LiftPhase.Closing)
+            {
+                return false;
+            }
+            if (car.Phase == LiftPhase.Closing) OpenAgain(car, now);
+            else car.Since = now;
             return true;
         }
 
@@ -493,10 +543,10 @@ namespace CityX.World
                 case LiftPhase.Closing:
                     if (now - car.Since < DoorSeconds) return false;
                     float shutAt = car.Since + DoorSeconds;
-                    if (car.Target == car.Floor && car.Waiting >= 0)
+                    if (car.Target == car.Floor && car.Waiting.Count > 0)
                     {
-                        car.Target = car.Waiting;
-                        car.Waiting = -1;
+                        car.Target = car.Waiting[0];
+                        car.Waiting.RemoveAt(0);
                     }
                     if (car.Target != car.Floor)
                     {
@@ -515,8 +565,10 @@ namespace CityX.World
                         if (now - car.Since < ride * 0.5f) return false;
                         int from = car.Floor;
                         car.Arrived = true;
+                        car.From = from;
                         car.Ride = ride;
                         car.Floor = car.Target;
+                        car.Waiting.Remove(car.Floor);   // (sent there by a rider before its turn came)
                         Carried?.Invoke(car.Plan.Id, from, car.Floor);
                         return true;
                     }
@@ -526,6 +578,40 @@ namespace CityX.World
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// Where another player's copy is shown whose feet its owner says are at <paramref name="feet"/>: in a moving lift, in the cabin as it stands
+        /// here. Each machine carries its own body as its own cabin changes storey, and the word of it comes a moment before or after the cabin here
+        /// does so: without this, two riders saw each other gone from the cabin, or sliding through the floors between.
+        /// </summary>
+        public Vector3 InItsCabin(Vector3 feet)
+        {
+            foreach (Car car in _busy)
+            {
+                LiftPlan plan = car.Plan;
+                if (car.Phase != LiftPhase.Moving)
+                {
+                    continue;
+                }
+                int other = car.Arrived ? car.From : car.Target;
+                float here = plan.FloorY(car.Floor), there = plan.FloorY(other);
+                if (feet.y < Mathf.Min(here, there) - 0.5f || feet.y > Mathf.Max(here, there) + LiftPlan.CabinHeight)
+                {
+                    continue;
+                }
+                plan.WorldToLocal(feet.x, feet.z, out double x, out double z);
+                if (!plan.Holds(new Vector2((float)x, (float)z)))
+                {
+                    continue;
+                }
+                if (!plan.IsRiding(car.Floor, feet))
+                {
+                    feet.y = plan.IsRiding(other, feet) ? feet.y + here - there : here + LiftPlan.CabinSill;
+                }
+                return feet;
+            }
+            return feet;
         }
 
         /// <summary>Every lift that is not where it began, as (building, storey): what a player joining a session is told. A moving one counts as arrived.</summary>
@@ -542,6 +628,20 @@ namespace CityX.World
             return moved;
         }
 
+        /// <summary>Every storey a lift is still to come to after where it is going, as (building, storey), each lift's in turn: what a player joining is told.</summary>
+        public List<(int Building, int Floor)> AllWaiting()
+        {
+            var waiting = new List<(int, int)>();
+            foreach (KeyValuePair<int, Car> car in _cars)
+            {
+                foreach (int floor in car.Value.Waiting)
+                {
+                    waiting.Add((car.Key, floor));
+                }
+            }
+            return waiting;
+        }
+
         /// <summary>Every landing whose doors have been forced, as (building, storey).</summary>
         public List<(int Building, int Floor)> AllPried()
         {
@@ -553,16 +653,19 @@ namespace CityX.World
             return pried;
         }
 
-        /// <summary>Puts a lift's cabin at a storey with its doors shut (a joining player's copy of what the server has).</summary>
+        /// <summary>
+        /// Puts a lift's cabin at a storey with its doors shut (a joining player's copy of what the server has). One that stands there or is on its way
+        /// there is left to it: the server may say it twice.
+        /// </summary>
         public void Place(LiftPlan plan, int floor)
         {
-            if (plan == null || floor < 0 || floor >= plan.Floors)
+            if (plan == null || floor < 0 || floor >= plan.Floors || TargetOf(plan) == floor)
             {
                 return;
             }
             Car car = CarOf(plan);
             car.Floor = car.Target = floor;
-            car.Waiting = -1;
+            car.Waiting.Clear();
             car.Phase = LiftPhase.Shut;
             _busy.Remove(car);
             Changed?.Invoke(plan.Id);

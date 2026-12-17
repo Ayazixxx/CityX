@@ -15,19 +15,22 @@ namespace CityX.Tests
     /// firing with `other` equal to the NPC itself, at distance 0.00,
     /// forever (self-distance can never exceed InteractRange, so the
     /// stale-reference self-heal in HandleInteractInput never kicks in
-    /// either). OnTriggerEnter now excludes its own Controller by identity
-    /// rather than a bare CharacterController-anywhere null check. Needs
+    /// either). Only this machine's player is noticed. Needs
     /// PlayMode, not EditMode -- OnTriggerEnter/Exit do not fire without a
     /// real physics step (see OldGuyTests's own note on the same split).
     /// </summary>
     public sealed class UniqueNpcPlayTests
     {
         private GameObject _npcObject;
+        private GameObject _ground;
         private UniqueNpc _npc;
 
         [SetUp]
         public void SetUp()
         {
+            _ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _ground.transform.position = new Vector3(0.0f, -1.5f, 0.0f);
+            _ground.transform.localScale = new Vector3(200.0f, 1.0f, 200.0f);
             _npcObject = new GameObject("Npc", typeof(CharacterController));
             _npc = _npcObject.AddComponent<UniqueNpc>();
         }
@@ -36,6 +39,7 @@ namespace CityX.Tests
         public void TearDown()
         {
             Object.DestroyImmediate(_npcObject);
+            Object.DestroyImmediate(_ground);
         }
 
         [UnityTest]
@@ -54,8 +58,7 @@ namespace CityX.Tests
         [UnityTest]
         public IEnumerator ARealPlayerWalkingUpAndAwayIsTrackedCorrectly()
         {
-            var player = new GameObject("Player", typeof(CharacterController));
-            player.transform.position = new Vector3(0.0f, 0.0f, -6.0f);
+            GameObject player = PlayerAt(new Vector3(0.0f, 0.0f, -6.0f));
             CharacterController controller = player.GetComponent<CharacterController>();
 
             Vector3 towardNpc = (_npcObject.transform.position - player.transform.position).normalized;
@@ -75,6 +78,41 @@ namespace CityX.Tests
             Assert.IsFalse(_npc.HasNearbyPlayer, "walking back out of range should clear it, same as before this fix");
 
             Object.DestroyImmediate(player);
+        }
+
+        /// <summary>Another player's copy (its input reader is off) is no one to talk to, and its going is not this player's going.</summary>
+        [UnityTest]
+        public IEnumerator AnotherPlayersCopyIsNeitherTalkedToNorTakenForThisPlayer()
+        {
+            GameObject copy = PlayerAt(new Vector3(0.0f, 0.0f, -1.0f));
+            copy.GetComponent<PlayerInputReader>().enabled = false;
+            GameObject player = PlayerAt(new Vector3(0.0f, 0.0f, 40.0f));
+            for (int step = 0; step < 5; step++) yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_npc.HasNearbyPlayer, "E would start his talk here for a friend standing by him there");
+
+            Put(player, new Vector3(0.0f, 0.0f, 1.5f));
+            for (int step = 0; step < 5; step++) yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_npc.HasNearbyPlayer, "this machine's own player by him is not noticed");
+            copy.GetComponent<CharacterController>().Move(Vector3.back * 40.0f);
+            for (int step = 0; step < 5; step++) yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_npc.HasNearbyPlayer, "the friend walked off, and this player with him");
+
+            Object.DestroyImmediate(copy);
+            Object.DestroyImmediate(player);
+        }
+
+        private static GameObject PlayerAt(Vector3 at)
+        {
+            var player = new GameObject("Player", typeof(CharacterController), typeof(PlayerVitals), typeof(PlayerInputReader));
+            Put(player, at);
+            return player;
+        }
+
+        private static void Put(GameObject player, Vector3 at)
+        {
+            player.GetComponent<CharacterController>().enabled = false;
+            player.transform.position = at;
+            player.GetComponent<CharacterController>().enabled = true;
         }
     }
 }

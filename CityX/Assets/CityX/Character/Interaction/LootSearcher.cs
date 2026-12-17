@@ -36,12 +36,12 @@ namespace CityX.Character
 
         private void Update()
         {
-            if (Current != null)
+            if (Current != null || _hold.Held)   // (held with nothing current: the body searched was taken away under the window)
             {
                 TickWindow();
                 return;
             }
-            if (_reader == null || !_reader.TakesNewPresses || !InteractKey.Tapped)
+            if (_reader == null || !_reader.TakesNewPresses || !InteractKey.Tapped || IsDead)
             {
                 return;
             }
@@ -53,6 +53,9 @@ namespace CityX.Character
                 Search(container);
             }
         }
+
+        /// <summary>A dead player takes nothing, as from the ground (DroppedItemPicker).</summary>
+        private bool IsDead => TryGetComponent(out PlayerVitals vitals) && vitals.IsDead;
 
         /// <summary>The container the player would open now (the one looked at most directly in reach and in sight), or null, with how directly.</summary>
         public LootContainer InReach(out float bestDot)
@@ -117,7 +120,7 @@ namespace CityX.Character
         /// <summary>Closes the window (the container stays open, searched) and gives the controls back.</summary>
         public void CloseWindow()
         {
-            if (Current == null)
+            if (Current == null && !_hold.Held)
             {
                 return;
             }
@@ -148,6 +151,10 @@ namespace CityX.Character
             bool given = body != null ? body.Give(itemId, inventory) : inventory != null && inventory.CanPickUp(itemId) && inventory.PickUp(itemId);
             if (given)
             {
+                if (body == null)
+                {
+                    GroundPickup.MarkGiven();   // a drawer's things are this machine's own (a body's are the server's to give)
+                }
                 Current.NotifyTaken(itemId);
             }
             return given;
@@ -155,7 +162,7 @@ namespace CityX.Character
 
         private void TickWindow()
         {
-            if (Current == null || !Current.isActiveAndEnabled || (Current.Centre - transform.position).sqrMagnitude > ReachMetres * ReachMetres * 2.0f)
+            if (Current == null || IsDead || !Current.isActiveAndEnabled || (Current.Centre - transform.position).sqrMagnitude > ReachMetres * ReachMetres * 2.0f)
             {
                 CloseWindow();
                 return;

@@ -71,7 +71,7 @@ does on entering play mode, and a set-up fixture outside the tests' namespace ne
 - **A server joined across the network** (`RemoteCharacterSource`, Net): the title puts it in when a join succeeds and takes it out on
   Back. Each question is a `CharacterRequest` broadcast carrying this copy's player key; `CharacterServer` (beside the title's
   NetworkManager, built by `TitleScreenBuilder`) answers from the host's storage. A list comes back one character per message (a painted
-  character is up to about 7 KB).
+  character is up to about 7 KB). The host gone, every question waiting is answered no, and the title goes back to Multiplayer and says so.
 - **The character screen** (`CharacterSelect`) lists, makes, deletes and plays through `CharacterSources.Current`; the character played
   is the server's copy (`PlaySession.Begin(served, isNew, isAdmin)`).
 - **Saving while playing** (`CharacterIdentity.Write`, every 30 s and on quit) goes through `CharacterSources.Current.Save`.
@@ -168,13 +168,13 @@ saved from another machine only what can be carried and what that player can hav
   than any item holds.
 - **Not judged:** this machine's own player's bag (singleplayer, and the host's own character: the player owns that machine and its files
   anyway), and a save marked as an admin's console edit from a player on the admin list (`/equip`, and an admin picking up something lying only
-  on their own machine, such as a `/spawn`ed item, mark the next save).
+  on their own machine, such as a `/spawn`ed item, or the tutorial house's: its weapons, its drawers, Old Guy's rock, mark the next save).
 - **While everyone is an admin** (`admins.json` says `EveryoneIsAdmin: true`, as it does until the owner locks it down) a console edit passes
   for anyone, so the check bites once the admin list is set.
 
 Not yet: rounds are judged only against what any gun can hold (there is no ammo to pick up yet, so a gun's rounds cannot be counted against
-where they came from); the tutorial house's drawers and weapons are this machine's own (it is played alone, on the player's own server); a
-player whose things were taken out keeps playing with them until they next load the character, as with refused progress.
+where they came from); the tutorial house's drawers and weapons are this machine's own, let in by the mark above: before the admin list is set, the
+server must count the house's short list as handed once to a character whose tutorial is not done; a player whose things were taken out keeps playing with them until they next load the character, as with refused progress.
 
 Tests: `BagRulesTests` (the ledger, the rules, what is left of things, the server: a far player's AK-47 from nowhere taken out and a handed one kept once, an admin's
 edit, this machine's own player), `CharacterServerPlayTests` (over real sockets: an AK-47 the server never handed is taken out, one it handed is

@@ -75,11 +75,17 @@ namespace CityX.Character
             {
                 return Vector3.zero;
             }
-            Collider body = component.GetComponentInChildren<CharacterController>();
-            if (body == null)
+            if (Ragdoll.TryLimpTorso(component, out Vector3 torso))
             {
-                body = component.GetComponentInChildren<Collider>();
+                return torso;
             }
+            var standing = component.GetComponentInChildren<CharacterController>();
+            if (standing != null)
+            {
+                // (Not its bounds: switched off, on a ladder or over a ledge, they are an empty box at the world's origin.)
+                return standing.transform.TransformPoint(standing.center + Vector3.up * (standing.height * 0.25f));
+            }
+            var body = component.GetComponentInChildren<Collider>();
             if (body == null)
             {
                 return component.transform.position + Vector3.up;

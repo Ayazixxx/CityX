@@ -177,6 +177,67 @@ namespace CityX.Tests
             yield return null;
         }
 
+        /// <summary>A barrier raised in one's own gas is a collider the cloud was never told to leave alone.</summary>
+        [UnityTest]
+        public IEnumerator WhatTheCasterRaisesInTheirOwnGasDoesNotLetItAtThem()
+        {
+            SparringDummy caster = Dummy(new Vector3(0.0f, 1.0f, 0.0f));
+            PoisonGasCloud cloud = PoisonGasCloud.Spawn(_prefab, new Vector3(0.5f, 1.0f, 0.0f), Vector3.zero, 0, caster.GetComponents<Collider>(),
+                caster: caster.gameObject);
+            var barrier = new GameObject("Barrier");
+            barrier.transform.SetParent(caster.transform, false);
+            barrier.AddComponent<BoxCollider>();
+            Physics.SyncTransforms();
+            Run(cloud, 1.0f);
+            Assert.IsNull(caster.GetComponent<PoisonEffect>(), "the gas reached its caster through their own barrier");
+            yield return null;
+        }
+
+        /// <summary>A bullet kills with no stagger, and a jet of water throws down with none: neither leaves a scream to breathe gas.</summary>
+        [UnityTest]
+        public IEnumerator KilledOrThrownDownBeforeTheGasLeavesTheMouthNoneDoes()
+        {
+#if UNITY_EDITOR
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0.0f, -0.5f, 0.0f);
+            ground.transform.localScale = new Vector3(60.0f, 1.0f, 60.0f);
+            _made.Add(ground);
+            foreach (bool killed in new[] { true, false })
+            {
+                GameObject body = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"),
+                    new Vector3(killed ? 0.0f : 6.0f, 0.05f, 0.0f), Quaternion.identity);
+                _made.Add(body);
+                body.GetComponent<PlayerInputReader>().enabled = false;
+                var vitals = body.GetComponent<PlayerVitals>();
+                var caster = body.GetComponent<PoisonBreathCaster>();
+                if (caster == null)
+                {
+                    caster = body.AddComponent<PoisonBreathCaster>();
+                }
+                caster.CloudPrefab = _prefab;
+                int breathed = 0;
+                ((IReplicatedAbility)caster).Fired += _ => breathed++;
+                yield return null;
+                Assert.IsTrue(caster.TryCast(body.transform.position + Vector3.up * 2.0f, Vector3.forward, null));
+                Assert.IsTrue(caster.IsCasting && breathed == 0, "setup: the scream has no wind-up");
+                if (killed)
+                {
+                    vitals.TakeDamage(vitals.Health + 1.0f);
+                }
+                else
+                {
+                    vitals.TriggerLaunchKnockdown(Vector3.up * 3.0f);
+                }
+                yield return null;
+                caster.Tick(caster.ReleaseSeconds + 0.1f);
+                Assert.AreEqual(0, breathed, killed ? "a corpse breathed gas" : "a body thrown down breathed gas");
+                Assert.IsFalse(caster.IsCasting, "the scream goes on");
+            }
+#else
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator ACosmeticCloudPoisonsNothing()
         {

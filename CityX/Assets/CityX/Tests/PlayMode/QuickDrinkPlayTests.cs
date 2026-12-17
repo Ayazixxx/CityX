@@ -39,6 +39,7 @@ namespace CityX.Tests
             {
                 new Inventory.ItemPrefabEntry { ItemId = ItemRegistry.PhizzCan, Prefab = Load("Assets/CityX/Weapons/Cans/phizz_can.prefab") },
                 new Inventory.ItemPrefabEntry { ItemId = GlassBottleKinds.Beer, Prefab = Load(GlassBottleKinds.PrefabPath(GlassBottleKinds.Beer)) },
+                new Inventory.ItemPrefabEntry { ItemId = ItemRegistry.PhizzBottle, Prefab = Load("Assets/CityX/Weapons/Cans/phizz_bottle.prefab") },
             };
         }
 
@@ -84,6 +85,69 @@ namespace CityX.Tests
             Assert.AreEqual(GlassBottleKinds.Beer, _inventory.EquippedItemId(slot), "the hand did not get the bottle back");
             Assert.AreEqual(1, _inventory.CountInStorage(ItemRegistry.PhizzCan), "not one can left in the bag");
             Assert.AreEqual(0, _inventory.CountInStorage(GlassBottleKinds.Beer));
+        }
+
+        /// <summary>The weapon in hand is the second slot's, the first is empty, and another of its kind lies before it in the bag: it is the very same that comes back, to its slot.</summary>
+        [UnityTest]
+        public IEnumerator TheVerySameWeaponComesBackToItsOwnSlot()
+        {
+            var quick = _body.GetComponent<QuickDrink>() ?? _body.AddComponent<QuickDrink>();
+            var broken = new ItemInstanceData { HasDurability = true, Durability = (int)BottleWeapon.DurabilityState.Broken };
+            Assert.IsTrue(_inventory.EquipItemId(GlassBottleKinds.Beer, _body, broken));
+            Assert.IsTrue(_inventory.EquipItemId(GlassBottleKinds.Beer, _body));
+            string first = _inventory.ActiveWeaponSlot;
+            Assert.IsTrue(_inventory.CycleWeapon(_body));
+            string slot = _inventory.ActiveWeaponSlot;
+            Assert.IsTrue(_inventory.UnequipToSlot(first, _body), "setup: the broken one would not go in the bag");
+            Assert.IsTrue(_inventory.AddItem(ItemRegistry.PhizzCan, 1));
+            yield return null;
+
+            Assert.IsTrue(quick.Use(ItemRegistry.PhizzCan), "the key did not drink with the first slot empty");
+            Assert.IsTrue(_body.GetComponent<Drinker>().Drinking);
+            yield return ADrinksTime();
+            Assert.AreEqual(GlassBottleKinds.Beer, _inventory.EquippedItemId(slot), "the bottle did not come back to its slot");
+            Assert.AreEqual((int)BottleWeapon.DurabilityState.Intact, _inventory.EquippedInstance(slot).GetComponent<BottleWeapon>().GetInstanceData().Durability,
+                "the hand got the broken bottle out of the bag, not the whole one it held");
+        }
+
+        /// <summary>One slot free in the bag: the weapon waits in it, and once it is back in the hand the emptied bottle has that slot.</summary>
+        [UnityTest]
+        public IEnumerator WhatIsLeftGoesInTheRoomTheWeaponLeaves()
+        {
+            var quick = _body.GetComponent<QuickDrink>() ?? _body.AddComponent<QuickDrink>();
+            Assert.IsTrue(_inventory.EquipItemId(GlassBottleKinds.Beer, _body));
+            Assert.IsTrue(_inventory.AddItem(ItemRegistry.PhizzBottle, 2));
+            for (int i = 1; i < _inventory.Storage.Length - 1; i++)
+            {
+                _inventory.Storage[i] = new Inventory.StorageSlot { ItemId = ItemRegistry.CombatSword, Count = 1 };
+            }
+            yield return null;
+            Assert.IsTrue(quick.Use(ItemRegistry.PhizzBottle));
+            yield return ADrinksTime();
+            Assert.AreEqual(GlassBottleKinds.Beer, _inventory.EquippedItemId(_inventory.ActiveWeaponSlot));
+            Assert.AreEqual(1, _inventory.CountInStorage(FullBottle.EmptyItemId), "the emptied bottle is not in the slot the weapon left");
+        }
+
+        /// <summary>The wheel turned to the other weapon leaves the drink off: the can goes in the bag, the weapon back in its slot.</summary>
+        [UnityTest]
+        public IEnumerator TurnedAwayFromMidDrinkTheSlotHasItsWeaponBack()
+        {
+            var quick = _body.GetComponent<QuickDrink>() ?? _body.AddComponent<QuickDrink>();
+            Assert.IsTrue(_inventory.EquipItemId(GlassBottleKinds.Beer, _body));
+            Assert.IsTrue(_inventory.EquipItemId(GlassBottleKinds.Beer, _body));
+            Assert.IsTrue(_inventory.AddItem(ItemRegistry.PhizzCan, 2));
+            string slot = _inventory.ActiveWeaponSlot;
+            yield return null;
+            Assert.IsTrue(quick.Use(ItemRegistry.PhizzCan));
+            yield return null;
+
+            Assert.IsTrue(_inventory.CycleWeapon(_body), "setup: the wheel does not turn mid-drink");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(GlassBottleKinds.Beer, _inventory.EquippedItemId(slot), "the can is in the weapon's slot");
+            Assert.AreEqual(0, _inventory.CountInStorage(GlassBottleKinds.Beer), "the weapon is left in the bag");
+            Assert.AreEqual(2, _inventory.CountInStorage(ItemRegistry.PhizzCan), "the can left off is lost");
+            Assert.AreNotEqual(slot, _inventory.ActiveWeaponSlot, "the weapon turned to was put away again");
         }
 
         /// <summary>The heal comes with the first mouthful: put away before the last and taken out again, one can healed as often as that was done.</summary>

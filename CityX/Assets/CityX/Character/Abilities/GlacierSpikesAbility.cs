@@ -277,7 +277,8 @@ namespace CityX.Character
                     continue;
                 }
                 Vector3 feet = body.transform.position;
-                if (!GlacierSpikesRules.Strikes(cast.Start, cast.Direction, cast.Length, front, feet, _struckAlong.HeightBeside(feet)))
+                if (!GlacierSpikesRules.Strikes(cast.Start, cast.Direction, cast.Length, front, feet, _struckAlong.HeightBeside(feet))
+                    || !_struckAlong.Reaches(feet, GlacierSpikesGround.World))
                 {
                     continue;
                 }

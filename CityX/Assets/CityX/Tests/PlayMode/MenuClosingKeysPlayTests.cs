@@ -137,6 +137,69 @@ namespace CityX.Tests
             Assert.IsTrue(bag.IsOpen, "with the page closed, I does not open the bag");
         }
 
+        /// <summary>The chat and the map opened over a page (the loot window, the skill menu), which then read what was typed as its own keys.</summary>
+        [UnityTest]
+        public IEnumerator EnterAndMOpenNothingOverAnotherPage()
+        {
+            PlayerInputReader reader = BareBody(out ThirdPersonCamera camera);
+            PlaceholderPanelView page = Page(reader, camera);
+            PlayerChat chat = Chat(reader, camera);
+            GameObject mapObject = Made(new GameObject("MapPanel"));
+            var map = mapObject.AddComponent<MapPanelView>();
+            map.Root = HiddenRoot(mapObject);
+            map.InputReader = reader;
+            yield return null;
+
+            page.Show("Quests", "Nothing here yet.");
+            yield return Tap(_keyboard.enterKey);
+            Assert.IsFalse(chat.IsOpen, "Enter opened the chat over the page");
+            yield return Tap(_keyboard.mKey);
+            Assert.IsFalse(map.IsOpen, "M opened the map over the page");
+            page.Close();
+            yield return null;
+            yield return Tap(_keyboard.enterKey);
+            Assert.IsTrue(chat.IsOpen, "with the page closed, Enter does not open the chat");
+            chat.Close();
+        }
+
+        /// <summary>The Enter that finishes a page (a graffiti's Done) gives the keys back in that frame, and is not the chat's.</summary>
+        [UnityTest]
+        public IEnumerator TheEnterThatFinishesAPageDoesNotOpenTheChat()
+        {
+            PlayerInputReader reader = BareBody(out ThirdPersonCamera camera);
+            PlayerChat chat = Chat(reader, camera);
+            var page = Made(new GameObject("Drawing")).AddComponent<DoneOnEnter>();
+            page.Reader = reader;
+            reader.Hold(page);
+            yield return null;
+
+            yield return Tap(_keyboard.enterKey);
+            Assert.IsFalse(reader.IsHeld, "setup: Enter did not finish the page");
+            Assert.IsFalse(chat.IsOpen, "the Enter that finished the page opened the chat");
+        }
+
+        /// <summary>A page finished with Enter, which reads the press before the chat does.</summary>
+        [DefaultExecutionOrder(-50)]
+        private sealed class DoneOnEnter : MonoBehaviour
+        {
+            public PlayerInputReader Reader;
+
+            private void Update()
+            {
+                if (GameControls.Now.Confirm.Pressed) Reader.Release(this);
+            }
+        }
+
+        private PlayerChat Chat(PlayerInputReader reader, ThirdPersonCamera camera)
+        {
+            GameObject chatObject = Made(new GameObject("Chat"));
+            var chat = chatObject.AddComponent<PlayerChat>();
+            chat.Panel = HiddenRoot(chatObject);
+            chat.InputReader = reader;
+            chat.OrbitCamera = camera;
+            return chat;
+        }
+
         [UnityTest]
         public IEnumerator TheBigMapClosesWithEscapeAsWellAsM()
         {

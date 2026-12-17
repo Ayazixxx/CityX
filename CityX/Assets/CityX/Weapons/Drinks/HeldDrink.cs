@@ -27,10 +27,8 @@ namespace CityX.Weapons
         [Tooltip("It in the air, thrown full: it lands with a splash (ThrownBottle).")]
         public GameObject ThrownPrefab;
 
-        /// <summary>Taken out of the bag by its hotbar key (QuickDrink): drunk, the hand has back <see cref="HandBack"/> (an item id, or nothing).</summary>
+        /// <summary>Taken out of the bag by its hotbar key (QuickDrink): drunk, the hand has back what it held.</summary>
         public bool Quick { get; set; }
-
-        public string HandBack { get; set; }
 
         /// <summary>
         /// It has healed whoever drank of it (Drinker): put away before it was finished, it is an emptied one that is drawn again, and heals nobody twice.

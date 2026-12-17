@@ -44,6 +44,33 @@ namespace CityX.Tests
             Assert.IsFalse(up.Dash.Pressed, "letting go of a hotbar button dashed");
         }
 
+        /// <summary>B that closed a menu is no dash when it comes up and no crouch held on, nor is A on one of its buttons a jump; the next press is the body's.</summary>
+        [Test]
+        public void APressLeftToTheScreenMeansNothingUntilItIsLetGo()
+        {
+            var pad = new PadLayout();
+            pad.Step(Face(PadLayout.East), Dt);
+            Assert.IsTrue(pad.LeaveToTheScreen(PadLayout.East));
+            for (int i = 0; i < 60; i++)
+            {
+                Assert.IsFalse(pad.Step(Face(PadLayout.East), Dt).Crouch.Held, "B held on from the menu crouched");
+            }
+            Assert.IsFalse(pad.Step(Face(-1), Dt).Dash.Pressed, "B let go after the menu dashed");
+            pad.Step(Face(PadLayout.East), Dt);
+            Assert.IsTrue(pad.Step(Face(-1), Dt).Dash.Pressed, "the next tap of B does not dash");
+
+            pad.Step(Face(PadLayout.South), Dt);
+            Assert.IsTrue(pad.LeaveToTheScreen(PadLayout.South));
+            Assert.IsFalse(pad.Step(Face(PadLayout.South), Dt).Jump.Held, "A held on from the menu is a jump held");
+            pad.Step(Face(-1), Dt);
+            Assert.IsTrue(pad.Step(Face(PadLayout.South), Dt).Jump.Pressed, "the next press of A does not jump");
+            pad.Step(Face(-1), Dt);
+
+            pad.Step(Face(PadLayout.South, lb: true), Dt);
+            Assert.IsFalse(pad.LeaveToTheScreen(PadLayout.South), "a hotbar slot's button was taken for the screen's");
+            Assert.AreEqual(0, pad.Step(Face(PadLayout.South, lb: true), Dt).SlotHeld);
+        }
+
         [Test]
         public void AJumpsAndBTappedDashesButHeldCrouches()
         {

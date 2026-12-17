@@ -15,7 +15,7 @@ namespace CityX.Weapons
     /// <item>THE POSE (<see cref="WingPose"/>) is set bone by bone every frame after the Animator: folded on the back on the ground, open and
     /// beating in the air, swept back gliding, tucked descending, each feather fanned and twisting against the stroke.</item>
     /// <item>Other players' copies carry the same wings (ICosmeticMountable) and beat them by the same rules from what they can see: whether the
-    /// wearer is flying (the synced JetpackThrusting parameter) and how their copy moves.</item>
+    /// wearer is flying (NetworkedAnimatorSync.IsFlying) and how their copy moves.</item>
     /// </list>
     /// The body leans forward flying ahead (less than the jetpack's Superman) and banks into a strafe.
     /// </summary>

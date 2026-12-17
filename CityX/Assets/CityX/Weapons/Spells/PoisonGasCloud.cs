@@ -7,7 +7,7 @@ namespace CityX.Weapons
     /// <summary>
     /// A cloud of purple poison gas. Blown out fast and slowing to a drift, it swells from a puff to a bank 3 m across, hangs for a few seconds and
     /// thins away. ANYTHING THAT BREATHES IT -- every IDamageable inside it, checked five times a second -- is poisoned (PoisonEffect: 10 s, topped
-    /// up while it stays in the gas). It never poisons whoever blew it (the caster's colliders are skipped).
+    /// up while it stays in the gas). It never poisons whoever blew it, nor a summon on their side.
     ///
     /// THE LOOK is the particle systems on the prefab (PoisonGasBuilder): many large, soft, slowly turning puffs in world space, so the cloud
     /// leaves a trail as it is blown and then hangs where it stopped. This class moves the cloud's centre and sizes the emitter to match;
@@ -58,6 +58,8 @@ namespace CityX.Weapons
 
         private Vector3 _velocity;
         private Collider[] _ignore;
+        private GameObject _caster;
+        private IDamageable _casterBody;
         private float _strength;
         private float _sinceCheck = 99.0f;
         private ParticleSystem[] _particles;
@@ -67,7 +69,7 @@ namespace CityX.Weapons
         private static Collider[] Overlaps = new Collider[48];
 
         public static PoisonGasCloud Spawn(GameObject prefab, Vector3 origin, Vector3 velocity, float casterStrength, Collider[] ignoreColliders,
-            bool cosmetic = false)
+            bool cosmetic = false, GameObject caster = null)
         {
             if (prefab == null)
             {
@@ -82,6 +84,8 @@ namespace CityX.Weapons
             cloud._velocity = velocity;
             cloud._strength = casterStrength;
             cloud._ignore = ignoreColliders;
+            cloud._caster = caster;
+            cloud._casterBody = caster != null ? caster.GetComponent<IDamageable>() : null;
             cloud.Cosmetic = cosmetic;
             return cloud;
         }
@@ -198,12 +202,13 @@ namespace CityX.Weapons
                     continue;
                 }
                 IDamageable target = collider.GetComponentInParent<IDamageable>();
-                if (target == null || !target.IsAlive || !_seen.Add(target))
+                // (the caster by name as well as by their colliders: a barrier they raise since is a new one)
+                if (target == null || !target.IsAlive || ReferenceEquals(target, _casterBody) || !_seen.Add(target))
                 {
                     continue;
                 }
                 float dps = CombatTuning.DamageFor(PoisonEffect.DefaultDamagePerSecond, _strength);
-                if (PoisonEffect.Apply(((Component)target).gameObject, dps, PoisonEffect.DefaultSeconds, VictimFxPrefab) != null)
+                if (PoisonEffect.Apply(((Component)target).gameObject, dps, PoisonEffect.DefaultSeconds, VictimFxPrefab, _caster) != null)
                 {
                     Poisonings++;
                 }

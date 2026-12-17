@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using CityX.Character;
 using CityX.Weapons;
 using NUnit.Framework;
@@ -129,6 +130,25 @@ namespace CityX.Tests
             HitResponse onPlayer = DamageContext.Strike(_player.GetComponent<PlayerVitals>(), 10.0f, _swordsmen[0].transform.position, 0.2f,
                 DamageKind.Physical, 0.0f, null, _swordsmen[0]);
             Assert.AreNotEqual(HitResponse.Ignored, onPlayer, "a swordsman's blow on the player was ignored");
+        }
+
+        /// <summary>In a session one of them may be another machine's: here he is a body whose mind is switched off, and a packmate all the same.</summary>
+        [UnityTest]
+        public IEnumerator ABlowOnAnotherMachinesPackmateDoesNothingEither()
+        {
+            SwordsmanBrain[] brains = Build();
+            yield return null;
+            brains[1].enabled = false;
+            var other = _swordsmen[1].GetComponent<PlayerVitals>();
+            EnemyPack.JoinAsCopy(_swordsmen[1].transform);
+
+            Assert.AreEqual(HitResponse.Ignored,
+                DamageContext.Strike(other, 30.0f, _swordsmen[0].transform.position, 0.4f, DamageKind.Physical, 0.0f, null, _swordsmen[0]));
+            // (Not CollectionAssert: it goes through a Transform's children, and two swordsmen are the same to it.)
+            Assert.IsFalse(EnemyPack.Members.Contains(_swordsmen[1].transform), "he asks for turns and room on a machine that does not run him");
+
+            EnemyPack.Leave(_swordsmen[1].transform);
+            Assert.IsFalse(EnemyPack.Copies.Contains(_swordsmen[1].transform));
         }
 
         [Test]

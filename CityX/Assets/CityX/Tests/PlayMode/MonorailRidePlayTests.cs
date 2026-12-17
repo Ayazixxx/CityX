@@ -81,6 +81,29 @@ namespace CityX.Tests
         private void FaceAlong(Transform car) => LookAlong(car.forward);
 
         private Vector3 InCar(Transform car) => car.InverseTransformPoint(Player.transform.position);
+
+        [UnityTest]
+        public IEnumerator ALimpBodyIsCarriedOnlyWhileItLiesInTheTrainAndIsNotHitAgain()
+        {
+            yield return RideAtFullSpeed();
+            int hits = _trains.Hits;
+            Limbs.Activate(Vector3.zero);
+            yield return Frames(10);
+            Assert.IsNotNull(_trains.Ridden, "a body lying limp in the car was left behind");
+
+            // Thrown clear of the train, its root still where it went limp.
+            foreach (Rigidbody limb in Limbs.Bodies)
+            {
+                if (limb != null) limb.transform.position += _cars[1].right * 12.0f;
+            }
+            Physics.SyncTransforms();
+            yield return Frames(2);
+            Assert.IsNull(_trains.Ridden, "a body swung off the train still rides it");
+            Vector3 carried = Locomotion.CarriedSoFar;
+            yield return Frames(120);
+            Assert.AreEqual(carried, Locomotion.CarriedSoFar, "the train drags the limp body through the air beside it");
+            Assert.AreEqual(hits, _trains.Hits, "the train hits a body it has thrown clear, at the place where that went limp");
+        }
 #endif
 
         [UnityTest]

@@ -89,13 +89,55 @@ namespace CityX.Tests
             Assert.AreEqual(1.0f, wardrobe.Open01, 1e-3f, "the wardrobe's door did not open");
             Assert.Greater(Quaternion.Angle(closed, wardrobe.transform.rotation), 80.0f, "the door did not swing open");
             CollectionAssert.AreEquivalent(new[] { ItemRegistry.TShirt, ItemRegistry.BlueJeans }, searcher.List.Items);
+            CityX.Core.PlaySession.Clear();
             Assert.AreEqual(2, searcher.TakeAll());
             var inventory = player.GetComponent<Inventory>();
             Assert.IsTrue(inventory.HasItem(ItemRegistry.TShirt) && inventory.HasItem(ItemRegistry.BlueJeans), "the clothes did not go into the inventory");
+            Assert.IsTrue(CityX.Core.PlaySession.AdminEdited, "a friend's server would take the clothes out of the saved bag: it never saw them given");
+            CityX.Core.PlaySession.Clear();
             Assert.IsEmpty(wardrobe.Items, "the clothes are still in the wardrobe");
             searcher.CloseWindow();
             Assert.IsNull(searcher.Current);
             Assert.IsTrue(wardrobe.IsOpen, "a searched wardrobe should stay open");
+        }
+
+        /// <summary>The window goes, and the keys are the body's again, when what is searched is taken away under it (a body cleared away) and when the searcher dies.</summary>
+        [UnityTest]
+        public IEnumerator TheWindowClosesWhenWhatIsSearchedGoesAndWhenTheSearcherDies()
+        {
+            GameObject player = PlayerLookingAt(Vector3.zero, new Vector3(0.0f, 1.0f, 1.0f));
+            var searcher = player.GetComponent<LootSearcher>();
+            var reader = player.GetComponent<PlayerInputReader>();
+            LootContainer Box()
+            {
+                var box = new GameObject("Box", typeof(BoxCollider));
+                _made.Add(box);
+                box.transform.position = new Vector3(0.0f, 1.0f, 1.0f);
+                var container = box.AddComponent<LootContainer>();
+                container.Items = new List<string> { ItemRegistry.TShirt };
+                return container;
+            }
+            yield return null;
+
+            LootContainer cleared = Box();
+            searcher.Search(cleared);
+            yield return null;
+            Assert.AreEqual(cleared, searcher.Current, "setup: the box is not searched");
+            Assert.IsTrue(reader.IsHeld, "setup: the window does not hold the keys");
+            Object.Destroy(cleared.gameObject);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(reader.IsHeld, "what was searched is gone and the window still holds the keys");
+
+            LootContainer kept = Box();
+            searcher.Search(kept);
+            yield return null;
+            Assert.AreEqual(kept, searcher.Current);
+            player.GetComponent<PlayerVitals>().TakeDamage(10000.0f);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(searcher.Current == null, "a dead player still has the window open");
+            CollectionAssert.Contains(kept.Items, ItemRegistry.TShirt);
         }
 
         [UnityTest]

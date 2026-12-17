@@ -108,9 +108,9 @@ namespace CityX.Character
             float nearest = float.MaxValue;
             foreach (SeatPlace place in Seats)
             {
-                Vector3 front = transform.TransformPoint(place.At), faces = transform.rotation * Quaternion.Euler(0.0f, place.Yaw, 0.0f) * Vector3.forward;
+                bool taken = IsTaken(place, player, out Vector3 front, out Vector3 faces);
                 float away = (front - player.transform.position).sqrMagnitude;
-                if (away < nearest && !PlayerSitting.IsTaken(PlayerSitting.RestOn(front, faces, player.transform.lossyScale.y)))
+                if (away < nearest && !taken)
                 {
                     any = true;
                     nearest = away;
@@ -124,11 +124,27 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>Whether somebody sits at one of its places, as a body of <paramref name="player"/>'s size would.</summary>
+        private bool IsTaken(SeatPlace place, GameObject player, out Vector3 front, out Vector3 faces)
+        {
+            front = transform.TransformPoint(place.At);
+            faces = transform.rotation * Quaternion.Euler(0.0f, place.Yaw, 0.0f) * Vector3.forward;
+            return PlayerSitting.IsTaken(PlayerSitting.RestOn(front, faces, player.transform.lossyScale.y));
+        }
+
         public override void Hold(GameObject player)
         {
             var bag = player.GetComponent<Inventory>();
             if (bag != null && (IsFound || IsMine))
             {
+                foreach (SeatPlace place in Seats)
+                {
+                    if (IsTaken(place, player, out _, out _))
+                    {
+                        Homes.Say("Somebody is sitting on it.");
+                        return;
+                    }
+                }
                 Homes.TakeUp(bag, IsFound ? HomeAsk.TakeFound : HomeAsk.TakeUp, Room, Piece, ItemId);
             }
         }

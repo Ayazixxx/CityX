@@ -117,19 +117,16 @@ namespace CityX.Weapons
         {
             bool alive = _vitals == null || !_vitals.IsDead;
             bool spraying = held && alive && _feed.Draw(_vitals, Rules.ManaPerSecond, deltaTime);
-            Vector3 from = tip != null ? tip.position : transform.position + Vector3.up * 1.8f;
-            Vector3 direction = PlayerInputReader.CrosshairDirection(from, eye, look, transform);
-            if (spraying && !IsSpraying)
-            {
-                StartTheStream(tip, from, direction);
-            }
-            else if (!spraying && IsSpraying)
+            if (!spraying)
             {
                 Stop();
+                return;
             }
+            Vector3 from = StaffItem.ShotFrom(this, tip);
+            Vector3 direction = PlayerInputReader.CrosshairDirection(from, eye, look, transform);
             if (!IsSpraying)
             {
-                return;
+                StartTheStream(tip, from, direction);
             }
             _locomotion?.HoldStaffOut();
             Spray(from, direction, deltaTime);
@@ -222,7 +219,7 @@ namespace CityX.Weapons
                 int count = CityX.Core.Overlaps.Capsule(_arc[i], _arc[i + 1], rules.Radius, ref Overlaps, ~0, QueryTriggerInteraction.Ignore);
                 for (int j = 0; j < count; j++)
                 {
-                    Take(Overlaps[j], _flow[i]);
+                    Take(Overlaps[j], _arc[i], _flow[i]);
                 }
             }
             return lands;
@@ -230,12 +227,14 @@ namespace CityX.Weapons
 
         /// <summary>
         /// Whoever <paramref name="collider"/> is part of is in the stream, which flows along <paramref name="flow"/> there, if they can be
-        /// hurt, are alive, are not the caster and are not in it already.
+        /// hurt, are alive, are not the caster, are not in it already and are not on the other side of a wall it runs along or lands on.
+        /// <paramref name="from"/>: the start of the piece of it that is there.
         /// </summary>
-        private void Take(Collider collider, Vector3 flow)
+        private void Take(Collider collider, Vector3 from, Vector3 flow)
         {
             var target = collider.GetComponentInParent<IDamageable>();
-            if (target == null || !target.IsAlive || _inStream.Contains(target) || !(target is Component body) || body.transform.IsChildOf(transform))
+            if (target == null || !target.IsAlive || _inStream.Contains(target) || !(target is Component body) || body.transform.IsChildOf(transform)
+                || BlowPath.IsWalledFromBurst(from, collider, transform))
             {
                 return;
             }
@@ -282,7 +281,7 @@ namespace CityX.Weapons
                         return;
                     }
                     _remoteJet.Run();
-                    Vector3 from = tip != null ? tip.position : evt.Origin;
+                    Vector3 from = tip != null ? StaffItem.ShotFrom(this, tip) : evt.Origin;
                     Vector3 direction = evt.Direction.normalized;
                     _remoteJet.Aim(from, direction, transform, AimSendSeconds);
                     _remoteLeft = RemoteGraceSeconds;

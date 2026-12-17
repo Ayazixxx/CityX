@@ -31,7 +31,8 @@ namespace CityX.Weapons
         protected override void OnBody(IDamageable target, Component body, Vector3 direction)
         {
             float spellPower = PlayerVitals.SpellPowerOf(GetComponent<PlayerVitals>());
-            PoisonEffect.Apply(body.gameObject, CombatTuning.DamageFor(VenomJetRules.PoisonPerSecond, spellPower), VenomJetRules.PoisonSeconds);
+            PoisonEffect.Apply(body.gameObject, CombatTuning.DamageFor(VenomJetRules.PoisonPerSecond, spellPower), VenomJetRules.PoisonSeconds,
+                caster: gameObject);
         }
     }
 }

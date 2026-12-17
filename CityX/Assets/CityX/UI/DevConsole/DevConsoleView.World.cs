@@ -211,6 +211,10 @@ namespace CityX.UI
             Streamer.StreamAround(destination, 800);
             Physics.SyncTransforms();
 
+            if (Vitals.TryGetComponent(out PlayerInputReader reader))
+            {
+                reader.HaveTheBodyLetGo();
+            }
             CharacterController controller = Vitals.GetComponent<CharacterController>();
             if (controller != null)
             {

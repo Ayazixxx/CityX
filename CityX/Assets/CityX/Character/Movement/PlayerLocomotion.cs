@@ -1024,6 +1024,7 @@ namespace CityX.Character
             _animator.SetFloat(MoveZParameter, 0.0f);
             _animator.SetBool(GroundedParameter, true);
             _animator.SetBool(ChargingJumpParameter, false);
+            _animator.SetBool(JetpackThrustingParameter, false);
         }
 
         /// <summary>

@@ -15,12 +15,18 @@ namespace CityX.Character
     /// hit on another player's copy is forwarded to its owner (NetworkedDamage), throw and all (PlayerVitals.TriggerLaunchKnockdown). Spell Power
     /// makes it hurt more and the caster's Armor Penetration goes with it, as with every spell.
     ///
-    /// MULTIPLAYER (IReplicatedAbility, id "self-smite"): the owner fires once, as it is cast; every other player's copy of the caster plays the
-    /// same animation and the same cloud, bolt, burst, light and thunder (SelfSmiteBolt), hurting nothing.
+    /// MULTIPLAYER (IReplicatedAbility, id "self-smite"): the owner fires as it is cast; every other player's copy of the caster plays the
+    /// same animation and the same cloud, bolt, burst, light and thunder (SelfSmiteBolt), hurting nothing. Knocked out of it before the strike,
+    /// the owner fires again, and the copies show no burst either.
     /// </summary>
     public sealed class SelfSmiteAbility : MonoBehaviour, IReplicatedAbility
     {
         public const string Id = "self-smite";
+
+        /// <summary>The events other players are sent (<see cref="AbilityEvent.Kind"/>).</summary>
+        public const int Cast = 0;
+
+        public const int KnockedOut = 1;
 
         string IReplicatedAbility.AbilityId => Id;
 
@@ -98,14 +104,18 @@ namespace CityX.Character
             }
             _cooldown = CooldownSeconds * PlayerVitals.CooldownFactorOf(_vitals);
             Begin(remote: false);
-            Fired?.Invoke(new AbilityEvent(0, transform.position, Vector3.up));
+            Fired?.Invoke(new AbilityEvent(Cast, transform.position, Vector3.up));
             return true;
         }
 
-        /// <summary>Another player cast it: the same animation and bolt on their copy here, hurting nothing.</summary>
+        /// <summary>Another player cast it, or was knocked out of it: the same animation and bolt on their copy here, hurting nothing.</summary>
         public void PlayRemote(AbilityEvent evt)
         {
-            if (evt.Kind != 0)
+            if (evt.Kind == KnockedOut && _remote)
+            {
+                Interrupt();
+            }
+            if (evt.Kind != Cast)
             {
                 return;
             }
@@ -215,6 +225,10 @@ namespace CityX.Character
             {
                 _bolt.Detach();
             }
+            if (!_remote && !_struck)
+            {
+                Fired?.Invoke(new AbilityEvent(KnockedOut, transform.position, Vector3.up));
+            }
             Finish();
         }
 
@@ -275,7 +289,7 @@ namespace CityX.Character
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = TargetOf(Overlaps[i]);
-                if (target == null || _blasted.Contains(target))
+                if (target == null || _blasted.Contains(target) || BlowPath.IsWalledFromBurst(centre, Overlaps[i], transform))
                 {
                     continue;
                 }

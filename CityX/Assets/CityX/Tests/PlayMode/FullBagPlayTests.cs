@@ -162,6 +162,40 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>A pair of pistols in hand makes way as a whole, or not at all: a weapon, or a shield, that would send back more than the bag takes.</summary>
+        [UnityTest]
+        public IEnumerator WhatWouldSendAPairOfPistolsBackToAFullBagLeavesEverythingAsItWas()
+        {
+#if UNITY_EDITOR
+            Inventory bag = Player(free: 1);
+            PlayerSkills.On(bag.gameObject).LearnEverything();
+            yield return null;
+            Assert.IsTrue(bag.UnequipToSlot(Inventory.PrimarySlot, bag.gameObject), "setup: the bat stayed in hand");
+            foreach (string weapon in new[] { ItemRegistry.Pistol, ItemRegistry.Pistol, ItemRegistry.Machete })
+            {
+                Assert.IsTrue(bag.EquipItemId(weapon, bag.gameObject), $"setup: {weapon}");
+            }
+            Assert.AreEqual(ItemRegistry.Pistol, bag.PairedItemId(Inventory.PrimarySlot), "setup: no pair in hand");
+
+            // Clicked in the full bag, it leaves its slot: room for one of the two pistols.
+            bag.Storage[3] = default;
+            int had = Things(bag);
+            Assert.IsFalse(bag.EquipItemId(ItemRegistry.AK47, bag.gameObject), "a pair went into one slot");
+            Assert.AreEqual(had, Things(bag));
+            Assert.AreEqual(ItemRegistry.Pistol, bag.PairedItemId(Inventory.PrimarySlot), "refused, and the left pistol is out of the hand all the same");
+
+            // Off the street, with no room at all: it stays lying there.
+            bag.Storage[3] = new Inventory.StorageSlot { ItemId = ItemRegistry.Pistol, Count = 1 };
+            DroppedItem shield = DroppedItems.Shared.Drop(
+                new ItemDrop { ItemId = ItemRegistry.RoundShield, Position = Vector3.up, Rotation = Quaternion.identity }, shared: false);
+            Assert.IsFalse(DroppedItems.Shared.Take(shield.Id, bag), "taken with no room for the pistol it drives out");
+            Assert.IsTrue(DroppedItems.Shared.Has(shield.Id), "the shield is nowhere");
+#else
+            Assert.Ignore("needs the editor to load the prefabs.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator OfTwoThingsPickedUpAtOnceWithRoomForOneTheOtherIsSetDownAgain()
         {

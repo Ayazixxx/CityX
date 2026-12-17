@@ -137,6 +137,29 @@ namespace CityX.Tests
             Assert.IsFalse(FireScene.IsBurning(dummy));
         }
 
+        /// <summary>A punch chained into the burning one ends its fire early: the other players are told then, or their copy burns on for half a minute.</summary>
+        [UnityTest]
+        public IEnumerator ABlowChainedIntoTheBurningOneTellsOtherPlayersTheFireIsOut()
+        {
+            (GameObject body, FireEnhancementAbility fire) = Caster();
+            var melee = body.GetComponent<MeleeAttacker>();
+            yield return null;
+            var told = new List<int>();
+            fire.Fired += evt => told.Add(evt.Kind);
+            Assert.IsTrue(fire.TryCast());
+            Assert.IsTrue(melee.TryAttack(), "setup: no punch was thrown");
+            Assert.IsTrue(fire.IsAblaze, "setup: the punch did not take the fire");
+            bool chained = false;
+            for (float t = 0.0f; t < 2.0f && !chained && melee.IsSwinging; t += Step)
+            {
+                melee.Tick(Step);
+                chained = melee.IsSwinging && melee.TryAttack();
+            }
+            Assert.IsTrue(chained, "setup: no second punch chained into the first");
+            Assert.IsFalse(fire.IsAblaze);
+            CollectionAssert.AreEqual(new[] { FireEnhancementAbility.Lit, FireEnhancementAbility.Out }, told);
+        }
+
         [UnityTest]
         public IEnumerator TheNextBulletTakesTheFireAndSetsItsTargetAlight()
         {

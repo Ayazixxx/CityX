@@ -20,8 +20,8 @@ namespace CityX.Weapons
         public const float AheadMetres = 2.5f;
 
         /// <summary>
-        /// Asked of the server, it takes a moment to come in: no second ask for this long, seconds (a summon that never comes is asked again
-        /// after it).
+        /// Asked of the server, it takes a moment to come in: no second ask for this long, seconds (after it a summon that never came gives its
+        /// mana back, and can be asked again).
         /// </summary>
         public const float WaitForItSeconds = 2.0f;
 
@@ -41,7 +41,7 @@ namespace CityX.Weapons
         private PlayerVitals _vitals;
         private PlayerLocomotion _locomotion;
         private bool _wasHeld;
-        private float _waiting;
+        private SummonWait _asked;
         private float _staffOut;
 
         /// <summary>Your Wraith, while one is about; null when none is.</summary>
@@ -62,7 +62,7 @@ namespace CityX.Weapons
         }
 
         /// <summary>A click now would summon one: none of yours about, none on its way, and you alive.</summary>
-        public bool CanSummon => Current == null && _waiting <= 0.0f && (_vitals == null || !_vitals.IsDead);
+        public bool CanSummon => Current == null && !_asked.Waiting && (_vitals == null || !_vitals.IsDead);
 
         private void Awake()
         {
@@ -97,6 +97,7 @@ namespace CityX.Weapons
         public bool TrySummon(Vector3 look)
         {
             Bind();
+            float manaBefore = _vitals != null ? _vitals.Mana : 0.0f;
             if (!CanSummon || (_vitals != null && !_vitals.TrySpendMana(ManaCost)))
             {
                 return false;
@@ -107,7 +108,7 @@ namespace CityX.Weapons
             Quaternion facing = Quaternion.LookRotation(ahead, Vector3.up);
             if (EnemySession.TrySpawn(SummonKind, at, facing))
             {
-                _waiting = WaitForItSeconds;
+                _asked.Begin(WaitForItSeconds, _vitals != null ? manaBefore - _vitals.Mana : 0.0f);
             }
             else if (WraithPrefab != null)
             {
@@ -137,9 +138,13 @@ namespace CityX.Weapons
         /// <summary>The staff held out as it calls, on this body and on other players' copies of it.</summary>
         private void Update()
         {
-            if (_waiting > 0.0f)
+            if (_asked.Waiting)
             {
-                _waiting = Current != null ? 0.0f : _waiting - Time.deltaTime;
+                float owed = _asked.Tick(Current != null, Time.deltaTime);
+                if (_vitals != null)
+                {
+                    _vitals.GiveManaBack(owed);
+                }
             }
             if (_staffOut > 0.0f)
             {

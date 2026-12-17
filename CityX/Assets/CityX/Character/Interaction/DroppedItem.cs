@@ -17,10 +17,11 @@ namespace CityX.Character
         public const float MinThicknessMetres = 0.05f;
 
         /// <summary>
-        /// With nothing to land on this far below (the street not built yet where another player dropped it, far away), it waits in the air
-        /// where it was dropped until there is; and one that falls this far past where it was dropped has lost its ground and goes back to wait.
+        /// With nothing at all to land on below (the street not built yet where another player dropped it, far away), it waits in the air where
+        /// it was dropped until there is. Every time it has fallen this far it looks again: off a tall roof the street is still under it and it
+        /// falls on, with nothing under it any more it has lost its ground and goes back to wait.
         /// </summary>
-        public const float GroundSearchMetres = 60.0f;
+        public const float FallCheckMetres = 60.0f;
 
         public const float GroundCheckSeconds = 0.5f;
 
@@ -28,6 +29,9 @@ namespace CityX.Character
         public const float LetGoUpSpeed = 1.5f;
 
         public const float LetGoOutSpeed = 1.2f;
+
+        /// <summary>The fastest it leaves the hand, a little under what the server takes for a drop: a body may fall or dive faster than that.</summary>
+        public const float LetGoMostSpeed = 39.0f;
 
         /// <summary>How much of a killing blow's fling (PlayerVitals.DeathImpulse) the item takes with it.</summary>
         public const float LetGoFlingShare = 0.5f;
@@ -59,6 +63,7 @@ namespace CityX.Character
         private Vector3 _launchVelocity;
         private Vector3 _launchSpin;
         private float _nextGroundCheck;
+        private float _nextFallCheckHeight;
 
         /// <summary>
         /// How a dying hand lets go of what it held at <paramref name="pose"/>: thrown a little up and out from <paramref name="body"/>, with the
@@ -77,7 +82,7 @@ namespace CityX.Character
                 Data = data,
                 Position = pose.position,
                 Rotation = pose.rotation,
-                Velocity = bodyVelocity + fling * LetGoFlingShare + outward * LetGoOutSpeed + Vector3.up * LetGoUpSpeed,
+                Velocity = Vector3.ClampMagnitude(bodyVelocity + fling * LetGoFlingShare + outward * LetGoOutSpeed + Vector3.up * LetGoUpSpeed, LetGoMostSpeed),
                 Spin = spinAxis.normalized * LetGoSpinSpeed,
             };
         }
@@ -188,7 +193,8 @@ namespace CityX.Character
         {
             _launchVelocity = velocity;
             _launchSpin = spin;
-            if (!GroundBelow())
+            _nextFallCheckHeight = _droppedAt.y - FallCheckMetres;
+            if (!GroundBelow(_droppedAt))
             {
                 Wait();
                 return;
@@ -211,9 +217,10 @@ namespace CityX.Character
                 if (Time.time >= _nextGroundCheck)
                 {
                     _nextGroundCheck = Time.time + GroundCheckSeconds;
-                    if (GroundBelow())
+                    if (GroundBelow(_droppedAt))
                     {
                         WaitingForGround = false;
+                        _nextFallCheckHeight = _droppedAt.y - FallCheckMetres;
                         Body.isKinematic = false;
                         Body.linearVelocity = _launchVelocity;
                         Body.angularVelocity = _launchSpin;
@@ -221,19 +228,24 @@ namespace CityX.Character
                 }
                 return;
             }
-            // The ground it was falling to went away (the street unloaded under it): back to where it was dropped, to wait for it.
-            if (transform.position.y < _droppedAt.y - GroundSearchMetres)
+            if (transform.position.y < _nextFallCheckHeight)
             {
+                if (GroundBelow(transform.position))
+                {
+                    _nextFallCheckHeight -= FallCheckMetres;
+                    return;
+                }
+                // The ground it was falling to went away (the street unloaded under it): back to where it was dropped, to wait for it.
                 Body.isKinematic = true;
                 transform.SetPositionAndRotation(_droppedAt, _droppedRotation);
                 Wait();
             }
         }
 
-        /// <summary>Something to land on below: the street, a roof, a floor (not a body, not this item).</summary>
-        private bool GroundBelow()
+        /// <summary>Something to land on below <paramref name="from"/>, however far down: the street, a roof, a floor (not a body, not this item).</summary>
+        private bool GroundBelow(Vector3 from)
         {
-            int count = CityX.Core.Casts.Ray(_droppedAt + Vector3.up * 0.5f, Vector3.down, ref Hits, GroundSearchMetres, ~0, QueryTriggerInteraction.Ignore);
+            int count = CityX.Core.Casts.Ray(from + Vector3.up * 0.5f, Vector3.down, ref Hits, Mathf.Infinity, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider hit = Hits[i].collider;

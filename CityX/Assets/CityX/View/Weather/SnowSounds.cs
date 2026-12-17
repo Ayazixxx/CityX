@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace CityX.View
@@ -12,12 +13,30 @@ namespace CityX.View
         private static AudioClip _wind;
         private static AudioClip _crunch;
 
-        public static AudioClip Wind => _wind != null ? _wind : (_wind = MakeWind());
+        private static Task<float[]> _windBlowing;
+
+        /// <summary>Begins working the wind out on a worker: 8 s of it held the world up as it was entered, on a clear day too.</summary>
+        public static void Prepare() => _windBlowing ??= Task.Run(WindSamples);
+
+        public static AudioClip Wind
+        {
+            get
+            {
+                if (_wind == null)
+                {
+                    Prepare();
+                    float[] samples = _windBlowing.Result;
+                    _wind = AudioClip.Create("SnowWind", samples.Length, 1, SampleRate, false);
+                    _wind.SetData(samples, 0);
+                }
+                return _wind;
+            }
+        }
 
         public static AudioClip Crunch => _crunch != null ? _crunch : (_crunch = MakeCrunch());
 
         /// <summary>Low noise that swells and falls: two passes of the same filter, the loop's end crossfaded into its start so it has no seam.</summary>
-        private static AudioClip MakeWind()
+        private static float[] WindSamples()
         {
             int samples = (int)(WindSeconds * SampleRate);
             int fade = SampleRate;
@@ -38,9 +57,7 @@ namespace CityX.View
                 float share = i < fade ? i / (float)fade : 1.0f;
                 data[i] = i < fade ? Mathf.Lerp(raw[samples + i], raw[i], share) : raw[i];
             }
-            AudioClip clip = AudioClip.Create("SnowWind", samples, 1, SampleRate, false);
-            clip.SetData(data, 0);
-            return clip;
+            return data;
         }
 
         /// <summary>A short rattle of noise grains under a soft thud.</summary>

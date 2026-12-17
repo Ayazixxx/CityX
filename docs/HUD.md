@@ -80,6 +80,12 @@ or a rope it stays as it is. Under the inventory the camera goes on following th
 is opened"); under the map likewise; the C menu's own shot in front of the player (`PlayerMenuCamera`) is carried along with them through its spin and after it (owner, same day: "make the map and c menu follow too"). The other menus still rest it where it is. What asked whether a menu has the keys asks `TakesKeys`. Tests: `MenusHoldTheKeysPlayTests`,
 `PlayerChatTests.ClosingOneMenuLeavesTheKeysWithTheOtherStillOpen`.
 
+**No click shoots and no E is heard in the world under a screen** (owner, 2026-12-17: "make it so the gun doesnt shoot when paused or in console when you click.
+also make it so E doesnt open doors or interact with objects when typing in console or chat or paused"). Alone, the pause menu stopped the clock but left
+the body its keys; now it holds them there too, as in a session. What reads E on the press itself (a car, a radio, a book, the Old Guy) asks
+`InteractKey.Pressed`, which is never true while typing, under a page, on the press that closed one or in a talk. Nothing is lifted or thrown either, and
+a car is not steered by what is typed.
+
 The Escape that closes a page is not also a pause (2026-11-05): the pause menu leaves Escape alone while a menu holds the keys
 (`PlayerInputReader.AnyHeld`) and in the frame one gives them back (`KeysGivenBackOnFrame`), whichever of the two read the press first.
 A menu destroyed while open lets go of the keys by itself. Test: `EscapeClosesOnlyTheMenuPlayTests`.

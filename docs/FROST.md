@@ -37,6 +37,9 @@ copy shows it.
 The first look was a see-through ice block round the body; the owner (2026-10-29): "instead of it being frozen in like a cylinder, make it
 so its just his body freezes in the position its in and has a slightly light blue tinge to it".
 
+A frozen player does no more than a frozen enemy: none of their keys is read (`PlayerInputReader.KeysAreTaken`), so no dash, jump, shot, swing or
+cast, and the body goes on as under an open menu (it falls, hovers on its jetpack, hangs on its wall).
+
 For now a frozen player thaws by themselves after 1.5 s, as an enemy does; breaking out by mashing a key is for later (the owner's).
 
 ## The look (`FrostSpray`)

@@ -29,7 +29,9 @@ select character should work"). It replaced the five pedestals in the night city
 - **Choosing.** Clicking a character, or Enter (a controller's A) for the one nearest the middle, glides it to the middle (`BeltLine.RollTo`)
   and then closes the view in on it over 0.45 s (`CharacterSelect.Choose`, `InspectView`): it stands large on the left, and its card is on
   the right: name, level and play time, stats, the little bin to delete it, PLAY (the green arrow) and BACK (the red curl). Enter again
-  plays. BACK, Escape or a controller's B draws the view back to the row; from the row they go to the menu.
+  plays. BACK, Escape or a controller's B draws the view back to the row; from the row they go to the menu. Up on a controller gives its A to the
+  buttons (CREATE NEW, the bin, the pencil) until the row is rolled again.
+- **A character the server will not take** (its name taken, the server gone) is said in the creator itself, over the name box, the drawing kept.
 - **Deleting.** The bin asks first (the old KEEP / DELETE check). Deleted, the character goes from the belt and its place stays empty
   while the screen is up (on a belt, a gap closes only by everything on it moving, which would make everyone jump); the belt rolls the next
   one (or else the one before) to the middle. Opened again, the row is closed up.

@@ -120,6 +120,34 @@ namespace CityX.Tests
             Assert.That(up, Is.InRange(50, 150), "the bald hobo's hood is not up some of the time");
         }
 
+        /// <summary>A box of rounds is one tile, so what lies behind it in the bag has a tile too; and all that is offered is on a tile to take back.</summary>
+        [Test]
+        public void AStackIsOneTileOfTheTradeAndNothingIsOfferedWithoutOne()
+        {
+            var mine = new List<string>();
+            for (int i = 0; i < TradeOffer.MostASide + 1; i++) mine.Add("rounds");
+            mine.Add("bat");
+            List<TradeOffer.Stack> tiles = TradeOffer.Stacks(mine);
+            Assert.AreEqual(2, tiles.Count, "the rounds fill the window");
+            Assert.AreEqual("bat", tiles[1].Token);
+
+            var offer = new TradeOffer();
+            Assert.IsTrue(offer.Put(mine, tiles[1].First, true), "the bat behind the rounds cannot be offered");
+            Assert.IsTrue(offer.Put(mine, tiles[0].First, true));
+            Assert.IsTrue(offer.Put(mine, 0, true));
+            tiles = TradeOffer.Stacks(offer.Yours);
+            Assert.AreEqual(2, tiles[1].Count, "two rounds offered are not one tile of two");
+            Assert.IsTrue(offer.TakeBack(tiles[1].First, true));
+            CollectionAssert.AreEquivalent(new[] { "bat", "rounds" }, offer.Yours);
+
+            offer.Clear();
+            var kinds = new List<string>();
+            for (int i = 0; i <= TradeOffer.MostKindsASide; i++) kinds.Add("kind" + i);
+            for (int i = 0; i < TradeOffer.MostKindsASide; i++) Assert.IsTrue(offer.Put(kinds, 0, true));
+            Assert.IsFalse(offer.Put(kinds, 0, true), "a thing went in the offer with no tile to show it");
+            Assert.IsTrue(TradeOffer.Stacks(new[] { "shirt", "shirt" }, new[] { "wearing", null }).Count == 2, "the shirt he wears and his spare one are one tile");
+        }
+
         [Test]
         public void ATradeIsPutTogetherItemByItemAndTakenApartAgain()
         {

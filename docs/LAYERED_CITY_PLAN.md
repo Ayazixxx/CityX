@@ -428,7 +428,8 @@ section says: see "The monorail beside its streets" below. The route, the height
   next car and was hit by its own train (owner, 2026-12-04).
 - **Being hit** (owner: "it would be funny getting hit with the train"): a body in a moving car's way (on the beam, or stepping in
   front of it) takes 45 and is knocked the way the train is going and off to the side; again no sooner than 1.5 s later. A train
-  hits what it comes AT: not a body a step behind its last car, and not whoever it was carrying 0.6 s ago (they slipped off it).
+  hits what it comes AT: not a body a step behind its last car, and not whoever it was carrying 0.6 s ago (they slipped off it), nor one
+  already lying limp. A limp body rides only while its torso is in or on the car, and never on the grapple's rope.
 - **The session's clock runs on within a tick** (`NetworkedSignalClock.Seconds` adds FishNet's time into the tick): the tick alone
   stood still for a frame and then leapt, and a train run by it moved in 28 cm jerks, its riders with it.
 - **The stations' lamps** (`View/Lighting/MonorailStationLamps.cs`): under each canopy one long glowing strip and a lamp every 14 m

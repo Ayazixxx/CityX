@@ -1,3 +1,4 @@
+using CityX.Character;
 using CityX.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -62,6 +63,26 @@ namespace CityX.Tests
 
             Assert.IsFalse(_view.IsOpen);
             Assert.AreEqual(1.0f, Time.timeScale, 0.001f);
+        }
+
+        /// <summary>A friend who joined plays a clone, not the scene's baked body: the menu's voice settings go to the body played.</summary>
+        [Test]
+        public void TheVoiceSettingsReachTheBodyThatIsPlayed()
+        {
+            var baked = new GameObject("Baked");
+            var clone = new GameObject("Clone");
+            try
+            {
+                _view.VoiceCapture = baked.AddComponent<PlayerVoiceCapture>();
+                var played = clone.AddComponent<PlayerVoiceCapture>();
+                LocalBodyBinder.Bind(clone);
+                Assert.AreSame(played, _view.VoiceCapture, "push-to-talk and the microphone go to the body nobody plays");
+            }
+            finally
+            {
+                Object.DestroyImmediate(baked);
+                Object.DestroyImmediate(clone);
+            }
         }
 
         // NOT HEADLESSLY TESTABLE: whether Close() restores a Locked cursor.

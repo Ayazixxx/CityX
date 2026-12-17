@@ -83,6 +83,6 @@ namespace CityX.Weapons
 
         /// <summary>The most of <paramref name="wanted"/> orbs a staff shot can carry on <paramref name="mana"/> (0: not even one).</summary>
         public static int StaffOrbsAffordable(float mana, int wanted) =>
-            Mathf.Clamp(Mathf.FloorToInt(mana / StaffManaPerOrb + 1e-4f), 0, Mathf.Max(0, wanted));
+            Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(mana / StaffManaPerOrb + 1e-4f, wanted)));   // (a body without mana has no end of it)
     }
 }

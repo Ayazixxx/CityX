@@ -54,6 +54,7 @@ conventions down and apply them every time.
    - `Wearables/Fitting/WornBodyCover.Hide`/`Show`: hide the body under whatever is worn (garments, shoes), several at once.
    - `Character/Body/SpeciesBody`: shows any body as a species (`Wear`), says which it is (`Of`), and what worn things are shaped to (`ShapeOf`).
      `Character/Body/BodySurface` lists what is the body's own surface, a tail or a robot's shells included: ask it, never by the name "Skin".
+   - `Character/Body/Ragdoll.PlaceOf` and `TryLimpTorso`: where a body is. A limp one's root stays where it went limp; its torso is where it is.
    - `Character/Body/HangingChain`: a chain of bones hung from one of the body's and the spring that swings it (the cape, the lizard person's tail).
    - `Character/Body/OutfitChange.Begin`/`End`: several things put on a body at once, what is made of all of them made once, at the end.
    - `Character/NPC/PlayerBodies`: every player's body here (the nearest, any within reach, this machine's own), from a list: never search the scene for one.

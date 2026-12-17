@@ -31,7 +31,7 @@ and enchants). A Pyromancer spell, next to Fireball in the skill tree; put it on
 
 ## Other players (docs/MULTIPLAYER_STATE.md)
 
-An ability event (`IReplicatedAbility`, "fire-enhancement"): **Lit** (the weapon of their copy of you burns), **Out**, and **Burned**
+An ability event (`IReplicatedAbility`, "fire-enhancement"): **Lit** (the weapon of their copy of you burns), **Out** (also when another blow is chained into the burning one), and **Burned**
 (the body nearest the point sent is set alight on their screen, for show: the burning's damage is dealt on your machine and reaches that
 body through its copy, as every blow does). A bow's burning arrow flies burning on their screens too (`Archery`, N = 1).
 

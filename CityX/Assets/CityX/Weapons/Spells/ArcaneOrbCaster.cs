@@ -170,7 +170,7 @@ namespace CityX.Weapons
                 Fired?.Invoke(new AbilityEvent(ChargeStopped, transform.position, Vector3.zero));
                 return;
             }
-            Vector3 from = _tip != null ? _tip.position : transform.position + Vector3.up * 1.8f;
+            Vector3 from = StaffItem.ShotFrom(this, _tip);
             Launch(from, PlayerInputReader.CrosshairDirection(from, _eye, _look, transform), orbs, 1.0f, GetComponentsInChildren<Collider>(), true);
         }
 

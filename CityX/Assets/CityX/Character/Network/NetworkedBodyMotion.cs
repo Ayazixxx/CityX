@@ -85,6 +85,7 @@ namespace CityX.Character
             _playback.Delay = _delay.Seconds;
             BodyMoment shown = _playback.Advance(Time.deltaTime);
             shown.Time = _playback.ShownTime;
+            shown.Position = CityX.World.Lifts.Shared.InItsCabin(shown.Position);
             _shown = shown;
             _shownFrame = Time.frameCount;
             transform.SetPositionAndRotation(shown.Position, shown.Rotation);

@@ -169,7 +169,16 @@ namespace CityX.Tests
             float leaving = Time.realtimeSinceStartup;
             yield return LastSave.Sent();
             Assert.Less(Time.realtimeSinceStartup - leaving, TimeoutSeconds, "leaving a game that has ended takes far too long");
-            Assert.AreEqual(1, _remote.SavesOnTheWay, "setup: somebody answered a save after the server had gone");
+
+            // Nor is anybody who was still choosing left without an answer: what is asked as the server goes, and after, is told no.
+            yield return WaitUntil(() => _remote.SavesOnTheWay == 0, "the save nobody will answer to be given up");
+            answered = false;
+            _remote.Create(asked, m => { made = m; answered = true; });
+            Assert.IsTrue(answered, "a character asked of a server that has gone is waited for for ever");
+            Assert.IsNull(made);
+            listed = null;
+            _remote.List(list => listed = list);
+            Assert.IsNotNull(listed, "the list asked of a server that has gone never comes");
         }
     }
 }

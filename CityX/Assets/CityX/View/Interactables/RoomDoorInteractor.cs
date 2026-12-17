@@ -21,6 +21,15 @@ namespace CityX.View
         /// <summary>Walking toward a shut door opens it from this far off its wall, at this speed or more, heading this far inside its jambs.</summary>
         public const float BumpReachMetres = 0.95f, BumpMinSpeed = BuildingDoor.BumpMinSpeed, BumpInset = 0.12f;
 
+        /// <summary>
+        /// How long before that, seconds: a moved door is in the way until its storey's walls are made again without it (RoomDoorSwings), some four
+        /// frames, and a runner must not be stopped by it.
+        /// </summary>
+        public const float BumpAheadSeconds = 0.07f;
+
+        /// <summary>How far on either side of its wall a body's feet are when a door would shut on it, metres.</summary>
+        public const float InTheDoorwayMetres = 0.35f;
+
         /// <summary>The last door this machine's player moved: its storey and doorway, and whether it was opened (for tests).</summary>
         public int LastFloor { get; private set; } = -1;
 
@@ -79,7 +88,7 @@ namespace CityX.View
         /// <summary>Opens or shuts a door, here and on every machine of the session. Public for tests.</summary>
         public void Use(BuildingSite site, int floor, in RoomDoor door, bool open)
         {
-            if (RoomDoors.IsOpen(site, floor, door) == open)
+            if (RoomDoors.IsOpen(site, floor, door) == open || !open && SomebodyInTheDoorway(site, floor, door))
             {
                 return;
             }
@@ -88,6 +97,24 @@ namespace CityX.View
             LastDoor = door.Index;
             LastOpened = open;
             PositionalSound.Play(open ? DoorSounds.Open : DoorSounds.Shut, Handle(site, floor, door, !open), open ? 0.5f : 0.4f, 1.1f, 0.0f, 18.0f);
+        }
+
+        /// <summary>A door is not shut on a player standing in its doorway, this machine's own or another: they would be inside the leaf.</summary>
+        private static bool SomebodyInTheDoorway(BuildingSite site, int floor, RoomDoor door) =>
+            PlayerBodies.AnyAliveAt(feet => InTheDoorway(site, floor, door, feet));
+
+        /// <summary>Whether a body with its feet at <paramref name="feet"/> stands where a door's leaf is when it is shut.</summary>
+        public static bool InTheDoorway(BuildingSite site, int floor, in RoomDoor door, Vector3 feet)
+        {
+            float over = feet.y - (site.BaseHeight + floor * InteriorPlan.For(site).Storey);
+            if (over < -ReachUpDown || over > FloorPlan.DoorHeight)
+            {
+                return false;
+            }
+            site.WorldToLocal(feet.x, feet.z, out double lx, out double lz);
+            PlannedSpan span = door.Span;
+            float across = (span.AlongX ? (float)lz : (float)lx) - span.At, along = span.AlongX ? (float)lx : (float)lz;
+            return Mathf.Abs(across) < InTheDoorwayMetres && along > span.From && along < span.To;
         }
 
         /// <summary>Where a door's handle is in the world, as the door stands open or shut.</summary>
@@ -174,7 +201,7 @@ namespace CityX.View
                 PlannedSpan span = door.Span;
                 float across = (span.AlongX ? (float)lz : (float)lx) - span.At, along = span.AlongX ? (float)lx : (float)lz;
                 float toward = -Mathf.Sign(across) * (span.AlongX ? vz : vx);
-                if (Mathf.Abs(across) > BumpReachMetres || toward < BumpMinSpeed)
+                if (toward < BumpMinSpeed || Mathf.Abs(across) > BumpReachMetres + toward * BumpAheadSeconds)
                 {
                     continue;
                 }

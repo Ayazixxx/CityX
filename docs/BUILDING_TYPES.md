@@ -372,17 +372,21 @@ What the owner decided (above, "Elevators"), built:
   long as the ride would take (1.6 s and 0.7 s a storey), and half way through it is at the other storey: each machine carries its
   own player there in the same moment (`Lifts.Carried`). Nothing can be seen of that from inside a shut cabin or from a landing, and
   no body rides a moving floor, which a body that owns its own movement does badly. One cabin a building, made while any of its
-  storeys is built, and a pair of sliding doors on every landing that is built.
+  storeys is built (and kept while others are on their way: a long ride leaves every one that was built), and a pair of sliding doors on
+  every landing that is built.
 - **With power** (`PowerGrid`): E on the button beside the doors calls it; it comes, opens for five seconds and shuts. E on the panel
   inside opens the board of storeys (`UI/Hud/LiftPanelView`: arrows or the D-pad, E or Enter, a click; G is the street); the storey
-  it stands at opens the doors again. A call made while it is busy is served next. It stays where it was last sent.
+  it stands at opens the doors again. Calls made while it is busy are served after that, in the order they came. It stays where it was
+  last sent. **Its doors do not shut on a player** (2026-12-17, as a monorail car's: the owner's word of 2026-12-06): while this machine's
+  living player stands in the doorway it asks that they be held (`LiftAsk.Hold`), and the storey picked meanwhile is kept.
 - **Without power** (nine buildings in ten today: nothing in the game turns the power back on yet): the cabin is stuck at the top
   floor and the buttons only click. E on a landing's doors forces them apart for good; behind them is the shaft: a drop to the pit,
   and **a ladder** on its side wall beside the doorways (`World/Buildings/LiftLadder.cs`), from the pit to under the cabin. Jump while level
   with a forced doorway steps off onto its landing (`Ladder.Landings`, `PlayerLadder.LandingAt`); at a shut one it hops back as on
   any ladder. So a dead tower is climbed from the street by forcing the ground floor's doors, and each storey wanted on the way.
-- **In a session** (`Character/Network/LiftsNetwork`): only the presses are sent (call, send, force), each machine runs the same
-  rules on them; a joining player is told where the cabins stand and which doors were forced. With each press the server says where its own
+- **In a session** (`Character/Network/LiftsNetwork`): only the presses are sent (call, send, force, hold), each machine runs the same
+  rules on them; a joining player is told where the cabins stand, who waits and which doors were forced. Another rider's copy is shown in the
+  cabin as it stands here, whichever machine's changed storey first (`Lifts.InItsCabin`). With each press the server says where its own
   cabin goes now and who waits (`Lifts.ErrandOf`), and a lift gone elsewhere follows it (`Lifts.Hear`): two calls to one lift in the same
   moment left its cabin at different storeys for different players (2026-12-17).
 - The cabin leaves 0.3 m beside it for the ladder (`LiftPlan.Cabin`).
@@ -420,11 +424,12 @@ never has its wall against the shaft's. Test: `LiftTests.EveryLiftHasACabinABody
   living room, a bathroom from the hall). Front doors are left shut 85 in 100, bathroom doors half, the other doors inside a flat a
   quarter: from the building's seed, so every machine finds them the same.
 - **E opens and shuts it** (named "Door" under the crosshair), and **walking into a shut one opens it**, as a balcony's door does
-  (`View/Interactables/RoomDoorInteractor`).
+  (`View/Interactables/RoomDoorInteractor`). It is not shut on a player standing in its doorway.
 - **Drawn in the storey's own mesh**, open or shut (`CityMeshBuilder.RoomDoors.cs`: a slab and a handle each side; a building's front
   doors one colour, the doors inside its flats another). One that is moved is left out of the mesh for the quarter second it swings,
   shown as a leaf of its own turning on its hinge, and built back in where it stops (`RoomDoorSwings`,
-  `StoreyDetailStreamer.Remesh`: the storey's object is kept, so its lights stay lit).
+  `StoreyDetailStreamer.Remesh`: the storey's object is kept, so its lights stay lit). The new mesh is made and cooked on a worker, so the
+  leaf starts as the mesh without it lands, some four frames after E, and goes as the one with it lands.
 - **Shared** (`RoomDoorState`: the doors that are not as they were left; `Character/Network/RoomDoorsNetwork`): a door moved goes to
   every machine, and a joining player is told which have been.
 - The floor kept clear inside a doorway is as deep as its door is wide (`RoomShell`), so an open leaf stands in no furniture.

@@ -10,6 +10,7 @@ that has furniture so far.
   hinge, a lid lifts, the oven door drops. The **loot window** shows what is inside: the container's name, its items one to a row, the picked one marked.
 - **While the window is open the keys are its own**, as Skyrim's container menu takes them: W and S (or the arrows) pick, E takes the picked item, R takes
   everything, Escape closes (a controller's B; Tab or Space before 2026-11-28: every menu closes with Escape and the key that opened it, and E here takes); a click on a row takes that item. E on an empty container closes it. What does not fit in the inventory stays inside.
+  With more than ten things in it the window shows the ten around the pick. It closes by itself if the body searched is cleared away or the searcher dies.
 - **A searched container stays open**, as a ransacked room does in Zomboid: you can see what you have already looked through.
 - **Only what can be seen**: a cupboard on the far side of a wall is never in reach, whichever way the camera points (a ray from the body's eyes to
   the container must meet nothing else first). Upper cabinets over head height are in reach (3.2 m from the feet).

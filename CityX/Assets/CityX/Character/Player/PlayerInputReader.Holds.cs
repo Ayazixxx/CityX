@@ -27,6 +27,12 @@ namespace CityX.Character
         /// </summary>
         public static int KeysGivenBackOnFrame { get; private set; } = -1;
 
+        /// <summary>
+        /// No menu has the keys, and none gave them back this frame: a key that opens a screen of its own (the chat's Enter, the map's M, the
+        /// pause menu's Escape) is that screen's, and not a press the open page reads or the one that closed it.
+        /// </summary>
+        public static bool NoMenuReadsThisPress => !AnyHeld && KeysGivenBackOnFrame != Time.frameCount;
+
         /// <summary>Some menu has the keys of this body (one destroyed while open no longer counts).</summary>
         public bool IsHeld
         {
@@ -41,8 +47,14 @@ namespace CityX.Character
             }
         }
 
-        /// <summary>The keys move this body: it is driven from this machine and no menu has them.</summary>
-        public bool TakesKeys => enabled && !IsHeld;
+        /// <summary>Frozen solid (Chill, docs/FROST.md), a player can do no more than a frozen enemy, whose mind the freeze stops.</summary>
+        private bool IsFrozen => _locomotion != null && _locomotion.FrozenSolid;
+
+        /// <summary>No key reaches the body: a menu has them, or it is frozen.</summary>
+        private bool KeysAreTaken => IsHeld || IsFrozen;
+
+        /// <summary>The keys move this body: it is driven from this machine, no menu has them and it is not frozen.</summary>
+        public bool TakesKeys => enabled && !KeysAreTaken;
 
         /// <summary>
         /// The keys are the player's, and no menu gave them back this frame: the press that closed a menu (E on a talk, Escape) does not also
@@ -66,6 +78,7 @@ namespace CityX.Character
             {
                 _held--;
                 KeysGivenBackOnFrame = Time.frameCount;
+                GameControls.AScreenHasClosed();
             }
         }
 
@@ -81,18 +94,30 @@ namespace CityX.Character
 
         /// <summary>
         /// The frame of a held body: no key is read, what a held click was doing is let go of, and the body goes on with no movement asked
-        /// of it (it falls and lands). On a wall or on a rope it stays as it is until the menu closes: ticked with no keys there, it would
-        /// let go.
+        /// of it: it falls and lands, hovers on its jetpack or wings, glides on under its canopy. On a wall, a ladder or a rope it stays as
+        /// it is until the menu closes: ticked with no keys there, it would let go.
         /// </summary>
         private void TickHeld(float deltaTime)
         {
             _audio?.SilenceFootsteps();
             LetGoOfTheTrigger(deltaTime);
-            if ((_climbing != null && _climbing.IsClimbing) || (_grappleSwing != null && _grappleSwing.IsActive))
+            if ((_climbing != null && _climbing.IsClimbing) || (_wallStick != null && _wallStick.IsSticking) || (_ladder != null && _ladder.IsOn)
+                || (_grappleSwing != null && _grappleSwing.IsActive))
             {
                 return;
             }
-            _locomotion.Tick(new LocomotionInput { YawDegrees = transform.eulerAngles.y }, deltaTime);
+            _vitals?.TickStamina(false, deltaTime);
+            EquippedFlightGear?.Tick(new FlightInput { Airborne = !_locomotion.IsGrounded }, deltaTime);
+            EquippedParachute?.Tick(false, Vector2.zero, deltaTime);
+            bool flying = EquippedFlightGear != null && EquippedFlightGear.IsFlying;
+            _locomotion.Tick(new LocomotionInput
+            {
+                YawDegrees = transform.eulerAngles.y,
+                JetpackThrusting = flying,
+                FlightSpeed = flying ? EquippedFlightGear.HorizontalSpeed : 0.0f,
+                FlightAcceleration = flying ? EquippedFlightGear.HorizontalAcceleration : 0.0f,
+            }, deltaTime);
+            TickTheFall();
         }
     }
 }

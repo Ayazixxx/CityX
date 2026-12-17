@@ -85,6 +85,21 @@ namespace CityX.Character
             _controller = GetComponent<CharacterController>();
             _animator = GetComponentInChildren<Animator>();
             _locomotion = GetComponent<PlayerLocomotion>();
+            var ragdoll = GetComponent<Ragdoll>();
+            if (ragdoll != null)
+            {
+                ragdoll.WentLimp -= LetGo;
+                ragdoll.WentLimp += LetGo;
+            }
+        }
+
+        /// <summary>Thrown limp or killed on the wall: it lets go, with no push, and is not taken back to the wall once it is up again.</summary>
+        public void LetGo()
+        {
+            if (IsSticking)
+            {
+                EndStick(false, 0.0f);
+            }
         }
 
         /// <summary>

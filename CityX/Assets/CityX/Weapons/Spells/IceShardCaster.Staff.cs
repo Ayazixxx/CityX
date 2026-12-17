@@ -53,7 +53,7 @@ namespace CityX.Weapons
             // Cast Speed shoots them faster, as it looses a volley's.
             _staffReady = StaffShotSeconds / PlayerVitals.SpeedOf(_vitals, StatId.CastSpeed);
             _staffOut = StaffCharge.FollowThroughSeconds;
-            Vector3 from = tip != null ? tip.position : transform.position + Vector3.up * 1.8f;
+            Vector3 from = StaffItem.ShotFrom(this, tip);
             Vector3 aimed = Nudged(PlayerInputReader.CrosshairDirection(from, eye, look, transform), _staffShots, StaffSpreadDegrees);
             float spellPower = PlayerVitals.SpellPowerOf(_vitals);
             float penetration = _vitals != null ? _vitals.Stats.Effect(StatId.ArmorPenetration) : 0.0f;

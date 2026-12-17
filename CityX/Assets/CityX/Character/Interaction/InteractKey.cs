@@ -47,6 +47,13 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>
+        /// E went down this frame and it is the world's: for what acts on the press itself (a car, a radio, a book). Not while typing, under a
+        /// menu or on the press that closed one, nor in a conversation, whose E ends it.
+        /// </summary>
+        public static bool Pressed => GameControls.Now.Interact.Pressed && !Typing && !IsTaken && PlayerInputReader.NoMenuReadsThisPress
+            && !Conversation.HasTheKeys;
+
         /// <summary>E is down.</summary>
         public static bool IsDown
         {

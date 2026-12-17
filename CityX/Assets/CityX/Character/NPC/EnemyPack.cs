@@ -16,7 +16,9 @@ namespace CityX.Character
     ///  - NO FRIENDLY FIRE: a blow one member strikes on another does nothing (DamageContext.Strike asks <see cref="AreAllies"/>), so even a
     ///    swing caught by a packmate who stepped in is harmless. Minecraft's mobs turn on a skeleton whose stray arrow hit them; here they
     ///    stay on your side.
-    /// Members join when they wake and leave when they go (SwordsmanBrain, ShootaBrain, CrimsonClaw).
+    /// Members join when they wake and leave when they go (SwordsmanBrain, ShootaBrain, CrimsonClaw). In a session the enemies another player's
+    /// machine runs are here as copies, which think nothing: no turn, room or line is asked for or kept for them here, but they are on the same
+    /// side (<see cref="Copies"/>).
     /// </summary>
     public static class EnemyPack
     {
@@ -35,6 +37,11 @@ namespace CityX.Character
 
         public static IReadOnlyList<Transform> Members => _members;
 
+        private static readonly List<Transform> _copies = new List<Transform>();
+
+        /// <summary>This machine's copies of the packmates other machines run (NetworkedEnemy).</summary>
+        public static IReadOnlyList<Transform> Copies => _copies;
+
         /// <summary>
         /// Where each member stood when the pack was first asked this frame, in the order of <see cref="_members"/> (<see cref="Places"/>):
         /// every member asks where every other is twice a frame (<see cref="Separation"/>, <see cref="CrowdSide"/>), and a pack of 60 read
@@ -48,6 +55,7 @@ namespace CityX.Character
         private static void ForgetEveryone()
         {
             _members.Clear();
+            _copies.Clear();
             _placesFrame = -1;
             Turns.Clear();
         }
@@ -61,8 +69,18 @@ namespace CityX.Character
             }
         }
 
+        /// <summary>One whose mind runs on another machine: it has left the pack of those who think here, and is on their side still.</summary>
+        public static void JoinAsCopy(Transform body)
+        {
+            if (body != null && !_members.Contains(body) && !_copies.Contains(body))
+            {
+                _copies.Add(body);
+            }
+        }
+
         public static void Leave(Transform body)
         {
+            _copies.Remove(body);
             _members.Remove(body);
             _placesFrame = -1;
             Turns.Leave(body);
@@ -117,13 +135,34 @@ namespace CityX.Character
         public static bool FightsItself;
 #endif
 
+        /// <summary>Whether <paramref name="part"/> is (a part of) a packmate, run here or by another machine.</summary>
+        private static bool OnTheirSide(Component part)
+        {
+            if (MemberOf(part) != null)
+            {
+                return true;
+            }
+            for (int i = _copies.Count - 1; i >= 0; i--)
+            {
+                if (_copies[i] == null)
+                {
+                    _copies.RemoveAt(i);
+                }
+                else if (part.transform.IsChildOf(_copies[i]))   // (itself too)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>A blow by <paramref name="striker"/> on <paramref name="target"/> is one packmate's on another (or on itself).</summary>
         public static bool AreAllies(GameObject striker, IDamageable target)
         {
 #if CITYX_BENCH
             if (FightsItself) return false;
 #endif
-            return striker != null && target is Component hit && MemberOf(striker.transform) != null && MemberOf(hit) != null;
+            return striker != null && target is Component hit && hit != null && OnTheirSide(striker.transform) && OnTheirSide(hit);
         }
 
         /// <summary>The push away from packmates closer than <see cref="PersonalSpaceMetres"/>: flat, stronger the closer, up to about 1.</summary>

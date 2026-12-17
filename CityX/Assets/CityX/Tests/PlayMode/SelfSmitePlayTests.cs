@@ -188,6 +188,8 @@ namespace CityX.Tests
             var vitals = _player.GetComponent<PlayerVitals>();
             yield return Frames(30);
             Target near = MakeTarget(new Vector3(2.5f, 0.0f, 0.0f));
+            var told = new System.Collections.Generic.List<int>();
+            smite.Fired += evt => told.Add(evt.Kind);
             Assert.IsTrue(smite.TryCast());
             SelfSmiteBolt bolt = smite.Bolt;
             yield return Until(smite, 0.3f);
@@ -195,6 +197,7 @@ namespace CityX.Tests
             yield return Frames(2);
             Assert.IsFalse(smite.IsActive, "a stunning blow should knock the caster out of it");
             Assert.IsFalse(_player.GetComponent<PlayerLocomotion>().MovementRooted, "left rooted");
+            CollectionAssert.AreEqual(new[] { SelfSmiteAbility.Cast, SelfSmiteAbility.KnockedOut }, told, "the other players were not told");
             for (int i = 0; i < 40; i++)
             {
                 yield return null;
@@ -202,6 +205,53 @@ namespace CityX.Tests
             Assert.AreEqual(0, near.Hits, "the burst went off without the caster in the move");
             Assert.IsTrue(bolt != null && bolt.Seconds > SelfSmiteMove.StrikeSeconds, "the bolt should still come down");
             Assert.IsFalse(bolt.BlastShown);
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>Another player's caster was knocked out of it: the bolt comes down on their copy here, and no burst flares.</summary>
+        [UnityTest]
+        public IEnumerator ACopyWhoseCasterWasKnockedOutShowsNoBurst()
+        {
+#if UNITY_EDITOR
+            SelfSmiteAbility copy = Stage();
+            yield return Frames(30);
+            copy.PlayRemote(new AbilityEvent(SelfSmiteAbility.Cast, _player.transform.position, Vector3.up));
+            SelfSmiteBolt bolt = copy.Bolt;
+            yield return Until(copy, 0.3f);
+            copy.PlayRemote(new AbilityEvent(SelfSmiteAbility.KnockedOut, _player.transform.position, Vector3.up));
+            Assert.IsFalse(copy.IsActive, "the copy plays the move on");
+            bool burst = false;
+            for (int i = 0; i < 40; i++)
+            {
+                yield return null;
+                burst |= bolt != null && bolt.BlastShown;
+            }
+            Assert.IsTrue(bolt != null && bolt.Seconds > SelfSmiteMove.StrikeSeconds, "the bolt should still come down");
+            Assert.IsFalse(burst, "a burst that hurt nobody was shown");
+#else
+            yield break;
+#endif
+        }
+
+        /// <summary>Cast beside a wall, the burst hurts and throws whoever is in the open and nobody on the wall's far side.</summary>
+        [UnityTest]
+        public IEnumerator TheBurstStopsAtAWall()
+        {
+#if UNITY_EDITOR
+            SelfSmiteAbility smite = Stage();
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = new Vector3(-1.2f, 1.75f, 0.0f);
+            wall.transform.localScale = new Vector3(0.2f, 3.5f, 10.0f);
+            _made.Add(wall);
+            yield return Frames(30);
+            Target open = MakeTarget(new Vector3(2.5f, 0.0f, 0.0f));
+            Target walled = MakeTarget(new Vector3(-2.5f, 0.0f, 0.0f));
+            Assert.IsTrue(smite.TryCast());
+            yield return Until(smite, SelfSmiteMove.StrikeSeconds + 0.05f);
+            Assert.AreEqual(1, open.Hits, "setup: the burst hurt nobody");
+            Assert.AreEqual(0, walled.Hits, "the burst went through the wall");
 #else
             yield break;
 #endif

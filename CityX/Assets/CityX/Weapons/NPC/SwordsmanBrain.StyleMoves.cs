@@ -33,7 +33,7 @@ namespace CityX.Weapons
         private float AsksTurnWithin => Mathf.Max(AskTurnWithinMetres, Mind.Style.EngageMetres + 1.5f);
 
         private bool CanLeap =>
-            _locomotion.IsGrounded && Mathf.Abs(Mathf.DeltaAngle(SteeredYaw, YawTo(_target.transform.position))) <= LeapWithinDegrees;
+            _locomotion.IsGrounded && Mathf.Abs(Mathf.DeltaAngle(SteeredYaw, YawTo(TargetPlace))) <= LeapWithinDegrees;
 
         private bool TargetIsBusy => _target.IsStunned || (_targetCombat != null && _targetCombat.IsEquipped && _targetCombat.IsCommitted)
                                      || (_targetMelee != null && _targetMelee.IsSwinging);

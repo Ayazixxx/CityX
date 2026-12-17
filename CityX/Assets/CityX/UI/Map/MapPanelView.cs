@@ -108,7 +108,8 @@ namespace CityX.UI
                 return;
             }
 
-            if (keyboard.mKey.wasPressedThisFrame || (IsOpen && GameControls.Now.Cancel.Pressed))
+            // Open, the map holds the keys itself; another page that has them keeps M out.
+            if (keyboard.mKey.wasPressedThisFrame && (IsOpen || PlayerInputReader.NoMenuReadsThisPress) || IsOpen && GameControls.Now.Cancel.Pressed)
             {
                 Cycle();   // open, M or Escape closes the big map to the minimap
                 return;

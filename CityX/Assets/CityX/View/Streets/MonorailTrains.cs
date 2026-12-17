@@ -144,11 +144,12 @@ namespace CityX.View
             GameObject player = LocalPlayerBody.Find();
 
             // Where the rider is in their car, before the car moves.
-            Vector3 riderLocal = default;
-            bool riding = _ridden != null && player != null && player == _rider;
+            Vector3 riderAt = default, riderLocal = default;
+            bool riding = _ridden != null && player != null && player == _rider && !HangsOnARope(player);
             if (riding)
             {
-                riderLocal = _ridden.InverseTransformPoint(player.transform.position);
+                riderAt = Ragdoll.PlaceOf(player.transform);
+                riderLocal = _ridden.InverseTransformPoint(riderAt);
             }
 
             _gone.Clear();
@@ -212,7 +213,7 @@ namespace CityX.View
             // The rider goes where their car went.
             if (riding && _ridden != null)
             {
-                Vector3 moved = _ridden.TransformPoint(riderLocal) - player.transform.position;
+                Vector3 moved = _ridden.TransformPoint(riderLocal) - riderAt;
                 // On the roof a body is swept off by whatever the train passes under: it stays where that is, and the roof goes on
                 // from under it.
                 if (riderLocal.y <= MonorailCarKit.RoofTop - RoofSlack || !MeetsTheCity(player, moved))
@@ -313,6 +314,9 @@ namespace CityX.View
             Physics.SyncTransforms();
         }
 
+        /// <summary>On the rope a body is the rope's: moving its root would drag the whole swing along with the train (docs/GRAPPLE_RAGDOLL.md).</summary>
+        private static bool HangsOnARope(GameObject player) => player.TryGetComponent(out GrappleSwing swing) && swing.IsRoped;
+
         /// <summary>Whether a body on a roof, taken <paramref name="moved"/> with it, would be carried into something of the city.</summary>
         private static bool MeetsTheCity(GameObject player, Vector3 moved)
         {
@@ -344,11 +348,10 @@ namespace CityX.View
         /// Whether what is under a body <paramref name="above"/> a train's roof is that roof: whoever stands on a bridge or a floor
         /// over the line is on the city, and no train passing under takes them with it.
         /// </summary>
-        private static bool IsOverTheRoof(GameObject player, Train train, float above)
+        private static bool IsOverTheRoof(Vector3 feet, Train train, float above)
         {
             // (A ball, not a line: a body at the roof's very edge still has the roof under its feet.)
             const float From = 0.45f, Ball = 0.3f, Past = 0.5f;
-            Vector3 feet = player.transform.position;
             int count = CityX.Core.Casts.Sphere(feet + Vector3.up * From, Ball, Vector3.down, ref Swept, From + Mathf.Max(0.0f, above) + Past,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float least = float.MaxValue;
@@ -486,11 +489,19 @@ namespace CityX.View
 
         /// <summary>
         /// Which car the player rides from now: the one they are in or on, if they were already riding or got there fairly (the train
-        /// standing, or from above); a body a moving train runs into is hit instead.
+        /// standing, or from above); a body a moving train runs into is hit instead. A limp body is where its torso is: its root stays where
+        /// it went limp, on the roof it has swung off or on the beam it was thrown clear of.
         /// </summary>
         private void Board(GameObject player)
         {
-            Vector3 feet = player.transform.position;
+            if (HangsOnARope(player))
+            {
+                _ridden = null;
+                _riddenTrain = null;
+                return;
+            }
+            bool limp = Ragdoll.TryLimpTorso(player.transform, out Vector3 torso);
+            Vector3 feet = limp ? torso : player.transform.position;
             Transform car = null;
             Train of = null;
             Vector3 local = default;
@@ -501,7 +512,7 @@ namespace CityX.View
                 {
                     Vector3 here = candidate.InverseTransformPoint(feet);
                     bool riding = IsRidingPlace(here)
-                        && (here.y <= MonorailCarKit.RoofTop - RoofSlack || IsOverTheRoof(player, train, here.y - MonorailCarKit.RoofTop));
+                        && (here.y <= MonorailCarKit.RoofTop - RoofSlack || IsOverTheRoof(feet, train, here.y - MonorailCarKit.RoofTop));
                     bool struck = !riding && IsInTheWay(here);
                     // (Of two cars, the one whose riding place it is; of two of those, over a joint, the nearer.)
                     if ((riding || struck) && (car == null || (riding && (!place || Mathf.Abs(here.z) < Mathf.Abs(local.z)))))
@@ -535,7 +546,8 @@ namespace CityX.View
             // A train hits what it comes at: nobody a step behind the car that has just left them, nor whoever slipped off it.
             bool comesAt = local.z * of.State.Direction > -MonorailCarKit.HalfLength;
             bool slippedOff = of == _rode && player == _rider && Time.time - _rodeAt < NoHitAfterRiding;
-            if (of.State.Speed >= HitSpeed && Time.time >= _hitAgainAt && comesAt && !slippedOff)
+            // (Nor one it has just thrown down: a blow is a hit, not a hit for every car that passes.)
+            if (of.State.Speed >= HitSpeed && Time.time >= _hitAgainAt && comesAt && !slippedOff && !limp)
             {
                 _hitAgainAt = Time.time + HitAgainSeconds;
                 Hits++;

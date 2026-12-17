@@ -94,9 +94,11 @@ namespace CityX.Tests
                 ReadToTheEnd(live);
                 live.Advance();
                 Assert.IsTrue(bag.HasItem(CityX.Items.ThrowingStoneKinds.Rock), "no rock in the bag after he handed it over");
+                Assert.IsTrue(CityX.Core.PlaySession.AdminEdited, "a friend's server would take the rock out of the saved bag: it never saw it given");
             }
             finally
             {
+                CityX.Core.PlaySession.Clear();
                 LocalPlayerBody.Claim(null);
                 Object.DestroyImmediate(player);
             }

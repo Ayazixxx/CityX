@@ -64,5 +64,13 @@ namespace CityX.Weapons
                 locomotion.SetResidualVelocity((flat.sqrMagnitude > 1e-6f ? flat.normalized : direction) * WaterJetRules.ShoveSpeed);
             }
         }
+
+        protected override bool ShowsOnBodies => true;
+
+        /// <summary>A burning body burns on the machine of whoever lit it, so another player's jet puts it out there too, and the flames everywhere else.</summary>
+        protected override void ShownOnBody(IDamageable target)
+        {
+            FireScene.DouseBody(target);
+        }
     }
 }

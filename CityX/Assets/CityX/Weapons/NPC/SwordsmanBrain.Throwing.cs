@@ -66,7 +66,7 @@ namespace CityX.Weapons
             {
                 return false;
             }
-            Vector3 apart = _target.transform.position - transform.position;
+            Vector3 apart = TargetPlace - transform.position;
             apart.y = 0.0f;
             Vector3 facing = transform.forward;
             facing.y = 0.0f;
@@ -124,9 +124,9 @@ namespace CityX.Weapons
             }
             int index = System.Array.IndexOf(BottleThrower.Throwables, spare);
             GameObject prefab = index >= 0 && index < _thrower.ThrownPrefabs.Length ? _thrower.ThrownPrefabs[index] : null;
-            Vector3 at = Opponents.Alive(_target)
-                ? _target.transform.position + Vector3.up * (BodyRig.StandingHeight * 0.6f)
-                : from + transform.forward * ThrowFromMetres;
+            Vector3 at = !Opponents.Alive(_target) ? from + transform.forward * ThrowFromMetres
+                : Ragdoll.TryLimpTorso(_target.transform, out Vector3 torso) ? torso
+                : _target.transform.position + Vector3.up * (BodyRig.StandingHeight * 0.6f);
             Vector3 velocity = BottleLob.Velocity(from, at, BottleWeapon.ThrowSpeedConst, -Physics.gravity.y);
             _thrower.Throw(prefab, spare, BottleWeapon.DurabilityState.Intact, from, turned, velocity, BottleWeapon.IntactThrowDamage);
             BottlesThrown++;
