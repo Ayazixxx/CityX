@@ -27,6 +27,9 @@ namespace CityX.Character
         private NetworkedAnimatorSync _animatorSync;
         private NetworkedBodyMotion _motion;
         private readonly Dictionary<string, GameObject> _shown = new Dictionary<string, GameObject>();
+
+        /// <summary>The shown models' own parts that answer to their wearer flying: looked for when the models change, not on every copy every frame.</summary>
+        private readonly List<ICosmeticMountable> _mounted = new List<ICosmeticMountable>();
         private bool _subscribed;
 
         /// <summary>The ids of the cosmetic models this copy currently shows. For tests.</summary>
@@ -196,6 +199,14 @@ namespace CityX.Character
             }
             finally
             {
+                _mounted.Clear();
+                foreach (GameObject model in _shown.Values)
+                {
+                    if (model != null && model.TryGetComponent(out ICosmeticMountable mount))
+                    {
+                        _mounted.Add(mount);
+                    }
+                }
                 OutfitChange.End();
             }
         }
@@ -262,11 +273,11 @@ namespace CityX.Character
             {
                 return;
             }
-            foreach (GameObject model in _shown.Values)
+            foreach (ICosmeticMountable mount in _mounted)
             {
-                if (model != null)
+                if (mount is Object part && part != null)
                 {
-                    model.GetComponent<ICosmeticMountable>()?.SetCosmeticActive(_animatorSync.IsFlying);
+                    mount.SetCosmeticActive(_animatorSync.IsFlying);
                 }
             }
         }
