@@ -922,3 +922,18 @@ square for a second and a half. It costs no time; the scene loads under it.
 Of the 6.3 s: the engine's own start 1.4, the title's scene 1.9 (a frame of 1.1 s in it), the plan's last 2.0, the 49 chunks and the skyline 1.0.
 Into the world is 1.9 s (one frame of 1.6, the scene's own loading), and the character select still makes its figures at 60 to 340 ms each
 for its first two seconds.
+
+## The character select's first frames (2026-12-17)
+
+A profiled build on the owner's own characters (`PerfBuild.BuildSelectBenchPlayerProfiled`, then `ProfileReport` on `select-bench-menu.raw`):
+
+| | before | after |
+|---|---|---|
+| the two longest frames as it opens | 318 and 335 ms | 213 and 244 ms |
+
+What it was: each printed shirt was printed on the main thread (224 to 345 ms for the eight in sight: `ShirtPrintLayout` prints side by side now), and
+every figure's body was cut for its clothes anew (`BodyCover`: figures in the same clothes share one skin). Found on the way: a figure with a gun
+on the title screen looked through the whole scene for the game's camera every frame, 0.7 ms of each (`GunFeel`: four times a second now).
+
+Left: the five figures in sight are still made in one frame. One a frame would be smooth, but they would come up one by one: a question of looks,
+the owner's to answer. The rest of it is code being compiled the first time it runs (40 ms in each of the two) and pictures compressed (30 ms).

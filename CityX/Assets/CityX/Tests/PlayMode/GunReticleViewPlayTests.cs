@@ -118,6 +118,27 @@ namespace CityX.Tests
             Assert.IsNotNull(_view, "PlayerHud did not add its GunReticleView");
         }
 
+        /// <summary>A gun in hand before there is a camera to look through (the title screen's figures, a player still being set up) aims as soon as there is one.</summary>
+        [UnityTest]
+        public IEnumerator AGunHeldBeforeThereIsACameraAimsOnceThereIsOne()
+        {
+            UnityEngine.Object.DestroyImmediate(_cameraObject);
+            var body = new GameObject("Early");
+            var feel = body.AddComponent<GunFeel>();
+            feel.FeedbackVolume = 0.0f;
+            feel.Attach(_gun);
+            yield return null;
+            Assert.IsFalse(feel.HasAimPoint, "setup: it aims with no camera");
+
+            _cameraObject = new GameObject("Camera");
+            _cameraObject.AddComponent<ThirdPersonCamera>().Target = _body.transform;
+            for (float until = Time.realtimeSinceStartup + 2.0f; Time.realtimeSinceStartup < until && !feel.HasAimPoint;) yield return null;
+            bool aims = feel.HasAimPoint;
+            feel.Detach(_gun);
+            UnityEngine.Object.Destroy(body);
+            Assert.IsTrue(aims, "the gun never found the camera");
+        }
+
         [UnityTest]
         public IEnumerator AHitFlashesAWhiteMarkerThatThenFades()
         {

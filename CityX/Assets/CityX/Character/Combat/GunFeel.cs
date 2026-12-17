@@ -116,6 +116,14 @@ namespace CityX.Character
             _lowAudio.spatialBlend = 0.0f;
         }
 
+        /// <summary>
+        /// Seconds between looks for the game's camera: a figure with a gun on the title screen has none, and searching its whole scene every
+        /// frame took 0.7 ms of each (measured 2026-12-17).
+        /// </summary>
+        private const float CameraLookEvery = 0.25f;
+
+        private float _looksForCameraAt;
+
         private void Update()
         {
             if (_gun == null)
@@ -123,8 +131,9 @@ namespace CityX.Character
                 return;
             }
 
-            if (_camera == null)
+            if (_camera == null && Time.unscaledTime >= _looksForCameraAt)
             {
+                _looksForCameraAt = Time.unscaledTime + CameraLookEvery;
                 _camera = Object.FindFirstObjectByType<ThirdPersonCamera>();
             }
             if (_reader == null)
