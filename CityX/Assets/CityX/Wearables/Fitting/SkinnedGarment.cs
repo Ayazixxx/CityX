@@ -34,11 +34,10 @@ namespace CityX.Wearables
         public const float InteractRange = 2.5f;
 
         /// <summary>
-        /// The 14 bones every garment mesh is baked against, in bind order --
-        /// matches hooded_cloak.glb's own imported bone list exactly
-        /// (confirmed by inspecting it). Bind ORDER is
-        /// load-bearing: BoneWeight.boneIndexN are indices into this array,
-        /// not names, so SkinnedGarmentBuilder and this file must agree on it.
+        /// The 14 bones every garment mesh is baked against, in bind order.
+        /// The ORDER is load-bearing: BoneWeight.boneIndexN are indices into
+        /// this array, not names, so BlenderGarmentMesh, the garments' own
+        /// scripts (SourceArt/garment_rig.py) and this file must agree on it.
         /// </summary>
         public static readonly HumanBodyBones[] Bones =
         {
@@ -236,9 +235,7 @@ namespace CityX.Wearables
         }
 
         /// <summary>
-        /// Called once the live skin is built and showing. A plain garment
-        /// has nothing further to do; HoodedCloak overrides this to hide
-        /// the body's own skin underneath (see that class's own comment).
+        /// Called once the live skin is built and showing: nothing further for a plain garment.
         /// </summary>
         protected virtual void OnEquipped(GameObject player)
         {
@@ -247,21 +244,6 @@ namespace CityX.Wearables
         /// <summary>The reverse of OnEquipped, called before the skin is torn down.</summary>
         protected virtual void OnUnequipped()
         {
-        }
-
-        /// <summary>
-        /// Shows or hides the live worn skin without tearing it down --
-        /// HoodedCloak's own doc comment on why a sleeve mesh baked against
-        /// ordinary locomotion's narrow arm range needs to disappear rather
-        /// than be shown crumpled during a pose far outside that range.
-        /// </summary>
-        protected void SetSkinVisible(bool visible)
-        {
-            if (Combiner != null)
-            {
-                Combiner.SetVisible(ItemId, visible);
-                Combiner.SetVisible(OverlayId, visible);
-            }
         }
 
         /// <summary>Draws <paramref name="mesh"/> as this garment's worn skin in place of what it wore (a coat with its hood up for the same coat with it down).</summary>

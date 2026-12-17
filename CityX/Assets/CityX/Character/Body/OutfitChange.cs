@@ -42,8 +42,7 @@ namespace CityX.Character
             return true;
         }
 
-        /// <summary>Makes what waits now: for a garment that goes by what is drawn as it is put on (HoodedCloak).</summary>
-        public static void CatchUp()
+        private static void CatchUp()
         {
             while (Waiting.Count > 0)
             {

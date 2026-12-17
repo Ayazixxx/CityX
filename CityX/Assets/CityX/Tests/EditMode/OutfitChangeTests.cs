@@ -47,18 +47,6 @@ namespace CityX.Tests
             Assert.IsFalse(OutfitChange.Waits(made));
         }
 
-        [Test]
-        public void WhatWaitsCanBeMadeInTheMiddleAndThenAgainAtTheEnd()
-        {
-            var made = new Made();
-            OutfitChange.Begin();
-            OutfitChange.Waits(made);
-            OutfitChange.CatchUp();
-            Assert.AreEqual(1, made.Times);
-            OutfitChange.End();
-            Assert.AreEqual(1, made.Times, "nothing changed since, and it was made again");
-        }
-
         /// <summary>A body of eight triangles, its skin under a <see cref="WornBodyCover"/>.</summary>
         private SkinnedMeshRenderer Skin(out Mesh whole)
         {

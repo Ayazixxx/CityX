@@ -81,12 +81,10 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void BoneOrderMatchesTheFourteenNamedBonesTheGlbExports()
+        public void TheBonesStayInTheOrderEveryGarmentIsBakedIn()
         {
             // Bind order is load-bearing -- BoneWeight.boneIndexN indexes
-            // straight into this array, so it has to match exactly what
-            // hooded_cloak.glb exports (confirmed by inspecting the imported
-            // SkinnedMeshRenderer.bones names).
+            // straight into this array, and the garments' own scripts write it.
             Assert.AreEqual(14, SkinnedGarment.Bones.Length);
             Assert.AreEqual(HumanBodyBones.Hips, SkinnedGarment.Bones[0]);
             Assert.AreEqual(HumanBodyBones.LeftLowerLeg, SkinnedGarment.Bones[11]);

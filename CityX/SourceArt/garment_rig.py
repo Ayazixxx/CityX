@@ -188,8 +188,9 @@ def lift_collar(weights, co, start, rise, reach, front):
     return weights
 
 
-def write_garment(mesh, co, weights, path):
-    """The BlenderGarmentMesh JSON: the game's frame (x mirrored, y up), triangles, normals, UVs, the four largest bone weights per point."""
+def write_garment(mesh, co, weights, path, robe_bones=None):
+    """The BlenderGarmentMesh JSON: the game's frame (x mirrored, y up), triangles, normals, UVs, the four largest bone weights per point. A robe's
+    skirt points (RobeSkirt), if given, are bones after TARGET_BONES, and the weights have their columns."""
     top = np.argsort(-weights, axis=1)[:, :4]
     top_w = np.take_along_axis(weights, top, 1)
     top_w /= np.maximum(top_w.sum(1, keepdims=True), 1e-6)
@@ -219,6 +220,8 @@ def write_garment(mesh, co, weights, path):
         "boneIndices": [int(x) for x in top[src].ravel()],
         "boneWeights": [round(float(x), 4) for x in top_w[src].ravel()],
     }
+    if robe_bones is not None:
+        data["robeBones"] = [round(float(x), 5) for x in game(robe_bones).ravel()]
     with open(path, "w") as f:
         json.dump(data, f, separators=(",", ":"))
     print("WROTE %s: %d vertices, %d triangles" % (path, len(positions), len(triangles) // 3))

@@ -32,18 +32,6 @@ namespace CityX.Tests
 
         private const string ScenePath = "Assets/CityX/Scenes/CityMassing.unity";
 
-        /// <summary>How far into a leg the coat's soft outer cloth may come and still read as lying on it.</summary>
-        private const float LiningGive = 0.02f;
-
-        /// <summary>
-        /// A leg in the coat this many frames running or fewer (a twentieth of a second at 60 a second) is a flicker: the skirt bones are pushed off the
-        /// legs a frame at a time (SkirtCloth), and a knee snapping up in a swing can outrun them for a frame or two. Longer, it is seen.
-        /// </summary>
-        private const int Flicker = 3;
-
-        /// <summary>The thigh is checked from this far down it: above, the coat's waist sits round the hip joint as fitted.</summary>
-        private const float ThighFrom = 0.35f;
-
         private Scene _scene;
         private Keyboard _keyboard;
         private Mouse _mouse;
@@ -65,70 +53,6 @@ namespace CityX.Tests
                 yield return SceneManager.UnloadSceneAsync(_scene);
             }
             LogAssert.ignoreFailingMessages = false;
-        }
-
-        /// <summary>One leg's two pieces checked: the thigh's lower part and the shin, each with its skin's radius at either end.</summary>
-        private struct Piece
-        {
-            public Transform From, To;
-            public float FromAt, RadiusFrom, RadiusTo;
-            public string Name;
-        }
-
-        private static List<Piece> Legs(Animator body)
-        {
-            float knee = (FusedBodyShape.LegRadius + FusedBodyShape.AnkleRadius) * 0.5f;
-            var pieces = new List<Piece>();
-            foreach ((HumanBodyBones hip, HumanBodyBones shin, HumanBodyBones foot, string side) in new[]
-            {
-                (HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, "left"),
-                (HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, "right"),
-            })
-            {
-                pieces.Add(new Piece { From = body.GetBoneTransform(hip), To = body.GetBoneTransform(shin), FromAt = ThighFrom,
-                    RadiusFrom = FusedBodyShape.LegRadius, RadiusTo = knee, Name = side + " thigh" });
-                pieces.Add(new Piece { From = body.GetBoneTransform(shin), To = body.GetBoneTransform(foot), FromAt = 0.0f,
-                    RadiusFrom = knee, RadiusTo = FusedBodyShape.AnkleRadius, Name = side + " shin" });
-            }
-            return pieces;
-        }
-
-        /// <summary>How deep the coat's deepest point is inside a leg's skin now, and which piece.</summary>
-        private static float Deepest(SkinnedMeshRenderer worn, Mesh baked, List<Piece> legs, out string where) => Deepest(worn, baked, legs, out where, out _);
-
-        private static float Deepest(SkinnedMeshRenderer worn, Mesh baked, List<Piece> legs, out string where, out int vertex)
-        {
-            worn.BakeMesh(baked, true);
-            Matrix4x4 toWorld = Matrix4x4.TRS(worn.transform.position, worn.transform.rotation, Vector3.one);
-            Vector3[] vertices = baked.vertices;
-            Vector3[] normals = baked.normals;
-            float deepest = float.MinValue;
-            where = "";
-            vertex = -1;
-            foreach (Piece piece in legs)
-            {
-                Vector3 a = piece.From.position, b = piece.To.position;
-                Vector3 start = Vector3.Lerp(a, b, piece.FromAt);
-                Vector3 along = b - start;
-                float length2 = Mathf.Max(along.sqrMagnitude, 1e-8f);
-                for (int v = 0; v < vertices.Length; v++)
-                {
-                    Vector3 p = toWorld.MultiplyPoint3x4(vertices[v]);
-                    float t = Mathf.Clamp01(Vector3.Dot(p - start, along) / length2);
-                    float radius = Mathf.Lerp(Mathf.Lerp(piece.RadiusFrom, piece.RadiusTo, piece.FromAt), piece.RadiusTo, t);
-                    Vector3 off = p - (start + along * t);
-                    float inside = radius - off.magnitude;
-                    // Only the coat's outer cloth counts: its lining pressed into a leg behind cloth still outside it is not seen.
-                    bool outer = Vector3.Dot(toWorld.MultiplyVector(normals[v]), off) > 0.0f;
-                    if (outer && inside > deepest)
-                    {
-                        deepest = inside;
-                        where = piece.Name;
-                        vertex = v;
-                    }
-                }
-            }
-            return deepest;
         }
 
         [UnityTest]
@@ -168,7 +92,7 @@ namespace CityX.Tests
             yield return null;
             Animator body = player.GetComponentInChildren<Animator>();
             var worn = TransformSearch.FindDeep(player.transform, "CombinedGarmentSkin").GetComponent<SkinnedMeshRenderer>();
-            List<Piece> legs = Legs(body);
+            var legs = new LegsInCloth(body, worn);
             var baked = new Mesh();
 
             var weapons = new List<string> { null };   // the fists first
@@ -194,7 +118,7 @@ namespace CityX.Tests
             float worstStanding = float.MinValue;
             try
             {
-                worstStanding = Deepest(worn, baked, legs, out _);
+                worstStanding = legs.Deepest(baked, out _, out _);
                 foreach (string weapon in weapons)
                 {
                     if (weapon != null && !inventory.EquipItemId(weapon, player))
@@ -215,9 +139,9 @@ namespace CityX.Tests
                         for (int f = 0; f < frames; f++)
                         {
                             yield return null;
-                            float d = Deepest(worn, baked, legs, out string piece, out int vertex);
+                            float d = legs.Deepest(baked, out string piece, out int vertex);
                             watched++;
-                            run = d > LiningGive ? run + 1 : 0;
+                            run = d > LegsInCloth.Give ? run + 1 : 0;
                             clipping += run > 0 ? 1 : 0;
                             longest = Mathf.Max(longest, run);
                             if (d > deepest)
@@ -258,7 +182,7 @@ namespace CityX.Tests
 
                     string name = weapon ?? "fists";
                     report.AppendLine($"  {name}: through in {clipping} of {watched} frames, at most {longest} running; {deepest * 100.0f:0.0} cm into the {where} at the deepest ({doing})");
-                    if (longest > Flicker)
+                    if (longest > LegsInCloth.Flicker)
                     {
                         through.Add($"{name}: {longest} frames running, {deepest * 100.0f:0.0} cm into the {where} at the deepest ({doing})");
                     }

@@ -7,9 +7,8 @@ namespace CityX.Tests
     /// <summary>
     /// The plain-logic half of SkinnedGarmentCombiner -- no Animator/avatar
     /// involved, matching SkinnedGarmentTests' own split between EditMode
-    /// logic tests and PlayMode real-rig tests (see
-    /// GrappleSwingAnimatorPlayTests.AHoodedCloakHidesItselfWhileSwingingAnd
-    /// ReappearsOnRelease for the real-rig half of this same combiner).
+    /// logic tests and PlayMode real-rig tests
+    /// (SkinnedGarmentPlayTests for this same combiner's).
     /// </summary>
     public sealed class SkinnedGarmentCombinerTests
     {
@@ -94,33 +93,6 @@ namespace CityX.Tests
                 combiner.Unregister("top");
 
                 Assert.IsNull(combiner.CombinedMesh);
-            }
-            finally
-            {
-                Object.DestroyImmediate(holder);
-            }
-        }
-
-        [Test]
-        public void SetVisibleFalseExcludesTheItemsSubmeshWithoutUnregisteringIt()
-        {
-            var holder = new GameObject("Player");
-            try
-            {
-                var combiner = holder.AddComponent<SkinnedGarmentCombiner>();
-                var material = new Material(CityX.Core.LitShader.Find() ?? Shader.Find("Standard"));
-
-                combiner.Register("top", TwoTriangleMesh(0), material);
-                combiner.Register("cloak", TwoTriangleMesh(0), material);
-                combiner.SetVisible("cloak", false);
-
-                Assert.IsTrue(combiner.IsShowing("top"));
-                Assert.IsFalse(combiner.IsShowing("cloak"), "still worn, just hidden mid-swing");
-                Assert.AreEqual(1, combiner.CombinedMesh.subMeshCount,
-                    "the hidden item's own submesh should be excluded from the rebuild");
-
-                combiner.SetVisible("cloak", true);
-                Assert.AreEqual(2, combiner.CombinedMesh.subMeshCount, "showing it again should restore its submesh");
             }
             finally
             {

@@ -251,7 +251,7 @@ namespace CityX.ViewEditor
             // --- own Inventory.ItemPrefabs and the dev console's /spawn +
             // --- /equip can point at the very same prefabs.
             GameObject bottlePrefab = CityX.WeaponsEditor.BottleBuilder.Build();
-            GameObject hoodedCloakPrefab = CityX.WearablesEditor.SkinnedGarmentBuilder.BuildCloak();
+            GameObject hoodedCloakPrefab = CityX.WearablesEditor.HoodedCloakBuilder.Build();
             GameObject midnightCoatPrefab = CityX.WearablesEditor.MidnightCoatBuilder.Build();
             GameObject greenParkaPrefab = CityX.WearablesEditor.FurHoodedParkaBuilder.Build();
             GameObject maroonParkaPrefab = CityX.WearablesEditor.FurHoodedParkaBuilder.BuildMaroon();

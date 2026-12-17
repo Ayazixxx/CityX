@@ -128,7 +128,7 @@ Every other script was within the noise (about 0.06 ms a copy for all of them to
 - **`CrowdDetail`** (`Character/Network`), put on every copy of another player by `NetworkedPlayerIdentity`, never on this machine's own
   body. A few times a second the crowd is ranked by distance from the camera, and each body gets a tier (`CrowdTiers`):
   - **Full**: within 15 m and among the nearest 10. Everything, as before.
-  - **Light**: the rest of the crowd on the screen. No shadow; no coat skirt kept off the legs (`GarmentHelperBones`); the feet and fingers as
+  - **Light**: the rest of the crowd on the screen. No shadow; no coat skirt kept off the legs (`GarmentHelperBones`; a robe's strands hang each on its own, docs/BROWN_CLOAK.md); the feet and fingers as
     the clip puts them (`PlayerLocomotion.Crowd.cs`).
   - **Unseen**: off the screen. No shadow, nothing posed (only what counts time: a blow's freeze, the crouch), no garment helpers set; its
     animator no longer moves the bones while none of it is seen (`AnimatorCullingMode.CullUpdateTransforms`).

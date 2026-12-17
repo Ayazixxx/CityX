@@ -35,6 +35,9 @@ namespace CityX.WearablesEditor
             public int[] triangles;
             public int[] boneIndices;
             public float[] boneWeights;
+
+            /// <summary>A robe's skirt points (RobeSkirt), each a bone after all the others; none for other garments.</summary>
+            public float[] robeBones;
         }
 
         /// <summary>The garment's mesh saved at <paramref name="meshPath"/> (into the asset already there, so prefabs keep it); null when the JSON is missing.</summary>
@@ -70,7 +73,13 @@ namespace CityX.WearablesEditor
             try
             {
                 SkinnedGarmentBuilder.PoseBindSkeletonArmsDown(named);
-                var bindPoses = new Matrix4x4[TargetBoneNames.Length + GarmentHelperBones.Helpers.Length];
+                int robeFrom = TargetBoneNames.Length + GarmentHelperBones.Helpers.Length;
+                var bindPoses = new Matrix4x4[robeFrom + (source.robeBones != null ? source.robeBones.Length / 3 : 0)];
+                for (int i = robeFrom; i < bindPoses.Length; i++)
+                {
+                    int at = (i - robeFrom) * 3;
+                    bindPoses[i] = Matrix4x4.Translate(-new Vector3(source.robeBones[at], source.robeBones[at + 1], source.robeBones[at + 2]));
+                }
                 for (int i = 0; i < TargetBoneNames.Length; i++)
                 {
                     bindPoses[i] = named[TargetBoneNames[i]].worldToLocalMatrix * skeletonRoot.transform.localToWorldMatrix;

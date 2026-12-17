@@ -194,49 +194,6 @@ namespace CityX.Wearables
             return made;
         }
 
-        /// <summary>
-        /// The mask hiding all of <paramref name="body"/> but what <paramref name="kept"/> draws: a copy of it with some of its triangles left
-        /// out, the rest in their order (FusedBodyBuilder.BuildStub). Reads both meshes whole: ask once and keep it.
-        /// </summary>
-        public static byte[] AllBut(Mesh body, Mesh kept)
-        {
-            int[] triangles = body.triangles, keptTriangles = kept.triangles;
-            Vector3[] points = body.vertices, keptPoints = kept.vertices;
-            var mask = new byte[(triangles.Length / 3 + 7) / 8];
-            int next = 0;
-            for (int t = 0; t < triangles.Length; t += 3)
-            {
-                bool same = next < keptTriangles.Length;
-                for (int corner = 0; corner < 3 && same; corner++)
-                {
-                    same = points[triangles[t + corner]] == keptPoints[keptTriangles[next + corner]];
-                }
-                if (same)
-                {
-                    next += 3;
-                }
-                else
-                {
-                    mask[t / 24] |= (byte)(1 << (t / 3 % 8));
-                }
-            }
-            return mask;
-        }
-
-        /// <summary>Hides as well, in <paramref name="mask"/>, every triangle of <paramref name="body"/> whose middle (as it is modelled) is <paramref name="within"/>.</summary>
-        public static void HideWhere(byte[] mask, Mesh body, System.Predicate<Vector3> within)
-        {
-            int[] triangles = body.triangles;
-            Vector3[] points = body.vertices;
-            for (int t = 0; t < triangles.Length / 3; t++)
-            {
-                if (within((points[triangles[t * 3]] + points[triangles[t * 3 + 1]] + points[triangles[t * 3 + 2]]) / 3.0f))
-                {
-                    mask[t / 8] |= (byte)(1 << (t % 8));
-                }
-            }
-        }
-
         /// <summary>What all of <paramref name="garments"/> made for this body hide of it together; null for nothing.</summary>
         private static byte[] HiddenOf(Mesh body, IReadOnlyList<(byte[] mask, int madeForTriangles)> garments)
         {

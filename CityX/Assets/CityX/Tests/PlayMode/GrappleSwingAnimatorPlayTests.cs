@@ -1,5 +1,6 @@
 using System.Collections;
 using CityX.Character;
+using CityX.Core;
 using CityX.Items;
 using CityX.Wearables;
 using NUnit.Framework;
@@ -168,44 +169,31 @@ namespace CityX.Tests
         }
 
         /// <summary>
-        /// THE SLEEVE MESH USED TO CRUMPLE against the old ~150-degree
-        /// reach pose (see HoodedCloak's own UpdateSwingHiding doc
-        /// comment) -- that pose no longer exists, but the hide-while-
-        /// swinging behaviour itself only ever depended on IsActive, never
-        /// on how the arm was posed, so it still runs and is still worth
-        /// covering directly.
+        /// The Hooded Cloak stays on through a swing (it used to disappear: its old sleeves crumpled on a raised arm), and nothing of the swing's
+        /// own pose is changed for it.
         /// </summary>
         [UnityTest]
-        public IEnumerator AHoodedCloakHidesItselfWhileSwingingAndReappearsOnRelease()
+        public IEnumerator AHoodedCloakStaysOnThroughASwing()
         {
             SpawnPlayer();
 #if UNITY_EDITOR
-            GameObject cloakPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/CityX/Wearables/HoodedCloak.prefab");
+            GameObject cloakPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Wearables/HoodedCloak.prefab");
             Assert.IsNotNull(cloakPrefab, "HoodedCloak.prefab is missing");
-            var cloakInstance = Object.Instantiate(cloakPrefab);
+            GameObject cloakInstance = Object.Instantiate(cloakPrefab);
             var cloak = cloakInstance.GetComponent<HoodedCloak>();
             cloak.OnEquip(_player, ItemInstanceData.None);
-
-            var combiner = _player.GetComponent<SkinnedGarmentCombiner>();
-            Assert.IsNotNull(combiner, "couldn't find the shared equipment combiner");
-            Assert.IsTrue(combiner.IsShowing(cloak.ItemId), "setup failed -- the cloak should start showing");
+            Transform worn = TransformSearch.FindDeep(_player.transform, "CombinedGarmentSkin");
+            Assert.IsNotNull(worn, "setup: the cloak is not drawn");
+            var skin = worn.GetComponent<SkinnedMeshRenderer>();
 
             _swing.Attach(_player.transform.position + new Vector3(3.0f, 6.0f, 2.0f));
             for (int i = 0; i < 10; i++)
             {
                 _swing.Tick(Vector2.zero, 0.0f, false, false, false, false, StepSeconds);
-                cloak.UpdateSwingHiding();
                 yield return null;
+                Assert.IsTrue(_swing.IsActive, "setup: the swing ended");
+                Assert.IsTrue(skin.enabled && skin.sharedMesh != null && skin.sharedMesh.vertexCount > 0, "the cloak went away during the swing");
             }
-            Assert.IsFalse(combiner.IsShowing(cloak.ItemId), "the cloak's own sleeve is still showing mid-swing");
-
-            _swing.Release(false);
-            cloak.UpdateSwingHiding();
-            yield return null;
-
-            Assert.IsTrue(combiner.IsShowing(cloak.ItemId), "the cloak never came back after the swing ended");
-
             Object.Destroy(cloakInstance);
 #else
             yield break;

@@ -70,17 +70,6 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void TheMaskOfAllButAStubDrawsExactlyTheStub()
-        {
-            Mesh body = Body();
-            Mesh stub = BodyCover.Cut(body, Mask(0, 1, 5, 6, 7, 15), Triangles);
-            byte[] mask = BodyCover.AllBut(body, stub);
-            CollectionAssert.AreEqual(Mask(0, 1, 5, 6, 7, 15), mask);
-            BodyCover.HideWhere(mask, body, middle => middle.x > 2.0f && middle.x < 4.0f);
-            CollectionAssert.AreEqual(Mask(0, 1, 2, 3, 5, 6, 7, 15), mask, "what lies in a place was not hidden as well");
-        }
-
-        [Test]
         public void TheCutKeepsOnlyThePointsItDrawsEachAsItWas()
         {
             Mesh body = Body();

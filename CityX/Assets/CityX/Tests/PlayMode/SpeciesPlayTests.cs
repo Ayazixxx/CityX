@@ -140,10 +140,12 @@ namespace CityX.Tests
             Assert.AreSame(SpeciesBody.On(_player).WholeParts, parts.sharedMesh);
         }
 
+        /// <summary>The neck is drawn as far out as the hood lies over it, the shoulders beside it are not.</summary>
         private static void AssertNoShoulders(SkinnedMeshRenderer drawn)
         {
+            const float neck = 0.36f;
             Vector3[] points = drawn.sharedMesh.vertices;
-            Assert.IsFalse(drawn.sharedMesh.triangles.Any(v => Mathf.Abs(points[v].x) > 0.3f && points[v].y > 1.6f), $"the {drawn.name}'s shoulders are drawn under the cloak");
+            Assert.IsFalse(drawn.sharedMesh.triangles.Any(v => Mathf.Abs(points[v].x) > neck && points[v].y > 1.6f), $"the {drawn.name}'s shoulders are drawn under the cloak");
         }
 
         [UnityTest]

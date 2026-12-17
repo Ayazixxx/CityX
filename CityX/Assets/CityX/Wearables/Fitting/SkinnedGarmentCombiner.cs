@@ -25,7 +25,7 @@ namespace CityX.Wearables
     /// skeleton is not something to trust unread. This project's every
     /// SkinnedGarment mesh is already baked, at build time, against the
     /// EXACT SAME fixed 14-bone bind skeleton (see SkinnedGarment.Bones and
-    /// SkinnedGarmentBuilder.BakeMesh) -- same bone order, same bindposes --
+    /// BlenderGarmentMesh.Bake) -- same bone order, same bindposes --
     /// so combining is a degenerate case needing no per-item transform or
     /// bone remapping at all, just concatenating vertices/weights and
     /// offsetting triangle indices, verified directly by
@@ -42,7 +42,6 @@ namespace CityX.Wearables
         {
             public Mesh Mesh;
             public Material Material;
-            public bool Visible = true;
         }
 
         private readonly Dictionary<string, Entry> _entries = new Dictionary<string, Entry>();
@@ -84,7 +83,7 @@ namespace CityX.Wearables
             {
                 _order.Add(itemId);
             }
-            _entries[itemId] = new Entry { Mesh = mesh, Material = material, Visible = true };
+            _entries[itemId] = new Entry { Mesh = mesh, Material = material };
             Rebuild();
         }
 
@@ -97,23 +96,8 @@ namespace CityX.Wearables
             }
         }
 
-        /// <summary>
-        /// Excludes (or restores) an item's own submesh without unwearing
-        /// it -- HoodedCloak's own UpdateSwingHiding needs the cloak's worn
-        /// skin to disappear and reappear without losing its registration.
-        /// </summary>
-        public void SetVisible(string itemId, bool visible)
-        {
-            if (_entries.TryGetValue(itemId, out Entry entry) && entry.Visible != visible)
-            {
-                entry.Visible = visible;
-                Rebuild();
-            }
-        }
-
-        /// <summary>Whether an item is both worn and currently included in the combined mesh.</summary>
-        public bool IsShowing(string itemId) =>
-            _entries.TryGetValue(itemId, out Entry entry) && entry.Visible;
+        /// <summary>Whether an item is worn, and so drawn in the combined mesh.</summary>
+        public bool IsShowing(string itemId) => _entries.ContainsKey(itemId);
 
         /// <summary>The live combined mesh -- for tests and any other direct inspection.</summary>
         public Mesh CombinedMesh => _renderer != null ? _renderer.sharedMesh : null;
@@ -173,32 +157,29 @@ namespace CityX.Wearables
             ResolveBonesOnce();
 
             // Under a coat a shirt is drawn only in the coat's open front: the coat covers the rest (UnderCoat).
-            bool coatOn = _order.Exists(id => _entries[id].Visible && ItemRegistry.IsCoat(id));
-            string closeCoat = _order.Find(id => _entries[id].Visible && UnderCoat.FitsClose(id));
+            bool coatOn = _order.Exists(id => ItemRegistry.IsCoat(id));
+            string closeCoat = _order.Find(id => UnderCoat.FitsClose(id));
             var visible = new List<Entry>(_order.Count);
             foreach (string id in _order)
             {
                 Entry entry = _entries[id];
-                if (entry.Visible)
+                if (coatOn && UnderCoat.IsShirt(id))
                 {
-                    if (coatOn && UnderCoat.IsShirt(id))
-                    {
-                        visible.Add(new Entry { Mesh = closeCoat != null ? UnderCoat.FrontOnlyClose(entry.Mesh, _entries[closeCoat].Mesh) : UnderCoat.FrontOnly(entry.Mesh), Material = entry.Material });
-                    }
-                    else if (closeCoat != null && UnderCoat.IsTrousers(id))
-                    {
-                        // Trousers under a close-fitting coat are drawn in behind its cloth (UnderCoat.TrousersUnderClose).
-                        visible.Add(new Entry { Mesh = UnderCoat.TrousersUnderClose(entry.Mesh, _entries[closeCoat].Mesh), Material = entry.Material });
-                    }
-                    else if (!coatOn && UnderCoat.IsTrousers(id) && _order.Find(other => _entries[other].Visible && UnderCoat.IsShirt(other)) is string top)
-                    {
-                        // ... and under a top, tucked inside its cloth round the hips (UnderTop: a hoodie's hem over the jeans' belt loops).
-                        visible.Add(new Entry { Mesh = UnderTop.TrousersUnder(entry.Mesh, _entries[top].Mesh), Material = entry.Material });
-                    }
-                    else
-                    {
-                        visible.Add(entry);
-                    }
+                    visible.Add(new Entry { Mesh = closeCoat != null ? UnderCoat.FrontOnlyClose(entry.Mesh, _entries[closeCoat].Mesh) : UnderCoat.FrontOnly(entry.Mesh), Material = entry.Material });
+                }
+                else if (closeCoat != null && UnderCoat.IsTrousers(id))
+                {
+                    // Trousers under a close-fitting coat are drawn in behind its cloth (UnderCoat.TrousersUnderClose).
+                    visible.Add(new Entry { Mesh = UnderCoat.TrousersUnderClose(entry.Mesh, _entries[closeCoat].Mesh), Material = entry.Material });
+                }
+                else if (!coatOn && UnderCoat.IsTrousers(id) && _order.Find(other => UnderCoat.IsShirt(other)) is string top)
+                {
+                    // ... and under a top, tucked inside its cloth round the hips (UnderTop: a hoodie's hem over the jeans' belt loops).
+                    visible.Add(new Entry { Mesh = UnderTop.TrousersUnder(entry.Mesh, _entries[top].Mesh), Material = entry.Material });
+                }
+                else
+                {
+                    visible.Add(entry);
                 }
             }
 
@@ -237,6 +218,7 @@ namespace CityX.Wearables
             if (helpers != null)
             {
                 helpers.enabled = wanted;
+                if (!wanted) helpers.TakeOffTheRobe();
             }
             if (_humanBones == null)
             {

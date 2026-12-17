@@ -7,8 +7,8 @@ namespace CityX.Wearables
     /// The helper bones a garment can be skinned to besides the body's own 14 (SkinnedGarment.Bones): a skirt bone in front of and behind each
     /// thigh, a half-turning bone on each shoulder (GarmentHelperPose has the why), and a collar bone that turns with the neck but goes where the
     /// head goes (the clips move the head along the neck, which a collar on the neck alone would let it sink into). Made on the body when a worn
-    /// garment uses them, and set
-    /// every frame after the body's pose is final (the Animator, then PlayerLocomotion's procedural poses).
+    /// garment uses them, and set every frame after the body's pose is final (the Animator, then PlayerLocomotion's procedural poses). A robe's bindposes run on past these: its
+    /// skirt's own bones, round and down to the feet (RobeCloth).
     ///
     /// On another player's body in a crowd (CrowdDetail): past the nearest, the skirt is not kept off the legs (the costliest part of a body's
     /// frame in a crowd: docs/CROWD_TEST.md); off the screen, nothing is set.
@@ -43,6 +43,9 @@ namespace CityX.Wearables
 
         // The skirt kept out of the legs and swinging behind them (SkirtCloth), when the worn mesh has one.
         private SkirtCloth _skirt;
+
+        /// <summary>The skirt of a robe, hung all the way round (RobeCloth), when that is what is worn.</summary>
+        private RobeCloth _robe;
         private PlayerLocomotion _locomotion;
         private Quaternion[] _rotations;
         private Vector3[] _places;
@@ -51,9 +54,9 @@ namespace CityX.Wearables
         public void ShowAt(CrowdTier tier) => _tier = tier;
 
         /// <summary>
-        /// The helper transforms, in <see cref="Helpers"/> order, made under the body's own bones on first call. The bind rotations come from the
-        /// garment's bindposes (indexed as SkinnedGarment.Bones), so the helpers sit where the garment was bound. The worn mesh, if given, says which
-        /// of its points each skirt bone carries, to keep out of the legs.
+        /// The helper transforms, in <see cref="Helpers"/> order (a robe's skirt bones after them), made under the body's own bones on first
+        /// call. The bind rotations come from the garment's bindposes (indexed as SkinnedGarment.Bones), so the helpers sit where the garment was
+        /// bound. The worn mesh, if given, says which of its points each skirt bone carries, to keep out of the legs.
         /// </summary>
         public Transform[] Bind(Animator animator, Matrix4x4[] bindposes, Mesh worn = null)
         {
@@ -89,8 +92,25 @@ namespace CityX.Wearables
             {
                 _skirt = null;
             }
+            TakeOffTheRobe();
+            int robeFrom = SkinnedGarment.Bones.Length + Helpers.Length;
+            _robe = bindposes.Length > robeFrom ? new RobeCloth(animator, bindposes, robeFrom) : null;
             LateUpdate();
-            return _helpers;
+            if (_robe == null)
+            {
+                return _helpers;
+            }
+            var all = new Transform[_helpers.Length + _robe.Bones.Length];
+            _helpers.CopyTo(all, 0);
+            _robe.Bones.CopyTo(all, _helpers.Length);
+            return all;
+        }
+
+        /// <summary>A robe's skirt bones off the body again: nothing worn has one any more.</summary>
+        public void TakeOffTheRobe()
+        {
+            _robe?.Remove();
+            _robe = null;
         }
 
         private static Quaternion BindRotation(Matrix4x4[] bindposes, HumanBodyBones bone) =>
@@ -142,6 +162,7 @@ namespace CityX.Wearables
                     _helpers[i].SetPositionAndRotation(_places[i], _rotations[i]);
                 }
             }
+            _robe?.Settle(Time.deltaTime, _tier == CrowdTier.Full);
         }
     }
 }
