@@ -33,6 +33,9 @@ namespace CityX.UI
 
         private bool _joinPending;
 
+        /// <summary>Connected, and asking whether the host's copy of the game is the same as this one.</summary>
+        private VersionCheck _version;
+
         /// <summary>Opened: this computer's addresses, for a friend to join (HostAddresses).</summary>
         private void OnEnable()
         {
@@ -177,24 +180,42 @@ namespace CityX.UI
 
             if (args.ConnectionState == LocalConnectionState.Started)
             {
-                _joinPending = false;
+                _version?.Dispose();
+                _version = new VersionCheck(Bootstrap.Manager, Time.unscaledTime);
+            }
+            else if (args.ConnectionState == LocalConnectionState.Stopped)
+            {
                 Unsubscribe();
+                SetStatus("Couldn't connect -- check the address and that they're actually hosting.");
+            }
+        }
+
+        private void Update()
+        {
+            VersionCheck.Verdict verdict = _version != null ? _version.At(Time.unscaledTime) : VersionCheck.Verdict.Waiting;
+            if (verdict == VersionCheck.Verdict.Waiting)
+            {
+                return;
+            }
+            Unsubscribe();
+            if (verdict == VersionCheck.Verdict.Same)
+            {
                 // The characters are now the joined server's (docs/SERVER_SAVING.md), not this PC's.
                 UseThisPcsCharacters();
                 CharacterSources.Current = new RemoteCharacterSource(Bootstrap.Manager);
                 Bootstrap.Manager.ClientManager.OnClientConnectionState += OnJoinedConnectionState;
                 EnterGame();
             }
-            else if (args.ConnectionState == LocalConnectionState.Stopped)
+            else
             {
-                _joinPending = false;
-                Unsubscribe();
-                SetStatus("Couldn't connect -- check the address and that they're actually hosting.");
+                Bootstrap.Shutdown();
+                SetStatus(VersionCheck.Words(verdict));
             }
         }
 
         private void OnDestroy()
         {
+            Unsubscribe();
             StopWatchingTheHost();
         }
 
@@ -232,6 +253,8 @@ namespace CityX.UI
                 Bootstrap.Manager.ClientManager.OnClientConnectionState -= OnClientConnectionState;
             }
             _joinPending = false;
+            _version?.Dispose();
+            _version = null;
         }
 
         /// <summary>

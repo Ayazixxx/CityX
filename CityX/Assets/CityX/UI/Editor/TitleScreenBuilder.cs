@@ -269,6 +269,8 @@ namespace CityX.UIEditor
             bootstrap.AutoStartOnPlay = false;
             // Answers joining players' questions about their characters while this copy hosts (docs/SERVER_SAVING.md).
             networkObject.AddComponent<CharacterServer>();
+            // Tells them which version this copy is, and turns away any other.
+            networkObject.AddComponent<VersionServer>();
             return bootstrap;
         }
 

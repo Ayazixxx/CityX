@@ -96,6 +96,15 @@ Found by reading the code rather than in play, and tested in-process: **nobody h
 - **Leaving ends the session** (`NetworkBootstrap.LeaveSession`): Quit To Title stops the connection and destroys the manager. A client whose connection stops (the host quit, the line dropped) goes back to the title too.
 - **A session's clock is nobody's to stop** (2026-11-13, docs/MULTIPLAYER_MOVEMENT.md): Escape used to stop the clock in a session too, freezing the pausing player on every screen and every other body on theirs; there the pause menu now only takes the keys (`NetworkBootstrap.PlaysAlone`). And a session runs on when its window is not in front (it used to stop, and the player was dropped).
 
+## The same version (2026-12-17)
+
+Two copies of the game that send different things misread each other, and nothing said so. Now whoever joins says which version theirs is as soon as they
+are connected, before anything else (`VersionCheck`), and the host answers with its own (`VersionServer`, beside the NetworkManager). If they differ the
+joiner is told whose is the older and is not let in; a copy that says nothing for 10 seconds is from before this and is let go.
+
+`GameVersion.Number` is the version. **Raise it whenever a message, or the city both sides build, changes**: `GameVersionTests` fingerprints every
+message and says so when one has changed. `VersionHello` itself, the one message every version must be able to read, never changes.
+
 ## Not synced yet
 
 - **Parachute canopy open/closed**, **bottle throw projectile**, **vehicles**, **sitting on benches**, **street doors** (the balcony doors are synced, above).
