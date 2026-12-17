@@ -1,4 +1,5 @@
 using CityX.Character;
+using CityX.Net;
 using NUnit.Framework;
 
 namespace CityX.Tests

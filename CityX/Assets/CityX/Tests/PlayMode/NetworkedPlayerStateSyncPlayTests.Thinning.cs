@@ -12,6 +12,35 @@ namespace CityX.Tests
     /// </summary>
     public sealed partial class NetworkedPlayerStateSyncPlayTests
     {
+        /// <summary>A BODY THAT STANDS SAYS SO FIVE TIMES A SECOND, NOT TWENTY (docs/MULTIPLAYER_MOVEMENT.md, "Still bodies"), and what it does next is said at once.</summary>
+        [UnityTest]
+        public IEnumerator ABodyStandingStillSaysItsStateSeldomAndAChangeAtOnce()
+        {
+#if UNITY_EDITOR
+            yield return StartTwoPlayers();
+            var owner = _aOnA.GetComponent<NetworkedAnimatorSync>();
+            Animator onA = _aOnA.GetComponentInChildren<Animator>(), onB = _aOnB.GetComponentInChildren<Animator>();
+            yield return new WaitForSecondsRealtime(1.5f);   // landed and come to rest
+
+            int before = owner.StatesSaid;
+            double from = Time.timeAsDouble;   // (the game's own clock: a test's may run faster than the one on the wall)
+            yield return new WaitForSeconds(4.0f);
+            double seconds = Time.timeAsDouble - from;
+            Assert.That((owner.StatesSaid - before) / seconds, Is.InRange(3.0, 7.0), "how many times a second a body standing still says its state");
+
+            bool was = onA.GetBool("Aiming");
+            for (float until = Time.realtimeSinceStartup + 3.0f; Time.realtimeSinceStartup < until && onB.GetBool("Aiming") == was;)
+            {
+                onA.SetBool("Aiming", !was);
+                yield return null;
+            }
+            Assert.AreNotEqual(was, onB.GetBool("Aiming"), "what a body does after standing still never reaches the copy");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator ABodyFurtherOffIsToldOfLessOftenAndWalksAsSteadilyAndRestsInPlace()
         {

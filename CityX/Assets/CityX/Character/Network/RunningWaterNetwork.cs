@@ -114,7 +114,7 @@ namespace CityX.Character
 
         private void OnStateRequestAtServer(NetworkConnection sender, ShowerTapStateRequest request, Channel channel)
         {
-            if (sender == null)
+            if (!Answers(sender))
             {
                 return;
             }

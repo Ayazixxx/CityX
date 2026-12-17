@@ -119,6 +119,17 @@ that already), `hobo_shot`, `hobo_struck`, `talk_over`, `talk_again`. An ability
 bottle, brick or rock flies at once, since a bat on another machine has to meet it before its thrower's machine lands it, and a limb goes with
 the death that took it. Untouched: the pose of a limp body (its own 0.1 s, `RagdollMirror`), voice, the Wraith's and the Crimson Claw's phases.
 
+## Still bodies (2026-12-17)
+
+The animation state was said twenty times a second whether anything had changed or not: two thirds of what a standing body sent, and every idle
+hobo and every corpse the same. It is said at that pace while it changes, three times more when it stops (one may be lost), then five times a
+second, as the place is. A standing body is some 370 bytes a second for each player who sees it, from 730; what changes is still said at once.
+
+The same day, for a server with strangers on it: one client's questions for the whole state of the doors, the lights, the glass and so on are answered six at
+once and then one every two seconds (`SessionRelay.Answers`), its questions about characters thirty at once and then five a second
+(`CharacterServer`, which read the player's file for each on the game's own thread), a broken pane with numbers that are none is refused, and a save reads the
+account's file once, not twice. None of it changes what is sent: builds from before and after play together.
+
 ## 5. Far bodies (2026-12-03)
 
 The server passes all of a body's movement on to the players within 30 m of it, every second word to those up to 60 m off and every fourth

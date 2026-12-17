@@ -15,6 +15,17 @@ namespace CityX.Net
     public sealed class CharacterServer : MonoBehaviour
     {
         private NetworkManager _manager;
+        /// <summary>
+        /// How many requests one client has answered: a burst (a join, a look through the belt, saves on leaving), then a few a second. Each reads
+        /// the player's file here, on the game's own thread, so one client asking without end would hold everybody up. One past it is told no.
+        /// </summary>
+        public const int RequestsAtOnce = 30;
+        public const float RequestsPerSecond = 5.0f;
+
+        /// <summary>The longest character taken, letters of its JSON: one painted all over is about a million.</summary>
+        public const int LongestPayload = 4 * 1024 * 1024;
+
+        private readonly RequestBudget _requests = new RequestBudget(RequestsAtOnce, RequestsPerSecond);
         private bool _listening;
 
         private void Awake()
@@ -61,6 +72,7 @@ namespace CityX.Net
             if (_listening)
             {
                 _manager.ServerManager.UnregisterBroadcast<CharacterRequest>(OnRequest);
+                _requests.Clear();
                 _listening = false;
             }
         }
@@ -70,6 +82,11 @@ namespace CityX.Net
             ServerManager server = _manager.ServerManager;
             CharacterService characters = LocalServer.Characters;
             var reply = new CharacterReply { Ticket = request.Ticket, Kind = request.Kind };
+            if (!_requests.Allow(connection.ClientId, Time.unscaledTime) || (request.Payload != null && request.Payload.Length > LongestPayload))
+            {
+                server.Broadcast(connection, reply, false);   // answered all the same: who asked is waiting
+                return;
+            }
             switch (request.Kind)
             {
                 case CharacterRequest.List:

@@ -302,7 +302,7 @@ namespace CityX.Character
 
         private void OnStateRequestAtServer(NetworkConnection sender, ItemDropStateRequest request, Channel channel)
         {
-            if (sender == null)
+            if (!Answers(sender))
             {
                 return;
             }

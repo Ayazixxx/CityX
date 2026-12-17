@@ -136,7 +136,7 @@ namespace CityX.Character
 
         private void OnStateRequestAtServer(NetworkConnection sender, GlassStateRequest request, Channel channel)
         {
-            if (sender == null)
+            if (!Answers(sender))
             {
                 return;
             }
@@ -298,13 +298,14 @@ namespace CityX.Character
 
         /// <summary>
         /// A pane message names a pane that could be one (a building of the plan when the world is known, a wall, a cell), a state past whole, and at
-        /// most GlassDamage.MaxBulletHoles holes, each inside the pane.
+        /// most GlassDamage.MaxBulletHoles holes, each inside the pane, struck at a real place from a real direction.
         /// </summary>
         public static bool Acceptable(in GlassPaneMessage message)
         {
             if (message.Building < 0 || message.Wall < 0 || message.Wall > 63 || message.Column < 0 || message.Row < 0 || message.Row > 0xFFF
                 || message.State < (int)PaneState.Cracked || message.State > (int)PaneState.Shattered
-                || message.Strength < 0 || message.Strength > (int)BlowStrength.Bullet)
+                || message.Strength < 0 || message.Strength > (int)BlowStrength.Bullet
+                || !WireChecks.Finite(message.Point) || !WireChecks.Finite(message.Direction))
             {
                 return false;
             }

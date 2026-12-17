@@ -336,14 +336,10 @@ namespace CityX.Character
                 return;
             }
             _playerSearch = PlayerSearchSeconds;
-            _player = null;
-            PlayerInputReader reader = Object.FindFirstObjectByType<PlayerInputReader>();
-            if (reader != null && reader.isActiveAndEnabled)
+            _player = LocalPlayerBody.Find<PlayerVitals>();
+            if (_player == null && PlayerBodies.Everyone().Count == 0)
             {
-                _player = reader.GetComponent<PlayerVitals>();
-            }
-            if (_player == null)
-            {
+                // (With no player's body here at all, whoever there is: a test's bare one. Not a bystander while the player is being set up.)
                 _player = Object.FindFirstObjectByType<PlayerVitals>();
             }
         }

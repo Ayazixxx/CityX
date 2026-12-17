@@ -236,6 +236,12 @@ namespace CityX.Tests
             bad = message;
             bad.HoleU = new[] { float.NaN, 0.5f };
             Assert.IsFalse(GlassDamageNetwork.Acceptable(bad), "a hole that is not on the pane");
+            bad = message;
+            bad.Point = new Vector3(float.NaN, 0.0f, 0.0f);
+            Assert.IsFalse(GlassDamageNetwork.Acceptable(bad), "a blow nowhere");
+            bad = message;
+            bad.Direction = new Vector3(0.0f, float.PositiveInfinity, 0.0f);
+            Assert.IsFalse(GlassDamageNetwork.Acceptable(bad), "a blow from no direction");
 
             // Merging: forward only.
             var record = new GlassDamage();

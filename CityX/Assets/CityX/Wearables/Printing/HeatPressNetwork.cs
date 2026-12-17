@@ -138,7 +138,7 @@ namespace CityX.Wearables
 
         private void OnStateRequestAtServer(NetworkConnection sender, HeatPressStateRequest request, Channel channel)
         {
-            if (sender == null)
+            if (!Answers(sender))
             {
                 return;
             }

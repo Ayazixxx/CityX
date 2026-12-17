@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace CityX.Character
+namespace CityX.Net
 {
     /// <summary>
     /// How many asks the server answers from each client (bug sweep 2026-11-25, 8: "no limit on requests"): a bucket of <see cref="Burst"/> asks

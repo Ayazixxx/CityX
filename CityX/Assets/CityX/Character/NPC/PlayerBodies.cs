@@ -38,8 +38,8 @@ namespace CityX.Character
             Readers.Remove(reader);
         }
 
-        /// <summary>Every player's reader here, woken and not destroyed (LocalPlayerBody looks through them for this machine's own too).</summary>
-        internal static List<PlayerInputReader> Everyone()
+        /// <summary>Every player's reader here, woken and not destroyed (LocalPlayerBody looks through them for this machine's own too). To be read, not kept or changed.</summary>
+        public static List<PlayerInputReader> Everyone()
         {
             if (!Application.isPlaying)
             {

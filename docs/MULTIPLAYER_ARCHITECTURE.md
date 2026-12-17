@@ -35,8 +35,9 @@ The **only** place a `GameMode` becomes running sockets. `Begin(mode, args)`:
 3. if `RunsClient`: starts `ClientManager`, connecting to `127.0.0.1` when this process is also the server, otherwise to `args.Address`;
 4. returns whether every socket actually came up (bind failures are synchronous).
 
-`Start()` auto-begins from the command line unless `AutoStartOnPlay` is off (the
-title screen and tests turn it off). A bad `LaunchArgs` refuses to start rather
+`Start()` auto-begins from the command line unless `AutoStartOnPlay` is off. The
+title screen, which every built game opens on, turns it off: started with
+`-mode dedicated` a built game still shows the title. A bad `LaunchArgs` refuses to start rather
 than coming up half-configured.
 
 ### `LaunchArgs` (`Core/LaunchArgs.cs`)
@@ -60,7 +61,7 @@ CityX.exe                                   # singleplayer
 ## 4. How every peer agrees on the world
 
 The world is **deterministic from a seed**, and nothing about it is streamed
-over the network. `CityMassingSceneBuilder.WorldSeed` (currently `29481073`) is
+over the network. `CitySeed.Default` (`World/CitySeed.cs`) is
 baked into the scene, and `CityStreamer` builds chunks purely from that seed and
 each chunk's own coordinates. Every peer that loads the same scene builds the
 same city. (`LaunchArgs.WorldSeed` is parsed and logged but not currently fed
@@ -85,7 +86,7 @@ is not Singleplayer:
 1. Waits until the scene's baked player is `IsServerInitialized` (FishNet defers scene objects by a frame; calling `GiveOwnership` earlier throws).
 2. For every already-connected client **and** every future connection:
    - the **host's own connection** gets `LocalPlayer.GiveOwnership(...)` - the scene-baked player becomes the host's body (it already has camera, HUD, etc. wired);
-   - **every other connection** gets a clone via `NetworkManager.GetPooledInstantiated(PlayerPrefab, ...)` + `ServerManager.Spawn(nob, connection)`, placed on a 2 m circle around the spawn point offset by client id.
+   - **every other connection** gets a clone via `NetworkManager.GetPooledInstantiated(PlayerPrefab, ...)` + `ServerManager.Spawn(nob, connection)`, placed on a 2 m circle around the spawn point offset by client id, once that client has said its city has loaded (`WorldLoadedMessage`).
 
 The baked scene player is a real scene object: its `NetworkObject` gets a genuine
 `SceneId` from `NetworkedPlayerReserialize.ReserializeSceneObject` at scene-build
@@ -110,12 +111,13 @@ For real players this is **owner-authoritative**, not server-authoritative:
 | Data | Mechanism | Notes |
 |---|---|---|
 | Position / rotation / size | `NetworkedBodyMotion` | owner-authoritative, timestamped, played back 0.1 s behind (docs/MULTIPLAYER_MOVEMENT.md) |
-| Locomotion animation | `NetworkedAnimatorSync` | Owner reads its own Animator params (Speed, MoveX/Z, Grounded, Crouching, Aiming, SwordEquipped, GunEquipped, JetpackThrusting, Dancing, Breakdancing) every 0.08 s -> `ServerRpc` -> `ObserversRpc(ExcludeOwner)` -> applied to remote Animators. Parameter names must stay in lockstep with `PlayerLocomotion`. |
-| Appearance (name, skin colour, hair, painted atlas) | `NetworkedPlayerIdentity` | Sent once on start (`ServerRpc` -> `ObserversRpc(BufferLast = true)`); `BufferLast` replays it to late joiners / newly-in-range observers. Deliberately does not touch level/XP/vitals. |
+| Locomotion animation | `NetworkedAnimatorSync` | Owner reads its own Animator params (Speed, MoveX/Z, Grounded, Crouching, Aiming, SwordEquipped, GunEquipped, JetpackThrusting, Dancing, Breakdancing) every 0.05 s while it changes and 0.2 s while it does not, timestamped and unreliable -> `ServerRpc` -> `ObserversRpc(ExcludeOwner)` -> applied to remote Animators. Parameter names must stay in lockstep with `PlayerLocomotion`. |
+| Appearance (name, species, skin colour, face, hair, beard, painted atlas) | `NetworkedPlayerIdentity` | Sent once on start (`ServerRpc` -> `ObserversRpc(BufferLast = true)`); `BufferLast` replays it to late joiners / newly-in-range observers. Deliberately does not touch level/XP/vitals. |
 | One-shot actions: jump, dash | `NetworkedAnimatorSync` | `PlayerLocomotion.AnimatorTriggerFired` on the owner -> reliable `ServerRpc` -> `ObserversRpc(ExcludeOwner)` -> `Animator.SetTrigger` on every other copy. Only the `Jump`/`Dash` triggers are accepted off the wire. |
 | One-shot actions: every punch / sword swing / heavy / spin / block | `NetworkedAnimatorSync` + `PlayerAnimationDriver` | `PlayerAnimationDriver.StatePlayed(stateName)` on the owner -> same RPC path -> `PlayerAnimationDriver.PlayRemoteState`, which ignores names the Animator doesn't have and does not re-announce (no echo). Visual only: remote copies never run `MeleeAttacker` hit/damage logic. |
 | One-shot actions: soulslike sword swings and guard (`SoulsSwordCombat`) | `NetworkedAnimatorSync` + `PlayerAnimationDriver` | Same shape, but `PlayerAnimationDriver.TimedStatePlayed(state, speed, startSeconds)` -> `SendTimedSwingToServer` -> `BroadcastTimedSwing` -> `PlayRemoteState(state, speed, start)`. The speed and clip offset ride along because the sword plays a stretched slice of a much longer clip; ending a swing announces the sword idle at speed 1, which restores remote animator speed. Remote copies clamp speed to 0.1-4 and ignore NaN / unknown states. See `docs/SOULSLIKE_COMBAT.md`. |
-| Car enter/exit, climbing | **not replicated** | vehicles aren't networked; the `Climbing` bool isn't synced either |
+| Climbing | `NetworkedAnimatorSync` | docs/MULTIPLAYER_STATE.md |
+| Car enter/exit | **not replicated** | vehicles aren't networked |
 
 ## 8. Interest management (scaling)
 
@@ -148,11 +150,11 @@ R&D for scale and feel, kept separate from the real player:
 
 ## Gaps and caveats
 
-- **Real players are owner-authoritative**, which conflicts with the "server-authoritative" rule stated in `GameMode`. Cheating/rollback protection does not exist yet; prediction is only in the Spike.
-- **`DedicatedShard` has no player spawn path.** `NetworkedPlayerSpawner` assumes a baked host body; a headless shard would need every player to be a spawned clone and the scene to stop baking one.
+- **Real players are owner-authoritative**, which conflicts with the "server-authoritative" rule stated in `GameMode`. What a client says is checked for sense (`WireChecks`, the limits on blows in `NetworkedDamage`, on a bag's and a level's growth in `CharacterService`, on how often it asks: `RequestBudget`), but nothing checks that a body went no faster than it can, and there is no rollback; prediction is only in the Spike.
+- **`DedicatedShard` is not playable yet.** A built game cannot be started as one (section 2), and `NetworkedPlayerSpawner` assumes a baked host body: the scene would have to stop baking one.
 - **`-seed` is not wired to the world.** The seed comes from the scene bake; `LaunchArgs.WorldSeed` is only logged.
-- **Not networked:** NPCs, `/spawn`-ed world props, inventory/equipment, car enter/exit and climbing animations, and (per the last audit) doors, glass, ragdoll death, carrying and emotes.
-- **History worth knowing:** until the one-shot sync work, `NetworkedPlayer.prefab` was saved with an explicit `m_Controller: {fileID: 0}` override, so every spawned clone had an Animator playing nothing (no synced animation of any kind could show). `NetworkedPlayerBuilder` now restores the controller and `NetworkedPlayerRigTests` guards it. Health/damage authority was also not synced at the last audit.
+- **Not networked:** vehicles and the civilians in the street. The list that is kept up to date is docs/MULTIPLAYER_STATE.md, "Not synced yet".
+- **History worth knowing:** until the one-shot sync work, `NetworkedPlayer.prefab` was saved with an explicit `m_Controller: {fileID: 0}` override, so every spawned clone had an Animator playing nothing (no synced animation of any kind could show). `NetworkedPlayerBuilder` now restores the controller and `NetworkedPlayerRigTests` guards it.
 - **Scale is proven by extrapolation, not measured at 1000.** 30 real sockets is the practical ceiling of the test harness. Server CPU cost per simulated player body, and GPU instancing for many nearby players' garments, are untested/undone.
 - The 100 m view radius is a tuning choice, not a measured optimum.
 

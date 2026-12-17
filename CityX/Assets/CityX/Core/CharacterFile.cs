@@ -185,7 +185,12 @@ namespace CityX.Core
                 return false;
             }
 
-            List<CharacterSave> characters = Load();
+            return Update(Load(), character);
+        }
+
+        /// <summary>The same with the account's characters already read (<see cref="Load"/>): a server saving for many reads each file once.</summary>
+        public bool Update(List<CharacterSave> characters, CharacterSave character)
+        {
             int found = characters.FindIndex(c => c.Id == character.Id);
             if (found < 0)
             {

@@ -109,6 +109,7 @@ namespace CityX.Character
             _hasTargets = false;
             _heldFlags.Clear();
             _heldAims.Clear();
+            StatesSaid = _restWords = 0;
         }
 
         /// <summary>Shows on this copy what its owner did at <paramref name="time"/>, when the copy gets there.</summary>
@@ -499,14 +500,44 @@ namespace CityX.Character
             }
             _sinceSend = 0.0f;
 
-            SendStateToServer(
-                Time.timeAsDouble,
-                _animator.GetFloat(SpeedParameter),
-                _animator.GetFloat(MoveXParameter),
-                _animator.GetFloat(MoveZParameter),
-                ReadFlags());
+            SendStateIfNeeded();
             SendMotionIfNeeded();
             SendGunAimIfNeeded();
+        }
+
+        // A BODY THAT STANDS, sits or lies says the same thing over and over: a few times more, in case one is lost, then five times a second, as
+        // its place is (NetworkedBodyMotion). Two thirds of what a standing body sent was this (docs/MULTIPLAYER_MOVEMENT.md, "Still bodies").
+        private const int RestWords = 3;
+        private const double RestingSendSeconds = 0.2;
+
+        /// <summary>A change of the walk's blend smaller than this is not worth a word of its own.</summary>
+        private const float SameBlend = 0.005f;
+
+        private Vector3 _saidBlend;
+        private int _saidFlags, _restWords;
+        private double _saidAt;
+
+        /// <summary>How many times this body's owner has said its state (for tests).</summary>
+        public int StatesSaid { get; private set; }
+
+        private void SendStateIfNeeded()
+        {
+            var blend = new Vector3(_animator.GetFloat(SpeedParameter), _animator.GetFloat(MoveXParameter), _animator.GetFloat(MoveZParameter));
+            int flags = ReadFlags();
+            double now = Time.timeAsDouble;
+            Vector3 change = blend - _saidBlend;
+            bool same = StatesSaid > 0 && flags == _saidFlags
+                && Mathf.Abs(change.x) < SameBlend && Mathf.Abs(change.y) < SameBlend && Mathf.Abs(change.z) < SameBlend;
+            _restWords = same ? _restWords + 1 : 0;
+            if (_restWords > RestWords && now - _saidAt < RestingSendSeconds)
+            {
+                return;
+            }
+            _saidBlend = blend;
+            _saidFlags = flags;
+            _saidAt = now;
+            StatesSaid++;
+            SendStateToServer(now, blend.x, blend.y, blend.z, flags);
         }
 
         private int ReadFlags()

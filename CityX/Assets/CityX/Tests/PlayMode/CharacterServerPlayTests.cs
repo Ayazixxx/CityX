@@ -107,6 +107,16 @@ namespace CityX.Tests
             Assert.AreEqual(1, listed.Count);
             Assert.AreEqual(made.Id, listed[0].Id);
 
+            // Asked without end, the server stops reading the file for this player but still answers every question; a moment later all is well.
+            int refused = 0, heard = 0;
+            for (int i = 0; i < 2 * CharacterServer.RequestsAtOnce; i++)
+            {
+                _remote.List(list => { heard++; refused += list.Count == 0 ? 1 : 0; });
+            }
+            yield return WaitUntil(() => heard == 2 * CharacterServer.RequestsAtOnce, "an answer to every question");
+            Assert.Greater(refused, CharacterServer.RequestsAtOnce / 2, "a player asking without end is answered without end");
+            yield return new WaitForSecondsRealtime(2.0f);
+
             CharacterSave served = null;
             bool isAdmin = false;
             answered = false;

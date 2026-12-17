@@ -110,9 +110,9 @@ namespace CityX.Weapons
         {
             PlayerVitals best = null;
             float bestScore = float.MaxValue;
-            foreach (PlayerInputReader reader in Object.FindObjectsByType<PlayerInputReader>(FindObjectsSortMode.None))
+            foreach (PlayerInputReader reader in PlayerBodies.Everyone())   // (asked every frame while the button is held with nobody there)
             {
-                if (reader.gameObject == gameObject || !PlayerBodies.IsPlayer(reader.gameObject) || !reader.TryGetComponent(out PlayerVitals other) || other.IsDead)
+                if (reader == null || !reader.gameObject.activeInHierarchy || reader.gameObject == gameObject || !PlayerBodies.IsPlayer(reader.gameObject) || !reader.TryGetComponent(out PlayerVitals other) || other.IsDead)
                 {
                     continue;
                 }

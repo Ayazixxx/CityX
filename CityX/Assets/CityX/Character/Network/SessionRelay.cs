@@ -1,4 +1,5 @@
 using FishNet;
+using CityX.Net;
 using FishNet.Broadcast;
 using FishNet.Connection;
 using FishNet.Managing;
@@ -25,6 +26,14 @@ namespace CityX.Character
         [Tooltip("The session to work in; empty: the running one (FishNet's InstanceFinder). Tests bind one per machine.")]
         public NetworkManager Manager;
 
+        /// <summary>
+        /// How often the server tells one client the whole state of this piece of the world (<see cref="RequestBudget"/>): a joiner asks twice, and
+        /// a few bytes sent without end would have it send all of it without end.
+        /// </summary>
+        public const int QuestionsAtOnce = 6;
+        public const float QuestionsPerSecond = 0.5f;
+
+        private readonly RequestBudget _questions = new RequestBudget(QuestionsAtOnce, QuestionsPerSecond);
         private bool _hearsAsServer;
         private bool _letIn, _askedWithBody;
 
@@ -51,6 +60,7 @@ namespace CityX.Character
             bool server = Session.IsServerStarted;
             if (server != _hearsAsServer)
             {
+                _questions.Clear();
                 HearAsServer(Session.ServerManager, server);
                 _hearsAsServer = server;
             }
@@ -90,6 +100,9 @@ namespace CityX.Character
         protected virtual void OnLetIn(ClientManager client)
         {
         }
+
+        /// <summary>At the server: whether <paramref name="sender"/>'s question for the whole state is answered (<see cref="QuestionsAtOnce"/>).</summary>
+        protected bool Answers(NetworkConnection sender) => sender != null && _questions.Allow(sender.ClientId, Time.unscaledTime);
 
         /// <summary>Hooks (<paramref name="on"/>) or unhooks what the server does with a <typeparamref name="T"/> from a client.</summary>
         protected static void Hear<T>(ServerManager server, bool on, System.Action<NetworkConnection, T, Channel> handler) where T : struct, IBroadcast

@@ -118,7 +118,8 @@ namespace CityX.Core
         public bool Save(string playerKey, CharacterSave reported, bool adminEdited = false, bool fromAfar = false)
         {
             CharacterFile file = _database.For(playerKey);
-            CharacterSave stored = file != null && reported != null ? Find(file, reported.Id) : null;
+            List<CharacterSave> all = file != null && reported != null && !string.IsNullOrEmpty(reported.Id) ? file.Load() : null;
+            CharacterSave stored = all?.Find(c => c.Id == reported.Id);
             if (stored == null)
             {
                 return false;
@@ -164,7 +165,7 @@ namespace CityX.Core
             }
             stored.Repair();
             _played[stored.Id] = stored;
-            return file.Update(stored) && refusal == null;
+            return file.Update(all, stored) && refusal == null;
         }
 
         /// <summary>

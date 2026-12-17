@@ -153,7 +153,7 @@ namespace CityX.Character
 
         private void OnStateRequestAtServer(NetworkConnection sender, TutorialHouseStateRequest request, Channel channel)
         {
-            if (sender == null)
+            if (!Answers(sender))
             {
                 return;
             }
