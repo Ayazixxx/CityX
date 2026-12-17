@@ -315,9 +315,8 @@ namespace CityX.World.Plan
             }
             // ... and only where its rectangle fits: a lot marked a car park that then gets none would still count as the block's one.
             if (!PlanBuildings.FitRectangle(footprint.ToArray(), front, out _, out _, out _, out _, _s, PlanBuildings.FitMargin)) return false;
-            data.Lots.Add(new PlanLot
+            _lots.Add(new PlanLot
             {
-                Id = data.Lots.Count,
                 BlockIndex = blockIndex,
                 Lot = court.ToArray(),
                 Footprint = footprint.ToArray(),

@@ -285,9 +285,9 @@ namespace CityX.World.Plan
         public readonly List<MonorailPier> Piers = new List<MonorailPier>();
 
         // What of it is in each chunk of the world (PlanWorld.ChunkSize): the beam's stretches as (line, point), the piers, the stations.
-        private readonly Dictionary<long, List<(int Line, int Index)>> _beams = new Dictionary<long, List<(int, int)>>();
-        private readonly Dictionary<long, List<int>> _piers = new Dictionary<long, List<int>>();
-        private readonly Dictionary<long, List<int>> _stations = new Dictionary<long, List<int>>();
+        private readonly Dictionary<long, List<(int Line, int Index)>> _beams = new Dictionary<long, List<(int, int)>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<int>> _piers = new Dictionary<long, List<int>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<int>> _stations = new Dictionary<long, List<int>>(PackedKeys.Same);
 
         private static readonly List<(int Line, int Index)> NoBeams = new List<(int, int)>();
         private static readonly List<int> None = new List<int>();
@@ -361,8 +361,8 @@ namespace CityX.World.Plan
                 {
                     return _strips;
                 }
-                var strips = new Dictionary<long, List<(int, int)>>();
-                var inside = new Dictionary<long, List<(int, int)>>();
+                var strips = new Dictionary<long, List<(int, int)>>(PackedKeys.Same);
+                var inside = new Dictionary<long, List<(int, int)>>(PackedKeys.Same);
                 foreach (MonorailLine line in Lines)
                 {
                     for (int i = 0; i + 1 < line.P.Length; i += StripStride)
@@ -773,7 +773,7 @@ namespace CityX.World.Plan
         }
 
         /// <summary>The footings by chunk: each in every chunk it is within <see cref="FootingReach"/> of.</summary>
-        private readonly Dictionary<long, List<Footing>> _footings = new Dictionary<long, List<Footing>>();
+        private readonly Dictionary<long, List<Footing>> _footings = new Dictionary<long, List<Footing>>(PackedKeys.Same);
 
         /// <summary>The furthest from a point <see cref="Takes"/> can be asked about.</summary>
         public const double FootingReach = 2.5;

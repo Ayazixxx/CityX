@@ -168,7 +168,7 @@ namespace CityX.World
                 if (c == 0) c = b.Population.CompareTo(a.Population);
                 return c != 0 ? c : a.Junction.Node.Id.CompareTo(b.Junction.Node.Id);
             });
-            var lit = new Dictionary<long, List<Vec2>>();
+            var lit = new Dictionary<long, List<Vec2>>(PackedKeys.Same);
             foreach (Candidate candidate in candidates)
             {
                 Vec2 at = candidate.Junction.Node.P;

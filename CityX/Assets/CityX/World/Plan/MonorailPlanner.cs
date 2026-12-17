@@ -416,16 +416,16 @@ namespace CityX.World.Plan
         private static List<RoadNode> Route(RoadNode start, RoadNode goal, RoadEdge arrivedBy, HashSet<int> used)
         {
             // A state is a road taken in one direction: the junction it comes into, and the road. The start's is no road at all.
-            var cost = new Dictionary<long, double>();
-            var cameFrom = new Dictionary<long, long>();
-            var into = new Dictionary<long, (RoadNode Node, RoadEdge Edge)>();
+            var cost = new Dictionary<long, double>(PackedKeys.Same);
+            var cameFrom = new Dictionary<long, long>(PackedKeys.Same);
+            var into = new Dictionary<long, (RoadNode Node, RoadEdge Edge)>(PackedKeys.Same);
             var open = new Heap();
             long Key(RoadNode node, RoadEdge edge) => ((long)node.Id << 32) | (uint)(edge != null ? edge.Id + 1 : 0);
             long startKey = Key(start, null);
             cost[startKey] = 0.0;
             into[startKey] = (start, arrivedBy);
             open.Push(0.0, startKey);
-            var closed = new HashSet<long>();
+            var closed = new HashSet<long>(PackedKeys.Same);
             long reached = -1;
             while (open.Count > 0)
             {

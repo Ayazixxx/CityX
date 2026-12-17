@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace CityX.World.Plan
 {
@@ -141,6 +142,7 @@ namespace CityX.World.Plan
         /// <summary>Generates a region's plan from the world seed. A pure function of (seed, config).</summary>
         public static CityPlanData Generate(int worldSeed, PlanConfig config = null)
         {
+            PlanClock.Start();
             PlanConfig cfg = config ?? new PlanConfig();
             var fields = new PlanFields(worldSeed, cfg);
 
@@ -153,6 +155,7 @@ namespace CityX.World.Plan
             uint roadSeed = PlanNoise.Mix(unchecked((uint)worldSeed), 0x726F6164U);   // "road"
             var net = new RoadNetwork(fields, roadSeed);
             net.Grow(centres, cfg.Half);
+            PlanClock.Mark("roads");
 
             var data = new CityPlanData
             {
@@ -166,6 +169,7 @@ namespace CityX.World.Plan
             // The expressways go over the finished network, before the blocks are cut into lots: decks and ramps are geometry over the land, not
             // roads of the graph, and no lot is cut under them.
             data.Expressways = ExpresswayPlanner.Plan(net, fields, cfg, PlanNoise.Mix(unchecked((uint)worldSeed), 0x78776179U), centres);   // "xway"
+            PlanClock.Mark("expressways");
 
             data.Blocks = BlockExtractor.Extract(net, cfg, out bool[] bounding);
             MarkEnclosing(data.Blocks);
@@ -174,18 +178,23 @@ namespace CityX.World.Plan
             // doesnt turn into the garage"). Such a road inside a block is retired with its junction; one outside every block (the city's
             // edge) stays, and so does one an expressway ramp or exit lands on.
             BlockExtractor.RetireRoadsInsideBlocks(net, bounding, data.Blocks, data.Expressways, cfg);
+            PlanClock.Mark("blocks");
 
             // The roads are final: they are laid on the land, and the land is graded to them (RoadGrading). The lots and everything after stand
             // on the graded ground.
             data.Geometry = PlanGeometry.Build(data);
             fields.Grading = RoadGrading.Build(data, data.Geometry, fields);
+            PlanClock.Mark("grading");
             ExpresswayFooting.Settle(data.Expressways, fields, data.Geometry);
+            PlanClock.Mark("footing");
 
             // The monorail's line, laid on the graded ground along the finished roads, before the lots: what is built along it knows where it is.
             data.Monorail = MonorailPlanner.LayLine(data);
+            PlanClock.Mark("monorail");
 
             uint lotSeed = PlanNoise.Mix(unchecked((uint)worldSeed), 0x6C6F7473U);    // "lots"
             LotSubdivider.Subdivide(data, lotSeed);
+            PlanClock.Mark("lots");
             return data;
         }
 
@@ -526,11 +535,12 @@ namespace CityX.World.Plan
         public const double StreetWallPopulation = 0.55;
         public const double StreetWallFrontSetback = 1.0;
 
-        // The scale of the plan being subdivided (see CityScale); every length below is the classic one times this. Set at the start of Subdivide, which
-        // runs to the end on one thread.
+        // The scale of the block being cut (see CityScale); every length below is the classic one times this. Set by CutBlock, which runs to the end on
+        // one thread; several blocks are cut at once.
         [ThreadStatic] private static double _s;
         [ThreadStatic] private static double _h;
         [ThreadStatic] private static PlanBlock _block;   // the block being cut: its alleys are added to it
+        [ThreadStatic] private static List<PlanLot> _lots;   // the lots cut from it so far
         [ThreadStatic] private static PlanFields _fields;   // the ground, for where it is too steep for alleys
         /// <summary>A block is cut at most this many times (a big one with rings inside rings is some hundreds of pieces).</summary>
         private const int MostCuts = 6000;
@@ -542,11 +552,6 @@ namespace CityX.World.Plan
         {
             PlanConfig cfg = data.Config;
             PlanFields fields = data.Fields;
-            int blockIndex = 0;
-            _s = cfg.Scale;
-            _h = cfg.HeightScale;
-            _fields = fields;
-
             // First every block's two outlines (the kerb and the lot line), so the set pieces can be chosen from the whole city before any lot is cut.
             foreach (PlanBlock block in data.Blocks)
             {
@@ -589,91 +594,141 @@ namespace CityX.World.Plan
             data.Fields.Terraces = OpenTerraces.Build(data, data.Fields.StreetHeight);
             StairLanes.Choose(data, PlanNoise.Mix(seed, 0x73746169U));        // "stai"
 
-            foreach (PlanBlock block in data.Blocks)
+            // Each block is cut by itself, on all the cores. A lot's number, and the height of its building, which is thrown from the number, come
+            // after, in the blocks' order.
+            data.Expressways.MakeReady();
+            var lotsOf = new List<PlanLot>[data.Blocks.Count];
+            Parallel.For(0, data.Blocks.Count, i =>
             {
-                blockIndex++;
-                if (block.Outer == null || block.Inner == null)
+                _lots = new List<PlanLot>();
+                CutBlock(data, i, seed);
+                lotsOf[i] = _lots;
+                _lots = null;
+                _block = null;
+                _fields = null;
+            });
+            foreach (List<PlanLot> lots in lotsOf)
+            {
+                foreach (PlanLot lot in lots)
                 {
-                    continue;
-                }
-                List<Vec2> inset = block.Outer;
-                if (block.Encloses || block.Plaza)
-                {
-                    continue;   // its pavement, but no lots: they would be laid over the island inside it, or over the plaza
-                }
-
-                Vec2 c = PlanMath.Centroid(inset);
-                if (cfg.Varied)
-                {
-                    // This block's own size: its district, pushed a little either way so neighbours are not all alike.
-                    double jitter = (PlanNoise.Mix(seed, (uint)(blockIndex * 3 + 5)) / 4294967296.0 - 0.5) * 0.4;
-                    double t = PlanFields.BuildingSizeCurve(PlanMath.Clamp01(fields.DistrictAt(c.X, c.Y) + jitter));
-                    _s = PlanFields.Lerp(cfg.MinScale, cfg.Scale, t);
-                    _h = PlanFields.Lerp(cfg.MinHeightScale, cfg.HeightScale, t);
-                }
-                double pop = fields.Population(c);
-                if (block.Mall)
-                {
-                    EmitMallLot(data, block, blockIndex - 1, inset, pop);
-                    continue;
-                }
-                double baseArea = (380.0 + (1.0 - pop) * 1500.0) * _s * _s;
-                double blockRand = PlanNoise.Mix(seed, (uint)blockIndex) / 4294967296.0;
-                double targetArea = baseArea * (0.7 + 0.7 * blockRand);
-                if (pop > 0.82)
-                {
-                    targetArea = Math.Max(targetArea, (1400.0 + 900.0 * blockRand) * _s * _s);   // downtown plots are big
-                }
-
-                var front = new List<bool>(inset.Count);
-                for (int i = 0; i < inset.Count; i++) front.Add(true);
-                var stack = new Stack<Piece>();
-                var whole = new Piece { V = inset, Front = front };
-                _block = block;
-                if (block.StairLane >= 0)
-                {
-                    PushBesideStairway(stack, whole, data.StairLanes[block.StairLane]);
-                }
-                else if (!TryRing(data, block, blockIndex - 1, inset, pop, seed, stack))
-                {
-                    stack.Push(whole);
-                }
-
-                var done = new List<Piece>();
-                int guard = 0;
-                while (stack.Count > 0 && guard++ < MostCuts)
-                {
-                    Piece p = stack.Pop();
-                    if (!HasFront(p))
-                    {
-                        continue;   // a courtyard
-                    }
-                    double area = PlanMath.SignedArea(p.V);
-                    if (area < 40.0 * _s * _s)
-                    {
-                        continue;
-                    }
-                    if (!TrySplit(p, area, targetArea, seed, guard + blockIndex * 977, out Piece a, out Piece b))
-                    {
-                        done.Add(p);
-                        continue;
-                    }
-                    stack.Push(a);
-                    stack.Push(b);
-                }
-
-                foreach (Piece lot in done)
-                {
-                    EmitLot(data, lot, seed, blockIndex - 1);
+                    lot.Id = data.Lots.Count;
+                    if (lot.Use == LotUse.Building) lot.Height = HeightOf(lot, cfg, seed);
+                    data.Lots.Add(lot);
                 }
             }
+        }
+
+        /// <summary>Cuts one block into <see cref="_lots"/>, its alleys, courts and leftovers into the block itself.</summary>
+        private static void CutBlock(CityPlanData data, int index, uint seed)
+        {
+            PlanConfig cfg = data.Config;
+            PlanFields fields = data.Fields;
+            PlanBlock block = data.Blocks[index];
+            int blockIndex = index + 1;
+            _s = cfg.Scale;
+            _h = cfg.HeightScale;
+            _fields = fields;
+            if (block.Outer == null || block.Inner == null)
+            {
+                return;
+            }
+            List<Vec2> inset = block.Outer;
+            if (block.Encloses || block.Plaza)
+            {
+                return;   // its pavement, but no lots: they would be laid over the island inside it, or over the plaza
+            }
+
+            Vec2 c = PlanMath.Centroid(inset);
+            if (cfg.Varied)
+            {
+                // This block's own size: its district, pushed a little either way so neighbours are not all alike.
+                double jitter = (PlanNoise.Mix(seed, (uint)(blockIndex * 3 + 5)) / 4294967296.0 - 0.5) * 0.4;
+                double t = PlanFields.BuildingSizeCurve(PlanMath.Clamp01(fields.DistrictAt(c.X, c.Y) + jitter));
+                _s = PlanFields.Lerp(cfg.MinScale, cfg.Scale, t);
+                _h = PlanFields.Lerp(cfg.MinHeightScale, cfg.HeightScale, t);
+            }
+            double pop = fields.Population(c);
+            if (block.Mall)
+            {
+                EmitMallLot(block, index, inset, pop);
+                return;
+            }
+            double baseArea = (380.0 + (1.0 - pop) * 1500.0) * _s * _s;
+            double blockRand = PlanNoise.Mix(seed, (uint)blockIndex) / 4294967296.0;
+            double targetArea = baseArea * (0.7 + 0.7 * blockRand);
+            if (pop > 0.82)
+            {
+                targetArea = Math.Max(targetArea, (1400.0 + 900.0 * blockRand) * _s * _s);   // downtown plots are big
+            }
+
+            var front = new List<bool>(inset.Count);
+            for (int i = 0; i < inset.Count; i++) front.Add(true);
+            var stack = new Stack<Piece>();
+            var whole = new Piece { V = inset, Front = front };
+            _block = block;
+            if (block.StairLane >= 0)
+            {
+                PushBesideStairway(stack, whole, data.StairLanes[block.StairLane]);
+            }
+            else if (!TryRing(data, block, index, inset, pop, seed, stack))
+            {
+                stack.Push(whole);
+            }
+
+            var done = new List<Piece>();
+            int guard = 0;
+            while (stack.Count > 0 && guard++ < MostCuts)
+            {
+                Piece p = stack.Pop();
+                if (!HasFront(p))
+                {
+                    continue;   // a courtyard
+                }
+                double area = PlanMath.SignedArea(p.V);
+                if (area < 40.0 * _s * _s)
+                {
+                    continue;
+                }
+                if (!TrySplit(p, area, targetArea, seed, guard + blockIndex * 977, out Piece a, out Piece b))
+                {
+                    done.Add(p);
+                    continue;
+                }
+                stack.Push(a);
+                stack.Push(b);
+            }
+
+            foreach (Piece lot in done)
+            {
+                EmitLot(data, lot, index);
+            }
+        }
+
+        /// <summary>How tall the building on a lot is to be, by how many people live there and the dice its number throws.</summary>
+        private static double HeightOf(PlanLot lot, PlanConfig cfg, uint seed)
+        {
+            double r1 = PlanNoise.Mix(seed, unchecked((uint)(lot.Id * 2 + 1))) / 4294967296.0;
+            double r2 = PlanNoise.Mix(seed, unchecked((uint)(lot.Id * 2 + 2))) / 4294967296.0;
+            if (lot.Population > 0.78 && lot.Area > 700.0 * lot.Scale * lot.Scale && r1 < 0.6)
+            {
+                return (90.0 + r2 * 170.0) * lot.HeightScale;
+            }
+            if (lot.Population > 0.58)
+            {
+                return (24.0 + r1 * 56.0) * lot.HeightScale;
+            }
+            if (lot.Population > 0.34)
+            {
+                return (cfg.MidRiseLow + r1 * cfg.MidRiseSpan) * lot.HeightScale;
+            }
+            return (5.0 + r1 * 12.0) * lot.HeightScale;
         }
 
         /// <summary>
         /// A mall's block as ONE lot: the whole lot line, with a shallow setback all round, facing the block's biggest road. The mall itself is
         /// the rectangle PlanBuildings fits in it; what is left of the lot round the rectangle is its car park.
         /// </summary>
-        private static void EmitMallLot(CityPlanData data, PlanBlock block, int blockIndex, List<Vec2> inset, double pop)
+        private static void EmitMallLot(PlanBlock block, int blockIndex, List<Vec2> inset, double pop)
         {
             int n = inset.Count;
             var distances = new double[n];
@@ -687,9 +742,8 @@ namespace CityX.World.Plan
                 block.Mall = false;
                 return;
             }
-            data.Lots.Add(new PlanLot
+            _lots.Add(new PlanLot
             {
-                Id = data.Lots.Count,
                 BlockIndex = blockIndex,
                 Lot = inset.ToArray(),
                 Footprint = footprint.ToArray(),
@@ -941,7 +995,7 @@ namespace CityX.World.Plan
         /// <summary>Under the monorail's tunnel a building has a storey at the least: so much of it, metres, from its floor to the tunnel's.</summary>
         private const double LeastStoreyUnderATunnel = 6.0;
 
-        private static void EmitLot(CityPlanData data, Piece lot, uint seed, int blockIndex)
+        private static void EmitLot(CityPlanData data, Piece lot, int blockIndex)
         {
             // An expressway beside the lot cuts it back to a margin from its decks and ramps (the lot keeps its own side); the land an interchange
             // encloses takes it whole. Nothing is built under a deck.
@@ -1077,38 +1131,15 @@ namespace CityX.World.Plan
             {
                 edges[i] = lot.Front[i] ? LotEdge.Street : AlleyAt(lot, i) ? LotEdge.Alley : LotEdge.Party;
             }
-            double pop = fields.Population(c);
-            int id = data.Lots.Count;
-            double r1 = PlanNoise.Mix(seed, unchecked((uint)(id * 2 + 1))) / 4294967296.0;
-            double r2 = PlanNoise.Mix(seed, unchecked((uint)(id * 2 + 2))) / 4294967296.0;
-            double height;
-            if (pop > 0.78 && footArea > 700.0 * _s * _s && r1 < 0.6)
-            {
-                height = (90.0 + r2 * 170.0) * _h;
-            }
-            else if (pop > 0.58)
-            {
-                height = (24.0 + r1 * 56.0) * _h;
-            }
-            else if (pop > 0.34)
-            {
-                height = (data.Config.MidRiseLow + r1 * data.Config.MidRiseSpan) * _h;
-            }
-            else
-            {
-                height = (5.0 + r1 * 12.0) * _h;
-            }
 
-            data.Lots.Add(new PlanLot
+            _lots.Add(new PlanLot
             {
-                Id = id,
                 BlockIndex = blockIndex,
                 Lot = lot.V.ToArray(),
                 Footprint = footprint.ToArray(),
                 FrontEdge = front < 0 ? 0 : front,
                 Area = footArea,
-                Population = pop,
-                Height = height,
+                Population = fields.Population(c),
                 Scale = _s,
                 HeightScale = _h,
                 FrontClass = RoadClass.Street,

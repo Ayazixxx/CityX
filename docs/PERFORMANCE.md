@@ -865,3 +865,60 @@ player's body, parts and all, and for those two frames whatever looked for "the 
 instead: `BatKeyAimRealInputPlayTests`, the first test of a full run to load the real scene, took its `PlayerVitals` from him
 and fell over when he went. In the game that would have been a screen or a sound latched onto a body that is gone two frames
 later, once a session. A warmed body is made, used and destroyed inside one call.
+
+## The title comes up in 6 seconds, not 26 (2026-12-17)
+
+Owner: "try to reduce loading screen times", and "turn off any made with unity screens or logos during launch". The built game, from the double
+click to the menu (the second launch of each copy, RTX 3070 laptop, 2560x1600, photographed five times a second):
+
+| | before | after |
+|---|---|---|
+| the window opens | 1.7 s, on "Made with Unity" | 1.4 s, on plain black |
+| LOADING is there | 5.5 s | 3.3 s |
+| the menu | **25.8 s** | **6.3 s** |
+
+`SelectFrameBenchmark` has the same: the city in 20.0 s after the title opened before, 4 s after; 4.9 s after the engine's own start. The very first
+launch of a new copy takes some 6 s more before its window opens, while Windows reads and checks the files.
+
+### The plan: 3.3 seconds for 20.8
+
+Nearly all of the wait was the city's plan, on a thread of its own (the table above it, 2026-11-26, is of a smaller city). It is **the same city
+to the last bit**: `PlanFingerprint` (new: one number for everything a finished plan holds) came out the same before and after on ten seeds at
+both scales, and so did the ground's height at 400,000 places and more in each. (The heading's two numbers are the plan worked out again in the
+built game, with the world standing.) Timed on the 64-bit Mono a built game runs, by itself:
+
+| ms | roads | expressways | grading | monorail | lots | buildings | the rest | all |
+|---|---|---|---|---|---|---|---|---|
+| tables mended, the rest as it was | | | | | | | | 9,300 |
+| after | 46 | 1,100 | 185 | 119 | 600 | 385 | 310 | **2,750** |
+
+- **Tables that hashed badly, the most of it.** A grid's cell is kept under its column and row packed into one long, and .NET hashes a long as its
+  two halves exclusive-ored: cells (40, 41), (41, 40) and (0, 1) all fall together, hundreds to a bucket, and looking one up walked them. Every such
+  table in the plan takes `PackedKeys.Same` now. `PlanMathFastPathTests` fails on one that does not.
+- **The ground under the roads** (`RoadGrading.Height`, asked millions of times): roads and junctions are filed only under the cells they reach
+  into, not every cell of the box round them, in two plain arrays; a plate is passed over by its box first; its sums are written out.
+- **Small operations put in place** (`AggressiveInlining` on `Vec2`'s operators and the noise's): Mono does it by itself only under 20 bytes of code.
+- **Walking a line for its nearest point** (`ViaductPath.Nearest`): a line comes nearer to a point by no more than it is long, so from a far piece
+  the next ones are walked past unmeasured.
+- **On all the cores**: the buildings, the blocks' cutting into lots, the roads' profiles, the terraces, where a stairway could cross. Each works
+  out only its own; what depends on the one before it (car parks' spacing, a lot's number and the dice thrown from it) is done after, in order.
+- **Started sooner**: `PlanPrewarm` runs as soon as the game's code is loaded, not when the first scene is.
+
+`tools/plan_time_mono.ps1` runs the editor's `mono-bdwgc.exe`, which turns out to be a **32-bit** program: it takes about 1.6 times as long as the game.
+Its stages are marked by the plan itself now (`PlanClock`, compiled out of the game), and `-BuildOnly` only compiles.
+
+### Native code (IL2CPP) was no help
+
+Built and timed the same evening, before the rest of this: the title's city in 23.7 s against Mono's 20.0, the frame rate the same, the way into the
+world 1.3 s against 2.0, and the same city. The game stays on Mono.
+
+### The opening screen
+
+Unity's logo is off (`LaunchScreenTests`), and the opening screen is kept, plain black: with it off altogether, a game in a window was a white
+square for a second and a half. It costs no time; the scene loads under it.
+
+### What is left
+
+Of the 6.3 s: the engine's own start 1.4, the title's scene 1.9 (a frame of 1.1 s in it), the plan's last 2.0, the 49 chunks and the skyline 1.0.
+Into the world is 1.9 s (one frame of 1.6, the scene's own loading), and the character select still makes its figures at 60 to 340 ms each
+for its first two seconds.

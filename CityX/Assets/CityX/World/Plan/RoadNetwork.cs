@@ -72,8 +72,8 @@ namespace CityX.World.Plan
         public readonly List<RoadNode> Nodes = new List<RoadNode>();
         public readonly List<RoadEdge> Edges = new List<RoadEdge>();
 
-        private readonly Dictionary<long, List<RoadEdge>> _edgeCells = new Dictionary<long, List<RoadEdge>>();
-        private readonly Dictionary<long, List<RoadNode>> _nodeCells = new Dictionary<long, List<RoadNode>>();
+        private readonly Dictionary<long, List<RoadEdge>> _edgeCells = new Dictionary<long, List<RoadEdge>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<RoadNode>> _nodeCells = new Dictionary<long, List<RoadNode>>(PackedKeys.Same);
 
         private struct Item
         {
@@ -549,6 +549,9 @@ namespace CityX.World.Plan
             result.Clear();
             HashSet<int> seen = _seenEdges ?? (_seenEdges = new HashSet<int>());
             seen.Clear();
+            const double Hair = 1e-6;   // (a road all to one side of this box is further off than the radius, whatever the last digits of the sums)
+            double left = Math.Min(a.X, b.X) - radius - Hair, right = Math.Max(a.X, b.X) + radius + Hair;
+            double low = Math.Min(a.Y, b.Y) - radius - Hair, high = Math.Max(a.Y, b.Y) + radius + Hair;
             int x0 = CellOf(Math.Min(a.X, b.X) - radius), x1 = CellOf(Math.Max(a.X, b.X) + radius);
             int y0 = CellOf(Math.Min(a.Y, b.Y) - radius), y1 = CellOf(Math.Max(a.Y, b.Y) + radius);
             for (int cy = y0; cy <= y1; cy++)
@@ -559,7 +562,10 @@ namespace CityX.World.Plan
                     for (int i = 0; i < list.Count; i++)
                     {
                         RoadEdge e = list[i];
-                        if (!e.Alive || !seen.Add(e.Id)) continue;
+                        if (!e.Alive) continue;
+                        Vec2 c = e.A.P, d = e.B.P;
+                        if ((c.X < left && d.X < left) || (c.X > right && d.X > right) || (c.Y < low && d.Y < low) || (c.Y > high && d.Y > high)) continue;
+                        if (!seen.Add(e.Id)) continue;
                         if (SegmentDistance(a, b, e.A.P, e.B.P) <= radius) result.Add(e);
                     }
                 }

@@ -10,15 +10,16 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <NoWarn>CS8632;CS0169;CS0649</NoWarn>
+    <!-- The plan says how long its stages take (PlanClock) and what it comes to (PlanFingerprint). -->
+    <DefineConstants>$(DefineConstants);CITYX_PLAN_TIMES;CITYX_BENCH</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
     <Compile Include="..\..\CityX\Assets\CityX\World\Plan\*.cs" />
-    <!-- The monorail planner, while it is being written (it moves into World/Plan). -->
-    <Compile Include="..\monorail\src\*.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\Buildings\BuildingSite.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\Buildings\BuildingParams.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\ZoneKind.cs" />
+    <Compile Include="..\..\CityX\Assets\CityX\World\CitySeed.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\Buildings\BuildingType.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\DeterministicRandom.cs" />
     <Compile Include="..\..\CityX\Assets\CityX\World\Buildings\GarageEntrances.cs" />

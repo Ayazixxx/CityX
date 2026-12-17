@@ -109,7 +109,7 @@ namespace CityX.World.Plan
         private sealed class RoadGrid
         {
             private const double Cell = 96.0;
-            private readonly Dictionary<long, List<EdgeGeometry>> _cells = new Dictionary<long, List<EdgeGeometry>>();
+            private readonly Dictionary<long, List<EdgeGeometry>> _cells = new Dictionary<long, List<EdgeGeometry>>(PackedKeys.Same);
             private readonly double _pavement;
 
             public RoadGrid(CityPlanData data, HashSet<int> own)

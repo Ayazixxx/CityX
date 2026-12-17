@@ -5,16 +5,16 @@ using UnityEngine;
 namespace CityX.World
 {
     /// <summary>
-    /// Starts growing the city on a worker thread the moment the application starts, so the title screen hides the cost.
+    /// Starts growing the city on a worker thread as soon as the game's code is there, while the engine is still opening its window and the
+    /// title's scene: the title opens on black until the plan is done, so what is done before it is a wait nobody sees.
     ///
-    /// The plan (roads, blocks, lots, twelve thousand buildings) costs about a quarter of a second warm and over a second the first
-    /// time code runs; asked for cold by the world scene's streamer it would be a one-second hitch right as the player enters the
-    /// game. <see cref="PlanWorld.For"/> is cached per seed and takes a lock, so if the world scene asks while this is still running it
-    /// simply waits for it -- the work is never done twice -- and if it asks for a different seed it generates that one itself.
+    /// The plan (roads, blocks, lots, thirty-seven thousand buildings) takes about three seconds (docs/PERFORMANCE.md, 2026-12-17).
+    /// <see cref="PlanWorld.For"/> is cached per seed and takes a lock, so if a scene asks while this is still running it simply waits for it
+    /// -- the work is never done twice -- and if it asks for a different seed it generates that one itself.
     /// </summary>
     public static class PlanPrewarm
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Start()
         {
             ThreadPool.QueueUserWorkItem(_ =>

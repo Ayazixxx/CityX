@@ -29,8 +29,8 @@ while (@ARGV) {
 }
 
 my @order = (
-    ['CityX.Core', 'Core'], ['CityX.Items', 'Items'], ['CityX.World', 'World'], ['CityX.Character', 'Character'], ['CityX.Vehicles', 'Vehicles'],
-    ['CityX.Weapons', 'Weapons'], ['CityX.Wearables', 'Wearables'], ['CityX.View', 'View'], ['CityX.UI', 'UI'], ['CityX.Net', 'Net'],
+    ['CityX.Core', 'Core'], ['CityX.Items', 'Items'], ['CityX.World', 'World'], ['CityX.Net', 'Net'], ['CityX.Character', 'Character'], ['CityX.Vehicles', 'Vehicles'],
+    ['CityX.Weapons', 'Weapons'], ['CityX.Wearables', 'Wearables'], ['CityX.View', 'View'], ['CityX.UI', 'UI'],
     ['CityX.Character.Editor', 'Character/Editor'], ['CityX.Weapons.Editor', 'Weapons/Editor'], ['CityX.Wearables.Editor', 'Wearables/Editor'],
     ['CityX.Vehicles.Editor', 'Vehicles/Editor'], ['CityX.UI.Editor', 'UI/Editor'], ['CityX.View.Editor', 'View/Editor'],
     ['CityX.Tests.EditMode', 'Tests/EditMode'], ['CityX.Tests.PlayMode', 'Tests/PlayMode'],

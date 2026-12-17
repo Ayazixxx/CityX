@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace CityX.World.Plan
 {
@@ -484,6 +485,7 @@ namespace CityX.World.Plan
         private static readonly double[] GradX = { 1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0 };
         private static readonly double[] GradY = { 1, 1, -1, -1, 0, 0, 0, 0, 1, -1, 1, -1 };
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Mix(uint a, uint b)
         {
             unchecked
@@ -499,6 +501,7 @@ namespace CityX.World.Plan
         }
 
         /// <summary>The gradient at a lattice point, <paramref name="column"/> being Mix(seed, ix): a column's hash is shared by its two corners.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static double Gradient(uint column, int iy, double dx, double dy)
         {
             uint h = Mix(column, unchecked((uint)iy));
@@ -506,8 +509,10 @@ namespace CityX.World.Plan
             return GradX[g] * dx + GradY[g] * dy;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static double Fade(double t) => t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int FloorInt(double v)
         {
             int i = (int)v;

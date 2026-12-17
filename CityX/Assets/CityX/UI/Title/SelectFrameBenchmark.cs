@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using CityX.Core;
+using CityX.World;
+using CityX.World.Plan;
 using UnityEngine;
 
 namespace CityX.UI
@@ -66,7 +68,7 @@ namespace CityX.UI
                 waited += Time.unscaledDeltaTime;
                 stage = FindFirstObjectByType<TitleStage>();
             }
-            report.AppendLine($"title city in after {waited:0.0} s at {Screen.width}x{Screen.height}, {SystemInfo.graphicsDeviceName}");
+            report.AppendLine($"title city in after {waited:0.0} s, {Time.realtimeSinceStartup:0.0} s after launch, at {Screen.width}x{Screen.height}, {SystemInfo.graphicsDeviceName}");
             TitleScreen screen = FindFirstObjectByType<TitleScreen>();
 
             _where = "menu";
@@ -99,9 +101,21 @@ namespace CityX.UI
                 Profile(null);
             }
             report.AppendLine("frames of 60 ms or more:").Append(_stalls);
+            string plan = null;   // on a thread of its own, as the title works it out
+            System.Threading.ThreadPool.QueueUserWorkItem(_ => plan = PlanAgain());
+            while (plan == null) yield return null;
+            report.AppendLine(plan);
 
             File.WriteAllText(Path.Combine(Application.dataPath, "..", "select-bench-result.txt"), report.ToString());
             Application.Quit();
+        }
+
+        /// <summary>How long the city's plan alone takes this build, and the city it comes to (the same from every kind of build).</summary>
+        private static string PlanAgain()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            PlanWorld plan = PlanWorld.Create(CitySeed.Default, PlanConfig.For(CityScale.Active));
+            return $"the plan again, alone: {watch.ElapsedMilliseconds} ms; fingerprint {PlanFingerprint.Of(plan)}";
         }
 
         /// <summary>

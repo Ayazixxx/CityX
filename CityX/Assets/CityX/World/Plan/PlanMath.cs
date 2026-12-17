@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace CityX.World.Plan
 {
@@ -11,6 +12,9 @@ namespace CityX.World.Plan
     /// has to compute bit-identical numbers. That rules out floats that an engine may fuse, and every
     /// transcendental (sin, cos, atan2, pow): the plan code uses double +, -, *, / and sqrt only, which IEEE 754
     /// defines exactly. See PlanConfig for the rest of the determinism rules.
+    ///
+    /// Its small operations are marked to be put in place where they are called: the game's Mono does so by itself only for the very shortest
+    /// (twenty bytes of code), and a call that copies two of these for one subtraction cost more than the subtraction.
     /// </summary>
     public struct Vec2
     {
@@ -23,15 +27,30 @@ namespace CityX.World.Plan
             Y = y;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vec2 operator +(Vec2 a, Vec2 b) => new Vec2(a.X + b.X, a.Y + b.Y);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vec2 operator -(Vec2 a, Vec2 b) => new Vec2(a.X - b.X, a.Y - b.Y);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vec2 operator *(Vec2 a, double s) => new Vec2(a.X * s, a.Y * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vec2 operator *(double s, Vec2 a) => new Vec2(a.X * s, a.Y * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vec2 operator /(Vec2 a, double s) => new Vec2(a.X / s, a.Y / s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vec2 operator -(Vec2 a) => new Vec2(-a.X, -a.Y);
 
-        public double SqrLength => X * X + Y * Y;
-        public double Length => Math.Sqrt(X * X + Y * Y);
+        public double SqrLength
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => X * X + Y * Y;
+        }
+
+        public double Length
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => Math.Sqrt(X * X + Y * Y);
+        }
 
         public Vec2 Normalized
         {
@@ -45,13 +64,16 @@ namespace CityX.World.Plan
         /// <summary>This vector turned 90 degrees counter-clockwise.</summary>
         public Vec2 Perp => new Vec2(-Y, X);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Dot(Vec2 a, Vec2 b) => a.X * b.X + a.Y * b.Y;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Cross(Vec2 a, Vec2 b) => a.X * b.Y - a.Y * b.X;
 
         /// <summary>
         /// This vector turned by an angle given as its cosine and sine -- from a table of literals, never from
         /// Math.Cos/Math.Sin, which are not guaranteed bit-identical across platforms.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vec2 Rotated(double cos, double sin) => new Vec2(X * cos - Y * sin, X * sin + Y * cos);
 
         public override string ToString() => $"({X:0.##}, {Y:0.##})";
@@ -102,6 +124,7 @@ namespace CityX.World.Plan
             return dy < 0.0 ? 3.0 + p : 1.0 - p;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Clamp01(double v) => v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
 
         public static double Lerp(double a, double b, double t) => a + (b - a) * t;
@@ -181,8 +204,29 @@ namespace CityX.World.Plan
             return new Vec2(cx * k, cy * k);
         }
 
+        /// <summary>The count over an array, whose corners are read straight: read as an IList each costs a call through the interface, several times the sum.</summary>
+        public static bool PointInPolygon(Vec2 p, Vec2[] poly)
+        {
+            bool inside = false;
+            double px = p.X, py = p.Y;
+            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+            {
+                double ay = poly[i].Y, by = poly[j].Y;
+                if ((ay > py) != (by > py))
+                {
+                    double ax = poly[i].X;
+                    if (px < (poly[j].X - ax) * (py - ay) / (by - ay) + ax) inside = !inside;
+                }
+            }
+            return inside;
+        }
+
         public static bool PointInPolygon(Vec2 p, IList<Vec2> poly)
         {
+            if (poly is Vec2[] corners)
+            {
+                return PointInPolygon(p, corners);
+            }
             bool inside = false;
             int n = poly.Count;
             for (int i = 0, j = n - 1; i < n; j = i++)
@@ -201,6 +245,7 @@ namespace CityX.World.Plan
         /// Whether the edge from a to b crosses the line from p towards +X: one step of <see cref="PointInPolygon"/>'s count, shared with
         /// ViaductPath.FootprintContains, which must count exactly as it does.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool EdgeCrosses(double px, double py, double ax, double ay, double bx, double by) =>
             (ay > py) != (by > py) && px < (bx - ax) * (py - ay) / (by - ay) + ax;
 

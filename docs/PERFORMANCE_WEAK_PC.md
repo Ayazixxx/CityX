@@ -68,8 +68,8 @@ back by its graphics card.
 
 **Real engineering**
 
-12. An IL2CPP build (the shared build is Mono): usually 1.5 to 3 times faster game code, which is the city's generation and the posing.
-    Needs a full test pass.
+12. An IL2CPP build (the shared build is Mono): usually 1.5 to 3 times faster game code. **Timed 2026-12-17, and not worth it here**: the same
+    frame rate, and the title came up later (docs/PERFORMANCE.md, that date).
 13. Shader warm-up: there is none, so a fresh install compiles each effect the first time it is seen (the owner's own machine has them
     cached, which hides it).
 14. Lighter bodies are **not** a gain here: `docs/CROWD_TEST.md` found 86k triangles against 6.5k made no difference; a body costs its

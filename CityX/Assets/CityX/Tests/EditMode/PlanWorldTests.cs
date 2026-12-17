@@ -40,6 +40,8 @@ namespace CityX.Tests
                 Assert.AreEqual(a.Buildings[i].CentreZ, b.Buildings[i].CentreZ, 0.0, $"building {i} moved");
                 Assert.AreEqual(a.Buildings[i].Params.Height, b.Buildings[i].Params.Height, $"building {i} changed height");
             }
+            // Everything else in it, to the last bit. (Parts of a plan are worked out on all the cores at once, so in another order every time.)
+            Assert.AreEqual(PlanFingerprint.Of(a), PlanFingerprint.Of(b), "two plans of one seed differ somewhere");
         }
 
         [Test]

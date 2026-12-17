@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace CityX.World.Plan
 {
@@ -114,13 +115,21 @@ namespace CityX.World.Plan
         public static void Choose(CityPlanData data, uint seed)
         {
             PlanFields fields = data.Fields;
-            var chosen = new List<Vec2>();
-            for (int b = 0; b < data.Blocks.Count; b++)
+            // Where a stairway could cross each block, for all of them at once; which of those are built, one after another, each by those before it.
+            var crossings = new (Vec2 A, Vec2 B, double Drop)?[data.Blocks.Count];
+            Parallel.For(0, crossings.Length, b =>
             {
                 PlanBlock block = data.Blocks[b];
-                if (block.Outer == null || block.Outer.Count < 3 || !block.Paved || block.Encloses || block.Plaza || block.Mall) continue;
-                if (PlanNoise.Mix(seed, (uint)b) / 4294967296.0 >= Share) continue;
-                if (!SteepestCrossing(block.Outer, fields, out Vec2 a, out Vec2 bEnd, out double drop)) continue;
+                if (block.Outer == null || block.Outer.Count < 3 || !block.Paved || block.Encloses || block.Plaza || block.Mall) return;
+                if (PlanNoise.Mix(seed, (uint)b) / 4294967296.0 >= Share) return;
+                if (SteepestCrossing(block.Outer, fields, out Vec2 from, out Vec2 to, out double rise)) crossings[b] = (from, to, rise);
+            });
+            var chosen = new List<Vec2>();
+            for (int b = 0; b < crossings.Length; b++)
+            {
+                if (!crossings[b].HasValue) continue;
+                (Vec2 a, Vec2 bEnd, double drop) = crossings[b].Value;
+                PlanBlock block = data.Blocks[b];
                 Vec2 middle = (a + bEnd) * 0.5;
                 double spacing = Spacing * Math.Sqrt(fields.ScaleAt(middle.X, middle.Y));
                 bool near = false;

@@ -53,17 +53,23 @@ namespace CityX.World.Plan
             int count = m.Segments;
             int centre = m.IndexAt(Wrap(m, hint));
             int span = (int)Math.Ceiling(window / SampleStep) + 1;
+            double toSpare = 0.0;
             for (int k = -span; k <= span; k++)
             {
                 int i = centre + k;
                 if (m.Closed) i = ((i % count) + count) % count;
                 else if (i < 0 || i >= count) continue;
+                // (None of the pieces walked past since the last one measured can be nearer than the nearest: see ViaductPath.Nearest.)
+                double length = m.S[i + 1] - m.S[i];
+                toSpare -= length;
+                if (toSpare > 0.0) continue;
                 double d = PlanMath.DistanceToSegment(p, m.P[i], m.P[i + 1], out double t);
                 if (d < distance)
                 {
                     distance = d;
-                    along = m.S[i] + (m.S[i + 1] - m.S[i]) * t;
+                    along = m.S[i] + length * t;
                 }
+                toSpare = d - distance - ViaductPath.WalkSlack - length;
             }
         }
 
@@ -453,10 +459,19 @@ namespace CityX.World.Plan
             {
                 Vec2 c = lb.P[j], d = lb.P[j + 1];
                 double bx0 = Math.Min(c.X, d.X), bx1 = Math.Max(c.X, d.X), by0 = Math.Min(c.Y, d.Y), by1 = Math.Max(c.Y, d.Y);
+                double toSpare = 0.0;
                 for (int i = 0; i < la.Segments; i++)
                 {
+                    double length = la.S[i + 1] - la.S[i];
+                    toSpare -= length;
+                    if (toSpare > 0.0) continue;   // (the line has not come as far as that piece since it was this far off it)
                     Vec2 a = la.P[i], b = la.P[i + 1];
-                    if (Math.Max(a.X, b.X) < bx0 || Math.Min(a.X, b.X) > bx1 || Math.Max(a.Y, b.Y) < by0 || Math.Min(a.Y, b.Y) > by1) continue;
+                    double apart = Math.Max(Math.Max(bx0 - Math.Max(a.X, b.X), Math.Min(a.X, b.X) - bx1), Math.Max(by0 - Math.Max(a.Y, b.Y), Math.Min(a.Y, b.Y) - by1));
+                    if (apart > 0.0)
+                    {
+                        toSpare = apart - ViaductPath.WalkSlack - length;
+                        continue;
+                    }
                     if (!PlanMath.SegmentIntersect(a, b, c, d, out double t, out double u)) continue;
                     Vec2 x = a + (b - a) * t;
                     bool dup = false;

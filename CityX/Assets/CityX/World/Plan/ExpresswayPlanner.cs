@@ -718,7 +718,7 @@ namespace CityX.World.Plan
         // ---- a working grid of every deck segment laid so far, for the clash checks while planning ----
 
         private const double GridCell = 64.0;
-        private readonly Dictionary<long, List<long>> _grid = new Dictionary<long, List<long>>();
+        private readonly Dictionary<long, List<long>> _grid = new Dictionary<long, List<long>>(PackedKeys.Same);
 
         private static long GridKey(int cx, int cy) => ((long)cx << 32) ^ (uint)cy;
 
@@ -749,7 +749,6 @@ namespace CityX.World.Plan
             result.Clear();
             int span = (int)Math.Ceiling(margin / GridCell);
             int cx0 = GridOf(p.X), cy0 = GridOf(p.Y);
-            HashSet<long> seen = null;
             for (int cy = cy0 - span; cy <= cy0 + span; cy++)
             {
                 for (int cx = cx0 - span; cx <= cx0 + span; cx++)
@@ -757,10 +756,12 @@ namespace CityX.World.Plan
                     if (!_grid.TryGetValue(GridKey(cx, cy), out List<long> list)) continue;
                     foreach (long r in list)
                     {
-                        if (span > 0 && !(seen ?? (seen = new HashSet<long>())).Add(r)) continue;
                         int pathId = (int)(r >> 32), seg = (int)(uint)r;
                         ViaductPath v = _out.Paths[pathId];
                         if (!v.FootprintContains(seg, margin, p)) continue;
+                        bool had = false;   // (a piece lies in more than one cell; two or three decks over a point at the most, so they are simply gone through)
+                        for (int i = 0; i < result.Count && !had; i++) had = result[i].path == pathId && result[i].seg == seg;
+                        if (had) continue;
                         result.Add((pathId, seg, v.TopAt(seg, p)));
                     }
                 }
@@ -797,7 +798,8 @@ namespace CityX.World.Plan
                     ViaductPath lower = _out.Paths[earlier.Path];
                     for (int i = 0; i < n; i++)
                     {
-                        if (NearestOn(lower, m.P[i], out double s, out double distance) && distance < lower.HalfLeft[0] + m.HalfLeft[i] * 0.5 + 10.0 * _r)
+                        lower.Nearest(m.P[i], out double s, out double distance);
+                        if (distance < lower.HalfLeft[0] + m.HalfLeft[i] * 0.5 + 10.0 * _r)
                         {
                             lower.At(s, out _, out _, out double lowerTop);
                             need[i] = Math.Max(need[i], lowerTop + LevelGap + MainlineSlab);
@@ -932,23 +934,6 @@ namespace CityX.World.Plan
                 double m = Math.Max(top[0], top[n - 1]);
                 top[0] = top[n - 1] = m;
             }
-        }
-
-        /// <summary>The nearest point of a path's centreline to a point: its distance along, and how far away. False if the path is empty.</summary>
-        private static bool NearestOn(ViaductPath path, Vec2 p, out double along, out double distance)
-        {
-            along = 0.0;
-            distance = double.MaxValue;
-            for (int i = 0; i < path.Segments; i++)
-            {
-                double d = PlanMath.DistanceToSegment(p, path.P[i], path.P[i + 1], out double t);
-                if (d < distance)
-                {
-                    distance = d;
-                    along = path.S[i] + (path.S[i + 1] - path.S[i]) * t;
-                }
-            }
-            return path.Segments > 0;
         }
     }
 }

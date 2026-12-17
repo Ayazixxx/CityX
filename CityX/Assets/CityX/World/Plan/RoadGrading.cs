@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 
 namespace CityX.World.Plan
 {
@@ -55,8 +57,30 @@ namespace CityX.World.Plan
             public Vec2 Centre;
             public double Height;
             public Vec2 Slope;   // metres up per metre along x and z
+            [NonSerialized] public double X0, Z0, X1, Z1;   // the box round it
 
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public double At(Vec2 p) => Height + Vec2.Dot(Slope, p - Centre);
+
+            public void Surround()
+            {
+                X0 = Z0 = double.MaxValue;
+                X1 = Z1 = double.MinValue;
+                foreach (Vec2 p in Poly)
+                {
+                    X0 = Math.Min(X0, p.X);
+                    Z0 = Math.Min(Z0, p.Y);
+                    X1 = Math.Max(X1, p.X);
+                    Z1 = Math.Max(Z1, p.Y);
+                }
+            }
+
+            /// <summary>Whether all of it is further than <paramref name="metres"/> from a point. False says nothing.</summary>
+            public bool IsBeyond(double x, double z, double metres)
+            {
+                double dx = Math.Max(0.0, Math.Max(X0 - x, x - X1)), dz = Math.Max(0.0, Math.Max(Z0 - z, z - Z1));
+                return dx * dx + dz * dz > metres * metres;
+            }
         }
 
         private sealed class Ribbon
@@ -73,6 +97,14 @@ namespace CityX.World.Plan
             public double TiltA;      // metres up per metre to the left, at each end
             public double TiltB;
             public double TiltRun;
+
+            /// <summary>Whether all of it is further than <paramref name="metres"/> from a point.</summary>
+            public bool IsBeyond(double x, double z, double metres)
+            {
+                double dx = x - A.X, dz = z - A.Y;
+                double t = dx * Dir.X + dz * Dir.Y, aside = Math.Max(0.0, Math.Abs(dx * Perp.X + dz * Perp.Y) - Half), past = Math.Max(0.0, Math.Max(T0 - t, t - T1));
+                return past * past + aside * aside > metres * metres;
+            }
 
             public double At(double t, double side)
             {
@@ -95,7 +127,8 @@ namespace CityX.World.Plan
         private readonly double _reach;
         private readonly Plate[] _plates;
         private readonly Ribbon[] _ribbons;
-        private int[][] _cells = new int[0][];   // the roads and junctions within reach of each cell: a plate is ~index, a ribbon its index
+        // The roads and junctions within reach of each cell: a plate is ~index, a ribbon its index. Cell c's are _near[_from[c]] up to _near[_from[c + 1]].
+        [NonSerialized] private int[] _from = new int[1], _near = new int[0];
         private int _cellX0, _cellZ0, _cellsWide, _cellsDeep;
 
         /// <summary>How many roads and junctions are graded.</summary>
@@ -131,6 +164,7 @@ namespace CityX.World.Plan
             }
 
             var ribbons = new List<Ribbon>();
+            var laid = new List<EdgeGeometry>();
             foreach (EdgeGeometry g in geometry.Edges)
             {
                 if (g == null || g.Edge.Bridge) continue;   // a bridge's deck stands over the land it spans
@@ -149,8 +183,16 @@ namespace CityX.World.Plan
                     Step = (t1 - t0) / steps,
                     TiltRun = Math.Max(0.5, Math.Min(TiltRunMetres, (t1 - t0) * 0.5)),
                 };
-                var land = new double[steps + 1];
-                for (int i = 0; i <= steps; i++)
+                laid.Add(g);
+                ribbons.Add(ribbon);
+            }
+            Parallel.For(0, ribbons.Count, k =>
+            {
+                Ribbon ribbon = ribbons[k];
+                EdgeGeometry g = laid[k];
+                double t0 = ribbon.T0, t1 = ribbon.T1;
+                var land = new double[(int)Math.Round((t1 - t0) / ribbon.Step) + 1];
+                for (int i = 0; i < land.Length; i++)
                 {
                     Vec2 p = g.A + g.Dir * (t0 + ribbon.Step * i);
                     land[i] = fields.RawHeight(p.X, p.Y);
@@ -161,8 +203,7 @@ namespace CityX.World.Plan
                 ribbon.Road = Profile(land, ribbon.Step,
                     a != null, a != null ? a.At(g.A + g.Dir * t0) : 0.0, a != null ? Vec2.Dot(a.Slope, g.Dir) : 0.0,
                     b != null, b != null ? b.At(g.A + g.Dir * t1) : 0.0, b != null ? Vec2.Dot(b.Slope, g.Dir) : 0.0);
-                ribbons.Add(ribbon);
-            }
+            });
             return new RoadGrading(fields, data.Config, plates, ribbons);
         }
 
@@ -330,69 +371,80 @@ namespace CityX.World.Plan
 
         private static double Rank(RoadEdge e) => e.Bridge ? 4.0 : e.Class == RoadClass.Boulevard ? 2.0 : e.Class == RoadClass.Arterial ? 1.0 : 0.0;
 
+        /// <summary>
+        /// Files each road and junction under every cell it may be asked from: those it comes within reach of, not all of the box round it (a long
+        /// road at a slant has most of its box to itself, and every point of ground there would measure it for nothing).
+        /// </summary>
         private void Index()
         {
-            var lists = new Dictionary<long, List<int>>();
-            void Add(int id, double x0, double z0, double x1, double z1)
-            {
-                int cx0 = Cell(x0 - _reach), cz0 = Cell(z0 - _reach), cx1 = Cell(x1 + _reach), cz1 = Cell(z1 + _reach);
-                for (int cx = cx0; cx <= cx1; cx++)
-                {
-                    for (int cz = cz0; cz <= cz1; cz++)
-                    {
-                        long key = Key(cx, cz);
-                        if (!lists.TryGetValue(key, out List<int> list))
-                        {
-                            lists[key] = list = new List<int>(6);
-                        }
-                        list.Add(id);
-                    }
-                }
-            }
+            int all = _plates.Length + _ribbons.Length;
+            if (all == 0) return;
             // The plates first: where a short road's end runs on under its junction's plate, the plate's plane is the ground.
-            for (int i = 0; i < _plates.Length; i++)
-            {
-                double x0 = double.MaxValue, z0 = double.MaxValue, x1 = double.MinValue, z1 = double.MinValue;
-                foreach (Vec2 p in _plates[i].Poly)
-                {
-                    x0 = Math.Min(x0, p.X);
-                    z0 = Math.Min(z0, p.Y);
-                    x1 = Math.Max(x1, p.X);
-                    z1 = Math.Max(z1, p.Y);
-                }
-                Add(~i, x0, z0, x1, z1);
-            }
-            for (int i = 0; i < _ribbons.Length; i++)
-            {
-                Ribbon r = _ribbons[i];
-                Vec2 a = r.A + r.Dir * r.T0, b = r.A + r.Dir * r.T1;
-                Add(i, Math.Min(a.X, b.X) - r.Half, Math.Min(a.Y, b.Y) - r.Half, Math.Max(a.X, b.X) + r.Half, Math.Max(a.Y, b.Y) + r.Half);
-            }
-            if (lists.Count == 0) return;
+            var boxes = new int[all * 4];
             int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-            foreach (long key in lists.Keys)
+            for (int i = 0; i < all; i++)
             {
-                int cx = (int)(key >> 32), cz = (int)(uint)key;
-                minX = Math.Min(minX, cx);
-                maxX = Math.Max(maxX, cx);
-                minZ = Math.Min(minZ, cz);
-                maxZ = Math.Max(maxZ, cz);
+                double x0, z0, x1, z1;
+                if (i < _plates.Length)
+                {
+                    Plate plate = _plates[i];
+                    plate.Surround();
+                    x0 = plate.X0;
+                    z0 = plate.Z0;
+                    x1 = plate.X1;
+                    z1 = plate.Z1;
+                }
+                else
+                {
+                    Ribbon r = _ribbons[i - _plates.Length];
+                    Vec2 a = r.A + r.Dir * r.T0, b = r.A + r.Dir * r.T1;
+                    x0 = Math.Min(a.X, b.X) - r.Half;
+                    z0 = Math.Min(a.Y, b.Y) - r.Half;
+                    x1 = Math.Max(a.X, b.X) + r.Half;
+                    z1 = Math.Max(a.Y, b.Y) + r.Half;
+                }
+                int cx0 = boxes[i * 4] = Cell(x0 - _reach), cz0 = boxes[i * 4 + 1] = Cell(z0 - _reach);
+                int cx1 = boxes[i * 4 + 2] = Cell(x1 + _reach), cz1 = boxes[i * 4 + 3] = Cell(z1 + _reach);
+                minX = Math.Min(minX, cx0);
+                maxX = Math.Max(maxX, cx1);
+                minZ = Math.Min(minZ, cz0);
+                maxZ = Math.Max(maxZ, cz1);
             }
             _cellX0 = minX;
             _cellZ0 = minZ;
             _cellsWide = maxX - minX + 1;
             _cellsDeep = maxZ - minZ + 1;
-            _cells = new int[_cellsWide * _cellsDeep][];
-            foreach (KeyValuePair<long, List<int>> pair in lists)
+
+            // Which cell, which of them; then laid out cell by cell in one run of numbers, each cell's in the order above.
+            var cellOf = new List<int>(all * 64);
+            var idOf = new List<int>(all * 64);
+            _from = new int[_cellsWide * _cellsDeep + 1];
+            double far = _reach + CellMetres * 0.7072 + 1e-3;   // from a cell's middle: past this, all of the cell is out of reach
+            for (int i = 0; i < all; i++)
             {
-                int cx = (int)(pair.Key >> 32), cz = (int)(uint)pair.Key;
-                _cells[(cz - _cellZ0) * _cellsWide + (cx - _cellX0)] = pair.Value.ToArray();
+                bool isPlate = i < _plates.Length;
+                for (int cx = boxes[i * 4]; cx <= boxes[i * 4 + 2]; cx++)
+                {
+                    double x = (cx + 0.5) * CellMetres;
+                    for (int cz = boxes[i * 4 + 1]; cz <= boxes[i * 4 + 3]; cz++)
+                    {
+                        double z = (cz + 0.5) * CellMetres;
+                        if (isPlate ? _plates[i].IsBeyond(x, z, far) : _ribbons[i - _plates.Length].IsBeyond(x, z, far)) continue;
+                        int cell = (cz - minZ) * _cellsWide + (cx - minX);
+                        cellOf.Add(cell);
+                        idOf.Add(isPlate ? ~i : i - _plates.Length);
+                        _from[cell + 1]++;
+                    }
+                }
             }
+            for (int cell = 0; cell < _from.Length - 1; cell++) _from[cell + 1] += _from[cell];
+            var next = new int[_from.Length];
+            Array.Copy(_from, next, next.Length);
+            _near = new int[cellOf.Count];
+            for (int k = 0; k < cellOf.Count; k++) _near[next[cellOf[k]]++] = idOf[k];
         }
 
         private static int Cell(double v) => (int)Math.Floor(v / CellMetres);
-
-        private static long Key(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
 
         /// <summary>
         /// The ground at (<paramref name="x"/>, <paramref name="z"/>): a road's or a junction's own surface on it, the nearest ones' between
@@ -401,40 +453,44 @@ namespace CityX.World.Plan
         public double Height(double x, double z)
         {
             int cellX = Cell(x) - _cellX0, cellZ = Cell(z) - _cellZ0;
-            int[] near = cellX >= 0 && cellZ >= 0 && cellX < _cellsWide && cellZ < _cellsDeep ? _cells[cellZ * _cellsWide + cellX] : null;
-            if (near == null)
+            if (cellX < 0 || cellZ < 0 || cellX >= _cellsWide || cellZ >= _cellsDeep)
             {
                 return _fields.RawHeight(x, z);
             }
+            int cell = cellZ * _cellsWide + cellX, from = _from[cell], to = _from[cell + 1];
             var p = new Vec2(x, z);
             double nearest = double.MaxValue, weights = 0.0, sum = 0.0;
-            foreach (int id in near)
+            double reach = _reach, beyond = reach + 1e-3;   // further off than this from a plate's box, it is further than the reach from the plate
+            for (int k = from; k < to; k++)
             {
+                int id = _near[k];
                 double distance, height;
                 if (id < 0)
                 {
                     Plate plate = _plates[~id];
-                    distance = DistanceTo(plate.Poly, p);
-                    if (distance >= _reach) continue;
+                    if (x < plate.X0 - beyond || x > plate.X1 + beyond || z < plate.Z0 - beyond || z > plate.Z1 + beyond) continue;
+                    distance = DistanceTo(plate.Poly, x, z);
+                    if (distance >= reach) continue;
                     height = plate.At(p);
                 }
                 else
                 {
                     Ribbon r = _ribbons[id];
-                    Vec2 d = p - r.A;
-                    double t = Vec2.Dot(d, r.Dir), side = Vec2.Dot(d, r.Perp);
+                    double dx = x - r.A.X, dz = z - r.A.Y;
+                    double t = dx * r.Dir.X + dz * r.Dir.Y, side = dx * r.Perp.X + dz * r.Perp.Y;
                     double past = t < r.T0 ? r.T0 - t : t > r.T1 ? t - r.T1 : 0.0;
                     double out_ = Math.Abs(side) - r.Half;
                     if (out_ < 0.0) out_ = 0.0;
+                    if (out_ >= beyond || past >= beyond) continue;
                     distance = past > 0.0 ? Math.Sqrt(past * past + out_ * out_) : out_;
-                    if (distance >= _reach) continue;
+                    if (distance >= reach) continue;
                     height = r.At(t < r.T0 ? r.T0 : t > r.T1 ? r.T1 : t, side < -r.Reach ? -r.Reach : side > r.Reach ? r.Reach : side);
                 }
                 if (distance <= 1e-9)
                 {
                     return height;
                 }
-                double w = (_reach - distance) / (_reach * distance);
+                double w = (reach - distance) / (reach * distance);
                 w *= w;
                 weights += w;
                 sum += w * height;
@@ -455,6 +511,7 @@ namespace CityX.World.Plan
         }
 
         /// <summary>1 at 0 falling smoothly to 0 at 1.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Fade(double t)
         {
             if (t <= 0.0) return 1.0;
@@ -462,24 +519,30 @@ namespace CityX.World.Plan
             return 1.0 - t * t * (3.0 - 2.0 * t);
         }
 
-        /// <summary>How far <paramref name="p"/> is outside <paramref name="poly"/>: 0 inside it.</summary>
-        private static double DistanceTo(Vec2[] poly, Vec2 p)
+        /// <summary>How far a point is outside <paramref name="poly"/>: 0 inside it.</summary>
+        private static double DistanceTo(Vec2[] poly, double px, double py)
         {
+            // (In plain numbers, as PlanMath.DistanceToSegment is: asked for every junction near every point of ground.)
             bool inside = false;
             double best = double.MaxValue;
-            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+            int last = poly.Length - 1;
+            double ax = poly[last].X, ay = poly[last].Y;
+            for (int i = 0; i <= last; i++)
             {
-                Vec2 a = poly[j], b = poly[i];
-                if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X)
+                double bx = poly[i].X, by = poly[i].Y;
+                double abX = bx - ax, abY = by - ay, apX = px - ax, apY = py - ay;
+                if ((ay > py) != (by > py) && px < abX * apY / abY + ax)
                 {
                     inside = !inside;
                 }
-                Vec2 ab = b - a;
-                double length = ab.SqrLength;
-                double t = length > 1e-12 ? Vec2.Dot(p - a, ab) / length : 0.0;
-                t = t < 0.0 ? 0.0 : t > 1.0 ? 1.0 : t;
-                double d = (p - (a + ab * t)).SqrLength;
+                // (How far along the side the nearest point is, 0 to 1; divided out only where it is between the corners.)
+                double length = abX * abX + abY * abY, ahead = apX * abX + apY * abY;
+                double t = ahead <= 0.0 || length <= 1e-12 ? 0.0 : ahead >= length ? 1.0 : ahead / length;
+                double dX = px - (ax + abX * t), dY = py - (ay + abY * t);
+                double d = dX * dX + dY * dY;
                 if (d < best) best = d;
+                ax = bx;
+                ay = by;
             }
             return inside ? 0.0 : Math.Sqrt(best);
         }

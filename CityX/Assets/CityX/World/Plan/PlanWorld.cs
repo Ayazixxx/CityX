@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace CityX.World.Plan
 {
@@ -75,30 +76,30 @@ namespace CityX.World.Plan
         private readonly bool _hasSpawn;
         private readonly double _spawnX, _spawnZ;
 
-        private readonly Dictionary<long, List<int>> _buildingsByChunk = new Dictionary<long, List<int>>();
+        private readonly Dictionary<long, List<int>> _buildingsByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
 
         /// <summary>
         /// The buildings that reach into a chunk from further off than a lookup searches (<see cref="LookupReach"/>): a garage or a row of
         /// flats hundreds of metres long. Without it a point near such a building's end was in no building (a 396 m row of flats on seed
         /// 33294469: none of the homes in its outer two thirds could be found from inside them).
         /// </summary>
-        private readonly Dictionary<long, List<int>> _longBuildingsByChunk = new Dictionary<long, List<int>>();
+        private readonly Dictionary<long, List<int>> _longBuildingsByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
 
         /// <summary>A lookup by a point searches the chunks this far round the point's own for the buildings they own.</summary>
         private const int LookupReach = 3;
-        private readonly Dictionary<long, List<int>> _edgesByChunk = new Dictionary<long, List<int>>();
-        private readonly Dictionary<long, List<int>> _junctionsByChunk = new Dictionary<long, List<int>>();
-        private readonly Dictionary<long, List<int>> _viaductsByChunk = new Dictionary<long, List<int>>();
-        private readonly Dictionary<long, List<int>> _piersByChunk = new Dictionary<long, List<int>>();
-        private readonly Dictionary<long, List<int>> _signsByChunk = new Dictionary<long, List<int>>();
-        private readonly Dictionary<long, List<int>> _barriersByChunk = new Dictionary<long, List<int>>();
-        private readonly Dictionary<long, List<int>> _kerbCutsByChunk = new Dictionary<long, List<int>>();
+        private readonly Dictionary<long, List<int>> _edgesByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<int>> _junctionsByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<int>> _viaductsByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<int>> _piersByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<int>> _signsByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<int>> _barriersByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
+        private readonly Dictionary<long, List<int>> _kerbCutsByChunk = new Dictionary<long, List<int>>(PackedKeys.Same);
 
         /// <summary>Every expressway deck segment, as (path, segment): what <see cref="ViaductSegmentsIn"/> indexes into.</summary>
         public readonly List<(int Path, int Seg)> ViaductSegments = new List<(int Path, int Seg)>();
         private readonly Dictionary<int, BuildingSite[]> _mallSites = new Dictionary<int, BuildingSite[]>();
         private static readonly BuildingSite[] NoSites = new BuildingSite[0];
-        private readonly Dictionary<long, List<int>> _blocksByCoarse = new Dictionary<long, List<int>>();
+        private readonly Dictionary<long, List<int>> _blocksByCoarse = new Dictionary<long, List<int>>(PackedKeys.Same);
         private double[][] _blockBoxes;
         private static readonly List<int> NoneList = new List<int>(0);
 
@@ -144,18 +145,22 @@ namespace CityX.World.Plan
             Buildings = PlanBuildings.Resolve(Data, Fields, unchecked((uint)seed), out int[] lotOf);
             LotOfBuilding = lotOf;
             IndexBuildings();
+            PlanClock.Mark("buildings");
             // The spawn is chosen among the city as generated, and Old Guy's house then takes the land nearest it: the buildings it clears do not move
             // the spawn away from it.
             _hasSpawn = FindSpawn(out _spawnX, out _spawnZ);
+            PlanClock.Mark("spawn");
             if (_hasSpawn)
             {
                 TutorialHouse = TutorialLot.Find(Data, Fields, _spawnX, _spawnZ);
             }
+            PlanClock.Mark("house");
             // The sky hub floats beside the spawn, clear of it and of the house.
             if (_hasSpawn)
             {
                 SkyHub = SkyHubPlan.Find(Fields, _spawnX, _spawnZ, TutorialHouse);
             }
+            PlanClock.Mark("hub");
             if (TutorialHouse.Found)
             {
                 Buildings = WithoutLotsUnder(Buildings, ref lotOf, TutorialHouse);
@@ -163,7 +168,9 @@ namespace CityX.World.Plan
                 IndexBuildings();
             }
             IndexAll();
+            PlanClock.Mark("indexes");
             Traffic = TrafficPlan.Build(this);
+            PlanClock.Mark("traffic");
         }
 
         /// <summary>
@@ -509,7 +516,7 @@ namespace CityX.World.Plan
             _buildingsByChunk.Clear();
             _longBuildingsByChunk.Clear();
             LandmarkChunks.Clear();
-            var landmarkSeen = new HashSet<long>();
+            var landmarkSeen = new HashSet<long>(PackedKeys.Same);
             for (int i = 0; i < Buildings.Length; i++)
             {
                 BuildingSite b = Buildings[i];
@@ -648,7 +655,7 @@ namespace CityX.World.Plan
         {
             double length = (b - a).Length;
             int steps = Math.Max(1, (int)Math.Ceiling(length / (ChunkSize * 0.5)));
-            var seen = new HashSet<long>();
+            var seen = new HashSet<long>(PackedKeys.Same);
             var cells = new List<long>();
             for (int i = 0; i <= steps; i++)
             {
@@ -804,366 +811,399 @@ namespace CityX.World.Plan
         /// <summary>The buildings, and for each the plan lot it stands on (<paramref name="lotOf"/>: the blocks of one building share their lot).</summary>
         public static BuildingSite[] Resolve(CityPlanData data, PlanFields fields, uint seed, out int[] lotOf)
         {
-            var list = new List<BuildingSite>(data.Lots.Count);
-            var blockOf = new List<int>(data.Lots.Count);
-            var lots = new List<int>(data.Lots.Count);
+            // Each lot's rectangle and the ground under it, its zone and whether its street is too steep to drive, worked out for every lot at once
+            // on all the cores: they depend on nothing but the lot and the terrain, and sampling the ground was most of the plan's buildings' cost
+            // (2026-11-12, the title waiting on the plan). The same numbers as worked out one lot at a time.
+            int count = data.Lots.Count;
             uint characterSeed = PlanNoise.Mix(seed, 0x7A6F6E65U);   // "zone"
-            var parking = new Amenities.ParkingPlanner();
-
-            // Each lot's rectangle and the ground under it, worked out for every lot at once on all the cores: they depend on nothing but the lot and
-            // the terrain, and sampling the ground was most of the plan's buildings' cost (2026-11-12, the title waiting on the plan). The same
-            // numbers as worked out one lot at a time.
-            var grounds = new LotGround[data.Lots.Count];
-            System.Threading.Tasks.Parallel.For(0, grounds.Length, i => grounds[i] = LotGround.Of(data.Lots[i], fields));
-
-            for (int lotIndex = 0; lotIndex < data.Lots.Count; lotIndex++)
+            var grounds = new LotGround[count];
+            var zones = new ZoneKind[count];
+            var steep = new bool[count];
+            Parallel.For(0, count, i =>
             {
-                PlanLot lot = data.Lots[lotIndex];
-                LotGround fit = grounds[lotIndex];
-                if (!fit.Fits)
-                {
-                    continue;
-                }
-                Vec2 centre = fit.Centre, ex = fit.Ex;
-                double width = fit.Width, depth = fit.Depth;
+                PlanLot lot = data.Lots[i];
+                LotGround fit = grounds[i] = LotGround.Of(lot, fields);
+                if (!fit.Fits) return;
+                zones[i] = ZoneFor(fields, lot.Population, fit.Centre, characterSeed, new DeterministicRandom(unchecked((int)DiceOf(seed, lot))).NextDouble());
+                steep[i] = lot.Use == LotUse.Building && FrontsSteepStreet(data, fields, lot);
+            });
 
-                double s = lot.Scale;
-                double hs = lot.HeightScale;
-                int id = list.Count;
-                uint h = PlanNoise.Mix(seed, unchecked((uint)(lot.Id * 7 + 3)));
-                var rng = new DeterministicRandom(unchecked((int)h));
-
-                ZoneKind zone = ZoneFor(fields, lot.Population, centre, characterSeed, rng.NextDouble());
-
-                // Height: the plan's, held to a sane slenderness so a narrow plot never makes a needle.
-                double height = lot.Height;
-                if (zone == ZoneKind.Industrial)
-                {
-                    height = (9.0 + rng.NextDouble() * 13.0) * hs;
-                }
-                else if (zone == ZoneKind.OldTown)
-                {
-                    // The old quarter is low among the towers: walk-ups, whatever the land round it has grown to.
-                    height = Math.Min(height, (OldTownLow + rng.NextDouble() * OldTownSpan) * hs);
-                }
-                height = Math.Min(height, MaxSlenderness * Math.Min(width, depth));
-                height = Math.Max(height, 6.0 * hs);
-
-                BuildingMass mass = MassFor(zone, height, width, depth, s, hs);
-                string roof = RoofsByZone[(int)zone][rng.Below(8)];
-                bool basement = rng.NextDouble() < 0.12 && height > 10.0;
-
-                // The set pieces: a mall (its block was cut as one lot for it), a car park (handed out here, rarely and spaced out). Their own
-                // dice, so the dice above keep meaning what they always did for every other building.
-                // Never onto a street too steep to drive, which is steps (StepStreets): its drive would meet a flight.
-                LotUse use = lot.Use == LotUse.Building && FrontsSteepStreet(data, fields, lot)
+            // The set pieces: a mall (its block was cut as one lot for it), a car park (handed out here, rarely and spaced out: one lot after
+            // another, each by those before it). Their own dice, so a building's other dice keep meaning what they always did.
+            // Never onto a street too steep to drive, which is steps (StepStreets): its drive would meet a flight.
+            var parking = new Amenities.ParkingPlanner();
+            var uses = new LotUse[count];
+            for (int i = 0; i < count; i++)
+            {
+                LotGround fit = grounds[i];
+                if (!fit.Fits) continue;
+                uses[i] = steep[i]
                     ? LotUse.Building
-                    : parking.Decide(zone, lot, centre, width, depth, PlanNoise.Mix(h, 0x7061726BU) / 4294967296.0);   // "park"
-                // The monorail runs through the buildings over this lot (PlanLot.UnderTheLine): a building tall enough has the line
-                // through it, a plain block with a tunnel (MonorailTunnels); a lower one is kept under the beams and the line goes over
-                // it. No set piece stands there.
-                // (Only where the line is over the building's own rectangle: in a lot's setback it is beside the building.)
-                bool tunnelled = false;
-                MonorailNetwork.Tunnel tunnel = default;
-                if (lot.UnderTheLine && data.Monorail.TunnelThrough(centre.X, centre.Y, ex.X, ex.Y, width * 0.5, depth * 0.5, out tunnel))
+                    : parking.Decide(zones[i], data.Lots[i], fit.Centre, fit.Width, fit.Depth, PlanNoise.Mix(DiceOf(seed, data.Lots[i]), 0x7061726BU) / 4294967296.0);   // "park"
+            }
+
+            // What stands on each lot is then its own affair: on all the cores again, and numbered in the lots' order afterwards.
+            var placed = new BuildingSite[count][];
+            Parallel.For(0, count, i =>
+            {
+                if (grounds[i].Fits) placed[i] = OnLot(data, fields, seed, data.Lots[i], grounds[i], zones[i], uses[i]);
+            });
+            var list = new List<BuildingSite>(count);
+            var blockOf = new List<int>(count);
+            var lots = new List<int>(count);
+            for (int i = 0; i < count; i++)
+            {
+                if (placed[i] == null) continue;
+                foreach (BuildingSite site in placed[i])
                 {
-                    use = LotUse.Building;
-                    double floor = Math.Ceiling((fit.High + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
-                    MonorailNetwork.TunnelStoreys(tunnel.Floor, tunnel.Ceiling, floor, StoreyOf(height), out int firstStorey, out _);
-                    // A tunnel wants the building square to the line, a whole storey of it under the tunnel, and a storey over.
-                    if (!tunnel.Skew && firstStorey >= 1 && height >= tunnel.Ceiling - floor + MonorailNetwork.OverATunnel
-                        && (tunnel.AlongX ? depth : width) >= MonorailNetwork.LeastAcrossATunnel)
-                    {
-                        tunnelled = true;
-                    }
-                    else
-                    {
-                        height = tunnel.Floor - floor - MonorailNetwork.UnderTheBeams;
-                        if (height < MonorailNetwork.LeastUnderTheLine)
-                        {
-                            continue;   // (its floor is too near the beams, or over them, on its hill: nothing is built)
-                        }
-                        mass = MassFor(zone, height, width, depth, s, hs);
-                        roof = "parapet";   // nothing standing up off its roof into the beams
-                    }
-                }
-                string special = "";
-                if (use != LotUse.Building)
-                {
-                    uint levelsHash = PlanNoise.Mix(h, 0x6C76656CU);   // "lvel"
-                    switch (use)
-                    {
-                        case LotUse.Mall:
-                            // The whole block's rectangle: the mall complex stands at its back (Amenities.MallLayout), the rest is its car park.
-                            special = SpecialTypes.Mall;
-                            height = (levelsHash % 5U < 2U ? 2 : 3) * Amenities.MallLevelHeight;
-                            mass = BuildingMass.Warehouse;
-                            break;
-                        case LotUse.ParkingGarage:
-                            special = SpecialTypes.ParkingGarage;
-                            height = (Amenities.MinGarageLevels + (int)(levelsHash % (uint)(Amenities.MaxGarageLevels - Amenities.MinGarageLevels + 1)))
-                                * Amenities.GarageFloorHeight;
-                            mass = BuildingMass.MidRise;
-                            break;
-                        default:
-                            special = SpecialTypes.ParkingLot;
-                            height = Amenities.ParkingLotHeight;
-                            mass = BuildingMass.LowRise;
-                            break;
-                    }
-                    roof = "";
-                    basement = false;
-                }
-
-                // The highest and lowest of the ground under the footprint (LotGround). (Local +Z is the front, so the door is at (0, +depth/2).)
-                double axisX = ex.X, axisZ = ex.Y;
-                double hi = fit.High, lo = fit.Low;
-                // A flat floor level with (or a step above) the paving round it, on whole decimetres. The block is paved kerb to wall at the
-                // pavement's height (PavingRise above the ground); a floor at the bare ground's height had the paving lapping over its threshold.
-                double baseHeight = Math.Ceiling((hi + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
-
-                // The shape: one box, a stack of them (a tower on a podium, a crown that steps in), a bar with wings (L, T, U, a staggered pair) or a
-                // sculpted tower (twisted, wonky, cantilevered). Drawn last, so the roof and basement rolled above are what they would have been anyway.
-                List<MassVolume> volumes;
-                bool hasPodium;
-                BuildingForm form;
-                // A mall is a complex of boxes, each its own kind (the concourse, its anchors, a garage, the pads by the road), each with the floor
-                // the ground under it calls for -- not the highest ground of the whole block, which is mostly car park.
-                Amenities.MallPart[] mallParts = null;
-                double[] mallBase = null, mallLow = null;
-                if (use == LotUse.Mall)
-                {
-                    List<Amenities.MallPiece> pieces = Amenities.MallLayout.Compose(width, depth, s, height, PlanNoise.Mix(h, 0x6D6C6179U),   // "mlay"
-                        data.Blocks[lot.BlockIndex].MallParking);
-                    volumes = new List<MassVolume>(pieces.Count);
-                    mallParts = new Amenities.MallPart[pieces.Count];
-                    mallBase = new double[pieces.Count];
-                    mallLow = new double[pieces.Count];
-                    double groupHigh = double.MinValue;
-                    var pieceHigh = new double[pieces.Count];
-                    for (int p = 0; p < pieces.Count; p++)
-                    {
-                        volumes.Add(pieces[p].Volume);
-                        mallParts[p] = pieces[p].Part;
-                        GroundUnder(fields, centre, axisX, axisZ, pieces[p].Volume, out pieceHigh[p], out mallLow[p]);
-                        if (pieces[p].Part == Amenities.MallPart.Concourse || pieces[p].Part == Amenities.MallPart.Anchor)
-                        {
-                            groupHigh = Math.Max(groupHigh, pieceHigh[p]);
-                        }
-                    }
-                    for (int p = 0; p < pieces.Count; p++)
-                    {
-                        // The concourse and its anchors share one floor, so the anchors open level into it; a garage and a pad stand on their own.
-                        bool group = mallParts[p] == Amenities.MallPart.Concourse || mallParts[p] == Amenities.MallPart.Anchor;
-                        double high = group ? groupHigh : pieceHigh[p];
-                        mallBase[p] = Math.Ceiling((high + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
-                    }
-                    hasPodium = false;
-                    form = BuildingForm.Box;
-                }
-                else if (use != LotUse.Building)
-                {
-                    // A set piece is one plain box its own builder fills in.
-                    volumes = new List<MassVolume> { new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, height) };
-                    hasPodium = false;
-                    form = BuildingForm.Box;
-                }
-                else
-                {
-                    volumes = Massing.Compose(zone, mass, width, depth, height, rng, out hasPodium, out form, s, hs);
-                    // The monorail through it: the shape it would have had anyway where the line's tunnel lies well inside one of its
-                    // blocks and clear of the rest; where it does not (a tower's corner in the tunnel, a podium's roof at the cars'
-                    // height, a turned or a round block), one plain block the tunnel goes through, no taller than a block of the
-                    // street need be.
-                    if (tunnelled && !TakesTheTunnel(volumes, tunnel, baseHeight))
-                    {
-                        double plain = Math.Max(tunnel.Ceiling - baseHeight + MonorailNetwork.OverATunnel, Math.Min(height, PlainOverATunnel * hs));
-                        var block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, plain);
-                        // (A row of windows more, until the storeys fall so that one is whole over the tunnel.)
-                        for (int more = 1; more <= 4 && !TunnelIn(block, tunnel, baseHeight).Has; more++)
-                        {
-                            block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, plain + more * 3.2);
-                        }
-                        if (!TunnelIn(block, tunnel, baseHeight).Has)
-                        {
-                            // No block here takes it: one kept under the beams, or nothing.
-                            tunnelled = false;
-                            double under = tunnel.Floor - baseHeight - MonorailNetwork.UnderTheBeams;
-                            if (under < MonorailNetwork.LeastUnderTheLine)
-                            {
-                                continue;
-                            }
-                            block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, under);
-                        }
-                        volumes = new List<MassVolume> { block };
-                        hasPodium = false;
-                        form = BuildingForm.Box;
-                    }
-                }
-                if (!InsideLot(volumes, width, depth))
-                {
-                    // A shape whose minimum sizes outgrew a narrow lot: downtown the neighbour stands right at the lot line (PlanLot.StreetWall), so
-                    // a block poking past it would stand inside the next building. A plain box always fits.
-                    volumes = new List<MassVolume> { new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, height) };
-                    hasPodium = false;
-                    form = BuildingForm.Box;
-                }
-                if (AnyBlockInWater(fields, volumes, centre, axisX, axisZ))
-                {
-                    // A narrow river channel can run through the middle of a lot between the corners and centre the lot was checked at
-                    // (CityPlan.LotSubdivider); a building whose block would stand in it is not built.
-                    continue;
-                }
-                // The shared floor also clears the ground at the foot of every block at street level -- its corners and the middles of its sides --
-                // not only the lot's own samples: a wing's corner fell between them and the paving came up 8 cm through its floor (BlockPavingTests,
-                // 2026-10-15). A mall's pieces have floors of their own (above).
-                if (mallBase == null)
-                {
-                    foreach (MassVolume vol in volumes)
-                    {
-                        if (vol.Support < 0)
-                        {
-                            double foot = HighestAtFoot(fields, centre, axisX, axisZ, vol);
-                            baseHeight = Math.Max(baseHeight, Math.Ceiling((foot + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0);
-                        }
-                    }
-                }
-                List<WallContact>[] contacts = ContactsBetween(volumes);
-
-                // Every volume is its own BuildingSite. One at street level has the ground under it; one above stands on the roof of the one it
-                // stands on and is reached from it. A tower on a podium is a different building from the podium and dresses differently; the stages of
-                // one stepped or twisted tower, and the wings of a block, are one building and dress alike; the blocks of a wonky pile each their own.
-                int towerSeed = unchecked((int)PlanNoise.Mix(h, 0x70746F77U));   // "ptow"
-                var bases = new double[volumes.Count];
-                var corners = new double[2][] { new double[4], new double[4] };
-                for (int v = 0; v < volumes.Count; v++)
-                {
-                    MassVolume vol = volumes[v];
-                    bool ground = vol.Support < 0;
-                    bool isPodium = hasPodium && v == 0;
-                    int above = -1;
-                    for (int j = v + 1; j < volumes.Count && above < 0; j++)
-                    {
-                        if (volumes[j].Support == v)
-                        {
-                            above = j;
-                        }
-                    }
-                    bool isTop = above < 0;
-
-                    BuildingMass volumeMass = isPodium ? MassFor(zone, vol.Height, vol.Width, vol.Depth, s, hs) : mass;
-                    // Below the top a roof is a terrace with a parapet round it; only a top carries the zone's roof plant.
-                    string volumeRoof = isTop ? roof : "parapet";
-                    int volumeSeed = unchecked((int)h);
-                    if (hasPodium && v > 0 || form == BuildingForm.Cantilever && !ground)
-                    {
-                        volumeSeed = towerSeed;
-                    }
-                    else if (form == BuildingForm.Wonky && !ground)
-                    {
-                        volumeSeed = unchecked((int)PlanNoise.Mix(h, (uint)(0x776F6E00 + v)));   // "won."
-                    }
-
-                    string volumeSpecial = special;
-                    if (mallParts != null)
-                    {
-                        switch (mallParts[v])
-                        {
-                            case Amenities.MallPart.Anchor:
-                                volumeSpecial = SpecialTypes.MallAnchor;
-                                break;
-                            case Amenities.MallPart.Garage:
-                                volumeSpecial = SpecialTypes.ParkingGarage;
-                                volumeMass = BuildingMass.MidRise;
-                                volumeSeed = unchecked((int)PlanNoise.Mix(h, 0x67617261U));   // "gara"
-                                break;
-                            case Amenities.MallPart.Pad:
-                                // A pad is an ordinary little building (a restaurant, a bank): its own look, a shop front, a parapet roof.
-                                volumeSpecial = "";
-                                volumeMass = BuildingMass.LowRise;
-                                volumeRoof = "parapet";
-                                volumeSeed = unchecked((int)PlanNoise.Mix(h, (uint)(0x70616400 + v)));   // "pad."
-                                break;
-                        }
-                    }
-
-                    var volumeParameters = new BuildingParams(true, (float)vol.Width, (float)vol.Height, (float)vol.Depth,
-                        0.0f, 0.0f, volumeRoof, vol.Facade, volumeSpecial, v == 0 && basement, volumeMass);
-
-                    double cx = centre.X + vol.CentreX * axisX - vol.CentreZ * axisZ;
-                    double cz = centre.Y + vol.CentreX * axisZ + vol.CentreZ * axisX;
-                    // The volume's own +X in the world: its turn in the lot frame, put through the lot's own turn.
-                    double vAxisX = vol.TurnX * axisX - vol.TurnZ * axisZ;
-                    double vAxisZ = vol.TurnX * axisZ + vol.TurnZ * axisX;
-
-                    // Where the volume standing on this one's roof is, in this one's frame relative to its centre (its outline's box when it is turned).
-                    float ox0 = 0.0f, ox1 = 0.0f, oz0 = 0.0f, oz1 = 0.0f;
-                    if (!isTop)
-                    {
-                        volumes[above].Corners(corners[0], corners[1]);
-                        double mnx = double.MaxValue, mxx = double.MinValue, mnz = double.MaxValue, mxz = double.MinValue;
-                        for (int k = 0; k < 4; k++)
-                        {
-                            vol.ToOwn(corners[0][k], corners[1][k], out double ox, out double oz);
-                            mnx = Math.Min(mnx, ox);
-                            mxx = Math.Max(mxx, ox);
-                            mnz = Math.Min(mnz, oz);
-                            mxz = Math.Max(mxz, oz);
-                        }
-                        ox0 = (float)mnx;
-                        ox1 = (float)mxx;
-                        oz0 = (float)mnz;
-                        oz1 = (float)mxz;
-                    }
-
-                    // Every block at street level shares one floor, so the wings of a building meet the bar at the same level; the next volume up
-                    // stands a hair above the roof under it so its floor and that roof's top face never fight for one plane.
-                    double vBase = ground ? (mallBase != null ? mallBase[v] : baseHeight) : bases[vol.Support] + volumes[vol.Support].Height + 0.05;
-                    bases[v] = vBase;
-                    double podiumBase = vBase, doorGround = vBase;
-                    if (ground)
-                    {
-                        podiumBase = double.MaxValue;
-                        for (int sz = -1; sz <= 1; sz++)
-                        {
-                            for (int sx = -1; sx <= 1; sx++)
-                            {
-                                double lx = sx * vol.Width * 0.5, lz = sz * vol.Depth * 0.5;
-                                double gy = fields.Height(cx + lx * vAxisX - lz * vAxisZ, cz + lx * vAxisZ + lz * vAxisX);
-                                podiumBase = Math.Min(podiumBase, gy);
-                            }
-                        }
-                        podiumBase = Math.Min(podiumBase, mallLow != null ? mallLow[v] : lo);
-                        // The paving a body walks over to the door: the LOWEST of it at the wall's foot and two metres out, under the door's middle and
-                        // both its edges (a polygon's front side stands at its apothem, not its half-depth). One point two metres out read a door as
-                        // flush over a dip at the wall's foot that left a 0.77 m step and no stairs (RealCityDoorwayPlayTests, 2026-10-15).
-                        double front = vol.Sides >= 3 ? vol.Width * 0.5 * BuildingSite.CosPiOver(vol.Sides) : vol.Depth * 0.5;
-                        double lowest = double.MaxValue;
-                        foreach (double outward in DoorGroundOutMetres)
-                        {
-                            foreach (double along in DoorGroundAlongMetres)
-                            {
-                                double d = front + outward;
-                                lowest = Math.Min(lowest, fields.Height(cx + along * vAxisX - d * vAxisZ, cz + along * vAxisZ + d * vAxisX));
-                            }
-                        }
-                        doorGround = lowest + PavingRise;
-                    }
-
-                    list.Add(new BuildingSite(list.Count, volumeParameters, zone, (float)vBase, (float)podiumBase, (float)doorGround,
-                        cx, cz, vAxisX, vAxisZ, PlanWorld.ChunkOf(cx), PlanWorld.ChunkOf(cz), volumeSeed,
-                        ox0, ox1, oz0, oz1, !ground, vol.Shell, vol.Wing,
-                        contacts[v] != null ? contacts[v].ToArray() : null,
-                        !isTop && volumes[above].Shell, vol.Sides, (float)baseHeight,
-                        tunnelled ? TunnelIn(vol, tunnel, vBase) : default));
-                    blockOf.Add(lot.BlockIndex);
-                    lots.Add(lot.Id);
+                    list.Add(site.WithId(list.Count));
+                    blockOf.Add(data.Lots[i].BlockIndex);
+                    lots.Add(data.Lots[i].Id);
                 }
             }
             BuildingSite[] sites = list.ToArray();
             AddPartyWalls(sites, blockOf, lots);
             lotOf = lots.ToArray();
             return sites;
+        }
+
+        /// <summary>The number a lot's building throws its dice from.</summary>
+        private static uint DiceOf(uint seed, PlanLot lot) => PlanNoise.Mix(seed, unchecked((uint)(lot.Id * 7 + 3)));
+
+        /// <summary>
+        /// The building on a lot, every block of it a BuildingSite numbered from 0; null where none can stand. Of the lot, the land and the finished
+        /// roads and lines alone, not of any other lot's: several are worked out at once.
+        /// </summary>
+        private static BuildingSite[] OnLot(CityPlanData data, PlanFields fields, uint seed, PlanLot lot, in LotGround fit, ZoneKind zone, LotUse use)
+        {
+            Vec2 centre = fit.Centre, ex = fit.Ex;
+            double width = fit.Width, depth = fit.Depth;
+
+            double s = lot.Scale;
+            double hs = lot.HeightScale;
+            uint h = DiceOf(seed, lot);
+            var rng = new DeterministicRandom(unchecked((int)h));
+
+            rng.NextDouble();   // (its first throw was for its zone)
+
+            // Height: the plan's, held to a sane slenderness so a narrow plot never makes a needle.
+            double height = lot.Height;
+            if (zone == ZoneKind.Industrial)
+            {
+                height = (9.0 + rng.NextDouble() * 13.0) * hs;
+            }
+            else if (zone == ZoneKind.OldTown)
+            {
+                // The old quarter is low among the towers: walk-ups, whatever the land round it has grown to.
+                height = Math.Min(height, (OldTownLow + rng.NextDouble() * OldTownSpan) * hs);
+            }
+            height = Math.Min(height, MaxSlenderness * Math.Min(width, depth));
+            height = Math.Max(height, 6.0 * hs);
+
+            BuildingMass mass = MassFor(zone, height, width, depth, s, hs);
+            string roof = RoofsByZone[(int)zone][rng.Below(8)];
+            bool basement = rng.NextDouble() < 0.12 && height > 10.0;
+
+            // The monorail runs through the buildings over this lot (PlanLot.UnderTheLine): a building tall enough has the line
+            // through it, a plain block with a tunnel (MonorailTunnels); a lower one is kept under the beams and the line goes over
+            // it. No set piece stands there.
+            // (Only where the line is over the building's own rectangle: in a lot's setback it is beside the building.)
+            bool tunnelled = false;
+            MonorailNetwork.Tunnel tunnel = default;
+            if (lot.UnderTheLine && data.Monorail.TunnelThrough(centre.X, centre.Y, ex.X, ex.Y, width * 0.5, depth * 0.5, out tunnel))
+            {
+                use = LotUse.Building;
+                double floor = Math.Ceiling((fit.High + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
+                MonorailNetwork.TunnelStoreys(tunnel.Floor, tunnel.Ceiling, floor, StoreyOf(height), out int firstStorey, out _);
+                // A tunnel wants the building square to the line, a whole storey of it under the tunnel, and a storey over.
+                if (!tunnel.Skew && firstStorey >= 1 && height >= tunnel.Ceiling - floor + MonorailNetwork.OverATunnel
+                    && (tunnel.AlongX ? depth : width) >= MonorailNetwork.LeastAcrossATunnel)
+                {
+                    tunnelled = true;
+                }
+                else
+                {
+                    height = tunnel.Floor - floor - MonorailNetwork.UnderTheBeams;
+                    if (height < MonorailNetwork.LeastUnderTheLine)
+                    {
+                        return null;   // (its floor is too near the beams, or over them, on its hill: nothing is built)
+                    }
+                    mass = MassFor(zone, height, width, depth, s, hs);
+                    roof = "parapet";   // nothing standing up off its roof into the beams
+                }
+            }
+            string special = "";
+            if (use != LotUse.Building)
+            {
+                uint levelsHash = PlanNoise.Mix(h, 0x6C76656CU);   // "lvel"
+                switch (use)
+                {
+                    case LotUse.Mall:
+                        // The whole block's rectangle: the mall complex stands at its back (Amenities.MallLayout), the rest is its car park.
+                        special = SpecialTypes.Mall;
+                        height = (levelsHash % 5U < 2U ? 2 : 3) * Amenities.MallLevelHeight;
+                        mass = BuildingMass.Warehouse;
+                        break;
+                    case LotUse.ParkingGarage:
+                        special = SpecialTypes.ParkingGarage;
+                        height = (Amenities.MinGarageLevels + (int)(levelsHash % (uint)(Amenities.MaxGarageLevels - Amenities.MinGarageLevels + 1)))
+                            * Amenities.GarageFloorHeight;
+                        mass = BuildingMass.MidRise;
+                        break;
+                    default:
+                        special = SpecialTypes.ParkingLot;
+                        height = Amenities.ParkingLotHeight;
+                        mass = BuildingMass.LowRise;
+                        break;
+                }
+                roof = "";
+                basement = false;
+            }
+
+            // The highest and lowest of the ground under the footprint (LotGround). (Local +Z is the front, so the door is at (0, +depth/2).)
+            double axisX = ex.X, axisZ = ex.Y;
+            double hi = fit.High, lo = fit.Low;
+            // A flat floor level with (or a step above) the paving round it, on whole decimetres. The block is paved kerb to wall at the
+            // pavement's height (PavingRise above the ground); a floor at the bare ground's height had the paving lapping over its threshold.
+            double baseHeight = Math.Ceiling((hi + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
+
+            // The shape: one box, a stack of them (a tower on a podium, a crown that steps in), a bar with wings (L, T, U, a staggered pair) or a
+            // sculpted tower (twisted, wonky, cantilevered). Drawn last, so the roof and basement rolled above are what they would have been anyway.
+            List<MassVolume> volumes;
+            bool hasPodium;
+            BuildingForm form;
+            // A mall is a complex of boxes, each its own kind (the concourse, its anchors, a garage, the pads by the road), each with the floor
+            // the ground under it calls for -- not the highest ground of the whole block, which is mostly car park.
+            Amenities.MallPart[] mallParts = null;
+            double[] mallBase = null, mallLow = null;
+            if (use == LotUse.Mall)
+            {
+                List<Amenities.MallPiece> pieces = Amenities.MallLayout.Compose(width, depth, s, height, PlanNoise.Mix(h, 0x6D6C6179U),   // "mlay"
+                    data.Blocks[lot.BlockIndex].MallParking);
+                volumes = new List<MassVolume>(pieces.Count);
+                mallParts = new Amenities.MallPart[pieces.Count];
+                mallBase = new double[pieces.Count];
+                mallLow = new double[pieces.Count];
+                double groupHigh = double.MinValue;
+                var pieceHigh = new double[pieces.Count];
+                for (int p = 0; p < pieces.Count; p++)
+                {
+                    volumes.Add(pieces[p].Volume);
+                    mallParts[p] = pieces[p].Part;
+                    GroundUnder(fields, centre, axisX, axisZ, pieces[p].Volume, out pieceHigh[p], out mallLow[p]);
+                    if (pieces[p].Part == Amenities.MallPart.Concourse || pieces[p].Part == Amenities.MallPart.Anchor)
+                    {
+                        groupHigh = Math.Max(groupHigh, pieceHigh[p]);
+                    }
+                }
+                for (int p = 0; p < pieces.Count; p++)
+                {
+                    // The concourse and its anchors share one floor, so the anchors open level into it; a garage and a pad stand on their own.
+                    bool group = mallParts[p] == Amenities.MallPart.Concourse || mallParts[p] == Amenities.MallPart.Anchor;
+                    double high = group ? groupHigh : pieceHigh[p];
+                    mallBase[p] = Math.Ceiling((high + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0;
+                }
+                hasPodium = false;
+                form = BuildingForm.Box;
+            }
+            else if (use != LotUse.Building)
+            {
+                // A set piece is one plain box its own builder fills in.
+                volumes = new List<MassVolume> { new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, height) };
+                hasPodium = false;
+                form = BuildingForm.Box;
+            }
+            else
+            {
+                volumes = Massing.Compose(zone, mass, width, depth, height, rng, out hasPodium, out form, s, hs);
+                // The monorail through it: the shape it would have had anyway where the line's tunnel lies well inside one of its
+                // blocks and clear of the rest; where it does not (a tower's corner in the tunnel, a podium's roof at the cars'
+                // height, a turned or a round block), one plain block the tunnel goes through, no taller than a block of the
+                // street need be.
+                if (tunnelled && !TakesTheTunnel(volumes, tunnel, baseHeight))
+                {
+                    double plain = Math.Max(tunnel.Ceiling - baseHeight + MonorailNetwork.OverATunnel, Math.Min(height, PlainOverATunnel * hs));
+                    var block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, plain);
+                    // (A row of windows more, until the storeys fall so that one is whole over the tunnel.)
+                    for (int more = 1; more <= 4 && !TunnelIn(block, tunnel, baseHeight).Has; more++)
+                    {
+                        block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, plain + more * 3.2);
+                    }
+                    if (!TunnelIn(block, tunnel, baseHeight).Has)
+                    {
+                        // No block here takes it: one kept under the beams, or nothing.
+                        tunnelled = false;
+                        double under = tunnel.Floor - baseHeight - MonorailNetwork.UnderTheBeams;
+                        if (under < MonorailNetwork.LeastUnderTheLine)
+                        {
+                            return null;
+                        }
+                        block = new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, under);
+                    }
+                    volumes = new List<MassVolume> { block };
+                    hasPodium = false;
+                    form = BuildingForm.Box;
+                }
+            }
+            if (!InsideLot(volumes, width, depth))
+            {
+                // A shape whose minimum sizes outgrew a narrow lot: downtown the neighbour stands right at the lot line (PlanLot.StreetWall), so
+                // a block poking past it would stand inside the next building. A plain box always fits.
+                volumes = new List<MassVolume> { new MassVolume(-width * 0.5, width * 0.5, -depth * 0.5, depth * 0.5, height) };
+                hasPodium = false;
+                form = BuildingForm.Box;
+            }
+            if (AnyBlockInWater(fields, volumes, centre, axisX, axisZ))
+            {
+                // A narrow river channel can run through the middle of a lot between the corners and centre the lot was checked at
+                // (CityPlan.LotSubdivider); a building whose block would stand in it is not built.
+                return null;
+            }
+            // The shared floor also clears the ground at the foot of every block at street level -- its corners and the middles of its sides --
+            // not only the lot's own samples: a wing's corner fell between them and the paving came up 8 cm through its floor (BlockPavingTests,
+            // 2026-10-15). A mall's pieces have floors of their own (above).
+            if (mallBase == null)
+            {
+                foreach (MassVolume vol in volumes)
+                {
+                    if (vol.Support < 0)
+                    {
+                        double foot = HighestAtFoot(fields, centre, axisX, axisZ, vol);
+                        baseHeight = Math.Max(baseHeight, Math.Ceiling((foot + PavingRise + FloorClearance) * 10.0 - 1e-6) / 10.0);
+                    }
+                }
+            }
+            List<WallContact>[] contacts = ContactsBetween(volumes);
+            var placed = new BuildingSite[volumes.Count];
+
+            // Every volume is its own BuildingSite. One at street level has the ground under it; one above stands on the roof of the one it
+            // stands on and is reached from it. A tower on a podium is a different building from the podium and dresses differently; the stages of
+            // one stepped or twisted tower, and the wings of a block, are one building and dress alike; the blocks of a wonky pile each their own.
+            int towerSeed = unchecked((int)PlanNoise.Mix(h, 0x70746F77U));   // "ptow"
+            var bases = new double[volumes.Count];
+            var corners = new double[2][] { new double[4], new double[4] };
+            for (int v = 0; v < volumes.Count; v++)
+            {
+                MassVolume vol = volumes[v];
+                bool ground = vol.Support < 0;
+                bool isPodium = hasPodium && v == 0;
+                int above = -1;
+                for (int j = v + 1; j < volumes.Count && above < 0; j++)
+                {
+                    if (volumes[j].Support == v)
+                    {
+                        above = j;
+                    }
+                }
+                bool isTop = above < 0;
+
+                BuildingMass volumeMass = isPodium ? MassFor(zone, vol.Height, vol.Width, vol.Depth, s, hs) : mass;
+                // Below the top a roof is a terrace with a parapet round it; only a top carries the zone's roof plant.
+                string volumeRoof = isTop ? roof : "parapet";
+                int volumeSeed = unchecked((int)h);
+                if (hasPodium && v > 0 || form == BuildingForm.Cantilever && !ground)
+                {
+                    volumeSeed = towerSeed;
+                }
+                else if (form == BuildingForm.Wonky && !ground)
+                {
+                    volumeSeed = unchecked((int)PlanNoise.Mix(h, (uint)(0x776F6E00 + v)));   // "won."
+                }
+
+                string volumeSpecial = special;
+                if (mallParts != null)
+                {
+                    switch (mallParts[v])
+                    {
+                        case Amenities.MallPart.Anchor:
+                            volumeSpecial = SpecialTypes.MallAnchor;
+                            break;
+                        case Amenities.MallPart.Garage:
+                            volumeSpecial = SpecialTypes.ParkingGarage;
+                            volumeMass = BuildingMass.MidRise;
+                            volumeSeed = unchecked((int)PlanNoise.Mix(h, 0x67617261U));   // "gara"
+                            break;
+                        case Amenities.MallPart.Pad:
+                            // A pad is an ordinary little building (a restaurant, a bank): its own look, a shop front, a parapet roof.
+                            volumeSpecial = "";
+                            volumeMass = BuildingMass.LowRise;
+                            volumeRoof = "parapet";
+                            volumeSeed = unchecked((int)PlanNoise.Mix(h, (uint)(0x70616400 + v)));   // "pad."
+                            break;
+                    }
+                }
+
+                var volumeParameters = new BuildingParams(true, (float)vol.Width, (float)vol.Height, (float)vol.Depth,
+                    0.0f, 0.0f, volumeRoof, vol.Facade, volumeSpecial, v == 0 && basement, volumeMass);
+
+                double cx = centre.X + vol.CentreX * axisX - vol.CentreZ * axisZ;
+                double cz = centre.Y + vol.CentreX * axisZ + vol.CentreZ * axisX;
+                // The volume's own +X in the world: its turn in the lot frame, put through the lot's own turn.
+                double vAxisX = vol.TurnX * axisX - vol.TurnZ * axisZ;
+                double vAxisZ = vol.TurnX * axisZ + vol.TurnZ * axisX;
+
+                // Where the volume standing on this one's roof is, in this one's frame relative to its centre (its outline's box when it is turned).
+                float ox0 = 0.0f, ox1 = 0.0f, oz0 = 0.0f, oz1 = 0.0f;
+                if (!isTop)
+                {
+                    volumes[above].Corners(corners[0], corners[1]);
+                    double mnx = double.MaxValue, mxx = double.MinValue, mnz = double.MaxValue, mxz = double.MinValue;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        vol.ToOwn(corners[0][k], corners[1][k], out double ox, out double oz);
+                        mnx = Math.Min(mnx, ox);
+                        mxx = Math.Max(mxx, ox);
+                        mnz = Math.Min(mnz, oz);
+                        mxz = Math.Max(mxz, oz);
+                    }
+                    ox0 = (float)mnx;
+                    ox1 = (float)mxx;
+                    oz0 = (float)mnz;
+                    oz1 = (float)mxz;
+                }
+
+                // Every block at street level shares one floor, so the wings of a building meet the bar at the same level; the next volume up
+                // stands a hair above the roof under it so its floor and that roof's top face never fight for one plane.
+                double vBase = ground ? (mallBase != null ? mallBase[v] : baseHeight) : bases[vol.Support] + volumes[vol.Support].Height + 0.05;
+                bases[v] = vBase;
+                double podiumBase = vBase, doorGround = vBase;
+                if (ground)
+                {
+                    podiumBase = double.MaxValue;
+                    for (int sz = -1; sz <= 1; sz++)
+                    {
+                        for (int sx = -1; sx <= 1; sx++)
+                        {
+                            double lx = sx * vol.Width * 0.5, lz = sz * vol.Depth * 0.5;
+                            double gy = fields.Height(cx + lx * vAxisX - lz * vAxisZ, cz + lx * vAxisZ + lz * vAxisX);
+                            podiumBase = Math.Min(podiumBase, gy);
+                        }
+                    }
+                    podiumBase = Math.Min(podiumBase, mallLow != null ? mallLow[v] : lo);
+                    // The paving a body walks over to the door: the LOWEST of it at the wall's foot and two metres out, under the door's middle and
+                    // both its edges (a polygon's front side stands at its apothem, not its half-depth). One point two metres out read a door as
+                    // flush over a dip at the wall's foot that left a 0.77 m step and no stairs (RealCityDoorwayPlayTests, 2026-10-15).
+                    double front = vol.Sides >= 3 ? vol.Width * 0.5 * BuildingSite.CosPiOver(vol.Sides) : vol.Depth * 0.5;
+                    double lowest = double.MaxValue;
+                    foreach (double outward in DoorGroundOutMetres)
+                    {
+                        foreach (double along in DoorGroundAlongMetres)
+                        {
+                            double d = front + outward;
+                            lowest = Math.Min(lowest, fields.Height(cx + along * vAxisX - d * vAxisZ, cz + along * vAxisZ + d * vAxisX));
+                        }
+                    }
+                    doorGround = lowest + PavingRise;
+                }
+
+                placed[v] = new BuildingSite(v, volumeParameters, zone, (float)vBase, (float)podiumBase, (float)doorGround,
+                    cx, cz, vAxisX, vAxisZ, PlanWorld.ChunkOf(cx), PlanWorld.ChunkOf(cz), volumeSeed,
+                    ox0, ox1, oz0, oz1, !ground, vol.Shell, vol.Wing,
+                    contacts[v] != null ? contacts[v].ToArray() : null,
+                    !isTop && volumes[above].Shell, vol.Sides, (float)baseHeight,
+                    tunnelled ? TunnelIn(vol, tunnel, vBase) : default);
+            }
+            return placed;
         }
 
         /// <summary>
@@ -1192,9 +1232,9 @@ namespace CityX.World.Plan
             }
 
             var added = new List<WallContact>[sites.Length];
-            foreach (int block in order)
+            Parallel.For(0, order.Count, k =>
             {
-                List<int> members = byBlock[block];
+                List<int> members = byBlock[order[k]];
                 foreach (int a in members)
                 {
                     foreach (int b in members)
@@ -1205,7 +1245,7 @@ namespace CityX.World.Plan
                         }
                     }
                 }
-            }
+            });
 
             for (int i = 0; i < sites.Length; i++)
             {
@@ -1643,7 +1683,7 @@ namespace CityX.World.Plan
                 if (-lz[i] > deepest) deepest = -lz[i];
             }
 
-            var xs = new List<double>(8);
+            var xs = new double[n];
             double bestArea = 0.0;
             double bestX0 = 0.0, bestX1 = 0.0, bestDepth = 0.0;
             for (double dep = deepest; dep >= minSide; dep -= 1.5 * scale)
@@ -1754,25 +1794,31 @@ namespace CityX.World.Plan
         private const double CornerProbe = 1e-3;
 
         /// <summary>The span of the polygon on the horizontal line at z that contains x = 0 (or lies closest to it).</summary>
-        private static bool Chord(double[] lx, double[] lz, double z, List<double> xs, out double left, out double right)
+        private static bool Chord(double[] lx, double[] lz, double z, double[] xs, out double left, out double right)
         {
-            xs.Clear();
-            int n = lx.Length;
+            int n = lx.Length, count = 0;
             for (int i = 0, j = n - 1; i < n; j = i++)
             {
                 double zi = lz[i], zj = lz[j];
                 if ((zi > z) != (zj > z))
                 {
-                    xs.Add(lx[i] + (z - zi) * (lx[j] - lx[i]) / (zj - zi));
+                    // Put in its place as it comes: two to four of them, and List.Sort asks a comparer about each pair.
+                    double x = lx[i] + (z - zi) * (lx[j] - lx[i]) / (zj - zi);
+                    int at = count++;
+                    while (at > 0 && xs[at - 1] > x)
+                    {
+                        xs[at] = xs[at - 1];
+                        at--;
+                    }
+                    xs[at] = x;
                 }
             }
-            xs.Sort();
             left = 0.0;
             right = 0.0;
-            if (xs.Count < 2) return false;
+            if (count < 2) return false;
             double best = double.MaxValue;
             bool found = false;
-            for (int i = 0; i + 1 < xs.Count; i += 2)
+            for (int i = 0; i + 1 < count; i += 2)
             {
                 double a = xs[i], b = xs[i + 1];
                 double dist = (a <= 0.0 && b >= 0.0) ? 0.0 : Math.Min(Math.Abs(a), Math.Abs(b));

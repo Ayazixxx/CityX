@@ -108,7 +108,7 @@ namespace CityX.World.Plan
 
         private const double CellMetres = 32.0;
 
-        private readonly Dictionary<long, int[]> _cells = new Dictionary<long, int[]>();
+        private readonly Dictionary<long, int[]> _cells = new Dictionary<long, int[]>(PackedKeys.Same);
         private readonly BlockTerraces[] _blocks;
         private readonly Dictionary<int, BlockTerraces> _byBlock = new Dictionary<int, BlockTerraces>();
 
@@ -117,7 +117,7 @@ namespace CityX.World.Plan
         private OpenTerraces(List<BlockTerraces> blocks)
         {
             _blocks = blocks.ToArray();
-            var cells = new Dictionary<long, List<int>>();
+            var cells = new Dictionary<long, List<int>>(PackedKeys.Same);
             for (int i = 0; i < _blocks.Length; i++)
             {
                 BlockTerraces b = _blocks[i];
