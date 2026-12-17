@@ -97,6 +97,19 @@ already winding up into the heavy from the pose it has reached.
 - A rebound off a guard takes the body from the clip in 0.06 s; a guard raised in the recovery's tail, or a dash, in 0.2 s.
 - The baked pose is one slot: if a spin, the Octaslash or a reload takes it, the attack's clip lets go.
 
+## The weapon spun in the hands between swings (owner, 2026-12-17)
+
+"when swinging with the wood plank theres one swing (i think its the third) where it does this weird spin thing that doesnt make any sense". Each
+two-handed light ends with its edge still leading, and the next is wound up with the edge facing the other way: half a turn about the weapon's own
+length. The edge was blended straight across, so the whole half turn came in a few frames with the blade nearly at a stand: 160 degrees in six frames
+into the third swing, 79 in ONE into the second, and 146 in one into a chain begun again. A sword hides it (its faces are thin); a board drills.
+
+Now each two-handed light's wrists turn over as it follows through (`SwordStrikes.TurnsOver`), while the weapon is still going round: 55 degrees on the
+forehand, 60 on the backhand, 50 on the finisher, always by way of the edge facing UP (the upper hand over the top). The wind-up after it has only the
+rest to turn, spread over its whole length, at most 30 degrees in a frame. The edge still leads for as long as the blade can hit (`TheEdgeLeadsEveryCut`). The
+plank, the greatswords and the sledgehammer share these swings; the bat and the bo staff have their own. `SwordStrikesTests.
+ATwoHandedWeaponDoesNotSpinInTheHandsBetweenSwings`; pictures: `TwoHandedChainCapture` (Explicit, -Graphics), the three clicks as they are played.
+
 ## Tests
 
 - `SwordMotionTests` (EditMode): the clips read bone by bone. As long as their attacks, whole poses, no bone turning more than 30

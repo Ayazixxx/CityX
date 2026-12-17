@@ -463,6 +463,56 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>The most a two-handed weapon may turn about its own length in one frame of 1/60 s, degrees: past this it spins in the hands.</summary>
+        private const float MostTurnInAFrame = 35.0f;
+
+        [TestCase(SwordStrikeKind.Sweep2H, SwordStrikeKind.Reverse2H)]
+        [TestCase(SwordStrikeKind.Reverse2H, SwordStrikeKind.Cut2H)]
+        [TestCase(SwordStrikeKind.Reverse2H, SwordStrikeKind.Smash2H)]
+        [TestCase(SwordStrikeKind.Cut2H, SwordStrikeKind.Sweep2H)]
+        [TestCase(SwordStrikeKind.Smash2H, SwordStrikeKind.Sweep2H)]
+        public void ATwoHandedWeaponDoesNotSpinInTheHandsBetweenSwings(SwordStrikeKind first, SwordStrikeKind next)
+        {
+            // Owner, 2026-12-17, of the wood plank: "theres one swing (i think its the third) where it does this weird spin thing". The half turn from
+            // one swing's leading edge to the next one's came in two frames, the board otherwise at a stand.
+            const float Frame = 1.0f / 60.0f;
+            var combat = new GameObject("Combat").AddComponent<SoulsSwordCombat>();
+            float chainAt;
+            try
+            {
+                chainAt = (first == SwordStrikeKind.Sweep2H ? combat.Light1 : first == SwordStrikeKind.Reverse2H ? combat.Light2
+                    : first == SwordStrikeKind.Cut2H ? combat.Light3 : combat.HammerLight3).ChainAt;
+            }
+            finally
+            {
+                Object.DestroyImmediate(combat.gameObject);
+            }
+            float chained = Mathf.Lerp(SwordStrikes.ActiveEnd(first), 1.0f, chainAt) * SwordStrikes.Seconds(first);
+            SwordFrame last = SwordStrikes.Evaluate(first, 0.0f);
+            for (float t = Frame; t < SwordStrikes.Seconds(first); t += Frame)
+            {
+                last = NoSpin(last, SwordStrikes.Evaluate(first, t / SwordStrikes.Seconds(first)), $"{first} and back to the ready stance, {t:0.00} s");
+            }
+            SwordFrame from = SwordStrikes.Evaluate(first, chained / SwordStrikes.Seconds(first));
+            last = from;
+            float takeover = SwordStrikes.TakeoverSeconds(next);
+            for (float t = Frame; t < takeover; t += Frame)
+            {
+                // (As SwordPoseDriver takes over from the swing before.)
+                last = NoSpin(last, SwordStrikes.Lerp(from, SwordStrikes.Evaluate(next, t / SwordStrikes.Seconds(next)), Mathf.SmoothStep(0.0f, 1.0f, t / takeover)),
+                    $"{first} into {next}, {t:0.00} s");
+            }
+        }
+
+        /// <summary>Asserts the weapon did not turn about its own length between two frames by more than a wrist turns it; gives the second back.</summary>
+        private static SwordFrame NoSpin(SwordFrame before, SwordFrame now, string when)
+        {
+            Vector3 carried = Quaternion.FromToRotation(before.Blade, now.Blade) * before.Edge;
+            float turned = Vector3.Angle(carried, now.Edge);
+            Assert.Less(turned, MostTurnInAFrame, $"{when}: the weapon span {turned:0} degrees about its own length in one frame");
+            return now;
+        }
+
         [Test]
         public void TheBladeCarriesItsSpeedThroughTheContact()
         {

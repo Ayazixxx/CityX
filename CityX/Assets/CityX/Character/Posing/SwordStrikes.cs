@@ -1145,6 +1145,29 @@ namespace CityX.Character
         }
 
         /// <summary>
+        /// A two-handed swing's wrists turning over as it follows through into this key: the edge, leading the blade up to the contact, is
+        /// <paramref name="degrees"/> of the way round by way of UP by the key (the upper hand goes over the top) and stays there. The next swing is
+        /// wound up with the edge facing the other way; left to its wind-up, the whole half turn came in two frames with the blade at a stand, and a
+        /// board span about its own length in the hands (owner, 2026-12-17: "one swing ... where it does this weird spin thing").
+        /// </summary>
+        private static Key TurnsOver(Key key, float degrees)
+        {
+            Vector3 up = (Vector3.up - key.Blade * key.Blade.y).normalized;
+            key.Edge = Vector3.RotateTowards(key.Edge, up, degrees * Mathf.Deg2Rad, 0.0f);
+            return RollsOver(key, key.Edge);
+        }
+
+        /// <summary>
+        /// How far each of the two-handed lights turns over, degrees (<see cref="TurnsOver"/>): what leaves the least turn in any one frame both
+        /// on into the next swing and back to the ready stance (SwordStrikesTests.ATwoHandedWeaponDoesNotSpinInTheHandsBetweenSwings).
+        /// </summary>
+        private const float ForehandTurnsOver = 55.0f;
+
+        private const float BackhandTurnsOver = 60.0f;
+
+        private const float FinisherTurnsOver = 50.0f;
+
+        /// <summary>
         /// The strike into this key is STAGED: everything arrives together at the contact, but the hips and the weight set off first, then the shoulders, then
         /// the arm, and the blade (the Snap's cubic) last. All moving as one, the swing reads as an arm waving a stiff body about.
         /// </summary>
@@ -1263,8 +1286,8 @@ namespace CityX.Character
                         lean: -3.0f, tilt: 4.0f, drop: 0.09f, lead: -1.0f, depth: 0.40f);
                     Key contact = Arc(Pose(0.0f, Ease.Snap, new Vector3(0.04f, 1.48f, 0.70f), cut, -5.0f, elbow: 0.25f, twist: -10.0f, hips: -25.0f,
                         lean: 6.0f, tilt: 2.0f, drop: 0.12f, lead: -1.0f, depth: 0.60f, reach: 1.0f), new Vector3(0.55f, 1.52f, 0.55f), 17.5f);
-                    Key follow = Pose(0.0f, Ease.SlowIn, new Vector3(-0.42f, 1.44f, 0.36f), cut, 115.0f, elbow: 0.40f, twist: -55.0f, hips: -40.0f,
-                        lean: 3.0f, tilt: 0.0f, drop: 0.10f, lead: -1.0f, depth: 0.55f, reach: 0.6f);
+                    Key follow = TurnsOver(Pose(0.0f, Ease.SlowIn, new Vector3(-0.42f, 1.44f, 0.36f), cut, 115.0f, elbow: 0.40f, twist: -55.0f, hips: -40.0f,
+                        lean: 3.0f, tilt: 0.0f, drop: 0.10f, lead: -1.0f, depth: 0.55f, reach: 0.6f), ForehandTurnsOver);
                     return Assemble(kind, ready2, windup, contact, follow);
                 }
                 case SwordStrikeKind.Reverse2H:
@@ -1276,8 +1299,8 @@ namespace CityX.Character
                         lean: -2.0f, tilt: -4.0f, drop: 0.09f, lead: -0.2f, depth: 0.40f);
                     Key contact = Arc(Pose(0.0f, Ease.Snap, new Vector3(0.16f, 1.48f, 0.66f), cut, -5.0f, elbow: 0.30f, twist: 12.0f, hips: 25.0f,
                         lean: 6.0f, tilt: -2.0f, drop: 0.12f, lead: 1.0f, depth: 0.55f, reach: 1.0f), new Vector3(-0.50f, 1.52f, 0.60f), -16.5f);
-                    Key follow = Pose(0.0f, Ease.SlowIn, new Vector3(0.62f, 1.42f, 0.20f), cut, 115.0f, elbow: 0.35f, twist: 50.0f, hips: 38.0f,
-                        lean: 3.0f, tilt: 0.0f, drop: 0.10f, lead: 1.0f, depth: 0.50f, reach: 0.6f);
+                    Key follow = TurnsOver(Pose(0.0f, Ease.SlowIn, new Vector3(0.62f, 1.42f, 0.20f), cut, 115.0f, elbow: 0.35f, twist: 50.0f, hips: 38.0f,
+                        lean: 3.0f, tilt: 0.0f, drop: 0.10f, lead: 1.0f, depth: 0.50f, reach: 0.6f), BackhandTurnsOver);
                     return Assemble(kind, ready2, windup, contact, follow);
                 }
                 case SwordStrikeKind.Cut2H:
@@ -1290,8 +1313,8 @@ namespace CityX.Character
                         lean: -5.0f, tilt: -3.0f, drop: 0.08f, lead: -1.0f, depth: 0.35f);
                     Key contact = Arc(Pose(0.0f, Ease.Snap, new Vector3(0.0f, 1.38f, 0.62f), cut, 10.0f, elbow: 0.30f, twist: -20.0f, hips: -30.0f,
                         lean: 12.0f, tilt: 5.0f, drop: 0.14f, lead: -1.0f, depth: 0.70f, reach: 1.0f), new Vector3(0.55f, 1.60f, 0.50f), 10.0f);
-                    Key follow = Pose(0.0f, Ease.SlowIn, new Vector3(-0.42f, 1.36f, 0.34f), cut, 115.0f, elbow: 0.40f, twist: -55.0f, hips: -42.0f,
-                        lean: 10.0f, tilt: 5.0f, drop: 0.13f, lead: -1.0f, depth: 0.65f, reach: 0.6f);
+                    Key follow = TurnsOver(Pose(0.0f, Ease.SlowIn, new Vector3(-0.42f, 1.36f, 0.34f), cut, 115.0f, elbow: 0.40f, twist: -55.0f, hips: -42.0f,
+                        lean: 10.0f, tilt: 5.0f, drop: 0.13f, lead: -1.0f, depth: 0.65f, reach: 0.6f), FinisherTurnsOver);
                     return Assemble(kind, ready2, windup, contact, follow);
                 }
                 case SwordStrikeKind.Slam2H:
