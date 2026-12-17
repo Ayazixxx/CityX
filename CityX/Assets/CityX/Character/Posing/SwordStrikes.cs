@@ -1165,7 +1165,8 @@ namespace CityX.Character
 
         private const float BackhandTurnsOver = 60.0f;
 
-        private const float FinisherTurnsOver = 50.0f;
+        /// <summary>Less than the others, and the hands carried a little wider: more, and the lower arm goes into the belly (SwordArmsClearPlayTests).</summary>
+        private const float FinisherTurnsOver = 35.0f;
 
         /// <summary>
         /// The strike into this key is STAGED: everything arrives together at the contact, but the hips and the weight set off first, then the shoulders, then
@@ -1313,7 +1314,7 @@ namespace CityX.Character
                         lean: -5.0f, tilt: -3.0f, drop: 0.08f, lead: -1.0f, depth: 0.35f);
                     Key contact = Arc(Pose(0.0f, Ease.Snap, new Vector3(0.0f, 1.38f, 0.62f), cut, 10.0f, elbow: 0.30f, twist: -20.0f, hips: -30.0f,
                         lean: 12.0f, tilt: 5.0f, drop: 0.14f, lead: -1.0f, depth: 0.70f, reach: 1.0f), new Vector3(0.55f, 1.60f, 0.50f), 10.0f);
-                    Key follow = TurnsOver(Pose(0.0f, Ease.SlowIn, new Vector3(-0.42f, 1.36f, 0.34f), cut, 115.0f, elbow: 0.40f, twist: -55.0f, hips: -42.0f,
+                    Key follow = TurnsOver(Pose(0.0f, Ease.SlowIn, new Vector3(-0.48f, 1.36f, 0.34f), cut, 115.0f, elbow: 0.40f, twist: -55.0f, hips: -42.0f,
                         lean: 10.0f, tilt: 5.0f, drop: 0.13f, lead: -1.0f, depth: 0.65f, reach: 0.6f), FinisherTurnsOver);
                     return Assemble(kind, ready2, windup, contact, follow);
                 }

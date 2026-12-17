@@ -105,7 +105,7 @@ length. The edge was blended straight across, so the whole half turn came in a f
 into the third swing, 79 in ONE into the second, and 146 in one into a chain begun again. A sword hides it (its faces are thin); a board drills.
 
 Now each two-handed light's wrists turn over as it follows through (`SwordStrikes.TurnsOver`), while the weapon is still going round: 55 degrees on the
-forehand, 60 on the backhand, 50 on the finisher, always by way of the edge facing UP (the upper hand over the top). The wind-up after it has only the
+forehand, 60 on the backhand, 35 on the finisher (its lower arm is closest to the belly: more put the elbow into it), always by way of the edge facing UP (the upper hand over the top). The wind-up after it has only the
 rest to turn, spread over its whole length, at most 30 degrees in a frame. The edge still leads for as long as the blade can hit (`TheEdgeLeadsEveryCut`). The
 plank, the greatswords and the sledgehammer share these swings; the bat and the bo staff have their own. `SwordStrikesTests.
 ATwoHandedWeaponDoesNotSpinInTheHandsBetweenSwings`; pictures: `TwoHandedChainCapture` (Explicit, -Graphics), the three clicks as they are played.
