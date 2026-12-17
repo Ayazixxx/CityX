@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CityX.Character;
 using CityX.Wearables;
 using NUnit.Framework;
 using UnityEditor;
@@ -94,6 +95,38 @@ namespace CityX.Tests
             Assert.IsNotEmpty(off);
             Assert.Greater(off.Min(), 0.0f, "the head comes through the hood");
             Assert.Less(off.Max(), 0.11f, "the hood stands off the head");
+
+            // Behind, low down, the cloth goes with the neck: nearer than this, a crouch put the back of the head through it.
+            float nape = Cloak().vertices.Where(p => p.z < -0.1f && p.y > 2.05f && p.y < 2.20f).Min(p => Vector3.Distance(p, head) - headRadius);
+            Assert.Greater(nape, 0.04f, "the hood lies on the nape");
+        }
+
+        /// <summary>Owner, 2026-12-17: "it appears as if the shoulders on the brown cloak are raised as if he is shrugging".</summary>
+        [Test]
+        public void ItsShouldersSlopeWithTheBodys()
+        {
+            float[] across = Cloak().vertices.Where(p => p.y > 1.92f && p.y < 1.96f).Select(p => Mathf.Abs(p.x)).ToArray();
+            Assert.IsNotEmpty(across);
+            Assert.Less(across.Max(), 0.44f, "over the shoulder joints the cloak is wider than the shoulders: they stand up as in a shrug");
+        }
+
+        /// <summary>Owner, 2026-12-17: "make the cuff of the sleeves rest at the same point as the hoodie, its like against the stem of the thumb".</summary>
+        [Test]
+        public void ItsCuffsEndWhereTheHoodiesDo()
+        {
+            var hoodie = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/CityX/Wearables/Hoodies/HoodieMesh.asset");
+            Assert.IsNotNull(hoodie, "HoodieMesh.asset is missing: run its builder");
+            Assert.AreEqual(AlongTheArm(hoodie), AlongTheArm(Cloak()), 0.025f, "the cuffs end at another place on the hand");
+        }
+
+        /// <summary>How far down the arm a garment's left sleeve goes, from the shoulder, metres.</summary>
+        private static float AlongTheArm(Mesh garment)
+        {
+            var shoulder = new Vector3(-BodyRig.ShoulderX, BodyRig.ShoulderY, 0.0f);
+            Vector3 arm = (new Vector3(-BodyRig.HandX, BodyRig.HandY, 0.0f) - shoulder).normalized;
+            const float pastTheHand = 1.1f;   // (further on there is only a robe's hem)
+            return garment.vertices.Where(p => p.x < shoulder.x - 0.08f && Vector3.Cross(p - shoulder, arm).magnitude < 0.3f)
+                .Select(p => Vector3.Dot(p - shoulder, arm)).Where(along => along < pastTheHand).Max();
         }
 
         [Test]

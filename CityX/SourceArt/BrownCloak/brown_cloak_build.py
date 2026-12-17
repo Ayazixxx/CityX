@@ -34,30 +34,30 @@ HEAD = np.array([0.0, 0.0, 2.251])
 COLUMNS = 56                # round the robe, the first straight in front
 HEM_Z = 0.15
 ROWS = [0.15, 0.22, 0.31, 0.41, 0.52, 0.63, 0.74, 0.85, 0.96, 1.07, 1.18, 1.29, 1.39, 1.48, 1.56, 1.63, 1.69]
-ARMHOLE_ROWS = [1.745, 1.80, 1.855, 1.905, 1.95, 1.985]   # the armhole is cut between ROWS' last and these' last
+ARMHOLE_ROWS = [1.735, 1.78, 1.825, 1.865, 1.90, 1.93]   # the armhole is cut between ROWS' last and these' last
 ARMHOLE_HALF = 5            # ... and this many columns either side of straight out
 YOKE_ROWS = 4               # from the armhole's top in to the collar
 # (height, half width, half depth)
-CUT = np.array([(0.10, 0.500, 0.425), (0.45, 0.465, 0.395), (0.85, 0.415, 0.355), (1.15, 0.385, 0.335), (1.50, 0.370, 0.325), (1.80, 0.365, 0.315),
-                (1.90, 0.350, 0.312), (1.97, 0.315, 0.300), (2.03, 0.240, 0.250)])
+CUT = np.array([(0.10, 0.500, 0.425), (0.45, 0.460, 0.390), (0.85, 0.400, 0.345), (1.15, 0.355, 0.318), (1.50, 0.318, 0.295), (1.70, 0.312, 0.285),
+                (1.80, 0.305, 0.262), (1.88, 0.290, 0.228), (1.94, 0.262, 0.205), (2.00, 0.215, 0.185)])
 SQUARE = 2.3                # a superellipse's power: 2 is an ellipse, more is squarer
 FOLDS, FOLD_DEPTH, FOLDS_FROM = 8, 0.022, 1.15   # soft folds in the skirt, none above FOLDS_FROM
 
 # --- the collar, where hood and robe meet: lower in front ---
-COLLAR_FRONT = (-0.300, 1.850)     # (y, z)
-COLLAR_BACK = (0.285, 2.000)
-COLLAR_HALF_WIDTH = 0.285
+COLLAR_FRONT = (-0.235, 1.850)     # (y, z)
+COLLAR_BACK = (0.215, 1.975)
+COLLAR_HALF_WIDTH = 0.225
 COLLAR_RISES = 1.35         # how soon it is at its height behind
 THROAT_COLUMNS = 3          # either side of the front, these columns are the bare throat between the hood's two ends
 
 # --- the sleeves, straight out ---
-CUFF_X = 1.205
-CUFF_SLANT = 0.03           # the back of the cuff reaches this much further than its front
-SLEEVE_RINGS = [0.415, 0.445, 0.48, 0.52, 0.565, 0.61, 0.66, 0.71, 0.755, 0.80, 0.84, 0.875, 0.91, 0.95, 0.995, 1.045, 1.10, 1.155, CUFF_X]
-# (x, half width to the front, to the back, up and down): wide at the cuff, behind the hand, where a hanging sleeve falls when the arm comes up
-SLEEVE = np.array([(0.20, 0.150, 0.150, 0.130), (0.40, 0.150, 0.150, 0.130), (0.62, 0.135, 0.140, 0.122), (0.87, 0.128, 0.155, 0.120),
-                   (1.05, 0.132, 0.205, 0.125), (1.21, 0.140, 0.250, 0.132)])
-ROUND_OFF = 0.10            # how wide the bend is where a sleeve leaves the robe
+CUFF_X = 1.292              # at the stem of the thumb, where the hoodie's cuffs end (owner, 2026-12-17)
+CUFF_SLANT = 0.015          # the back of the cuff reaches this much further than its front
+SLEEVE_RINGS = [0.415, 0.445, 0.48, 0.52, 0.57, 0.625, 0.685, 0.745, 0.80, 0.84, 0.875, 0.91, 0.95, 1.00, 1.065, 1.14, 1.22, CUFF_X]
+# (x, half width to the front, to the back, up, down): wide at the cuff, behind the hand, where a hanging sleeve falls when the arm comes up
+SLEEVE = np.array([(0.20, 0.120, 0.120, 0.060, 0.120), (0.35, 0.122, 0.122, 0.080, 0.120), (0.48, 0.124, 0.126, 0.098, 0.118), (0.62, 0.124, 0.130, 0.106, 0.114),
+                   (0.87, 0.126, 0.153, 0.112, 0.116), (1.10, 0.134, 0.205, 0.124, 0.124), (1.30, 0.182, 0.250, 0.140, 0.140)])
+ROUND_OFF = 0.16            # how wide the bend is where a sleeve leaves the robe
 
 # --- the hood ---
 HOOD_ROWS = 22
@@ -68,7 +68,7 @@ HOOD_HALF = np.array([0.392, 0.405, 0.385])
 HOOD_PEAK, HOOD_PEAK_WIDE, HOOD_PEAK_AT = 0.055, 0.50, np.array([0.0, 0.16, 1.0])
 HOOD_FOLDS, HOOD_FOLD_DEPTH = 9, 0.009         # soft folds behind, where it is gathered in to the neck
 # The face's opening, right half from just over the throat (the collar's own points) to the crown: (x, y, z). From FREE_FROM up it lies on the hood.
-OPENING = np.array([(0.155, -0.292, 1.915), (0.235, -0.262, 1.985), (0.305, -0.220, 2.080), (0.340, -0.195, 2.190), (0.342, -0.190, 2.310),
+OPENING = np.array([(0.135, -0.240, 1.915), (0.220, -0.240, 1.985), (0.300, -0.215, 2.080), (0.340, -0.195, 2.190), (0.342, -0.190, 2.310),
                     (0.310, -0.198, 2.420), (0.242, -0.212, 2.515), (0.160, -0.226, 2.580), (0.078, -0.236, 2.620), (0.000, -0.240, 2.635)])
 FREE_FROM = (1.95, 2.10)
 # ... and half way back, from the throat past the ear over the crown: only the ways from the head's middle count, the cloth lies where the hood is.
@@ -76,18 +76,20 @@ MIDDLE = np.array([(0.185, -0.190, 1.930), (0.280, -0.080, 2.000), (0.350, -0.01
                    (0.270, 0.080, 2.540), (0.140, 0.095, 2.620), (0.000, 0.100, 2.645)])
 HOOD_OVER_ROBE = 0.010      # it lies this far off the shoulders ...
 HOOD_MAY_SINK = 0.05        # ... but over its last rows may go this much deeper, to come to its own edge
-HOOD_LIP = (0.045, 0.020, 0.085)   # that edge lies over the seam on the shoulders: this far out, and down, in front and behind ...
-HOOD_LIP_BESIDE = 0.075     # ... and at the sides this far out
+HOOD_LIP = (0.070, 0.020, 0.085)   # that edge lies over the seam on the shoulders: this far out, and down, in front and behind ...
+HOOD_LIP_BESIDE = 0.085     # ... and at the sides this far out
 HOOD_LIP_FROM = 8           # ... beginning at nothing at the throat, over this many columns
 HOOD_LIP_OFF = (-0.008, 0.010)      # in front it is sunk in the robe (on it, it stood off it in slits), behind it lies on it
 ROBE_MIDDLE = np.array([0.0, 0.0, 1.70])      # (inside the robe: away from here is out of it)
 HOOD_SETS_IN = 0.30         # the share of the way back over which it leaves the opening's own line
 HOOD_FALLS_FROM = 0.10      # so far above level with the head's middle (radians) ...
-HOOD_FALLS = 0.35           # ... the cloth begins to fall toward the shoulders: this share of the way from round the head to straight down
+HOOD_FALLS = 0.10           # ... the cloth begins to fall toward the shoulders: this share of the way from round the head to straight down
 
 # --- the sewn edges: turned in this far, then this deep ---
 EDGE_THICK, EDGE_DEEP = 0.014, 0.040
 
+CLEAR = 0.020                         # the cloth from the skin, at the shoulders and chest
+LAID_FROM, LAID_ROUNDS = (1.50, 1.70), 6      # ... from between these heights up, evened out so many times
 TRUNK_OF_ARM_FROM = (1.64, 1.80)      # the robe's own cloth follows an arm only round the shoulder, between these heights
 SHOULDER_BLEND = (0.21, 0.54)         # ... and passes from body to arm between these distances out
 ELBOW_BLEND = 0.11
@@ -138,8 +140,8 @@ def robe_solid(p):
 
 def sleeve_solid(p):
     x = np.abs(p[:, 0])
-    front, back, high = cut_at(SLEEVE, x).T
-    wide = np.where(p[:, 1] < 0.0, front, back)
+    front, back, up, down = cut_at(SLEEVE, x).T
+    wide, high = np.where(p[:, 1] < 0.0, front, back), np.where(p[:, 2] < SHOULDER[2], down, up)
     return (np.sqrt((p[:, 1] / wide) ** 2 + ((p[:, 2] - SHOULDER[2]) / high) ** 2) - 1.0) * 0.5 * (wide + high) + np.maximum(0.15 - x, 0.0) * 4.0
 
 
@@ -247,10 +249,10 @@ def build():
         previous = loop
         for n, x in enumerate(SLEEVE_RINGS):
             a = angle + (even - angle) * step((n + 1) / 5.0)
-            front, back, up = cut_at(SLEEVE, x)[0]
+            front, back, up, down = cut_at(SLEEVE, x)[0]
             y = np.cos(a) * np.where(np.cos(a) < 0.0, front, back)
             slant = CUFF_SLANT * step((x - ELBOW_X) / (CUFF_X - ELBOW_X)) * y / back
-            ring = np.stack([sign * (x + slant), y, SHOULDER[2] + np.sin(a) * up], 1)
+            ring = np.stack([sign * (x + slant), y, SHOULDER[2] + np.sin(a) * np.where(np.sin(a) < 0.0, down, up)], 1)
             ids = sheet.add(ring, "sleeve_" + side)
             for i in range(len(loop)):
                 j = (i + 1) % len(loop)
@@ -452,7 +454,7 @@ def weigh(co, part):
 
     # The collar half on the neck's bone, the hood from there up on that and then on the head's.
     above = z - np.interp(y, [COLLAR_FRONT[0], COLLAR_BACK[0]], [COLLAR_FRONT[1], COLLAR_BACK[1]])
-    collar = 0.5 * step((above + 0.06) / 0.08) * step((0.36 - np.hypot(x, y)) / 0.07) * ~sleeve
+    collar = 0.5 * step((above + 0.06) / 0.08) * step((0.31 - np.hypot(x, y)) / 0.07) * ~sleeve
     up_to = lambda heights: np.where(hooded, step((above - heights[0]) / (heights[1] - heights[0])), 0.0)
     collar, on_head = np.maximum(collar, up_to(HOOD_ON_COLLAR)), up_to(HOOD_ON_HEAD)
     w *= ((1.0 - collar) * (1.0 - on_head))[:, None]
@@ -492,6 +494,36 @@ def arms_down(co, weights):
             drawn_in = np.sqrt(np.linalg.det(blend))      # (the turn is about the front-to-back line, which it leaves alone)
             down[i] = joint + np.linalg.solve(blend, (co[i] - joint) * [np.sqrt(drawn_in), 1.0, np.sqrt(drawn_in)])
     return down
+
+
+def our_body():
+    """The player's own skin, arms down, to lay the cloth on."""
+    sys.path.insert(0, os.path.join(SOURCE_ART, "SpeciesTools"))
+    import unity_mesh
+    mesh = unity_mesh.read(os.path.join(SOURCE_ART, "..", "Assets", "CityX", "Character", "FusedBody.asset"))
+    return BVHTree.FromPolygons(unity_mesh.to_blender(mesh["co"]).tolist(), mesh["tri"][:, [0, 2, 1]].tolist())
+
+
+def lay_on(body, co, quads, part):
+    """The shoulders and chest of the hanging cloth, made even and laid on the body: nowhere nearer its skin than CLEAR."""
+    part = np.array(part)
+    on_body = step((co[:, 2] - LAID_FROM[0]) / (LAID_FROM[1] - LAID_FROM[0])) * (part != "hood") * (part != "collar")
+    pairs = np.array(sorted({tuple(sorted((q[i], q[(i + 1) % len(q)]))) for q in quads for i in range(len(q))}))
+    count = np.maximum(np.bincount(pairs.ravel(), minlength=len(co)), 1).astype(float)
+    co = co.copy()
+    for _ in range(LAID_ROUNDS):
+        total = np.zeros_like(co)
+        np.add.at(total, pairs[:, 0], co[pairs[:, 1]])
+        np.add.at(total, pairs[:, 1], co[pairs[:, 0]])
+        co += (0.5 * on_body)[:, None] * (total / count[:, None] - co)
+        for i in np.nonzero(on_body > 0.0)[0]:
+            at, out, _, far = body.find_nearest(co[i])
+            if out is None:
+                continue
+            off = (co[i] - np.array(at)) @ np.array(out)
+            if off < CLEAR:
+                co[i] += np.array(out) * (CLEAR - off) * on_body[i]
+    return co
 
 
 def to_mesh(name, co, quads):
@@ -548,7 +580,7 @@ co = np.array(sheet.co)
 weights = weigh(co, sheet.part)
 made = to_mesh("CloakArmsOut", co, sheet.quads)
 check(made)
-hung = arms_down(co, weights)
+hung = lay_on(our_body(), arms_down(co, weights), sheet.quads, sheet.part)
 cloak = to_mesh("HoodedCloak", hung, sheet.quads)
 triangulate(cloak)
 print("HoodedCloak: %d points, %d triangles, from %s to %s" % (len(hung), len(cloak.data.polygons), hung.min(0).round(3), hung.max(0).round(3)))

@@ -17,6 +17,13 @@ the concept using the model as a reference".
   cuffs and the face are the only open edges (`HoodedCloakMeshTests` counts them), each turned in so the cloth shows a thickness.
 - The sleeves are made **straight out**, wide at the cuff, and the cloth is weighted there. Put to the arms-down pose the game binds clothes in, it
   folds away under the arm; with the arm up it is as it was cut, so nothing stretches at the armpit.
+- **It lies on the body** (owner, later the same day: "it appears as if the shoulders on the brown cloak are raised as if he is shrugging ... make it wrap
+  around the shoulder cleanly", "just make the whole thing fit to the body as a cloak should be"; the hoodie and the coats were the guide). The first cut
+  stood 9 cm over the shoulders and went up to the neck at its full width. Now the shoulders slope down from the hood, the chest is 3 to 4 cm off the
+  skin and the skirt widens from the waist. Its last step (`lay_on`) evens the hanging cloth over the shoulders and chest and keeps it 2 cm off the
+  player's own skin (`FusedBody.asset`), so the crease before the arm is cloth too.
+- The cuffs end at the stem of the thumb, where the hoodie's do (owner: "make the cuff of the sleeves rest at the same point as the hoodie"), and are
+  wider in front there, so the thumb is inside.
 - The hood lies close on the head, with a soft point on top, and the face fills its opening, as in the owner's own drawing. The first one stood off the
   head ("it looks bad way too big hovering over the head"); `HoodedCloakMeshTests` holds it within 11 cm. From level with the middle of the head the
   cloth falls to the shoulders, and its lower edge lies over the seam there; in front that edge is sunk in the robe, or it stood off it in dark slits.
