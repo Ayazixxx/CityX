@@ -35,7 +35,7 @@ namespace CityX.Weapons
         /// <summary>The caster's chest, the point a blow is aimed at, as a share of the body's height.</summary>
         public const float ChestShare = 0.6f;
 
-        /// <summary>Its health at rank 1, before the rank's share: what an AK takes most of a second to burn through, two and a half players.</summary>
+        /// <summary>Its health at rank 1, before the rank's share: what an AK takes a second to burn through, two and a half players.</summary>
         public const float BaseHealth = 250.0f;
 
         /// <summary>What each rank past the first adds to its health, as a share.</summary>

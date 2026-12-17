@@ -182,7 +182,7 @@ namespace CityX.UI
                     "/skills reset forgets everything but vaulting and gives the points back; /skills all learns everything; " +
                     "/skills new is a brand new character's (vaulting and one point)";
                 case "mobs": return "/mobs [on|off] -- the world's own enemies, which appear at random round you (ghosts and monsters out of doors, humanoids in the buildings): off takes them away and stops them appearing; alone, says how many are alive";
-                case "spawn": return "/spawn <dummy|civilian|flyer|crimsonclaw|shoota|swordsman|crazyguy|squirrelboy|hobo|hobopole|hobobottle|hobochain|hobomachete|hoboplank|wraith|giant|radio|heatpress|mustang|book|ammo|rifleammo|shells|rockets|" +
+                case "spawn": return "/spawn <dummy|civilian|flyer|crimsonclaw|shoota|swordsman|crazyguy|squirrelboy|hobo|hobopole|hobobottle|hobochain|hobomachete|hoboplank|phantom|giant|radio|heatpress|mustang|book|ammo|rifleammo|shells|rockets|" +
                     "any item /equip takes> [how many, up to 30]";
                 case "car": return "/car pose -- logs the nearest car's seat positions (drag them in the Editor to nudge)";
                 case "celshade": return "/celshade [on|off] -- the cel look (cel-shaded light and thick black lines) on or off";
@@ -190,7 +190,7 @@ namespace CityX.UI
                 case "outlines": return "/outlines <pixels> -- the black lines' width on a screen 1080 tall (2 by default; 0 draws none)";
                 case "equip": return "/equip <bottle|cloak|coat|tshirt|bloodraven|redcamo|grapple|pistol|flamethrower|jetpack|parachute|" +
                     "knight_helmet|clawskull|3dglasses|jeans|spikesword|combatsword|knife|bostaff|chain|ak47|shotgun|rpg|laserpistol|laserrifle|cells|crowbar|machete|bat|plank|spraycan|shield|staff|firestaff|icestaff|waterstaff|lavastaff|venomstaff|flamestaff|beamstaff|" +
-                    "healstaff|froststaff|wand|magicstaff|wraithstaff|grenade|boomerang|giantboomerang|ironspiked|bow|crossbow|slingshot|gascan|flashlight|wings|darkwings|batwings>";
+                    "healstaff|froststaff|wand|magicstaff|phantomstaff|grenade|boomerang|giantboomerang|ironspiked|bow|crossbow|slingshot|gascan|flashlight|wings|darkwings|batwings>";
                 case "unequip": return "/unequip <hand_r (primary)|hand_l (secondary)|shield|legs|top|back|helmet|mask>";
                 case "home": return "/home -- teleports to your own room (a claimed one)";
                 case "furniture": return "/furniture [a piece, such as bed or dresser] -- puts one in your bag; alone, lists them";

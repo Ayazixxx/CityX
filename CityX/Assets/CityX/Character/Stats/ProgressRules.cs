@@ -164,7 +164,7 @@ namespace CityX.Character
                 }
                 foreach (string required in node.Requires)
                 {
-                    if (!has.Contains(required))
+                    if (!has.Contains(required) && !SpeciesSkills.Gives(stored.Species, reported.Level, required))
                     {
                         return $"\"{id}\" learnt without \"{required}\"";
                     }

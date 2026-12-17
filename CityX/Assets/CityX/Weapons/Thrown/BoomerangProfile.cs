@@ -67,7 +67,7 @@ namespace CityX.Weapons
 
         /// <summary>
         /// The Iron Spiked Giant Boomerang's blow (owner, 2026-11-19: "make this a very rare item and adjust the damage how you think would be best"): its
-        /// steel and spikes hit harder than the bone one's, enough that two throws drop a low-level enemy (100 health), as two rounds of the AK-47 do.
+        /// steel and spikes hit harder than the bone one's, enough that two throws drop a low-level enemy (100 health).
         /// It flies as the bone one does. Mine.
         /// </summary>
         public const float IronSpikedDamage = 50.0f;

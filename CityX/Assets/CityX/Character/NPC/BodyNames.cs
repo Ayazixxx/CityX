@@ -38,7 +38,7 @@ namespace CityX.Character
             return FromObjectName(body.gameObject.name);
         }
 
-        /// <summary>A kind's name from the name of its object: "(Clone)", "Networked" and "Summon" off, the words split apart, every hobo "Hobo".</summary>
+        /// <summary>A kind's name from the name of its object: "(Clone)", "Networked" and "Summon" off, the words split apart, every hobo "Hobo", the Wraith by the name the owner gave it since.</summary>
         public static string FromObjectName(string objectName)
         {
             string name = (objectName ?? string.Empty).Replace("(Clone)", string.Empty).Trim();
@@ -53,6 +53,10 @@ namespace CityX.Character
             if (name.StartsWith("Hobo", System.StringComparison.OrdinalIgnoreCase))
             {
                 return "Hobo";
+            }
+            if (name == nameof(Wraith))
+            {
+                return "Phantom";   // owner, 2026-12-16: "lets just rename the wraiths to phantoms"; the code and the saves keep the old word
             }
             var words = new StringBuilder();
             for (int i = 0; i < name.Length; i++)

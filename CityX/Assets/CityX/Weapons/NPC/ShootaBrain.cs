@@ -16,7 +16,7 @@ namespace CityX.Weapons
     /// THE AK-47 is the real one (AK47.prefab), mounted in his hands the way another player's copy holds it (PistolWeapon.MountCosmetic: the
     /// two-handed rifle hold, the reload motion). His rounds are hitscan from the muzzle like the player's, with a spread that grows with range,
     /// your speed and the length of the burst; a hit hurts through DamageContext as a bullet (Armor counts), cracks a window it meets, and
-    /// draws its tracer along the true path. They hurt a good deal less than the player's own AK (<see cref="DamageScale"/>).
+    /// draws its tracer along the true path. They hurt less than a player's own AK (ShootaMind.RoundDamage).
     ///
     /// IN A SESSION (2026-10-27, NetworkedShoota.prefab): the machine that spawned him runs this; every other player's machine shows a copy with
     /// this switched off (NetworkedEnemy), whose rifle flashes, cracks and throws brass at each of his shots and plays his reloads (both
@@ -27,9 +27,6 @@ namespace CityX.Weapons
     {
         [Tooltip("The gun he carries: the AK-47 prefab, mounted in his hands at spawn.")]
         public GameObject GunPrefab;
-
-        [Tooltip("His rounds hurt this share of what the player's own AK does: a fair fight, not three hits and dead.")]
-        public float DamageScale = 0.35f;
 
         [Tooltip("XP for killing him.")]
         public int XpReward = 60;
@@ -492,7 +489,7 @@ namespace CityX.Weapons
                         out int panes, out end))
                 {
                     IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
-                    float damage = _profile.Damage * DamageScale * GlassPenetration.DamageShare(panes);
+                    float damage = ShootaMind.RoundDamage * GlassPenetration.DamageShare(panes);
                     if (target != null && target.IsAlive && !ReferenceEquals(target, _vitals)
                         && DamageContext.Strike(target, damage, origin, 0.0f, DamageKind.Bullet, 0.0f, hit.point, gameObject)
                         != HitResponse.Ignored)

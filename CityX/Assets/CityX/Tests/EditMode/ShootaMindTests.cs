@@ -25,6 +25,14 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>The owner's pick of three (2026-12-06), which the guns in players' hands being lowered (2026-12-16) left as it was.</summary>
+        [Test]
+        public void ARoundOfHisHurtsLessThanOneOfAPlayersOwnAk()
+        {
+            Assert.AreEqual(17.5f, ShootaMind.RoundDamage);
+            Assert.Less(ShootaMind.RoundDamage, CityX.Weapons.FirearmProfile.AK47RoundDamage);
+        }
+
         [Test]
         public void HeOpensFireABeatAfterSeeingYouInBurstsWithPausesBetween()
         {

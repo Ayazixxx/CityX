@@ -157,15 +157,16 @@ namespace CityX.UI
                     SpawnLog("spawned a crimson claw -- it will chase and attack you");
                     return true;
 
-                case "wraith":
+                case "phantom":
+                case "wraith":   // its name until 2026-12-16
                     if (WraithPrefab == null)
                     {
-                        Log("no wraith prefab wired");
+                        Log("no phantom prefab wired");
                         return false;
                     }
                     // At its hover height already: it eases onto it over the real ground from there.
                     PutDown("wraith", WraithPrefab, where + Vector3.up * WraithDrift.HoverHeight, facing);
-                    SpawnLog("spawned a Wraith -- it floats about, and sneaks up behind whoever turns their back");
+                    SpawnLog("spawned a Phantom -- it floats about, and sneaks up behind whoever turns their back");
                     return true;
 
                 case "shoota":
@@ -556,6 +557,8 @@ namespace CityX.UI
                 case "magic_wand": return ItemRegistry.MagicWand;
                 case "magicstaff":
                 case "magic_staff": return ItemRegistry.MagicStaff;
+                case "phantomstaff":
+                case "phantom_staff":
                 case "wraithstaff":
                 case "wraith_staff": return ItemRegistry.WraithStaff;
                 case "waterstaff":

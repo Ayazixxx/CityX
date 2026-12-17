@@ -788,6 +788,10 @@ namespace CityX.UI
                     {
                         body.Append("Everyone has it.");
                     }
+                    else if (Skills.Book.IsGiven(node.Id) && !node.GoesOnBar)
+                    {
+                        body.Append("Your species knows it by itself.");
+                    }
                     else if (!node.GoesOnBar)
                     {
                         body.Append("Learnt. It has its own controls.");

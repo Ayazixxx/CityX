@@ -323,12 +323,13 @@ namespace CityX.Weapons
         /// empty). It ejects to the right and forward.
         /// </summary>
         /// <summary>
-        /// The rare guns kill a low-level enemy fast (owner, 2026-11-19: "guns like shotguns and ak47 are going to be hard to find they should kill
-        /// low level enemies very quick", "100 health is a low level enemy"): two AK rounds kill 100 health, and so does half a shotgun pattern
-        /// up close (all of it: 180). The numbers are mine.
+        /// What the rare guns do, to a player and to anybody else alike (owner, 2026-12-16: "lower the ak a bit or guns as a whole, though it shouldnt
+        /// do more damage against npcs vs players, they should be synced up", "i dont want our fight to all be like 3 seconds"). Half of what they did
+        /// since 2026-11-19, when they were for low-level enemies (100 health) alone: four AK rounds or two blasts up close for one now. Numbers mine.
         /// </summary>
-        public const float AK47RoundDamage = 50.0f;
-        public const float ShotgunPelletDamage = 20.0f;
+        public const float AK47RoundDamage = 25.0f;
+        public const float ShotgunPelletDamage = 10.0f;
+        public const float LaserRifleShotDamage = 18.0f;
 
         public static FirearmProfile AK47()
         {
@@ -394,7 +395,7 @@ namespace CityX.Weapons
         /// research how games do shotgun mechanics vs other guns and implement what you learn"; docs/SHOTGUN.md). Nine pellets a shot (PUBG's and
         /// Counter-Strike's Nova's count) in a fixed pattern, each losing damage with distance; the forend worked by hand after every shot, so
         /// about 70 shots a minute (the Nova's 68); six shells in the tube, loaded one at a time at about half a second each (the Nova's 0.5 s),
-        /// and a shot breaks the loading off. Held and aimed as a rifle. The damage (raised: see ShotgunPelletDamage), the cone and the falloff are mine.
+        /// and a shot breaks the loading off. Held and aimed as a rifle. The damage (ShotgunPelletDamage), the cone and the falloff are mine.
         /// </summary>
         public static FirearmProfile Shotgun()
         {
@@ -504,7 +505,7 @@ namespace CityX.Weapons
             laser.LaserColour = LaserRed;
             laser.MagazineSize = 40;
             laser.StartingReserveAmmo = 120;
-            laser.Damage = 36.0f;
+            laser.Damage = LaserRifleShotDamage;
             laser.Range = 150.0f;
             laser.RecoilPattern = new[]
             {
@@ -575,7 +576,7 @@ namespace CityX.Weapons
         }
 
         /// <summary>
-        /// The crossbow (docs/ARCHERY.md): one bolt, aimed and fired as a rifle, hitting hard (nearly three AK rounds) over a long flat range and
+        /// The crossbow (docs/ARCHERY.md): one bolt, aimed and fired as a rifle, hitting hard (more than three AK rounds) over a long flat range and
         /// falling on past it, then 2.5 s to span and lay the next (CrossbowSpan keys the spanning to the timer). No casing, no flash, no baked
         /// motion. The numbers are mine.
         /// </summary>

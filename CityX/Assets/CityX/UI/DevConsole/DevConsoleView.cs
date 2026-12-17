@@ -82,7 +82,7 @@ namespace CityX.UI
         [Tooltip("What /spawn hobo puts down, in HoboKinds.All's order: the owner's two hobos, each with each weapon (docs/HOBO.md).")]
         public GameObject[] HoboPrefabs = new GameObject[0];
 
-        [Tooltip("What /spawn wraith puts down -- a ghost that floats about the street; its sneaking up and its bite come later.")]
+        [Tooltip("What /spawn phantom puts down (Wraith.prefab): a ghost that floats about the street, sneaks up and bites.")]
         public GameObject WraithPrefab;
 
         [Tooltip("What /spawn giant puts down -- the player's body at the Grow spell's size, a stone-grey giant that leaps and slams the ground.")]

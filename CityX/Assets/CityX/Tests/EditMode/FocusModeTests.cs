@@ -61,7 +61,8 @@ namespace CityX.Tests
 
         [TestCase("NetworkedCrazyGuy(Clone)", "Crazy Guy")]
         [TestCase("Swordsman(Clone)", "Swordsman")]
-        [TestCase("NetworkedWraithSummon(Clone)", "Wraith")]
+        [TestCase("NetworkedWraithSummon(Clone)", "Phantom")]
+        [TestCase("Wraith(Clone)", "Phantom")]
         [TestCase("Hobo_2_Machete(Clone)", "Hobo")]
         [TestCase("hobo_1_pole", "Hobo")]
         [TestCase("SquirrelBoy", "Squirrel Boy")]

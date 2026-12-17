@@ -372,7 +372,7 @@ namespace CityX.Items
             [MagicWand] = new ItemDefinition(MagicWand, "Magic Wand", "weapon", EquipSlots.Primary, 1),
             [MagicStaff] = new ItemDefinition(MagicStaff, "Magic Staff", "weapon", EquipSlots.Primary, 1),
             // The Wraith Staff (2026-11-08, docs/WRAITH_STAFF.md): a wild Wraith's rare drop; it summons one Wraith that fights on your side.
-            [WraithStaff] = new ItemDefinition(WraithStaff, "Wraith Staff", "weapon", EquipSlots.Primary, 1),
+            [WraithStaff] = new ItemDefinition(WraithStaff, "Phantom Staff", "weapon", EquipSlots.Primary, 1),
             // The frag grenade (2026-10-29, docs/GRENADE.md): thrown with the bottle's gesture, a stack of them, the next one into the hand.
             [Grenade] = new ItemDefinition(Grenade, "Frag Grenade", "weapon", EquipSlots.Primary, GrenadeStack),
             // Semtex (2026-11-11, docs/GRENADE.md): the grenade that sticks to whatever it first touches, a body included.

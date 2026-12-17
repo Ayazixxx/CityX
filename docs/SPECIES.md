@@ -69,7 +69,7 @@ yet). Healing spells and the slow healing everybody has work on every species.
 - **What its bare claws hit goes on bleeding** (`Bleeding`): 1 health a second for 4 seconds after the last blow (mine: small, and the same at every level). Another
   blow begins the 4 seconds again; it does not bleed faster. Only a blow that got through opens one, with nothing in the hand. No armour stops it, nobody flinches
   from it, and **it never takes the last of the health** (mine), so that a kill is always somebody's blow. Players, everybody who fights as one, and civilians bleed; a
-  robot, a Wraith and the Crimson Claw do not. A wound drips, and the drips are seen by everybody: the wound goes along with a forwarded hit (`NetworkedDamage.Flags`), the
+  robot, a Phantom and the Crimson Claw do not. A wound drips, and the drips are seen by everybody: the wound goes along with a forwarded hit (`NetworkedDamage.Flags`), the
   struck player's own machine runs it, and says so with its health.
 - **Crouched, its tail is a shield** (owner: "they can be shooting an ak47 and if they hold ctrl the tail comes in front", "they would have to crouch i guess thats
   the idea"; `TailShield`): it comes round the left side in a quarter of a second and lies across the front, under a gun, both hands free,
@@ -79,11 +79,20 @@ yet). Healing spells and the slow healing everybody has work on every species.
   before it, so it is not worn down by what they stop. The walk is the crouch's. (That it blocks everything and only from the front, and every number, is mine.)
 - How it lies is `TailCoil` (plain, tested), which `TailSway` lays the bones along in place of its swing. Other players' machines know that the body is crouched already; what
   the tail took, and that it gave out, is sent (`IReplicatedAbility`, "tail-shield").
+- **It climbs from the start** (owner, 2026-12-16: "lizards start with climbing"): the Climb skill, learnt without a point. See "By level" below.
 - **Ordinary food still heals it**: there are no insects in the game to eat yet. Which ones, and where they are found, is the owner's to say.
 
-Tests: `SpeciesTraitsTests`, `RobotPlayTests`, `EaterPlayTests`, `EdiblesTests`, `LizardPlayTests`, `TailCoilTests`, `NetworkedPlayerStateSyncPlayTests.WaterThroughTheRelayHurtsAnotherPlayersRobotMore` and
+Tests: `SpeciesTraitsTests`, `RobotPlayTests`, `EaterPlayTests`, `EdiblesTests`, `LizardPlayTests`, `SpeciesSkillsTests`, `TailCoilTests`, `NetworkedPlayerStateSyncPlayTests.WaterThroughTheRelayHurtsAnotherPlayersRobotMore` and
 `.Lizard`.
 Pictures: `PhizzCanCapture.RenderTheOilCanDrink`, `EatCapture.RenderAPlastivoreEating`, `TailShieldCapture`, `SpeciesCapture.RenderTheSpeciesInTheCreator`.
+
+## By level
+
+Owner, 2026-12-16: "instead of it being a point you spend, every 10 levels or whatever, it just unlocks but itself and is available in you skillbook and if its a
+hotbar spell you can set it that way". `SpeciesSkills` lists what each species learns by itself and at what level (1: from birth); so far only the lizard's Climb.
+No point is paid, a reset neither pays it back nor takes it away, and it is not in the save: species and level say it (`SkillBook.IsGiven`). Somebody who had paid a
+point for it before has the point back. What stands above it in the skill tree (Wall Stick over Climb) can be learnt at once, and the server knows (`ProgressRules`).
+Tests: `SpeciesSkillsTests`.
 
 ## Eating
 

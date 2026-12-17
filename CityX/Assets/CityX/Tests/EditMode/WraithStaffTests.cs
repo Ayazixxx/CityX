@@ -20,19 +20,19 @@ namespace CityX.Tests
         public void ItIsAVeryRareStaff()
         {
             Assert.IsTrue(ItemRegistry.TryGet(ItemRegistry.WraithStaff, out ItemDefinition item));
-            Assert.AreEqual("Wraith Staff", item.DisplayName);
+            Assert.AreEqual("Phantom Staff", item.DisplayName, "owner, 2026-12-16: \"lets just rename the wraiths to phantoms\"");
             Assert.AreEqual(EquipSlots.Primary, item.EquipSlot);
             Assert.AreEqual(Rarity.VeryRare, ItemRarity.Of(ItemRegistry.WraithStaff));
         }
 
-        /// <summary>To try it without killing thirty-odd Wraiths: /equip wraithstaff, /spawn wraithstaff.</summary>
+        /// <summary>To try it without killing thirty-odd Wraiths: /equip phantomstaff, /spawn phantomstaff, and by its old name.</summary>
         [Test]
         public void TheConsoleKnowsItByName()
         {
             System.Reflection.MethodInfo alias = typeof(CityX.UI.DevConsoleView).GetMethod("AliasToItemId",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             Assert.IsNotNull(alias, "DevConsoleView.AliasToItemId is gone");
-            foreach (string name in new[] { "wraithstaff", "wraith_staff" })
+            foreach (string name in new[] { "phantomstaff", "phantom_staff", "wraithstaff", "wraith_staff" })
             {
                 Assert.AreEqual(ItemRegistry.WraithStaff, alias.Invoke(null, new object[] { name }), $"/equip {name}");
             }

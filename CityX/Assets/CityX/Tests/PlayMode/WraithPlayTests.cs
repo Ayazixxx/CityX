@@ -309,10 +309,10 @@ namespace CityX.Tests
             var console = Object.FindFirstObjectByType<DevConsoleView>();
             Assert.IsNotNull(console);
             Assert.IsNotNull(console.WraithPrefab, "no Wraith prefab wired to the real console (DevConsoleBuilder)");
-            console.Submit("/spawn wraith");
+            console.Submit("/spawn phantom");
             yield return null;
             var wraith = Object.FindFirstObjectByType<Wraith>();
-            Assert.IsNotNull(wraith, "/spawn wraith made no Wraith");
+            Assert.IsNotNull(wraith, "/spawn phantom made no Wraith");
             for (int i = 0; i < 60 * 3; i++)
             {
                 yield return null;

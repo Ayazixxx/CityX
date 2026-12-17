@@ -416,7 +416,7 @@ Owner: "make a basic laser pistol and then laser rifle that is like an automatic
 | | Laser pistol | Laser rifle |
 |---|---|---|
 | Fires | once a press, 5.5 a second | while held, 10 a second |
-| Damage | 24 (Glock 20) | 36 (AK-47 50) |
+| Damage | 24 (Glock 20) | 18 (AK-47 25); 36 until 2026-12-16 |
 | In a cell | 20 | 40 |
 | Kick | half the Glock's | a short climb, then nearly still |
 
@@ -424,6 +424,21 @@ They are `PistolWeapon`s like the others: `FirearmProfile.LaserColour` makes a g
 and coloured sparks where it lands; no brass). Shots are as instant as a bullet's. The models (`SourceArt/Laser/laser_model.py`, our own design)
 keep the Glock's and the AK-47's holds and part names, so those reloads play on them; two laser pistols pair as two Glocks do. The shot is
 `laser_sound.py`'s.
+
+## Update 2026-12-16: the guns lowered
+
+Owner: "lower the ak a bit or guns as a whole, though it shouldnt do more damage against npcs vs players, they should be synced up i dont see why not", and of fights: "i
+dont want our fight to all be like 3 seconds". One number for players and everybody else, as there always was; the numbers are mine:
+
+| | Was | Is | For a body of 100 health |
+|---|---|---|---|
+| AK-47 | 50 a round | **25** | 4 rounds |
+| Laser rifle | 36 | **18** | 6 shots |
+| Pump shotgun | 20 a pellet, 180 a blast | **10**, 90 | 2 blasts up close |
+| Glock, laser pistol | 20, 24 | the same | 5 shots |
+
+The crossbow, the bow, the rocket launcher and the flamethrower are as they were. The Shoota's own rounds stay at 17.5, the owner's pick for him (`ShootaMind.RoundDamage`);
+they were a share of the player's AK and would have been halved with it.
 
 ## Update 2026-12-15: headshots
 

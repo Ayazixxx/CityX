@@ -1,4 +1,6 @@
-# The Wraith Staff
+# The Phantom Staff (until 2026-12-16 the Wraith Staff)
+
+Renamed with the enemy (docs/WRAITH.md); in the code and the saves it is still `wraith_staff`. `/equip phantomstaff` or `/equip wraithstaff`.
 
 Owner, 2026-11-08, with Meshy's "Crimson Oracle Staff": "make an item called "Wraith Staff" it will be a rare drop from the wraiths like a
 3% drop chance, and it summons 1 wraith that follows you around and fights for you, when he dies you can summon another. make the red orb

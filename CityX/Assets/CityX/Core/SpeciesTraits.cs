@@ -56,6 +56,7 @@ namespace CityX.Core
         {
             "+ What your bare claws hit goes on bleeding",
             "+ Crouch, and your tail is a shield in front of you",
+            "+ Climbs walls from the start",
         };
 
         /// <summary>How many times over a blow of <paramref name="element"/> hurts <paramref name="species"/>.</summary>

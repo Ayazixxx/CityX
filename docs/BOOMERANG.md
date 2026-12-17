@@ -145,7 +145,7 @@ reasonable amount". `/equip ironspiked` (also `ironspikedboomerang`, `spikedboom
 | | |
 |---|---|
 | Item | `ironspikedgiantboomerang`, "Iron Spiked Giant Boomerang", **Very Rare** (the owner's) |
-| Blow | **50** (the bone one 30): its steel and spikes hit harder, and two throws drop a low-level enemy (100 health), as two AK-47 rounds do (`GiantBoomerangRules.IronSpikedDamage`, mine). Everything else is the bone one's: its flight, range, spin, pierce, knock-down, block, catch |
+| Blow | **50** (the bone one 30): its steel and spikes hit harder, and two throws drop a low-level enemy (100 health) (`GiantBoomerangRules.IronSpikedDamage`, mine). Everything else is the bone one's: its flight, range, spin, pierce, knock-down, block, catch |
 | Moves | Its own since 2026-11-20 (below): taken by its rope from behind the back, held out wide behind under the palm, whipped round flat, caught palm down (`GiantBoomerangItem.Model`: which one this is; `GiantBoomerangMoves.For`) |
 | Other players | Seen as itself in the air too: the throw says which giant boomerang flew (`BoomerangThrower`, the Thrown event's N: 0 wooden, 1 bone, 2 iron spiked) and their copy flies `ThrownIronSpikedGiantBoomerang.prefab` (`BoomerangThrower.IronSpikedThrownPrefab`, wired by `PlayerAbilityWiring`) |
 

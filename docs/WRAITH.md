@@ -1,4 +1,7 @@
-# The Wraith
+# The Phantom (until 2026-12-16 the Wraith)
+
+Owner, 2026-12-16: "lets just rename the wraiths to phantoms". Everywhere a player reads it, it is a Phantom, and its staff the Phantom Staff; the code, the files, the item id
+(`wraith_staff`) and the mob kind (`wraith`) keep the old word, so that nothing saved is lost. The console takes both (`/spawn phantom`, `/spawn wraith`).
 
 The first real enemy (the swordsman, the Shoota and the Crimson Claw are testers): a low-level ghost that floats about the streets, sneaks up behind a player and bites their neck. Owner,
 2026-10-26: "make a new enemy called "Wraith" its a low level enemies that dies very quickly but sneaks up on you and tries to bite you and does a lot of damage if successful".

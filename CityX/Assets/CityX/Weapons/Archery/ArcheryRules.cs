@@ -35,7 +35,7 @@ namespace CityX.Weapons
 
         public const float FullFlatRange = 60.0f;
 
-        /// <summary>Its damage at a tap and at full draw, before Firearm Damage (an AK round is 34, a pistol's 20).</summary>
+        /// <summary>Its damage at a tap and at full draw, before Firearm Damage (an AK round is 25, a pistol's 20).</summary>
         public const float TapDamage = 18.0f;
 
         public const float FullDamage = 55.0f;

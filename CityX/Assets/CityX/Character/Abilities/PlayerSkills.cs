@@ -139,7 +139,7 @@ namespace CityX.Character
             return refusal;
         }
 
-        /// <summary>Forgets every skill but vaulting and gives the points back (a respec: free for now, GAME_DESIGN.md).</summary>
+        /// <summary>Forgets every skill but vaulting and its species' own, and gives the points back (a respec: free for now, GAME_DESIGN.md).</summary>
         public int ResetAll()
         {
             int refunded = Book.ResetAll();
@@ -237,8 +237,11 @@ namespace CityX.Character
 
         // --- the save ---
 
-        /// <summary>A star the game took out of the trees (SkillCatalog.Retired) gives back the point it was learnt with; the next save no longer has it.</summary>
-        private void RefundRetired(IEnumerable<string> learnt)
+        /// <summary>
+        /// A star the game took out of the trees (SkillCatalog.Retired), or one paid for that its species knows by itself, gives back the point it
+        /// was learnt with; the next save no longer has it.
+        /// </summary>
+        private void RefundTheUnneeded(IEnumerable<string> learnt)
         {
             if (learnt == null || Vitals == null)
             {
@@ -246,7 +249,7 @@ namespace CityX.Character
             }
             foreach (string id in learnt)
             {
-                if (System.Array.IndexOf(SkillCatalog.Retired, id) >= 0)
+                if (System.Array.IndexOf(SkillCatalog.Retired, id) >= 0 || Book.IsGiven(id))
                 {
                     Vitals.SkillPoints += SkillCatalog.LearnCost;
                 }
@@ -270,9 +273,8 @@ namespace CityX.Character
             }
             else
             {
-                var book = new SkillBook();
+                var book = new SkillBook(SpeciesSkills.At(save.Species, save.Level));
                 book.SetLearnt(save.LearnedSkills);
-                RefundRetired(save.LearnedSkills);
                 var ranks = new List<KeyValuePair<string, int>>();
                 if (save.SkillRanks != null)
                 {
@@ -283,6 +285,7 @@ namespace CityX.Character
                 }
                 book.SetRanks(ranks);
                 Book = book;
+                RefundTheUnneeded(save.LearnedSkills);
                 Bar.Load(save.Hotbar);
                 for (int slot = 0; slot < Hotbar.SlotCount; slot++)
                 {
@@ -304,6 +307,7 @@ namespace CityX.Character
             }
             save.SkillsVersion = CharacterSave.CurrentSkillsVersion;
             save.LearnedSkills = new List<string>(Book.Learnt);
+            save.LearnedSkills.RemoveAll(Book.IsGiven);
             save.LearnedSkills.Sort(System.StringComparer.Ordinal);
             save.SkillRanks = new List<SkillRankEntry>();
             foreach (KeyValuePair<string, int> rank in Book.Ranks)

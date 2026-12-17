@@ -64,6 +64,8 @@ the game.)
 
 ## The rare guns raised (2026-11-19)
 
+(Halved again for everybody on 2026-12-16: docs/FIREARMS.md "The guns lowered". The times below are from before that.)
+
 Owner: "the shotgun should do more damage close up the enemies are feeling like bullet sponges, 100 health is a low level enemy", "guns like
 shotguns and ak47 are going to be hard to find they should kill low level enemies very quick". The shotgun's pellets 12 -> 20 (180 a whole
 pattern), the AK-47's round 34 -> 50 (`FirearmProfile.ShotgunPelletDamage`, `AK47RoundDamage`). Three rounds each:

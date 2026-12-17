@@ -35,9 +35,13 @@ namespace CityX.Character
         /// <summary>The ranks bought past the first, by skill (a learnt skill missing here is at rank 1).</summary>
         private readonly Dictionary<string, int> _ranks = new Dictionary<string, int>();
 
-        /// <summary>A brand new character's: only what everyone knows from the start (vaulting).</summary>
-        public SkillBook()
+        /// <summary>What its species knows by itself (SpeciesSkills): never paid for, never forgotten, never saved.</summary>
+        private readonly HashSet<string> _given;
+
+        /// <summary>A brand new character's: only what everyone knows from the start (vaulting), and what its species knows by itself.</summary>
+        public SkillBook(IEnumerable<string> given = null)
         {
+            _given = new HashSet<string>(given ?? new string[0]);
             AddKnownFromStart();
         }
 
@@ -66,6 +70,9 @@ namespace CityX.Character
             book._learnt.Remove(SkillCatalog.DoubleJump);
             return book;
         }
+
+        /// <summary>It is its species' own, not learnt with a point.</summary>
+        public bool IsGiven(string id) => id != null && _given.Contains(id);
 
         public bool Knows(string id) => id != null && _learnt.Contains(id);
 
@@ -194,14 +201,14 @@ namespace CityX.Character
             return Refusal.None;
         }
 
-        /// <summary>Forgets everything but what everyone knows from the start, ranks too, and says how many points that gives back.</summary>
+        /// <summary>Forgets everything but what everyone, or its species, knows from the start, ranks too, and says how many points that gives back.</summary>
         public int ResetAll()
         {
             int refunded = PointsInRanks;
             foreach (string id in _learnt)
             {
                 SkillNode node = SkillCatalog.Find(id);
-                if (node != null && !node.KnownFromStart)
+                if (node != null && !node.KnownFromStart && !IsGiven(id))
                 {
                     refunded += SkillCatalog.LearnCost;
                 }
@@ -214,7 +221,7 @@ namespace CityX.Character
 
         /// <summary>
         /// Replaces what is learnt with <paramref name="ids"/> (from a save). Anything the game no longer has, or that is an empty star, is dropped;
-        /// what everyone knows from the start is always there. A skill whose prerequisites are missing is kept: it was paid for. A skill no longer
+        /// what everyone, or its species, knows from the start is always there. A skill whose prerequisites are missing is kept: it was paid for. A skill no longer
         /// learnt loses its rank.
         /// </summary>
         public void SetLearnt(IEnumerable<string> ids)
@@ -250,7 +257,7 @@ namespace CityX.Character
         {
             foreach (SkillNode node in SkillCatalog.Nodes)
             {
-                if (node.KnownFromStart)
+                if (node.KnownFromStart || IsGiven(node.Id))
                 {
                     _learnt.Add(node.Id);
                 }

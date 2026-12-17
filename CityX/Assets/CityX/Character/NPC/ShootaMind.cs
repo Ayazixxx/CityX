@@ -52,6 +52,12 @@ namespace CityX.Character
 
         public const float GiveUpSeconds = 15.0f;
 
+        /// <summary>
+        /// What one of his rounds does: the owner's pick of three (2026-12-06), in a fight against a sword. A number of his own since the guns in
+        /// players' hands were lowered (2026-12-16): as a share of theirs he would have been lowered with them.
+        /// </summary>
+        public const float RoundDamage = 17.5f;
+
         /// <summary>A burst: this many rounds at least and at most, then a pause.</summary>
         public const int BurstMin = 3;
 

@@ -32,7 +32,7 @@
 - He will not run for cover again for 4 s after leaving it (no ducking at every hit); with no cover anywhere he fights on.
 - **His aim**: hitscan from the muzzle like the player's; the spread grows with range, your speed and the length of the burst
   (`ShootaMind.SpreadDegrees`: about 1.7 degrees on a standing target at 15 m, up to 9). A round that meets a window cracks it; one
-  that meets a body hurts it as a **bullet** (armour counts), at **35%** of the player's own AK (`DamageScale`: 12 a round), with blood.
+  that meets a body hurts it as a **bullet** (armour counts), **17.5** a round (`ShootaMind.RoundDamage`), with blood.
   The tracer is drawn along the true path, with the flash, the crack, the brass and the bolt.
 - **Never through a wall**: he only shoots what he can see.
 
@@ -44,7 +44,7 @@ His AK-47 falls from his hands to the street for the player to pick up with E (d
 
 Owner: "even with 80% block chance im having a hard time defeating a shoota with the combat sword ... once i get close even if ive got him
 in a "combo" he just shoots me while im hitting him", and "with 80% block chance vs a npc i feel like i should be able to have some chance
-of defeating it". The AK stays strong; his damage stays 17.5 a round (35% of the player's AK, the owner's pick of three).
+of defeating it". The AK stays strong; his damage stays 17.5 a round (the owner's pick of three; since the guns were lowered, 2026-12-16, it is 70% of a player's AK).
 
 What was wrong: a sword hit staggers him about half a second, the Combat Sword's hits come 0.55 to 0.75 s apart within a combo and about 1.2 s
 across a finisher's recovery, and he fired the instant a stagger ran out. Measured with the real sword and the real Shoota, 3 rounds went off
