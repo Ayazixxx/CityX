@@ -138,40 +138,44 @@ namespace CityX.Character
         {
             _sent = moment;
             _hasSent = true;
-            var turn = new Vector4(moment.Rotation.x, moment.Rotation.y, moment.Rotation.z, moment.Rotation.w);
             if (IsServerInitialized)
             {
-                RelayMoment(moment, turn);   // the host's own body: nobody to ask
+                RelayMoment(moment);   // the host's own body: nobody to ask
             }
             else
             {
-                SendMomentToServer(moment.Time, moment.Position, turn, moment.Scale);
+                SendMomentToServer(WordOf(moment));
             }
         }
 
-        /// <summary>The turn travels as four plain numbers: a packed quaternion arrives in steps a fast spin shows.</summary>
+        private static BodyWord WordOf(in BodyMoment moment) =>
+            new BodyWord { Time = moment.Time, Position = moment.Position, Rotation = moment.Rotation, Scale = moment.Scale };
+
         [ServerRpc(RequireOwnership = true)]
-        private void SendMomentToServer(double time, Vector3 position, Vector4 turn, Vector3 scale, Channel channel = Channel.Unreliable)
+        private void SendMomentToServer(BodyWord word, Channel channel = Channel.Unreliable)
         {
-            if (!TryRead(time, position, turn, scale, out BodyMoment moment) || !_rate.Allow(0, Time.unscaledTime))
+            if (!TryRead(word, out BodyMoment moment) || !_rate.Allow(0, Time.unscaledTime))
             {
                 return;
             }
             // The server plays the body back too: what it checks (who is near whom, who can see whom) is measured from where bodies stand.
             _playback.Add(moment);
-            RelayMoment(moment, turn);
+            RelayMoment(moment);
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void BroadcastMoment(double time, Vector3 position, Vector4 turn, Vector3 scale, Channel channel = Channel.Unreliable)
+        private void BroadcastMoment(BodyWord word, Channel channel = Channel.Unreliable)
         {
             // A host is server and client at once: its server side has taken this moment already.
-            if (IsServerInitialized || !TryRead(time, position, turn, scale, out BodyMoment moment))
+            if (IsServerInitialized || !TryRead(word, out BodyMoment moment))
             {
                 return;
             }
             _playback.Add(moment);
         }
+
+        private static bool TryRead(in BodyWord word, out BodyMoment moment) => TryRead(word.Time, word.Position,
+            new Vector4(word.Rotation.x, word.Rotation.y, word.Rotation.z, word.Rotation.w), word.Scale, out moment);
 
         /// <summary>A moment off the wire, or false for numbers no body could have: they would throw a copy out of the world or tear it.</summary>
         public static bool TryRead(double time, Vector3 position, Vector4 turn, Vector3 scale, out BodyMoment moment)

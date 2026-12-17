@@ -15,7 +15,7 @@ namespace CityX.Character
         public int MomentsThinned { get; private set; }
 
         /// <summary>Passes a moment on to everyone who sees the body, or to those near enough to want every one of them.</summary>
-        private void RelayMoment(in BodyMoment moment, Vector4 turn)
+        private void RelayMoment(in BodyMoment moment)
         {
             BodyMoment before = _heard;
             if (moment.Time > before.Time)
@@ -25,23 +25,24 @@ namespace CityX.Character
             // Where it stands is said to everyone, so that every copy comes to rest where its owner did.
             if (moment.StoodAs(before) || RelayPace.Passes(RelayPace.Fewest(this), before.Time, moment.Time, SendsPerSecond))
             {
-                BroadcastMoment(moment.Time, moment.Position, turn, moment.Scale);
+                BroadcastMoment(WordOf(moment));
                 return;
             }
             MomentsThinned++;
+            BodyWord word = WordOf(moment);
             foreach (NetworkConnection listener in Observers)
             {
                 if (listener != Owner && RelayPace.Passes(RelayPace.OneIn(this, listener), before.Time, moment.Time, SendsPerSecond))
                 {
-                    TellMoment(listener, moment.Time, moment.Position, turn, moment.Scale);
+                    TellMoment(listener, word);
                 }
             }
         }
 
         [TargetRpc(ExcludeServer = true)]
-        private void TellMoment(NetworkConnection listener, double time, Vector3 position, Vector4 turn, Vector3 scale, Channel channel = Channel.Unreliable)
+        private void TellMoment(NetworkConnection listener, BodyWord word, Channel channel = Channel.Unreliable)
         {
-            if (TryRead(time, position, turn, scale, out BodyMoment moment))
+            if (TryRead(word, out BodyMoment moment))
             {
                 _playback.Add(moment);
             }

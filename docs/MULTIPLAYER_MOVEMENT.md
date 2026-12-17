@@ -130,6 +130,12 @@ once and then one every two seconds (`SessionRelay.Answers`), its questions abou
 (`CharacterServer`, which read the player's file for each on the game's own thread), a broken pane with numbers that are none is refused, and a save reads the
 account's file once, not twice. None of it changes what is sent: builds from before and after play together.
 
+## What a word of movement is (2026-12-17)
+
+`BodyWord`: the moment, the place, the turn, the size. It was four parts sent whole, 48 bytes; it is 29. The size is sent only for a body that is not its
+own (a spell). The turn travels in 64 bits: at most a thousandth of a degree out, and evenly so through a fast spin (`BodyWordTests`). FishNet's own
+packing is 32 bits, which a spin shows as steps. A shot does not use the turn: its line is sent by itself.
+
 ## 5. Far bodies (2026-12-03)
 
 The server passes all of a body's movement on to the players within 30 m of it, every second word to those up to 60 m off and every fourth
@@ -139,9 +145,9 @@ everyone: where a body stands, a state that changes a flag, every one-shot. The 
 moments; told less often, its delay settles some 10 ms longer at half the pace and 35 ms at a quarter (the same script). The server itself
 hears everything.
 
-A moving body is about 3.5 KB a second (50 bytes of movement 60 times, some 25 of animation 20 times). For 20 players who all move, 4 of the
-others within 30 m of each, 6 up to 60 m and 9 beyond: each receives about 33 KB a second where it was 67, and the server sends about 0.65 MB a
-second where it was 1.3. Counted, not measured.
+A moving body is about 2.3 KB a second (31 bytes of movement 60 times, some 25 of animation 20 times). For 20 players who all move, 4 of the
+others within 30 m of each, 6 up to 60 m and 9 beyond: each receives about 22 KB a second where it was 67 before any of this, and the server sends
+about 0.45 MB a second where it was 1.3. Counted, not measured.
 
 ## 6. A bad line (2026-12-03)
 
@@ -174,7 +180,6 @@ holds up the rest.
 
 ## Not done yet
 
-- **A moving body near by is still about 3.5 KB a second, uncompressed.**
 - Two real machines have only been tried once, before these fixes; the delays and the saving above are worked out, not measured there.
 
 ## Tests
