@@ -81,7 +81,8 @@ bit". The shared rule (`UnderCoat`) draws a shirt under a coat only in the coat'
 Owner, 2026-11-24, of jeans through the coat's back at the seat: "fix the jeans clipping through the brown coat". At rest the jeans' seat stood
 up to 4.5 cm out through the back. Under the Brown or Black Coat every pair of trousers (`UnderCoat.TrousersUnderClose`, applied by
 `SkinnedGarmentCombiner`) is pushed 2 cm behind the coat's cloth wherever the cloth lies over it: in front behind the panels (`PanelsInFront`),
-behind in front of the back (`PanelsBehind`, the outermost-back map). Below the hem nothing moves. `UnderCoatTests` checks every Legs item;
+behind in front of the back (`PanelsBehind`, the outermost-back map), and since 2026-12-17 at the sides (`PanelsBeside`, the sleeves taken off: a
+patch of jeans showed on the outside of the thigh). Below the hem nothing moves. `UnderCoatTests` checks every Legs item;
 `LongCoatCapture.RenderThePlayerInTheBrownCoatOverJeans` renders it.
 
 ## The Black Coat

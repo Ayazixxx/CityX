@@ -128,10 +128,12 @@ namespace CityX.Wearables
             {
                 close = Object.Instantiate(trousers);
                 close.name = trousers.name + " (under a close coat)";
-                ClothGrid front = PanelsInFront(coat), back = PanelsBehind(coat);
+                ClothGrid front = PanelsInFront(coat), back = PanelsBehind(coat), left = PanelsBeside(coat, -1.0f), right = PanelsBeside(coat, 1.0f);
                 Vector3[] points = close.vertices;
                 for (int i = 0; i < points.Length; i++)
                 {
+                    float side = points[i].x < 0.0f ? -1.0f : 1.0f;
+                    points[i] = FromBeside(Covered(FromBeside(points[i], side), side < 0.0f ? left : right, -1.0f), side);
                     points[i] = points[i].z >= 0.0f ? Covered(points[i], front, -1.0f) : Covered(points[i], back, 1.0f);
                 }
                 close.vertices = points;
@@ -167,6 +169,45 @@ namespace CityX.Wearables
             }
             float most = innermost + inward * TrousersBehindTheCoat;
             return (point.z - most) * inward < 0.0f ? new Vector3(point.x, point.y, most) : point;
+        }
+
+        /// <summary>A point as seen from the body's left (-1) or right (1) side: how far forward it is, its height, how far out; the same again turns it back.</summary>
+        private static Vector3 FromBeside(Vector3 point, float side) => new Vector3(point.z * side, point.y, point.x * side);
+
+        /// <summary>
+        /// The coat's left (-1) or right (1) side seen from there (<see cref="FromBeside"/>), its sleeves taken off: for each cell it covers, how far out
+        /// its cloth is. The outside of a thigh stood out through it, where it lies behind no panel and in front of no back.
+        /// </summary>
+        public static ClothGrid PanelsBeside(Mesh coat, float side)
+        {
+            Vector3[] points = coat.vertices;
+            for (int i = 0; i < points.Length; i++)
+            {
+                points[i] = FromBeside(points[i], side);
+            }
+            BoneWeight[] weights = coat.boneWeights;
+            ClothGrid depth = ClothGrid.Over(points, CoverCell);
+            int[] triangles = coat.triangles;
+            for (int t = 0; t + 2 < triangles.Length; t += 3)
+            {
+                int i = triangles[t], j = triangles[t + 1], k = triangles[t + 2];
+                if (points[i].z > 0.0f && points[j].z > 0.0f && points[k].z > 0.0f && !OnASleeve(weights[i]) && !OnASleeve(weights[j]) && !OnASleeve(weights[k]))
+                {
+                    Rasterize(points[i], points[j], points[k], depth, smallest: false);
+                }
+            }
+            return depth;
+        }
+
+        private static bool OnASleeve(BoneWeight weight)
+        {
+            int bone = weight.boneIndex0;
+            if (bone >= SkinnedGarment.Bones.Length)
+            {
+                return false;
+            }
+            HumanBodyBones on = SkinnedGarment.Bones[bone];
+            return on >= HumanBodyBones.LeftShoulder && on <= HumanBodyBones.RightHand;
         }
 
         /// <summary>The coat's back half seen from behind: for each cell (x, y) it covers, how far back its innermost layer is (the largest z).</summary>

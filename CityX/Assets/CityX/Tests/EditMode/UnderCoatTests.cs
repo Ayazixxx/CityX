@@ -112,6 +112,8 @@ namespace CityX.Tests
             Mesh coat = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Wearables/BrownCoat.prefab").GetComponent<SkinnedGarment>().GarmentMesh;
             ClothGrid front = UnderCoat.PanelsInFront(coat), back = UnderCoat.PanelsBehind(coat);
             Assert.Greater(back.Count, 1000, "the coat covers nothing of the back");
+            ClothGrid left = UnderCoat.PanelsBeside(coat, -1.0f), right = UnderCoat.PanelsBeside(coat, 1.0f);
+            Assert.Greater(Mathf.Min(left.Count, right.Count), 1000, "the coat covers nothing of a side");
             int checkedTrousers = 0;
             foreach (Character.Inventory.ItemPrefabEntry entry in CityX.CharacterEditor.NetworkedPlayerWiring.ItemPrefabEntries(definition =>
                          definition.EquipSlot == EquipSlots.Legs))
@@ -136,6 +138,12 @@ namespace CityX.Tests
                     if (after[i].z < 0.0f && back.TryGet(x, y, out float cloth))
                     {
                         Assert.GreaterOrEqual(after[i].z, cloth + UnderCoat.TrousersBehindTheCoat - 1e-4f, $"{entry.ItemId} come out through the coat's back at {after[i]}");
+                    }
+                    float side = after[i].x < 0.0f ? -1.0f : 1.0f;
+                    int ahead = Mathf.FloorToInt(after[i].z * side / UnderCoat.CoverCell);
+                    if ((side < 0.0f ? left : right).TryGet(ahead, y, out float seam))
+                    {
+                        Assert.LessOrEqual(after[i].x * side, seam - 0.01f, $"{entry.ItemId} come out through the coat's side at {after[i]}");
                     }
                     if (after[i] != before[i])
                     {
