@@ -30,6 +30,9 @@ namespace CityX.Core
             }
         }
 
+        /// <summary>The picture under <paramref name="key"/> is not the one reported any more (painted over): shown again.</summary>
+        public static void Unhide(string key) => Hidden.Remove(key);
+
         /// <summary>For tests.</summary>
         public static void Clear() => Hidden.Clear();
     }

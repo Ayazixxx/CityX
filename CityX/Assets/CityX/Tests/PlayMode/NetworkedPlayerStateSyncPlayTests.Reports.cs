@@ -136,6 +136,9 @@ namespace CityX.Tests
             int piece = GraffitiWall.IdFor(wall, Vector3.back);
             Assert.IsFalse(GraffitiWall.Find(piece).gameObject.activeSelf, "the reporter still sees the picture they reported");
             Assert.IsTrue(Core.HiddenPictures.Has(Core.HiddenPictures.Graffiti(piece)));
+            paint.Stroke(new Vector2(128.0f, 40.0f), new Vector2(128.0f, 216.0f), 10.0f, Color.blue);
+            GraffitiWall.Put(new GraffitiPiece { Id = piece, Centre = wall, Normal = Vector3.back, Size = GraffitiWall.PieceSize, Paint = paint.Encode() });
+            Assert.IsTrue(GraffitiWall.Find(piece).gameObject.activeSelf, "a piece painted over the reported one is hidden too");
             Core.HiddenPictures.Clear();
             GraffitiWall.Clear();
             StopReporting(view);

@@ -44,6 +44,11 @@ namespace CityX.Character
             {
                 return false;
             }
+            string reported = CityX.Core.HiddenPictures.Graffiti(piece.Id);
+            if (Piece.Paint != null && !System.MemoryExtensions.SequenceEqual(new System.ReadOnlySpan<byte>(Piece.Paint), new System.ReadOnlySpan<byte>(piece.Paint)))
+            {
+                CityX.Core.HiddenPictures.Unhide(reported);   // painted over: what is there now is not what this player reported
+            }
             Piece = piece;
             Vector3 normal = piece.Normal.normalized;
             GraffitiWall.AcrossOf(normal, out Vector3 up);
@@ -51,7 +56,7 @@ namespace CityX.Character
             transform.SetPositionAndRotation(piece.Centre + normal * GraffitiWall.Proud, Quaternion.LookRotation(-normal, up));
             transform.localScale = new Vector3(piece.Size, piece.Size, 1.0f);
             Upload(_scratch.Pixels, "Graffiti" + piece.Id);
-            gameObject.SetActive(!CityX.Core.HiddenPictures.Has(CityX.Core.HiddenPictures.Graffiti(piece.Id)));   // (one this player reported is not drawn for them)
+            gameObject.SetActive(!CityX.Core.HiddenPictures.Has(reported));   // (one this player reported is not drawn for them)
             return true;
         }
 
