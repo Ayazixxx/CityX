@@ -18,11 +18,11 @@ namespace CityX.Core
         public static readonly FacePart[] All =
         {
             new FacePart(None, "NONE"),
-            new FacePart(Slits, "SLITS", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian),   // (a cyclops's head is all eye)
-            new FacePart(Sliced, "SLICED", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian),
-            new FacePart(HumanFlat, "FLAT", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian),
-            new FacePart(HumanLow, "LOW", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian),
-            new FacePart(Human, "HUMAN", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian),
+            new FacePart(Slits, "SLITS", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian, Species.Phantom),   // (a cyclops's head is all eye)
+            new FacePart(Sliced, "SLICED", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian, Species.Phantom),
+            new FacePart(HumanFlat, "FLAT", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian, Species.Phantom),
+            new FacePart(HumanLow, "LOW", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian, Species.Phantom),
+            new FacePart(Human, "HUMAN", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian, Species.Phantom),
         };
 
         /// <summary>How far down or up the head a nose can be slid, degrees from where it is first put.</summary>

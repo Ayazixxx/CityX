@@ -603,6 +603,27 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>A Phantom is one on the copy another player sees (docs/SPECIES.md): no legs, and its tail of wisps swung and drawn as on its own machine.</summary>
+        [UnityTest]
+        public IEnumerator APhantomsTailOfWispsShowsOnAnotherPlayersCopy()
+        {
+#if UNITY_EDITOR
+            PlaySession.Begin(new CharacterSave { Name = "Tester", Species = Species.Phantom }, false);
+            yield return StartTwoPlayers();
+
+            GameObject copy = _aOnB.gameObject;
+            yield return WaitUntil(() => SpeciesBody.Of(copy) == Species.Phantom, "the species to arrive on player A's copy");
+            SkinnedMeshRenderer tail = SpeciesBody.On(copy).Parts;
+            Assert.IsNotNull(tail, "the copy is a Phantom without its tail");
+            Assert.IsNotNull(tail.GetComponent<TailSway>(), "nothing swings the copy's tail");
+            Assert.IsTrue(tail.sharedMaterial.IsKeywordEnabled(SpeciesBody.WispKeyword), "the copy's tail is not waved and worn away");
+            Assert.IsFalse(BodySurface.Skin(copy.transform).sharedMaterial.IsKeywordEnabled(SpeciesBody.WispKeyword));
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator TheColourOfACyclopssEyeShowsOnAnotherPlayersCopy()
         {

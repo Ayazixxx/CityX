@@ -15,6 +15,7 @@ same day a robot: "our playermodel but the joints and limbs are connected with r
 | Robot | smooth shells and joints round a thin dark core, our own hands | shiny bare metal, darker joints |
 | Cyclops | an eyeball for a head, held by veins; bare muscles, slimy | red all over, a white eye, its iris blue or the colour picked |
 | Cactarian | a ribbed cactus the size of a human: grooves between its ribs under the paint, clusters of spines all over, the head too (none under an eye or a mouth, a hat or clothes) | cactus green, pale spines |
+| Phantom | no legs: the trunk runs on into a tail of wisps that thins away to nothing (`PHANTOM.md`); trousers and shoes are worn and not drawn | pale all over, the tail a little bluer to its tip |
 | Angel, demon | greyed in the list: COMING SOON | |
 
 A cyclops's head is all eye: no mouth and no other eyes fit it. None of the others comes with a face: the player gives it premade eyes and a mouth (`FACE_PARTS.md`; the grin is for humans and lizard people only), or draws one, as on a human.
@@ -30,7 +31,7 @@ A cyclops's head is all eye: no mouth and no other eyes fit it. None of the othe
   skin hold for every species. Each triangle of the robot's shells knows which of the skin's it lies by and goes with it (`BodyCover.CutParts`).
 - **Whoever keeps the whole skin by** (what clothes cut, a cape, the cloak) is told when it changes: `IKeepsWholeSkin`. A cape and a pack's straps
   are fitted to the human shape on a robot (`SpeciesBody.ShapeOf`): its own skin is only the core.
-- **The files** are `Character/Resources/Species`, made by `SourceArt/LizardPerson`, `RobotPerson`, `CyclopsPerson` and `CactarianPerson` (their READMEs). They name our body's points and
+- **The files** are `Character/Resources/Species`, made by `SourceArt/LizardPerson`, `RobotPerson`, `CyclopsPerson`, `CactarianPerson` and `PhantomPerson` (their READMEs). They name our body's points and
   triangles by number: after a change to `FusedBody.asset` all three have to be made again, or the game says so and shows a human.
 - **A human** has no file of points: only a picture under the paint, the soft lines of chest, belly, collarbones, back and limbs (`SourceArt/HumanSkin`,
   owner 2026-12-17), put on by `SpeciesBody.Wear` without the component. No point moves, so clothes fit as they did.
@@ -164,4 +165,5 @@ ReDraw has no SPECIES page: what somebody is was settled when they were made (my
 - Nobody in the city is a lizard person, a robot or a cyclops.
 - A cyclops's iris is blue until its player picks another colour on the FACE tab's EYES page (PUPIL COLOUR, `FACE_PARTS.md`).
 - A cyclops can have hair or a beard, as anybody can; nothing was made to suit it.
+- A Phantom can do nothing of its own yet either (floating and phasing are the owner's plan), and moves as a human does: `PHANTOM.md`.
 - A Cactarian can do nothing of its own yet (its bleeding punches, its touch and its charge, its healing by water are the owner's plan; abilities are paused), and has no flowers yet. Its spines stand through hair and a beard. `SourceArt/CactarianPerson/README.md`.

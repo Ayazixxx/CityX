@@ -13,6 +13,8 @@ namespace CityX.Wearables
 
         public override string ItemId => _itemId;
 
+        protected override bool OnTheLegs => true;
+
         /// <summary>Makes this pair the given item (each colour's builder).</summary>
         public void SetItemId(string itemId) => _itemId = itemId;
     }

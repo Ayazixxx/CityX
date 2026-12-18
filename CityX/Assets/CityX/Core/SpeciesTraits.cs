@@ -80,6 +80,9 @@ namespace CityX.Core
         /// <summary>Whether it holds its tail before it as a shield when it crouches (TailShield).</summary>
         public static bool ShieldsWithItsTail(string species) => species == Species.Lizard;
 
+        /// <summary>Whether it has legs for trousers and shoes to be on: a Phantom has a tail of wisps there.</summary>
+        public static bool HasLegs(string species) => species != Species.Phantom;
+
         /// <summary>Whether swallowing <paramref name="nourishment"/> heals it.</summary>
         public static bool IsHealedBy(string species, Nourishment nourishment)
         {

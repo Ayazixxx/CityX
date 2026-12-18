@@ -160,6 +160,11 @@ namespace CityX.Wearables
             {
                 return;
             }
+            _wornBy = player;
+            if (OnTheLegs && !(_legWear ??= new LegWear(DressAgain)).PutOn(player))
+            {
+                return;   // worn, and not drawn: there are no legs for it to be on
+            }
 
             // Shared by every worn garment, not built per-item -- see
             // SkinnedGarmentCombiner's own class comment: a real GPU skin
@@ -218,9 +223,29 @@ namespace CityX.Wearables
 
         private Animator _wearer, _tuckedUnder;
 
+        /// <summary>Worn on the legs (trousers): not drawn on a body that has none (LegWear).</summary>
+        protected virtual bool OnTheLegs => false;
+
+        private LegWear _legWear;
+        private GameObject _wornBy;
+
+        /// <summary>The body under it has become another species: on it again, as that one wears it.</summary>
+        private void DressAgain()
+        {
+            GameObject body = _wornBy;
+            TakeOff();
+            PutOn(body);
+        }
+
+        private void OnDestroy()
+        {
+            _legWear?.TakenOff();
+        }
+
         /// <summary>What this garment hid of the body drawn again (WornBodyCover) and the worn skin unregistered.</summary>
         private void TakeOff()
         {
+            _legWear?.TakenOff();
             OnUnequipped();
             if (_tuckedUnder != null)
             {

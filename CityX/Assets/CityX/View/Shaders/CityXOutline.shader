@@ -12,6 +12,8 @@
 // A line is as wide on screen near as far, and on any screen (its width is given for a picture 1080 pixels tall and scaled to this one); the
 // lines fade away into the distance (_CityXOutlineFade), so the far city is not a black mesh. Set by CelShading.cs; with CITYX_TOON off, or a
 // strength of 0, the picture is handed back untouched.
+// A thing that thins away to nothing (a Phantom's tail, CityXWisp.hlsl) writes beside its normals how much lighter the lines round it are
+// drawn, so they thin away with it. Everything else writes 0 there.
 Shader "CityX/Outline"
 {
     SubShader
@@ -41,6 +43,15 @@ Shader "CityX/Outline"
             float4 _CityXOutlineColor;   // rgb: the lines' colour
 
             static const float ReferenceHeight = 1080.0;
+
+            // How much lighter a line is drawn here (CityXWisp.hlsl). A picture that keeps nothing beside its normals reads 1: nothing written.
+            static const float UnlinedMost = 0.9;
+
+            half Unlined(float2 at)
+            {
+                half written = SAMPLE_TEXTURE2D_X(_CameraNormalsTexture, sampler_CameraNormalsTexture, UnityStereoTransformScreenSpaceTex(at)).a;
+                return written > UnlinedMost + 0.05 ? 0.0 : saturate(written / UnlinedMost);
+            }
 
             // Nothing drawn there: the sky.
             bool IsSky(float rawDepth)
@@ -73,9 +84,11 @@ Shader "CityX/Outline"
                 bool sky = IsSky(rawC);
                 float qC = 1.0 / LinearEyeDepth(rawC, _ZBufferParams);
                 float nearest = qC;
+                half unlined = Unlined(uv);
                 [unroll] for (int i = 0; i < 4; i++)
                 {
                     float2 at = uv + offsets[i] * _ScreenSize.zw;
+                    unlined = max(unlined, Unlined(at));
                     float raw = SampleSceneDepth(at);
                     sky = sky || IsSky(raw);
                     q[i] = 1.0 / LinearEyeDepth(raw, _ZBufferParams);
@@ -101,7 +114,7 @@ Shader "CityX/Outline"
 
                 float nearestMetres = 1.0 / max(nearest, 1e-6);
                 float fade = 1.0 - smoothstep(_CityXOutlineFade.x, _CityXOutlineFade.y, nearestMetres);
-                float ink = max(outline, fold) * fade * saturate(_CityXOutline.w);
+                float ink = max(outline, fold) * fade * saturate(_CityXOutline.w) * (1.0 - unlined);
                 return half4(lerp(scene.rgb, _CityXOutlineColor.rgb, ink), scene.a);
             #endif
             }

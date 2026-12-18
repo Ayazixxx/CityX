@@ -18,7 +18,8 @@ namespace CityX.Character
     /// A body shown as its species (owner, 2026-12-15: "make the species select in the creator with the lizard people, humans, and plastivores"):
     /// a human is the body as it is built, a Plastivore the same one starved to its bones, a lizard person the same one with pointed
     /// fingertips, scales under its paint and a tail, a robot metal shells and joints round the same one drawn in to a thin core, a cyclops bare
-    /// slimy meat with an eyeball for a head (EyeBall), a Cactarian a ribbed cactus with spines all over it (HeadSpines has its head's). Put on whatever
+    /// slimy meat with an eyeball for a head (EyeBall), a Cactarian a ribbed cactus with spines all over it (HeadSpines has its head's), a Phantom the same one
+    /// with a tail of wisps for legs. Put on whatever
     /// shows a character: the one played, another player's copy, the belt's figures, the creator's. Sits on the skin, which every one of those has.
     /// </summary>
     [DisallowMultipleComponent]
@@ -27,11 +28,16 @@ namespace CityX.Character
         public const string ScalesKeyword = "_CITYX_SCALES";
         public const string ScalesProperty = "_ScalesMap";
 
+        /// <summary>A Phantom's tail is drawn by the body's own shader with its wisps waved, thinning away to nothing (CityXWisp.hlsl).</summary>
+        public const string WispKeyword = "_CITYX_WISP";
+        private const string CutKeyword = "_ALPHATEST_ON";
+
         private const string LizardResource = "Species/LizardBody";
         private const string RobotResource = "Species/RobotBody";
         private const string CyclopsResource = "Species/CyclopsBody";
         private const string PlastivoreResource = "Species/PlastivoreBody";
         private const string CactarianResource = "Species/CactarianBody";
+        private const string PhantomResource = "Species/PhantomBody";
         private const string ScalesResource = "Species/LizardScales";
         private const string FleshResource = "Species/CyclopsFlesh";
         private const string BonesResource = "Species/PlastivoreBones";
@@ -47,12 +53,16 @@ namespace CityX.Character
         [SerializeField, HideInInspector] private Mesh _built;
         [SerializeField, HideInInspector] private SkinnedMeshRenderer _skin;
         [SerializeField, HideInInspector] private SkinnedMeshRenderer _parts;
+        [SerializeField, HideInInspector] private SkinnedMeshRenderer _thinning;
 
         /// <summary>The skins made for a species, one for each body mesh, shared by every body of it.</summary>
         private static readonly Dictionary<(Mesh Built, string Species), Mesh> Skins = new Dictionary<(Mesh, string), Mesh>();
 
         /// <summary>The parts' meshes, one for each species that has any.</summary>
         private static readonly Dictionary<string, Mesh> PartMeshes = new Dictionary<string, Mesh>();
+
+        /// <summary>A body has just become another species: what is worn on it that the new one has no place for sees to itself (trousers and shoes on a Phantom).</summary>
+        public static event System.Action<GameObject> Became;
 
         public string Kind => _species;
 
@@ -85,6 +95,7 @@ namespace CityX.Character
                 case Species.Cyclops: return CyclopsResource;
                 case Species.Plastivore: return PlastivoreResource;
                 case Species.Cactarian: return CactarianResource;
+                case Species.Phantom: return PhantomResource;
                 default: return null;
             }
         }
@@ -193,6 +204,7 @@ namespace CityX.Character
                     keeper.SkinBecame(whole);
                 }
             }
+            Became?.Invoke(body.gameObject);
         }
 
         /// <summary>Everything worn that keeps the whole skin by, what sits on the skin itself first: the others drew over what that left.</summary>
@@ -316,6 +328,14 @@ namespace CityX.Character
             {
                 DrawNoLinesOn(_parts.material);
             }
+            if (_species == Species.Phantom)
+            {
+                DrawAsWisps(_parts.material, thinning: false);
+                _thinning = Instantiate(_parts, holder.transform.parent);   // (its mesh, bones and paint; made before anything else is put on the holder)
+                _thinning.name = BodySurface.ThinningName;
+                _thinning.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                DrawAsWisps(_thinning.material, thinning: true);
+            }
 
             if (own == 0)
             {
@@ -334,6 +354,27 @@ namespace CityX.Character
             material.SetShaderPassEnabled("DepthOnly", false);
         }
 
+        /// <summary>
+        /// The body's material as a Phantom's tail wears it (CityXWisp.hlsl): its wisps waved, and thinning away to nothing. Two draw the one
+        /// mesh. The solid one draws what is still whole, among the solid things, under the game's black lines, which it has run on down the
+        /// tail and thin away with it; the cut is that, and its shadow's. The <paramref name="thinning"/> one draws the rest with the
+        /// see-through things, after the lines, and marks no depth: where the tail is thin its layers lie over each other, as smoke's do.
+        /// </summary>
+        public static void DrawAsWisps(Material material, bool thinning)
+        {
+            material.EnableKeyword(WispKeyword);
+            if (!thinning)
+            {
+                material.EnableKeyword(CutKeyword);
+                material.SetShaderPassEnabled("DepthOnly", false);   // (where only depth is asked for, a tail that is half not there is better left out)
+                return;
+            }
+            SeeThroughMaterial.Apply(material, additive: false);
+            material.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+            material.SetOverrideTag("RenderType", "Transparent");
+            DrawNoLinesOn(material);
+        }
+
         private void LoseParts()
         {
             if (_parts == null)
@@ -346,6 +387,11 @@ namespace CityX.Character
             }
             Remove(_parts.gameObject);
             _parts = null;
+            if (_thinning != null)
+            {
+                Remove(_thinning.gameObject);
+                _thinning = null;
+            }
         }
 
         /// <summary>

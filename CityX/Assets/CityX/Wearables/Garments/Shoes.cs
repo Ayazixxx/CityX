@@ -25,6 +25,8 @@ namespace CityX.Wearables
         public int HiddenFromBodyTriangles;
 
         private SkinnedMeshRenderer _bodySkin;
+        private LegWear _legWear;
+        private GameObject _wornBy;
 
         protected override string ItemId => _itemId;
 
@@ -88,7 +90,16 @@ namespace CityX.Wearables
             transform.localRotation = Quaternion.identity;
             Hang(_left, animator.GetBoneTransform(HumanBodyBones.LeftFoot));
             Hang(_right, animator.GetBoneTransform(HumanBodyBones.RightFoot));
-            if (HiddenBodyTriangles == null || HiddenBodyTriangles.Length == 0)
+            _wornBy = body;
+            bool feet = (_legWear ??= new LegWear(DressAgain)).PutOn(body);   // (worn, and not drawn, on a body that has none)
+            foreach (Transform shoe in new[] { _left, _right })
+            {
+                if (shoe != null)
+                {
+                    shoe.gameObject.SetActive(feet);
+                }
+            }
+            if (!feet || HiddenBodyTriangles == null || HiddenBodyTriangles.Length == 0)
             {
                 return;
             }
@@ -112,9 +123,18 @@ namespace CityX.Wearables
             shoe.localScale = Vector3.one;
         }
 
+        /// <summary>The body under them has become another species: on it again, as that one wears them.</summary>
+        private void DressAgain()
+        {
+            GameObject body = _wornBy;
+            TakeOff();
+            PutOn(body);
+        }
+
         /// <summary>The feet drawn again.</summary>
         private void TakeOff()
         {
+            _legWear?.TakenOff();
             WornBodyCover.Show(_bodySkin, this);
             _bodySkin = null;
         }

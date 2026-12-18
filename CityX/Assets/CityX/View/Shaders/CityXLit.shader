@@ -127,6 +127,7 @@ Shader "CityX/Lit"
             // Shader Stages
             #pragma vertex CityXLitPassVertex
             #pragma shader_feature_local _CITYX_HAIR
+            #pragma shader_feature_local _CITYX_WISP
             #pragma fragment LitPassFragment
 
             // -------------------------------------
@@ -212,6 +213,31 @@ Shader "CityX/Lit"
                     #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) half3 shName : TEXCOORD##index; float2 scalesPlace : TEXCOORD11
                 #endif
                 #define UniversalFragmentPBR(inputData, surfaceData) CityXScaledFragment(input.scalesPlace, inputData, surfaceData)
+            #elif defined(_CITYX_WISP)
+                #include "CityXWisp.hlsl"
+                // A Phantom's tail (it has no scales): how far along its wisp a point is, and the wisp's place in the beat, ride along the same
+                // way, and the light is laid on a surface as solid as the tail is there, less in its middle than at its edges.
+                #undef DECLARE_LIGHTMAP_OR_SH
+                #if defined(LIGHTMAP_ON)
+                    #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) float2 lmName : TEXCOORD##index; float2 farAndBeat : TEXCOORD11
+                #else
+                    #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) half3 shName : TEXCOORD##index; float2 farAndBeat : TEXCOORD11
+                #endif
+                half4 CityXWispFragment(float2 paint, float2 farAndBeat, InputData inputData, SurfaceData surfaceData)
+                {
+                    half left;
+                    half whole = CityXWispWhole(paint, farAndBeat, left);
+                #if defined(_SURFACE_TYPE_TRANSPARENT)
+                    // The see-through material: all but what is still solid, which the solid one has drawn already, under the game's lines.
+                    clip(CITYX_WISP_SOLID - whole);
+                    surfaceData.alpha = CityXWispSeen(whole, left, 1.0 - saturate(dot(inputData.normalWS, inputData.viewDirectionWS)));
+                    clip(surfaceData.alpha - CITYX_WISP_NOTHING);
+                #else
+                    clip(whole - CITYX_WISP_SOLID);
+                #endif
+                    return CityXLitFragment(inputData, surfaceData);
+                }
+                #define UniversalFragmentPBR(inputData, surfaceData) CityXWispFragment(input.uv, input.farAndBeat, inputData, surfaceData)
             #else
                 #define UniversalFragmentPBR CityXLitFragment
             #endif
@@ -219,14 +245,17 @@ Shader "CityX/Lit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #undef InitializeStandardLitSurfaceData
             #include "CityXHairPush.hlsl"
+            #include "CityXWisp.hlsl"
 
-            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), then URP's own.
+            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's wisps waved (CityXWisp.hlsl), then URP's own.
             Varyings CityXLitPassVertex(Attributes input)
             {
-                input.positionOS.xyz = CityXHairPushObject(input.positionOS.xyz);
+                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), input.staticLightmapUV);
                 Varyings output = LitPassVertex(input);
             #if defined(_CITYX_SCALES)
                 output.scalesPlace = CityXScalesPlace(input.texcoord, input.staticLightmapUV);
+            #elif defined(_CITYX_WISP)
+                output.farAndBeat = input.staticLightmapUV;
             #endif
                 return output;
             }
@@ -256,6 +285,7 @@ Shader "CityX/Lit"
             // Shader Stages
             #pragma vertex CityXShadowPassVertex
             #pragma shader_feature_local _CITYX_HAIR
+            #pragma shader_feature_local _CITYX_WISP
             #pragma fragment ShadowPassFragment
 
             // -------------------------------------
@@ -281,13 +311,15 @@ Shader "CityX/Lit"
             // -------------------------------------
             // Includes
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #define CITYX_WISP_CUTS_ITS_SHADOW
+            #include "CityXWisp.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
             #include "CityXHairPush.hlsl"
 
-            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), then URP's own.
-            Varyings CityXShadowPassVertex(Attributes input)
+            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's wisps waved (CityXWisp.hlsl), then URP's own.
+            Varyings CityXShadowPassVertex(Attributes input, float2 farAndBeat : TEXCOORD1)
             {
-                input.positionOS.xyz = CityXHairPushObject(input.positionOS.xyz);
+                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), farAndBeat);
                 return ShadowPassVertex(input);
             }
             ENDHLSL
@@ -455,7 +487,8 @@ Shader "CityX/Lit"
             // Shader Stages
             #pragma vertex CityXDepthNormalsVertex
             #pragma shader_feature_local _CITYX_HAIR
-            #pragma fragment DepthNormalsFragment
+            #pragma shader_feature_local _CITYX_WISP
+            #pragma fragment CityXDepthNormalsFragment
 
             // -------------------------------------
             // Material Keywords
@@ -483,12 +516,47 @@ Shader "CityX/Lit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
             #include "CityXHairPush.hlsl"
+            #include "CityXWisp.hlsl"
 
-            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), then URP's own.
-            Varyings CityXDepthNormalsVertex(Attributes input)
+            // A Phantom's tail is marked here as far down as the game's black lines are to run (CityXWisp.hlsl): its paint's coordinates say
+            // where a point is on it, which this pass carries only for a material that is cut.
+            #if defined(_CITYX_WISP) && defined(_ALPHATEST_ON)
+                #define CITYX_WISP_IS_LINED
+            #endif
+
+            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's wisps waved, then URP's own.
+            Varyings CityXDepthNormalsVertex(Attributes input, float2 farAndBeat : TEXCOORD1)
             {
-                input.positionOS.xyz = CityXHairPushObject(input.positionOS.xyz);
-                return DepthNormalsVertex(input);
+                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), farAndBeat);
+                Varyings output = DepthNormalsVertex(input);
+            #if defined(CITYX_WISP_IS_LINED)
+                // (How far along its wisp a point is rides where URP carries the way to the eye for a height map, which a tail has none of.)
+                output.viewDirWS = half3(farAndBeat, 0.0);
+            #endif
+                return output;
+            }
+
+            void CityXDepthNormalsFragment(
+                Varyings input
+                , out half4 outNormalWS : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+            #if defined(CITYX_WISP_IS_LINED)
+                half left;
+                half whole = CityXWispWhole(input.uv, input.viewDirWS.xy, left);
+                clip(whole - CITYX_WISP_LINED);
+            #endif
+                DepthNormalsFragment(input, outNormalWS
+            #ifdef _WRITE_RENDERING_LAYERS
+                    , outRenderingLayers
+            #endif
+                );
+            #if defined(CITYX_WISP_IS_LINED)
+                outNormalWS.a = CityXWispUnlined(whole);
+            #endif
             }
             ENDHLSL
         }

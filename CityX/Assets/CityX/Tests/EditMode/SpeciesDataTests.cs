@@ -31,7 +31,7 @@ namespace CityX.Tests
         [Test]
         public void ThoseWithABodyOfTheirOwnCanBePlayedAndTheRestAreStillToCome()
         {
-            CollectionAssert.AreEqual(new[] { Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cyclops, Species.Cactarian },
+            CollectionAssert.AreEqual(new[] { Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cyclops, Species.Cactarian, Species.Phantom },
                 Species.All.Where(s => s.Playable).Select(s => s.Key));
             CollectionAssert.AllItemsAreUnique(Species.All.Select(s => s.Key));
             Assert.Greater(Species.All.Count(s => !s.Playable), 0, "nothing is shown as coming soon");
@@ -58,7 +58,7 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void TheModelsWereMadeFromTheBodyTheGameHas([Values("Lizard", "Robot", "Cyclops", "Plastivore", "Cactarian")] string name)
+        public void TheModelsWereMadeFromTheBodyTheGameHas([Values("Lizard", "Robot", "Cyclops", "Plastivore", "Cactarian", "Phantom")] string name)
         {
             Assert.IsTrue(DataOf(name).Fits(Body), $"the body was rebuilt and {name}'s files were not: run its build.sh in SourceArt");
         }
