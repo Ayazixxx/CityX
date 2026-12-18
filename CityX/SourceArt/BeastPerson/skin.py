@@ -12,24 +12,12 @@ W, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
 CLUMP = .021                          # how far across a clump of the fleece is, metres
 RAISED, CREASE, CREST = .0032, .26, .07      # how far a clump stands out, the share of the paint's light a crease takes, and how much lighter a clump's top is
 
-
-def noise(x):
-    """Smooth random in 0 to 1 over space, one number a point."""
-    i = np.floor(x).astype(np.int64); f = x - i; f = f * f * (3 - 2 * f); total = 0
-    for dx in (0, 1):
-        for dy in (0, 1):
-            for dz in (0, 1):
-                h = ((i[:, 0] + dx) * 73856093) ^ ((i[:, 1] + dy) * 19349663) ^ ((i[:, 2] + dz) * 83492791); h = (h * 2654435761 + 1013904223) & 0xFFFFFFFF; h = ((h ^ (h >> 15)) * 2246822519) & 0xFFFFFFFF
-                total = total + (h / 4294967296.0) * np.where(dx, f[:, 0], 1 - f[:, 0]) * np.where(dy, f[:, 1], 1 - f[:, 1]) * np.where(dz, f[:, 2], 1 - f[:, 2])
-    return total
-
-
 skin = relief.Relief(W, head=True); B = np.load(W + "/body.npz"); p = skin.at; on_head = skin.of >= len(B["tri"])
 bare = coat.bare_of(B); corners = np.where(on_head[:, None], 0, skin.corners[skin.of]); bc = skin.bc[skin.yy, skin.xx].astype(np.float64)
 furred = np.where(on_head, coat.on_head(p), coat.on_body(p, (bare[corners] * np.stack([1 - bc.sum(1), bc[:, 0], bc[:, 1]], 1)).sum(1)))
 
 # ---- the fleece: clumps where two noises are high, creases where they cross their middle
-lumps = .65 * noise(p / CLUMP) + .35 * noise(p / (CLUMP * .5) + 7.3); crease = 1 - np.clip(np.abs(lumps - .5) / .09, 0, 1)
+lumps = .65 * coat.noise(p / CLUMP) + .35 * coat.noise(p / (CLUMP * .5) + 7.3); crease = 1 - np.clip(np.abs(lumps - .5) / .09, 0, 1)
 height = furred * RAISED * (lumps - .5) * 2; dark = furred * (CREASE * crease ** 2 - CREST * relief.ss(.55, .75, lumps))
 
 # ---- the lines of a human's chest and belly, where it is bare (the hands and the feet have none)

@@ -60,6 +60,7 @@ namespace CityX.Tests
             player.GetComponent<CharacterIdentity>().ApplyLook(save);
             yield return Move(body, 10, Vector2.zero);
             Shoot(camera, "beast-face", head + new Vector3(0.6f, 0.15f, 2.2f), head);
+            Shoot(camera, "beast-face-front", head + new Vector3(0.0f, 0.0f, 2.3f), head);
             Shoot(camera, "beast-face-whole", new Vector3(1.8f, 1.7f, 5.0f), whole);
 
             foreach (string worn in new[] { "TShirt", "BlueJeans", "BWSneakers" })
