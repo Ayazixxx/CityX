@@ -5,16 +5,15 @@ using UnityEngine;
 namespace CityX.Character
 {
     /// <summary>
-    /// THE SPINES ON A CACTARIAN'S HEAD (docs/SPECIES.md, SourceArt/CactarianPerson): hung stiff on the skull, the pattern all round it, and
-    /// left out wherever something lies over them: under an eye, a nose or a mouth (owner, 2026-12-17: "when you do place an eye or mouth the it
-    /// eliminates the spikes it is covering"), and under whatever is worn on the head: those in a hat's own box, all of them under a hood ("the
-    /// spikes dont poke through clothes"). The body's own spines are the species' parts (SpeciesBody), hidden with the skin under them.
+    /// WHAT A SPECIES HAS STANDING ON ITS HEAD (docs/SPECIES.md): a Cactarian's spines (SourceArt/CactarianPerson), a Beast's fur
+    /// (SourceArt/BeastPerson). Hung stiff on the skull, the pattern all round it, and left out wherever something lies over them: under an eye,
+    /// a nose or a mouth (owner, 2026-12-17: "when you do place an eye or mouth the it eliminates the spikes it is covering"), and under whatever
+    /// is worn on the head: those in a hat's own box, all of them under a hood ("the spikes dont poke through clothes"). The body's own are the
+    /// species' parts (SpeciesBody), hidden with the skin under them.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HeadSpines : MonoBehaviour
     {
-        private const string Resource = "Species/CactarianHead";
-
         /// <summary>A cluster whose foot is nearer than this to a part of the face is not drawn, metres: its spines lean a few centimetres out over what is beside it.</summary>
         public const float ClearOfTheFace = 0.035f;
 
@@ -26,21 +25,26 @@ namespace CityX.Character
 
         // Serialized, so a body copied as it stands (ReDraw's, a figure's) knows what it is wearing.
         [SerializeField, HideInInspector] private MeshFilter _drawn;
+        [SerializeField, HideInInspector] private string _resource;
         [SerializeField, HideInInspector] private List<Bounds> _under = new List<Bounds>();
 
-        private static Mesh _whole;
-        private static Vector3[] _feet;
-        private static int[] _triangles, _cluster;
+        /// <summary>
+        /// One species' own, read from its file: all of them, where each cluster stands in the skull's own frame, and what is left once some
+        /// are covered, for each way of covering them met (shared by every head covered so, never destroyed).
+        /// </summary>
+        private sealed class Kind
+        {
+            public Mesh Whole;
+            public Vector3[] Feet;
+            public int[] Triangles, Cluster;
+            public readonly Dictionary<string, Mesh> Cut = new Dictionary<string, Mesh>();
+        }
 
-        /// <summary>The spines left once some are covered, for each way of covering them met: shared by every head covered so, never destroyed.</summary>
-        private static readonly Dictionary<string, Mesh> Cut = new Dictionary<string, Mesh>();
+        private static readonly Dictionary<string, Kind> Kinds = new Dictionary<string, Kind>();
 
-        /// <summary>How many clusters of spines the head has in all, and how many of them are drawn now.</summary>
-        public static int All => Whole() != null ? _feet.Length : 0;
+        /// <summary>How many clusters this head's species has in all, and how many of them are drawn now.</summary>
+        public int All => Of(_resource) != null ? Of(_resource).Feet.Length : 0;
         public int Standing { get; private set; }
-
-        /// <summary>Where each cluster stands, in the skull's own frame (for tests).</summary>
-        public static IReadOnlyList<Vector3> Feet => Whole() != null ? _feet : System.Array.Empty<Vector3>();
 
         /// <summary>The head spines of <paramref name="body"/>; null on one that never had any nor anything over them.</summary>
         public static HeadSpines On(GameObject body)
@@ -49,26 +53,34 @@ namespace CityX.Character
             return head != null ? head.GetComponent<HeadSpines>() : null;
         }
 
-        /// <summary>Gives the head of <paramref name="body"/> its spines, or takes them off (SpeciesBody, as the species changes). After the skin's material is the species'.</summary>
-        public static void Wear(Transform body, bool spines)
+        /// <summary>
+        /// Gives the head of <paramref name="body"/> what its species has standing on it, from the file <paramref name="resource"/>, or takes it
+        /// off (null: SpeciesBody, as the species changes). After the skin's material is the species'. <paramref name="lined"/>: with the game's
+        /// black lines round them (a Beast's coat, for its ragged outline) or without (spines, finer than two lines).
+        /// </summary>
+        public static void Wear(Transform body, string resource, bool lined = false)
         {
             MeshRenderer head = BodySurface.Head(body);
-            if (head == null || (!spines && !head.TryGetComponent(out HeadSpines _)))
+            if (head == null || (resource == null && !head.TryGetComponent(out HeadSpines _)))
             {
                 return;
             }
             HeadSpines worn = At(head);
-            if (spines && worn._drawn == null && Whole() != null)
-            {
-                MeshRenderer grown = BodySurface.AddToHead(head, BodySurface.HeadPartsName);
-                grown.sharedMaterial = head.sharedMaterial;
-                SpeciesBody.DrawNoLinesOn(grown.material);
-                worn._drawn = grown.GetComponent<MeshFilter>();
-            }
-            else if (!spines && worn._drawn != null)
+            if (worn._drawn != null && worn._resource != resource)
             {
                 SpeciesBody.Remove(worn._drawn.gameObject);
                 worn._drawn = null;
+            }
+            worn._resource = resource;
+            if (worn._drawn == null && Of(resource) != null)
+            {
+                MeshRenderer grown = BodySurface.AddToHead(head, BodySurface.HeadPartsName);
+                grown.sharedMaterial = head.sharedMaterial;
+                if (!lined)
+                {
+                    SpeciesBody.DrawNoLinesOn(grown.material);
+                }
+                worn._drawn = grown.GetComponent<MeshFilter>();
             }
             worn.Fit(head);
         }
@@ -135,11 +147,12 @@ namespace CityX.Character
 
         private void Fit(MeshRenderer head)
         {
-            if (_drawn == null || Whole() == null)
+            Kind kind = _drawn != null ? Of(_resource) : null;
+            if (kind == null)
             {
                 return;
             }
-            var covered = new bool[_feet.Length];
+            var covered = new bool[kind.Feet.Length];
             var points = new List<Vector3>();
             foreach (MeshFilter part in head.GetComponentsInChildren<MeshFilter>(false))
             {
@@ -154,63 +167,68 @@ namespace CityX.Character
                 {
                     points[i] = head.transform.InverseTransformPoint(part.transform.TransformPoint(points[i]));
                 }
-                SpineCover.Mark(_feet, points, part.sharedMesh.triangles, ClearOfTheFace, covered);
+                SpineCover.Mark(kind.Feet, points, part.sharedMesh.triangles, ClearOfTheFace, covered);
             }
             // A mouth is cut into the skull itself (FaceMouth): its inside is the skull's mesh's second part.
             Mesh skull = head.TryGetComponent(out MeshFilter own) ? own.sharedMesh : null;
             for (int inside = 1; skull != null && inside < skull.subMeshCount; inside++)
             {
                 skull.GetVertices(points);
-                SpineCover.Mark(_feet, points, skull.GetTriangles(inside), ClearOfTheFace, covered);
+                SpineCover.Mark(kind.Feet, points, skull.GetTriangles(inside), ClearOfTheFace, covered);
             }
             foreach (Bounds room in _under)
             {
-                for (int s = 0; s < _feet.Length; s++)
+                for (int s = 0; s < kind.Feet.Length; s++)
                 {
-                    covered[s] |= room.Contains(_feet[s]);
+                    covered[s] |= room.Contains(kind.Feet[s]);
                 }
             }
-            _drawn.sharedMesh = Without(covered);
+            _drawn.sharedMesh = Without(kind, covered);
             Standing = SpineCover.Standing(covered);
         }
 
-        private static Mesh Without(bool[] covered)
+        private static Mesh Without(Kind kind, bool[] covered)
         {
             if (System.Array.IndexOf(covered, true) < 0)
             {
-                return _whole;
+                return kind.Whole;
             }
             var key = new StringBuilder(covered.Length);
             foreach (bool gone in covered)
             {
                 key.Append(gone ? '1' : '0');
             }
-            if (!Cut.TryGetValue(key.ToString(), out Mesh cut) || cut == null)
+            if (!kind.Cut.TryGetValue(key.ToString(), out Mesh cut) || cut == null)
             {
-                cut = Instantiate(_whole);
-                cut.name = _whole.name + "Fitted";
-                cut.SetTriangles(SpineCover.Kept(_triangles, _cluster, covered), 0);
-                Cut[key.ToString()] = cut;
+                cut = Instantiate(kind.Whole);
+                cut.name = kind.Whole.name + "Fitted";
+                cut.SetTriangles(SpineCover.Kept(kind.Triangles, kind.Cluster, covered), 0);
+                kind.Cut[key.ToString()] = cut;
             }
             return cut;
         }
 
-        /// <summary>The head's spines, all of them, read the first time they are needed; null when the file is not in the game.</summary>
-        private static Mesh Whole()
+        /// <summary>What the file <paramref name="resource"/> has for a head, read the first time it is needed; null for no file, or one that is not in the game.</summary>
+        private static Kind Of(string resource)
         {
-            if (_whole == null)
+            if (string.IsNullOrEmpty(resource))
             {
-                SpeciesBodyData data = SpeciesBodyData.Load(Resource);
-                if (data == null || !data.HasParts || data.PartsLieBy.Length * 3 != data.PartTriangleCorners)
-                {
-                    return null;
-                }
-                _whole = data.PartsAtRest("HeadSpines");
-                _triangles = _whole.triangles;
-                _cluster = data.PartsLieBy;   // (the head's file has no skin to lie by: there it names each triangle's cluster)
-                _feet = SpineCover.Feet(_whole.vertices, _triangles, _cluster);
+                return null;
             }
-            return _whole;
+            if (!Kinds.TryGetValue(resource, out Kind kind) || (kind != null && kind.Whole == null))
+            {
+                SpeciesBodyData data = SpeciesBodyData.Load(resource);
+                kind = null;
+                if (data != null && data.HasParts && data.PartsLieBy.Length * 3 == data.PartTriangleCorners)
+                {
+                    kind = new Kind { Whole = data.PartsAtRest("HeadSpines") };
+                    kind.Triangles = kind.Whole.triangles;
+                    kind.Cluster = data.PartsLieBy;   // (the head's file has no skin to lie by: there it names each triangle's cluster)
+                    kind.Feet = SpineCover.Feet(kind.Whole.vertices, kind.Triangles, kind.Cluster);
+                }
+                Kinds[resource] = kind;
+            }
+            return kind;
         }
     }
 }

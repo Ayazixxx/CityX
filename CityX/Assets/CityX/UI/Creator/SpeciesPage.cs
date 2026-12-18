@@ -12,7 +12,7 @@ namespace CityX.UI
     /// </summary>
     public static class SpeciesPage
     {
-        private const float LabelY = -96.0f, FirstRowY = -128.0f, RowPitch = 44.0f, RowWidth = 204.0f, RowHeight = 38.0f;
+        private const float LabelY = -96.0f, FirstRowY = -126.0f, RowPitch = 39.0f, RowWidth = 204.0f, RowHeight = 34.0f;
 
         private static readonly Color StillToCome = new Color(0.27f, 0.28f, 0.31f, 1.0f), StillToComeName = new Color(0.62f, 0.64f, 0.68f, 1.0f);
 

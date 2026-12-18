@@ -595,8 +595,28 @@ namespace CityX.Tests
             Assert.IsNotNull(SpeciesBody.On(copy).Parts, "the copy is a Cactarian without the spines of its body");
             HeadSpines head = HeadSpines.On(copy);
             Assert.IsNotNull(head, "the copy's head has no spines");
-            Assert.Greater(head.Standing, HeadSpines.All / 2);
-            Assert.Less(head.Standing, HeadSpines.All, "spines stand in the copy's eyes");
+            Assert.Greater(head.Standing, head.All / 2);
+            Assert.Less(head.Standing, head.All, "spines stand in the copy's eyes");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
+        /// <summary>A Beast is one on the copy another player sees (docs/SPECIES.md): its coat on the body and round the head.</summary>
+        [UnityTest]
+        public IEnumerator ABeastsCoatShowsOnAnotherPlayersCopy()
+        {
+#if UNITY_EDITOR
+            PlaySession.Begin(new CharacterSave { Name = "Tester", Species = Species.Beast }, false);
+            yield return StartTwoPlayers();
+
+            GameObject copy = _aOnB.gameObject;
+            yield return WaitUntil(() => SpeciesBody.Of(copy) == Species.Beast, "the species to arrive on player A's copy");
+            Assert.IsNotNull(SpeciesBody.On(copy).Parts, "the copy is a Beast without the fur of its body");
+            HeadSpines head = HeadSpines.On(copy);
+            Assert.IsNotNull(head, "the copy's head has no fur");
+            Assert.Greater(head.Standing, 200);
 #else
             Assert.Ignore("needs the editor to load the networked player prefab.");
             yield break;

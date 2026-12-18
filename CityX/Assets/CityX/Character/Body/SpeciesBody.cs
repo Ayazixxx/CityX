@@ -19,7 +19,7 @@ namespace CityX.Character
     /// a human is the body as it is built, a Plastivore the same one starved to its bones, a lizard person the same one with pointed
     /// fingertips, scales under its paint and a tail, a robot metal shells and joints round the same one drawn in to a thin core, a cyclops bare
     /// slimy meat with an eyeball for a head (EyeBall), a Cactarian a ribbed cactus with spines all over it (HeadSpines has its head's), a Phantom the same one
-    /// with a tail of wisps for legs. Put on whatever
+    /// with a tail of wisps for legs, a Beast the same one in a coat of fur (HeadSpines has its head's). Put on whatever
     /// shows a character: the one played, another player's copy, the belt's figures, the creator's. Sits on the skin, which every one of those has.
     /// </summary>
     [DisallowMultipleComponent]
@@ -38,11 +38,15 @@ namespace CityX.Character
         private const string PlastivoreResource = "Species/PlastivoreBody";
         private const string CactarianResource = "Species/CactarianBody";
         private const string PhantomResource = "Species/PhantomBody";
+        private const string BeastResource = "Species/BeastBody";
+        private const string CactarianHeadResource = "Species/CactarianHead";
+        private const string BeastHeadResource = "Species/BeastHead";
         private const string ScalesResource = "Species/LizardScales";
         private const string FleshResource = "Species/CyclopsFlesh";
         private const string BonesResource = "Species/PlastivoreBones";
         private const string HumanResource = "Species/HumanSkin";
         private const string RibsResource = "Species/CactarianSkin";
+        private const string FleeceResource = "Species/BeastSkin";
         private const string TailAnchor = "hips";
 
         /// <summary>How far round the hips a species' parts can reach, metres: they are never left out for being off the screen while an end is on it.</summary>
@@ -96,12 +100,13 @@ namespace CityX.Character
                 case Species.Plastivore: return PlastivoreResource;
                 case Species.Cactarian: return CactarianResource;
                 case Species.Phantom: return PhantomResource;
+                case Species.Beast: return BeastResource;
                 default: return null;
             }
         }
 
         /// <summary>The picture of what a species has under its paint (CityXScales.hlsl): scales, slimy flesh, the bones showing through, a human's
-        /// soft lines of chest, belly and back (SourceArt/HumanSkin), the grooves between a Cactarian's ribs; null for a robot's bare core.</summary>
+        /// soft lines of chest, belly and back (SourceArt/HumanSkin), the grooves between a Cactarian's ribs, a Beast's fleece and the lines of its bare belly; null for a robot's bare core and a Phantom.</summary>
         private static Texture2D ScalesOf(string species)
         {
             switch (species)
@@ -111,6 +116,7 @@ namespace CityX.Character
                 case Species.Plastivore: return Resources.Load<Texture2D>(BonesResource);
                 case Species.Human: return Resources.Load<Texture2D>(HumanResource);
                 case Species.Cactarian: return Resources.Load<Texture2D>(RibsResource);
+                case Species.Beast: return Resources.Load<Texture2D>(FleeceResource);
                 default: return null;
             }
         }
@@ -192,7 +198,7 @@ namespace CityX.Character
                 GrowParts();
             }
             EyeBall.Wear(body, species == Species.Cyclops, _parts);
-            HeadSpines.Wear(body, species == Species.Cactarian);
+            HeadSpines.Wear(body, species == Species.Cactarian ? CactarianHeadResource : species == Species.Beast ? BeastHeadResource : null, lined: species == Species.Beast);
 
             // The skin last: whatever is worn hides of the parts what it hides of the skin, once both are there.
             Mesh whole = SkinOf(species);
@@ -347,7 +353,8 @@ namespace CityX.Character
         }
 
         /// <summary>The game's black lines are drawn from a picture of how far off everything is and which way it faces (CityXOutline): left out of
-        /// it, a thing is drawn without any. A cyclops's veins and a Cactarian's spines are finer than two lines, so with them they were all black.</summary>
+        /// it, a thing is drawn without any. A cyclops's veins and a Cactarian's spines are finer than two lines, so with them they were all black. (A Beast's
+        /// locks keep theirs: each faces the way the skin under it does, so there is no fold between two for a line, only the coat's ragged outline.)</summary>
         internal static void DrawNoLinesOn(Material material)
         {
             material.SetShaderPassEnabled("DepthNormals", false);

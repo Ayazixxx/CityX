@@ -12,6 +12,7 @@ args: <work folder> <Assets/CityX/Character/Resources/Species>
 import bpy, gzip, os, sys, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "SpeciesTools"))
 import species_file
+from belly import belly
 S, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
 def ss(a, b, x): x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 def to_unity(p): return np.stack([-p[:, 0], p[:, 2], -p[:, 1]], 1)
@@ -26,7 +27,6 @@ STRIP = (512, 580)                                                              
 
 
 # ---- how light each place is against the flat colour under it
-def belly(p): return ss(.10, .17, -p[..., 1]) * (1 - ss(.15, .225, np.abs(p[..., 0]))) * ss(.80, .95, p[..., 2]) * (1 - ss(1.78, 1.86, p[..., 2]))
 def flat(share): return BASE * (1 - share)[..., None] + PALE * share[..., None]
 def spread(tile, known, wrap_x, wrap_y, k=14):
     """Carried past the edge of what is drawn, so the smaller pictures made of this one take in no grey."""

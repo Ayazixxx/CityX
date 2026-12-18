@@ -4,7 +4,7 @@ namespace CityX.Core
 {
     /// <summary>
     /// What a character is (docs/GAME_DESIGN.md, the owner's list): chosen when it is made, kept in its save and shown to everyone. The first
-    /// seven can be played; the rest stand in the creator's list as coming soon (owner, 2026-12-15). What each is good and bad at: <see cref="SpeciesTraits"/>.
+    /// eight can be played; the rest stand in the creator's list as coming soon (owner, 2026-12-15). What each is good and bad at: <see cref="SpeciesTraits"/>.
     /// </summary>
     public static class Species
     {
@@ -15,6 +15,7 @@ namespace CityX.Core
         public const string Cyclops = "cyclops";
         public const string Cactarian = "cactarian";
         public const string Phantom = "phantom";
+        public const string Beast = "beast";
 
         /// <summary>One line of the creator's SPECIES page.</summary>
         public readonly struct Entry
@@ -41,6 +42,7 @@ namespace CityX.Core
             new Entry(Cyclops, "CYCLOPS", playable: true),
             new Entry(Cactarian, "CACTARIAN", playable: true),
             new Entry(Phantom, "PHANTOM", playable: true),
+            new Entry(Beast, "BEAST", playable: true),
             new Entry("angel", "ANGEL", playable: false),
             new Entry("demon", "DEMON", playable: false),
         };

@@ -20,7 +20,7 @@ namespace CityX.Core
         public static readonly FacePart[] All =
         {
             new FacePart(None, "NONE"),
-            new FacePart(Slit, "SLIT", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian, Species.Phantom),   // (a cyclops's head is all eye)
+            new FacePart(Slit, "SLIT", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian, Species.Phantom, Species.Beast),   // (a cyclops's head is all eye)
             new FacePart(Grin, "GRIN", Species.Human, Species.Lizard),
         };
 

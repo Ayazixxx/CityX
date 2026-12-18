@@ -48,8 +48,8 @@ namespace CityX.Tests
             yield return null;
             HeadSpines spines = HeadSpines.On(_player);
             Assert.IsNotNull(spines);
-            Assert.Greater(HeadSpines.All, 80);
-            Assert.AreEqual(HeadSpines.All, spines.Standing, "with no face on it, the pattern goes all round the head");
+            Assert.Greater(spines.All, 80);
+            Assert.AreEqual(spines.All, spines.Standing, "with no face on it, the pattern goes all round the head");
             Transform drawn = TransformSearch.FindDeep(_player.transform, BodySurface.HeadPartsName);
             Assert.IsNotNull(drawn);
             Assert.IsTrue(BodySurface.Is(drawn.GetComponent<Renderer>()), "the head's spines are not painted with the body");
@@ -71,9 +71,9 @@ namespace CityX.Tests
             HeadSpines spines = HeadSpines.On(_player);
             FaceParts.Wear(_player, new FaceLook { Eyes = Eyes.Round });
             yield return null;
-            int underEyes = HeadSpines.All - spines.Standing;
+            int underEyes = spines.All - spines.Standing;
             Assert.Greater(underEyes, 0, "spines stand in the eyes");
-            Assert.Less(underEyes, HeadSpines.All / 4, "two eyes cleared a quarter of the head");
+            Assert.Less(underEyes, spines.All / 4, "two eyes cleared a quarter of the head");
             MeshRenderer head = BodySurface.Head(_player.transform);
             Mesh left = TransformSearch.FindDeep(_player.transform, BodySurface.HeadPartsName).GetComponent<MeshFilter>().sharedMesh;
             Vector3[] points = left.vertices;
@@ -92,11 +92,11 @@ namespace CityX.Tests
 
             FaceParts.Wear(_player, new FaceLook { Eyes = Eyes.Round, Mouth = Mouths.Slit });
             yield return null;
-            Assert.GreaterOrEqual(HeadSpines.All - spines.Standing, underEyes, "a mouth gave spines back");
+            Assert.GreaterOrEqual(spines.All - spines.Standing, underEyes, "a mouth gave spines back");
 
             FaceParts.Wear(_player, new FaceLook());
             yield return null;
-            Assert.AreEqual(HeadSpines.All, spines.Standing, "the face came off and its spines did not come back");
+            Assert.AreEqual(spines.All, spines.Standing, "the face came off and its spines did not come back");
         }
 
         [UnityTest]
@@ -109,11 +109,11 @@ namespace CityX.Tests
 
             var helmet = PutOn<HeadWearable>("KnightHelmet");
             yield return null;
-            Assert.Less(spines.Standing, HeadSpines.All / 3, "spines stand through a closed helmet");
+            Assert.Less(spines.Standing, spines.All / 3, "spines stand through a closed helmet");
             helmet.OnUnequip(_player);
             yield return null;
             yield return null;
-            Assert.AreEqual(HeadSpines.All, spines.Standing, "the helmet came off and the head's spines did not come back");
+            Assert.AreEqual(spines.All, spines.Standing, "the helmet came off and the head's spines did not come back");
 
             var cloak = PutOn<HoodedCloak>("HoodedCloak");
             yield return null;
@@ -121,7 +121,7 @@ namespace CityX.Tests
             cloak.OnUnequip(_player);
             yield return null;
             yield return null;
-            Assert.AreEqual(HeadSpines.All, spines.Standing);
+            Assert.AreEqual(spines.All, spines.Standing);
 
             var shirt = PutOn<SkinnedGarment>("TShirt");
             yield return null;
@@ -144,7 +144,7 @@ namespace CityX.Tests
             yield return null;
             SpeciesBody.Wear(_player, Species.Cactarian);
             yield return null;
-            Assert.Less(HeadSpines.On(_player).Standing, HeadSpines.All / 3);
+            Assert.Less(HeadSpines.On(_player).Standing, HeadSpines.On(_player).All / 3);
         }
 #endif
     }
