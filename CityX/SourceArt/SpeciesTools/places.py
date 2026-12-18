@@ -30,6 +30,10 @@ class Body:
 
     def nearest(self, p): return np.array(self.bvh.find_nearest(Vector(p))[0])
 
+    def touch(self, p):
+        """The skin nearest to a point: where, which way it faces, and which of the triangles it is."""
+        where, faces, which, _ = self.bvh.find_nearest(Vector(p)); return np.array(where), np.array(faces), which
+
     def ray(self, o, d):
         hit = self.bvh.ray_cast(Vector(o), Vector(d).normalized(), 2.0)[0]
         return np.array(hit) if hit is not None else self.nearest(o)

@@ -11,6 +11,7 @@ namespace CityX.Wearables
     public sealed class HoodedCloak : SkinnedGarment
     {
         private CharacterHair _coveredHair;
+        private HeadSpines _coveredSpines;
 
         public override string ItemId => ItemRegistry.HoodedCloak;
 
@@ -19,6 +20,7 @@ namespace CityX.Wearables
         {
             _coveredHair = player.GetComponentInChildren<CharacterHair>(true);
             _coveredHair?.Cover();
+            _coveredSpines = HeadSpines.Cover(player, HeadSpines.AllOfIt);
         }
 
         protected override void OnUnequipped()
@@ -27,6 +29,11 @@ namespace CityX.Wearables
             {
                 _coveredHair.Uncover();
                 _coveredHair = null;
+            }
+            if (_coveredSpines != null)
+            {
+                _coveredSpines.Uncover(HeadSpines.AllOfIt);
+                _coveredSpines = null;
             }
         }
     }

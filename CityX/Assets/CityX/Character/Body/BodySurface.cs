@@ -22,6 +22,9 @@ namespace CityX.Character
         /// <summary>What a species has beyond the skin (SpeciesBody: a lizard person's tail, a robot's joints), painted with the rest of it.</summary>
         public const string PartsName = "SpeciesParts";
 
+        /// <summary>What a species has on its skull (HeadSpines: a Cactarian's spines there), painted with the rest of it.</summary>
+        public const string HeadPartsName = "SpeciesHeadParts";
+
         /// <summary>The skinned body under <paramref name="root"/>; null on something that has none.</summary>
         public static SkinnedMeshRenderer Skin(Transform root)
         {
@@ -52,7 +55,7 @@ namespace CityX.Character
         public static bool Is(Renderer renderer)
         {
             string name = renderer.gameObject.name;
-            return name == SkinName || name == HeadName || name == NoseName || name == PartsName;
+            return name == SkinName || name == HeadName || name == NoseName || name == PartsName || name == HeadPartsName;
         }
 
         /// <summary>The body's own renderers under <paramref name="root"/>: never a garment, hair, a hat or a weapon.</summary>

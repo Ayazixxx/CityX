@@ -8,8 +8,7 @@ from mathutils import kdtree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "SpeciesTools"))
 import species_file
 W, OUT = sys.argv[sys.argv.index("--") + 1:][:2]; R, B = np.load(W + "/robot.npz"), np.load(W + "/body.npz")
-NAMES = ("hips spine neck arm_l forearm_l hand_l index1_l index2_l middle1_l middle2_l ring1_l ring2_l little1_l little2_l thumb1_l thumb2_l arm_r forearm_r hand_r index1_r index2_r "
-         "middle1_r middle2_r ring1_r ring2_r little1_r little2_r thumb1_r thumb2_r thigh_l shin_l foot_l thigh_r shin_r foot_r").split()
+NAMES = species_file.BONES
 def to_unity(p): return np.stack([-p[:, 0], p[:, 2], -p[:, 1]], 1)
 
 skin, skin_no = to_unity(R["skin"]), to_unity(R["skin_no"]); moved = np.nonzero(np.linalg.norm(skin - B["co"], axis=1) > 1e-5)[0]; tri = B["tri"].astype(int)

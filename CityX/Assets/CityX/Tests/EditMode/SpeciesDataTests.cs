@@ -31,7 +31,7 @@ namespace CityX.Tests
         [Test]
         public void ThoseWithABodyOfTheirOwnCanBePlayedAndTheRestAreStillToCome()
         {
-            CollectionAssert.AreEqual(new[] { Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cyclops },
+            CollectionAssert.AreEqual(new[] { Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cyclops, Species.Cactarian },
                 Species.All.Where(s => s.Playable).Select(s => s.Key));
             CollectionAssert.AllItemsAreUnique(Species.All.Select(s => s.Key));
             Assert.Greater(Species.All.Count(s => !s.Playable), 0, "nothing is shown as coming soon");
@@ -58,14 +58,14 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void TheModelsWereMadeFromTheBodyTheGameHas([Values("Lizard", "Robot", "Cyclops", "Plastivore")] string name)
+        public void TheModelsWereMadeFromTheBodyTheGameHas([Values("Lizard", "Robot", "Cyclops", "Plastivore", "Cactarian")] string name)
         {
             Assert.IsTrue(DataOf(name).Fits(Body), $"the body was rebuilt and {name}'s files were not: run its build.sh in SourceArt");
         }
 
         /// <summary>Clothes hide the skin triangle by triangle, by number, so a species' skin must have the body's, each where it was in the paint.</summary>
         [Test]
-        public void ASpeciesSkinHasTheBodysTrianglesInTheBodysOrderWithTheBodysPaint([Values("Lizard", "Robot", "Cyclops", "Plastivore")] string name)
+        public void ASpeciesSkinHasTheBodysTrianglesInTheBodysOrderWithTheBodysPaint([Values("Lizard", "Robot", "Cyclops", "Plastivore", "Cactarian")] string name)
         {
             Mesh body = Body, skin = DataOf(name).BodyFrom(body);
             int[] ours = body.triangles, theirs = skin.triangles;

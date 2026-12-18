@@ -21,6 +21,7 @@ namespace CityX.Character
         {
             FaceEyes.Wear(body, look, eyes);
             EyeBall.Colour(body, look, eyes);
+            HeadSpines.Fit(body);   // (a Cactarian has none where a part of its face lies)
         }
     }
 }

@@ -3,6 +3,10 @@ import gzip, struct, numpy as np
 
 POSITION, NORMAL, PAINT, PLACE = 15000.0, 32767.0, 32768.0, 65535.0      # steps a metre, a unit, a whole picture: 0.07 mm, and paint may run past 1
 
+# Our body's bones, in the order its points number them (a species' parts hang on them by name).
+BONES = ("hips spine neck arm_l forearm_l hand_l index1_l index2_l middle1_l middle2_l ring1_l ring2_l little1_l little2_l thumb1_l thumb2_l arm_r forearm_r hand_r index1_r index2_r "
+         "middle1_r middle2_r ring1_r ring2_r little1_r little2_r thumb1_r thumb2_r thigh_l shin_l foot_l thigh_r shin_r foot_r").split()
+
 
 def _shorts(values, steps): return np.round(np.asarray(values, float) * steps).astype("<i2")
 

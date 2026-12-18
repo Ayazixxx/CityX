@@ -18,6 +18,8 @@ namespace CityX.Wearables
     {
         private CharacterHair _coveredHair;
         private FaceNose _coveredNose;
+        private HeadSpines _coveredSpines;
+        private Bounds _roomOnTheHead;
 
         /// <summary>Where the item's root sits in the Head bone's space.</summary>
         protected abstract Vector3 HeadPosition { get; }
@@ -48,7 +50,7 @@ namespace CityX.Wearables
             CoverTheHeadOf(player);
         }
 
-        /// <summary>Hides what would come through this on <paramref name="body"/> while it is worn, when this headwear does; once, however often it is called.</summary>
+        /// <summary>Hides what would come through this on <paramref name="body"/> while it is worn (hair and a nose when this headwear does, a Cactarian's spines under any); once, however often it is called.</summary>
         protected void CoverTheHeadOf(GameObject body)
         {
             if (body == null)
@@ -59,6 +61,11 @@ namespace CityX.Wearables
             {
                 _coveredHair = body.GetComponentInChildren<CharacterHair>(true);
                 _coveredHair?.Cover();
+            }
+            if (_coveredSpines == null)
+            {
+                _roomOnTheHead = HeadSpines.RoomOf(body, gameObject);   // (a Cactarian's spines would come through whatever it is)
+                _coveredSpines = HeadSpines.Cover(body, _roomOnTheHead);
             }
             if (CoversTheNose && _coveredNose == null)
             {
@@ -78,6 +85,11 @@ namespace CityX.Wearables
             {
                 _coveredNose.Uncover();
                 _coveredNose = null;
+            }
+            if (_coveredSpines != null)
+            {
+                _coveredSpines.Uncover(_roomOnTheHead);
+                _coveredSpines = null;
             }
         }
 

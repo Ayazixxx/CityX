@@ -53,7 +53,7 @@ namespace CityX.Tests
             SkinnedMeshRenderer skin = SpawnThePlayer();
             Mesh built = skin.sharedMesh;
             int bones = _player.GetComponentsInChildren<Transform>(true).Length;
-            foreach (string species in new[] { Species.Lizard, Species.Cyclops, Species.Robot, Species.Plastivore, Species.Cyclops, Species.Robot, Species.Lizard })
+            foreach (string species in new[] { Species.Lizard, Species.Cyclops, Species.Cactarian, Species.Robot, Species.Plastivore, Species.Cyclops, Species.Robot, Species.Cactarian, Species.Lizard })
             {
                 SpeciesBody.Wear(_player, species);
                 yield return null;
@@ -68,7 +68,7 @@ namespace CityX.Tests
                     Assert.AreEqual(species != Species.Robot, surface.material.IsKeywordEnabled(SpeciesBody.ScalesKeyword), $"what is under the paint of {species}'s {surface.name}");
                     if (species != Species.Robot)
                     {
-                        string picture = species == Species.Lizard ? "LizardScales" : species == Species.Cyclops ? "CyclopsFlesh" : "PlastivoreBones";
+                        string picture = species == Species.Lizard ? "LizardScales" : species == Species.Cyclops ? "CyclopsFlesh" : species == Species.Cactarian ? "CactarianSkin" : "PlastivoreBones";
                         Assert.AreEqual(picture, surface.material.GetTexture(SpeciesBody.ScalesProperty).name, $"{species}'s {surface.name}");
                     }
                 }

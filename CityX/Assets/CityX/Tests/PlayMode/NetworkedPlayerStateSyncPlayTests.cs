@@ -582,6 +582,27 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>A Cactarian is one on the copy another player sees (docs/SPECIES.md): spines on its body and its head, and none of the head's under its eyes.</summary>
+        [UnityTest]
+        public IEnumerator ACactariansSpinesShowOnAnotherPlayersCopyAndNoneUnderItsEyes()
+        {
+#if UNITY_EDITOR
+            PlaySession.Begin(new CharacterSave { Name = "Tester", Species = Species.Cactarian, Face = new FaceLook { Eyes = Eyes.Round } }, false);
+            yield return StartTwoPlayers();
+
+            GameObject copy = _aOnB.gameObject;
+            yield return WaitUntil(() => SpeciesBody.Of(copy) == Species.Cactarian && FaceEyes.Of(copy) == Eyes.Round, "the species and the eyes to arrive on player A's copy");
+            Assert.IsNotNull(SpeciesBody.On(copy).Parts, "the copy is a Cactarian without the spines of its body");
+            HeadSpines head = HeadSpines.On(copy);
+            Assert.IsNotNull(head, "the copy's head has no spines");
+            Assert.Greater(head.Standing, HeadSpines.All / 2);
+            Assert.Less(head.Standing, HeadSpines.All, "spines stand in the copy's eyes");
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator TheColourOfACyclopssEyeShowsOnAnotherPlayersCopy()
         {

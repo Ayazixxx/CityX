@@ -10,7 +10,7 @@ namespace CityX.Character
     /// <summary>
     /// What is different about a species' body, written by its model's scripts (SourceArt/LizardPerson, RobotPerson, CyclopsPerson, PlastivorePerson): the points of the
     /// skin that are moved (a lizard's fingertips; a robot's drawn in to a thin core; a cyclops's, muscle by muscle; a Plastivore's, in to the bones), where some of them are on the scales picture, and the parts
-    /// it has beyond the skin (a lizard's tail with its own bones; a robot's shells and joints; a cyclops's veins). Not a second body: it is laid over the game's own, whose
+    /// it has beyond the skin (a lizard's tail with its own bones; a robot's shells and joints; a cyclops's veins; a Cactarian's spines). Not a second body: it is laid over the game's own, whose
     /// triangles stay the same ones in the same order, so whatever clothes hide of a human they hide of every species.
     /// </summary>
     public sealed class SpeciesBodyData
@@ -27,6 +27,9 @@ namespace CityX.Character
         /// <summary>Whether it has anything beyond the skin.</summary>
         public bool HasParts => _partTriangles.Length > 0;
 
+        /// <summary>How many corners the parts' triangles have: three times as many as there are triangles.</summary>
+        public int PartTriangleCorners => _partTriangles.Length;
+
         /// <summary>The joints at rest of the bones the parts have of their own (a tail's) and, last, its tip (body space).</summary>
         public Vector3[] TailJoints { get; private set; }
 
@@ -38,7 +41,7 @@ namespace CityX.Character
 
         /// <summary>
         /// For each triangle of the parts, the triangle of the skin it lies by: hidden with it under clothes (BodyCover). Empty for parts no
-        /// garment hides (a tail).
+        /// garment hides (a tail). In a file of what stands on the skull, which has no skin (a Cactarian's head spines), the cluster each is of.
         /// </summary>
         public int[] PartsLieBy { get; private set; }
 
@@ -178,6 +181,19 @@ namespace CityX.Character
         public Mesh Parts(Matrix4x4[] bindposes)
         {
             return Made("SpeciesParts", _partPositions, _partNormals, _partPaint, _partPlaces, _partWeights, bindposes, _partTriangles);
+        }
+
+        /// <summary>The parts as they are written, on no bones: for what hangs stiff on the skull (a Cactarian's head spines, HeadSpines).</summary>
+        public Mesh PartsAtRest(string name)
+        {
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(_partPositions);
+            mesh.SetNormals(_partNormals);
+            mesh.SetUVs(0, _partPaint);
+            mesh.SetUVs(1, _partPlaces);
+            mesh.SetTriangles(_partTriangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static T[] Lengthened<T>(T[] from, int count)
