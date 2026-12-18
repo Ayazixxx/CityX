@@ -21,7 +21,8 @@ namespace CityX.Core
         {
             new FacePart(None, "NONE"),
             new FacePart(Slit, "SLIT", Species.Human, Species.Lizard, Species.Plastivore, Species.Robot, Species.Cactarian, Species.Phantom, Species.Beast),   // (a cyclops's head is all eye)
-            new FacePart(Grin, "GRIN", Species.Human, Species.Lizard),
+            // The lizard person's own (docs/FACE_PARTS.md), for all but a robot (owner, 2026-12-18: "make the lizard mouth available for every race besides eyeball and robot").
+            new FacePart(Grin, "GRIN", Species.Human, Species.Lizard, Species.Plastivore, Species.Cactarian, Species.Phantom, Species.Beast),
         };
 
         /// <summary>How far down or up the head a mouth can be slid, degrees from where it is first put.</summary>

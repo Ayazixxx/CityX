@@ -19,7 +19,7 @@ same day a robot: "our playermodel but the joints and limbs are connected with r
 | Beast | a coat of fur all over but the face, the belly (the lizard's own patch, with a human's chest and belly lines), the hands and the feet; none under clothes or a hat (`SourceArt/BeastPerson/README.md`) | dark brown, paler where it is bare |
 | Angel, demon | greyed in the list: COMING SOON | |
 
-A cyclops's head is all eye: no mouth and no other eyes fit it. None of the others comes with a face: the player gives it premade eyes and a mouth (`FACE_PARTS.md`; the grin is for humans and lizard people only), or draws one, as on a human.
+A cyclops's head is all eye: no mouth and no other eyes fit it. None of the others comes with a face: the player gives it premade eyes and a mouth (`FACE_PARTS.md`; the grin, the lizard person's own, is for all but a robot), or draws one, as on a human.
 
 ## How it works
 

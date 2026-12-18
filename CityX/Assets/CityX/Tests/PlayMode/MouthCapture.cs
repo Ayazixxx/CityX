@@ -44,6 +44,8 @@ namespace CityX.Tests
                 (Species.Human, Mouths.None, CharacterHair.None), (Species.Human, Mouths.Slit, CharacterHair.None), (Species.Human, Mouths.Grin, CharacterHair.None),
                 (Species.Human, Mouths.Slit, CharacterHair.ValidBeards[1]), (Species.Human, Mouths.Grin, CharacterHair.ValidBeards[1]),
                 (Species.Lizard, Mouths.Grin, CharacterHair.None), (Species.Robot, Mouths.Slit, CharacterHair.None),
+                (Species.Plastivore, Mouths.Grin, CharacterHair.None), (Species.Cactarian, Mouths.Grin, CharacterHair.None),
+                (Species.Phantom, Mouths.Grin, CharacterHair.None), (Species.Beast, Mouths.Grin, CharacterHair.None),
             })
             {
                 creator.SetSpecies(species);

@@ -13,7 +13,7 @@ request (it is in git, this file before 2026-12-15): a picture cannot open.
 - Mouths go **inward**, hardly out of the face at all, and open by a jaw. Most will be small.
 - **Slit**, the first: a horizontal line, no teeth, a slit that opens; a bold line when shut. For every species.
 - **Grin**, from the lizard person's first model: rests **open and smiling**, and shuts from there to a smile line, "a slight black line" left.
-  For humans and lizard people only.
+  For every species but a robot and a cyclops (owner, 2026-12-18: "make the lizard mouth available for every race besides eyeball and robot").
 - **Eyes**, the first: "a perfectly round circle white another circle inside in the center. make it so you can adjust the location of the eyeballs and
   it is synced up with both left and right eyeballs. make the eyes animated i guess with just a blink for now". For humans, plastivores, robots and
   lizard people. (The black edge round the white and the sizes are mine.)

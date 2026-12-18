@@ -146,13 +146,14 @@ namespace CityX.Tests
         }
 
         [Test]
-        public void TheGrinIsForHumansAndLizardPeopleAndTheSlitForEveryoneWithAFace()
+        public void TheGrinIsForAllButARobotAndTheSlitForEveryoneWithAFace()
         {
             foreach (Species.Entry species in Species.All)
             {
                 Assert.IsTrue(Mouths.Fits(Mouths.None, species.Key));
                 if (species.Playable) Assert.AreEqual(species.Key != Species.Cyclops, Mouths.Fits(Mouths.Slit, species.Key), species.Key);
-                Assert.AreEqual(species.Key == Species.Human || species.Key == Species.Lizard, Mouths.Fits(Mouths.Grin, species.Key), species.Key);
+                // (Owner, 2026-12-18: "make the lizard mouth available for every race besides eyeball and robot".)
+                if (species.Playable) Assert.AreEqual(species.Key != Species.Cyclops && species.Key != Species.Robot, Mouths.Fits(Mouths.Grin, species.Key), species.Key);
             }
             Assert.IsFalse(Mouths.Fits("not a mouth", Species.Human));
         }
