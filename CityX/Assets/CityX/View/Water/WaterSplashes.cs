@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CityX.Character;
 using CityX.World;
 using UnityEngine;
 
@@ -134,6 +135,11 @@ namespace CityX.View
                 if (body == null || !body.isActiveAndEnabled || !body.isHuman)
                 {
                     continue;
+                }
+                PlayerLocomotion walker = body.GetComponentInParent<PlayerLocomotion>();
+                if (walker != null && !walker.HasLegs)
+                {
+                    continue;   // a Phantom floats over it: no feet to wade on
                 }
                 _waders.Add(known.TryGetValue(body, out Wader was) ? was : new Wader { Body = body, Last = body.transform.position });
             }

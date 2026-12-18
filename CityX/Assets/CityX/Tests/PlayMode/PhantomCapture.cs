@@ -9,13 +9,13 @@ namespace CityX.Tests
 {
     /// <summary>
     /// Not a test: the Phantom (SourceArt/PhantomPerson) as the game draws it (Logs/CityShots/phantom-*): bare from every side, its tail close
-    /// up, two seconds of it standing and two of it running, twelve pictures a second (the wisps wave and the tail thins away), with a face,
-    /// and dressed. Explicit; run by name with -Graphics.
+    /// up, on the dark as the creator shows it with four seconds of the tail waving, two seconds of it hanging and two of it going along, twelve
+    /// pictures a second, with a face, and dressed. Explicit; run by name with -Graphics.
     /// </summary>
     [Explicit("renders screenshots; needs a graphics device")]
     public sealed class PhantomCapture
     {
-        private const int FramesApart = 5, Frames = 24;
+        private const int FramesApart = 5, Frames = 24, WaveFrames = 48;
 
         [UnityTest]
         public IEnumerator RenderThePhantom()
@@ -57,6 +57,21 @@ namespace CityX.Tests
             Shoot(camera, "phantom-back", new Vector3(-1.8f, 1.7f, -5.0f), whole);
             Shoot(camera, "phantom-tail-back", tail + new Vector3(0.9f, 0.6f, -2.4f), tail);
             sun.transform.rotation = Quaternion.Euler(40.0f, 150.0f, 0.0f);
+
+            // As the creator shows it, nothing behind it but the dark: where the tail turns see-through is plainest there.
+            Color sky = camera.backgroundColor;
+            ground.GetComponent<Renderer>().enabled = false;
+            camera.backgroundColor = new Color(0.11f, 0.12f, 0.15f);
+            Shoot(camera, "phantom-dark", new Vector3(-3.4f, 1.5f, 3.6f), new Vector3(0.0f, 1.1f, -0.2f));
+            Shoot(camera, "phantom-dark-tail", tail + new Vector3(-2.2f, 0.5f, 1.4f), tail);
+            Shoot(camera, "phantom-dark-back", tail + new Vector3(1.6f, 0.7f, -2.0f), tail);
+            for (int i = 0; i < WaveFrames; i++)
+            {
+                yield return Move(body, FramesApart, Vector2.zero);
+                Shoot(camera, $"phantom-wave-{i:00}", tail + new Vector3(-2.4f, 0.45f, -1.5f), tail + new Vector3(0.0f, 0.0f, -0.25f));
+            }
+            ground.GetComponent<Renderer>().enabled = true;
+            camera.backgroundColor = sky;
 
             for (int i = 0; i < Frames; i++)
             {

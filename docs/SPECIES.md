@@ -15,7 +15,7 @@ same day a robot: "our playermodel but the joints and limbs are connected with r
 | Robot | smooth shells and joints round a thin dark core, our own hands | shiny bare metal, darker joints |
 | Cyclops | an eyeball for a head, held by veins; bare muscles, slimy | red all over, a white eye, its iris blue or the colour picked |
 | Cactarian | a ribbed cactus the size of a human: grooves between its ribs under the paint, clusters of spines all over, the head too (none under an eye or a mouth, a hat or clothes) | cactus green, pale spines |
-| Phantom | no legs: the trunk runs on into a tail of wisps that thins away to nothing (`PHANTOM.md`); trousers and shoes are worn and not drawn | pale all over, the tail a little bluer to its tip |
+| Phantom | no legs: the trunk runs on into a tail that parts into tongues and thins away to nothing, and it floats (`PHANTOM.md`); trousers and shoes are worn and not drawn | pale all over, the tail a little bluer to its tip |
 | Beast | a coat of fur all over but the face, the belly (the lizard's own patch, with a human's chest and belly lines), the hands and the feet; none under clothes or a hat (`SourceArt/BeastPerson/README.md`) | dark brown, paler where it is bare |
 | Angel, demon | greyed in the list: COMING SOON | |
 
@@ -167,5 +167,5 @@ ReDraw has no SPECIES page: what somebody is was settled when they were made (my
 - A cyclops's iris is blue until its player picks another colour on the FACE tab's EYES page (PUPIL COLOUR, `FACE_PARTS.md`).
 - A cyclops can have hair or a beard, as anybody can; nothing was made to suit it.
 - A Beast can do nothing of its own yet, and has one hair pattern (the owner: more later, and one furred all over).
-- A Phantom can do nothing of its own yet either (floating and phasing are the owner's plan), and moves as a human does: `PHANTOM.md`.
+- A Phantom floats instead of walking (no walk or run, no footsteps), and can do nothing else of its own yet (phasing is the owner's plan): `PHANTOM.md`.
 - A Cactarian can do nothing of its own yet (its bleeding punches, its touch and its charge, its healing by water are the owner's plan; abilities are paused), and has no flowers yet. Its spines stand through hair and a beard. `SourceArt/CactarianPerson/README.md`.

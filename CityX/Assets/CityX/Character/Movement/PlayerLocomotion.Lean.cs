@@ -66,6 +66,12 @@ namespace CityX.Character
                 float degrees = slopeDegrees > 0.0f ? slopeDegrees * BodyLean.UphillLeanFraction : slopeDegrees * BodyLean.DownhillLeanFraction;
                 slopeLean = direction * degrees;
             }
+            // A body with no legs leans on into its speed as it swoops along (PlayerLocomotion.Hover.cs).
+            Vector3 hoverLean = HoverLean(flatVelocity, deltaTime);
+            if (leaning)
+            {
+                slopeLean += hoverLean;
+            }
             _lean.Step(velocity, leaning, deltaTime, slopeLean);
             Quaternion world = _lean.Rotation();
             Transform root = _animator.transform;

@@ -40,7 +40,7 @@ namespace CityX.Character
         private void WatchTheFeet()
         {
             if (FootLanded == null || _leftFoot == null || _rightFoot == null || _animator == null || !_animator.enabled
-                || !OnItsFeet || IsFloating || _ladderBlend > 0.0f)
+                || !OnItsFeet || IsFloating || !HasLegs || _ladderBlend > 0.0f)
             {
                 return;
             }

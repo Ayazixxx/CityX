@@ -215,29 +215,39 @@ Shader "CityX/Lit"
                 #define UniversalFragmentPBR(inputData, surfaceData) CityXScaledFragment(input.scalesPlace, inputData, surfaceData)
             #elif defined(_CITYX_WISP)
                 #include "CityXWisp.hlsl"
-                // A Phantom's tail (it has no scales): how far along its wisp a point is, and the wisp's place in the beat, ride along the same
-                // way, and the light is laid on a surface as solid as the tail is there, less in its middle than at its edges.
+                #include "CityXOutlineInk.hlsl"
+                // A Phantom's tail (it has no scales): which of its tongues a point is on and how far down it ride along the same way, and the
+                // light is laid on a surface as solid as the tail is there.
                 #undef DECLARE_LIGHTMAP_OR_SH
                 #if defined(LIGHTMAP_ON)
-                    #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) float2 lmName : TEXCOORD##index; float2 farAndBeat : TEXCOORD11
+                    #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) float2 lmName : TEXCOORD##index; float2 place : TEXCOORD11
                 #else
-                    #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) half3 shName : TEXCOORD##index; float2 farAndBeat : TEXCOORD11
+                    #define DECLARE_LIGHTMAP_OR_SH(lmName, shName, index) half3 shName : TEXCOORD##index; float2 place : TEXCOORD11
                 #endif
-                half4 CityXWispFragment(float2 paint, float2 farAndBeat, InputData inputData, SurfaceData surfaceData)
+                half4 CityXWispFragment(float2 paint, float2 place, InputData inputData, SurfaceData surfaceData)
                 {
                     half left;
-                    half whole = CityXWispWhole(paint, farAndBeat, left);
+                    half whole = CityXWispWhole(paint, place, left);
                 #if defined(_SURFACE_TYPE_TRANSPARENT)
                     // The see-through material: all but what is still solid, which the solid one has drawn already, under the game's lines.
+                    // Those were drawn on the world before this is: it draws them over itself again, as they were, or it would cover its own.
                     clip(CITYX_WISP_SOLID - whole);
-                    surfaceData.alpha = CityXWispSeen(whole, left, 1.0 - saturate(dot(inputData.normalWS, inputData.viewDirectionWS)));
+                    half facing = dot(inputData.normalWS, inputData.viewDirectionWS);
+                    inputData.normalWS = facing < 0.0 ? -inputData.normalWS : inputData.normalWS;   // (a far tongue is seen from inside the tail)
+                    surfaceData.alpha = CityXWispSeen(whole, left, 1.0 - saturate(abs(facing)));
                     clip(surfaceData.alpha - CITYX_WISP_NOTHING);
+                    half4 lit = CityXLitFragment(inputData, surfaceData);
+                    // Mist has no dark side: the colour of a surface the light falls full on, and what the sky gives it.
+                    half3 mist = surfaceData.albedo * (_MainLightColor.rgb + inputData.bakedGI);
+                    lit.rgb = lerp(lit.rgb, max(lit.rgb, mist), CityXWispMist(left));
+                    lit.rgb = lerp(lit.rgb, _CityXOutlineColor.rgb, CityXOutlineInk(inputData.normalizedScreenSpaceUV));
+                    return lit;
                 #else
                     clip(whole - CITYX_WISP_SOLID);
-                #endif
                     return CityXLitFragment(inputData, surfaceData);
+                #endif
                 }
-                #define UniversalFragmentPBR(inputData, surfaceData) CityXWispFragment(input.uv, input.farAndBeat, inputData, surfaceData)
+                #define UniversalFragmentPBR(inputData, surfaceData) CityXWispFragment(input.uv, input.place, inputData, surfaceData)
             #else
                 #define UniversalFragmentPBR CityXLitFragment
             #endif
@@ -247,15 +257,15 @@ Shader "CityX/Lit"
             #include "CityXHairPush.hlsl"
             #include "CityXWisp.hlsl"
 
-            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's wisps waved (CityXWisp.hlsl), then URP's own.
+            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's tongues waved (CityXWisp.hlsl), then URP's own.
             Varyings CityXLitPassVertex(Attributes input)
             {
-                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), input.staticLightmapUV);
+                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), input.texcoord, input.staticLightmapUV);
                 Varyings output = LitPassVertex(input);
             #if defined(_CITYX_SCALES)
                 output.scalesPlace = CityXScalesPlace(input.texcoord, input.staticLightmapUV);
             #elif defined(_CITYX_WISP)
-                output.farAndBeat = input.staticLightmapUV;
+                output.place = input.staticLightmapUV;
             #endif
                 return output;
             }
@@ -316,10 +326,10 @@ Shader "CityX/Lit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
             #include "CityXHairPush.hlsl"
 
-            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's wisps waved (CityXWisp.hlsl), then URP's own.
-            Varyings CityXShadowPassVertex(Attributes input, float2 farAndBeat : TEXCOORD1)
+            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's tongues waved (CityXWisp.hlsl), then URP's own.
+            Varyings CityXShadowPassVertex(Attributes input, float2 place : TEXCOORD1)
             {
-                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), farAndBeat);
+                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), input.texcoord, place);
                 return ShadowPassVertex(input);
             }
             ENDHLSL
@@ -524,14 +534,14 @@ Shader "CityX/Lit"
                 #define CITYX_WISP_IS_LINED
             #endif
 
-            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's wisps waved, then URP's own.
-            Varyings CityXDepthNormalsVertex(Attributes input, float2 farAndBeat : TEXCOORD1)
+            // The hair kept out of the body and tucked into a board on the back (CityXHairPush.hlsl), a Phantom's tongues waved, then URP's own.
+            Varyings CityXDepthNormalsVertex(Attributes input, float2 place : TEXCOORD1)
             {
-                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), farAndBeat);
+                input.positionOS.xyz = CityXWispWaved(CityXHairPushObject(input.positionOS.xyz), input.texcoord, place);
                 Varyings output = DepthNormalsVertex(input);
             #if defined(CITYX_WISP_IS_LINED)
-                // (How far along its wisp a point is rides where URP carries the way to the eye for a height map, which a tail has none of.)
-                output.viewDirWS = half3(farAndBeat, 0.0);
+                // (Which tongue a point is on and how far down it ride where URP carries the way to the eye for a height map, which a tail has none of.)
+                output.viewDirWS = float3(place, 0.0);
             #endif
                 return output;
             }
@@ -555,7 +565,7 @@ Shader "CityX/Lit"
             #endif
                 );
             #if defined(CITYX_WISP_IS_LINED)
-                outNormalWS.a = CityXWispUnlined(whole);
+                outNormalWS.a = CityXWispUnlined(whole, input.viewDirWS.y);
             #endif
             }
             ENDHLSL

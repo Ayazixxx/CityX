@@ -154,8 +154,11 @@ namespace CityX.View
                     continue;
                 }
                 bool heard = away < HeardRange * HeardRange;
-                Foot(walker, walker.LeftFoot, walker.Left, deltaTime, heard);
-                Foot(walker, walker.RightFoot, walker.Right, deltaTime, heard);
+                if (walker.Body.HasLegs)   // (a Phantom floats: no prints, no crunch)
+                {
+                    Foot(walker, walker.LeftFoot, walker.Left, deltaTime, heard);
+                    Foot(walker, walker.RightFoot, walker.Right, deltaTime, heard);
+                }
                 if (away < BreathRange * BreathRange)
                 {
                     Breathe(walker);

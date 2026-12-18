@@ -916,6 +916,8 @@ namespace CityX.Character
             // The feet on the real ground (hip drop, locks, sole tilt, a sword fight's stepping): right after the clamp, which it builds on,
             // and before every pose that only touches the upper body. See PlayerLocomotion.FootIK.cs.
             ApplyFootIK();
+            // A body with no legs floats (PlayerLocomotion.Hover.cs): lifted over the ground the feet were set on, before any pose takes an arm.
+            ApplyHover();
             ApplyHeadForward();
             ApplySwordHeadCarriage();
             // Thrown by a blow (HitReactions): the spine and head, before the arm poses are solved from the thrown shoulders.
@@ -1673,6 +1675,11 @@ namespace CityX.Character
                 if (_played && !flying && _dashRemaining <= 0.0f && !facesMovement)
                 {
                     shown /= FreeMovement.SpeedShare(input.Move);
+                }
+                // A body with no legs hangs in its idle however it goes (PlayerLocomotion.Hover.cs): the walk and the run bob the hips and pump the arms.
+                if (!HasLegs)
+                {
+                    shown = Vector2.zero;
                 }
                 _animator.SetFloat(MoveXParameter, shown.x * ownPace);
                 _animator.SetFloat(MoveZParameter, shown.y * ownPace);

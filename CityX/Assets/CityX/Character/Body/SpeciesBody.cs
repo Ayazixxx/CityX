@@ -28,7 +28,7 @@ namespace CityX.Character
         public const string ScalesKeyword = "_CITYX_SCALES";
         public const string ScalesProperty = "_ScalesMap";
 
-        /// <summary>A Phantom's tail is drawn by the body's own shader with its wisps waved, thinning away to nothing (CityXWisp.hlsl).</summary>
+        /// <summary>A Phantom's tail is drawn by the body's own shader, parted into tongues that are waved, thinning away to nothing (CityXWisp.hlsl).</summary>
         public const string WispKeyword = "_CITYX_WISP";
         private const string CutKeyword = "_ALPHATEST_ON";
 
@@ -47,6 +47,7 @@ namespace CityX.Character
         private const string HumanResource = "Species/HumanSkin";
         private const string RibsResource = "Species/CactarianSkin";
         private const string FleeceResource = "Species/BeastSkin";
+        private const string WispDepthResource = "Species/PhantomWispDepth";
         private const string TailAnchor = "hips";
 
         /// <summary>How far round the hips a species' parts can reach, metres: they are never left out for being off the screen while an end is on it.</summary>
@@ -340,7 +341,10 @@ namespace CityX.Character
                 _thinning = Instantiate(_parts, holder.transform.parent);   // (its mesh, bones and paint; made before anything else is put on the holder)
                 _thinning.name = BodySurface.ThinningName;
                 _thinning.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                DrawAsWisps(_thinning.material, thinning: true);
+                Material seenThrough = _thinning.material;
+                DrawAsWisps(seenThrough, thinning: true);
+                // (The paint goes on a renderer's first material; the second marks the tail's depth before that one draws: CityXWispDepth.)
+                _thinning.sharedMaterials = new[] { seenThrough, Resources.Load<Material>(WispDepthResource) };
             }
 
             if (own == 0)
@@ -350,6 +354,11 @@ namespace CityX.Character
             var chain = new Transform[own];
             System.Array.Copy(bones, data.BodyBones.Length, chain, 0, own);
             holder.AddComponent<TailSway>().Hang(anchor, chain, local[own], anchorBind);
+            if (_species == Species.Phantom)
+            {
+                // Mist comes off the tail about where its tongues are thinnest: two thirds of the way down its bones.
+                TailMist.Hang(chain[own * 2 / 3], Vector3.zero, _parts);
+            }
         }
 
         /// <summary>The game's black lines are drawn from a picture of how far off everything is and which way it faces (CityXOutline): left out of
@@ -362,10 +371,10 @@ namespace CityX.Character
         }
 
         /// <summary>
-        /// The body's material as a Phantom's tail wears it (CityXWisp.hlsl): its wisps waved, and thinning away to nothing. Two draw the one
-        /// mesh. The solid one draws what is still whole, among the solid things, under the game's black lines, which it has run on down the
-        /// tail and thin away with it; the cut is that, and its shadow's. The <paramref name="thinning"/> one draws the rest with the
-        /// see-through things, after the lines, and marks no depth: where the tail is thin its layers lie over each other, as smoke's do.
+        /// The body's material as a Phantom's tail wears it (CityXWisp.hlsl): parted into tongues that are waved, and thinning away to nothing.
+        /// Two draw the one mesh. The solid one draws what is still whole, among the solid things, under the game's black lines, which it has
+        /// run on down the tail and thin away with it; the cut is that, and its shadow's. The <paramref name="thinning"/> one draws the rest
+        /// with the see-through things, after the lines, both sides of it.
         /// </summary>
         public static void DrawAsWisps(Material material, bool thinning)
         {
@@ -377,7 +386,6 @@ namespace CityX.Character
                 return;
             }
             SeeThroughMaterial.Apply(material, additive: false);
-            material.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
             material.SetOverrideTag("RenderType", "Transparent");
             DrawNoLinesOn(material);
         }

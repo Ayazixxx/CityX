@@ -69,6 +69,11 @@ namespace CityX.Tests
             CollectionAssert.AreEqual(tail.bones, thinning.bones, "what thins away does not swing with the tail");
             Assert.GreaterOrEqual(thinning.sharedMaterial.renderQueue, (int)UnityEngine.Rendering.RenderQueue.Transparent, "the tail does not fade away (owner: \"shouldnt it like fade away into transparency?\")");
             Assert.IsFalse(thinning.sharedMaterial.GetShaderPassEnabled("DepthNormals"), "black lines are drawn round what is not there");
+            Assert.AreEqual(2, thinning.sharedMaterials.Length);
+            Assert.AreEqual("CityX/WispDepth", thinning.sharedMaterials[1].shader.name, "where the tail is seen through, its far side and its tongues behind show through what is in front (owner: \"theres a visible line\")");
+            TailMist mist = _player.GetComponentInChildren<TailMist>();
+            Assert.IsNotNull(mist, "no mist comes off the tail (owner: \"the wraith's bottom looks better\")");
+            Assert.IsTrue(mist.transform.IsChildOf(tail.GetComponent<TailSway>().Root), "the mist does not come off the tail as it swings");
             Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, thinning.shadowCastingMode, "the tail throws two shadows");
             Assert.IsFalse(Wisps(skin), "the body itself is cut away in streaks");
             Assert.IsFalse(Wisps(BodySurface.Head(_player.transform)), "the head is cut away in streaks");
@@ -130,6 +135,69 @@ namespace CityX.Tests
             SpeciesBody.Wear(_player, Species.Human);
             yield return null;
             Assert.IsFalse(combiner.IsShowing(trousers), "trousers taken off came back with the legs");
+        }
+
+        /// <summary>
+        /// A Phantom floats (owner, 2026-12-18: "get rid of the running animation and footsteps make it float"; Hover): going along, its legs'
+        /// blend stays at the idle while its own pace is known, no foot comes down and no step is heard, it hangs over the floor, and it leans
+        /// into its speed further than a body with legs. Made human again, it walks and is heard.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ItFloatsWithNoWalkAndNoFootstepsAndAsAHumanAgainItWalks()
+        {
+            Time.captureFramerate = 60;
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = new Vector3(0.0f, -0.5f, 0.0f);
+            floor.transform.localScale = new Vector3(400.0f, 1.0f, 400.0f);
+            Physics.SyncTransforms();
+            _player = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CityX/Character/Player.prefab"),
+                new Vector3(0.0f, 0.05f, -50.0f), Quaternion.identity);
+            _player.GetComponent<PlayerInputReader>().enabled = false;
+            _player.GetComponent<PlayerVitals>().InfiniteStamina = true;
+            var body = _player.GetComponent<PlayerLocomotion>();
+            var audio = _player.GetComponent<PlayerAudio>();
+            Animator animator = _player.GetComponentInChildren<Animator>();
+            int landed = 0;
+            body.FootLanded += foot => landed++;
+            var sprint = new LocomotionInput { Move = Vector2.up, Sprint = true };
+            System.Func<IEnumerator> go = () => Go(body, audio, sprint, 150);
+
+            SpeciesBody.Wear(_player, Species.Phantom);
+            Assert.IsFalse(body.HasLegs, "a Phantom has legs to walk on");
+            float lowest = float.MaxValue, mostBlend = 0.0f;
+            for (int i = 0; i < 150; i++)
+            {
+                yield return Go(body, audio, sprint, 1);
+                mostBlend = Mathf.Max(mostBlend, Mathf.Abs(animator.GetFloat("MoveZ")), Mathf.Abs(animator.GetFloat("MoveX")));
+                lowest = i >= 10 ? Mathf.Min(lowest, animator.transform.localPosition.y) : lowest;
+            }
+            float floating = body.LeanDegrees;
+            Assert.Less(mostBlend, 0.01f, "a Phantom going along plays the walk or the run (owner: \"get rid of the running animation\")");
+            Assert.Greater(body.OwnGroundSpeed, 0.8f * body.SprintSpeed, "its own pace is lost (a sword attack fits round it)");
+            Assert.AreEqual(0, landed, "a Phantom's feet come down");
+            Assert.AreEqual(0, audio.StepsSounded, "a Phantom's footsteps are heard (owner: \"get rid of footsteps noises\")");
+            Assert.Greater(lowest, Hover.LiftMetres - Hover.BobMetres - 0.01f, "it does not float over the floor");
+
+            SpeciesBody.Wear(_player, Species.Human);
+            Assert.IsTrue(body.HasLegs);
+            yield return go();
+            Assert.Greater(animator.GetFloat("MoveZ"), 0.8f * body.SprintSpeed, "made human again, it does not run");
+            Assert.Greater(landed, 4, "made human again, its feet do not come down");
+            Assert.Greater(audio.StepsSounded, 4, "made human again, its footsteps are not heard");
+            Assert.Greater(floating, body.LeanDegrees + 0.5f * Hover.LeanDegrees, "a Phantom does not lean into its speed as it swoops along");
+            Object.Destroy(floor);
+            Time.captureFramerate = SteadyFrameTime.FramesPerSecond;
+        }
+
+        /// <summary>Frames of the player's own body, driven as PlayerInputReader drives it.</summary>
+        private static IEnumerator Go(PlayerLocomotion body, PlayerAudio audio, LocomotionInput input, int frames)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                body.Tick(input, 1.0f / 60.0f);
+                audio.UpdateFootsteps(body.CurrentSpeed > 0.01f, body.IsGrounded, body.IsSprinting);
+                yield return null;
+            }
         }
 
         /// <summary>Without graphics nothing is ever seen, and the tail is only posed while it is: this poses it by hand.</summary>

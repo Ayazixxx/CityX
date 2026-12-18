@@ -8,8 +8,9 @@ using UnityEngine;
 namespace CityX.Tests
 {
     /// <summary>
-    /// The Phantom as data (docs/SPECIES.md, SourceArt/PhantomPerson): our own body unmoved down to the waist, its legs gone, and a tail of wisps on
-    /// eight bones of its own in their place, never wider than the trunk, whose paint and second coordinates are what the body's shader waves and thins it away by (CityXWisp.hlsl).
+    /// The Phantom as data (docs/SPECIES.md, SourceArt/PhantomPerson): our own body unmoved down to the waist, its legs gone, and a tail on eight
+    /// bones of its own in their place, one skin that parts into tongues, never wider than the trunk, whose paint and second coordinates are what
+    /// the body's shader parts, waves and thins it away by (CityXWisp.hlsl).
     /// </summary>
     public sealed class PhantomTests
     {
@@ -109,27 +110,55 @@ namespace CityX.Tests
             }
         }
 
+        /// <summary>How many tongues the tail parts into, and how far inside its own share of the second coordinates a tongue's edges are (CityXWisp.hlsl, game_data.py).</summary>
+        private const int Tongues = 7;
+        private const float TongueEdge = 0.02f;
+
         [Test]
-        public void ItsPaintRunsDownTheTailInRowsNoSkinUsesAndOnlyTheWispsAreWaved()
+        public void ItsPaintRunsDownTheTailInRowsNoSkinUsesAndItIsOneSkinTillItPartsIntoTongues()
         {
             Mesh tail = Tail(Data);
-            Vector2[] paint = tail.uv, farAndBeat = new Vector2[paint.Length];
+            Vector2[] paint = tail.uv, place = new Vector2[paint.Length];
             var second = new System.Collections.Generic.List<Vector2>();
             tail.GetUVs(1, second);
-            second.CopyTo(farAndBeat);
-            foreach (Vector2 place in paint)
+            second.CopyTo(place);
+            foreach (Vector2 p in paint)
             {
-                Assert.IsTrue(place.x >= 0.0f && place.x <= 1.0f && place.y > StripFrom && place.y < StripTo, $"a point of the tail is painted at {place}, outside its own rows");
+                Assert.IsTrue(p.x >= 0.0f && p.x <= 1.0f && p.y > StripFrom && p.y < StripTo, $"a point of the tail is painted at {p}, outside its own rows");
             }
             Assert.Less(paint.Min(p => p.x), 0.01f, "the shader wears the tail away by how far across the paint a point is: its top is not at the start");
             Assert.Greater(paint.Max(p => p.x), 0.99f);
             // (Three points of the chest, one triangle of no size, have a texel there.)
             Assert.Less(Body.uv.Count(uv => uv.y > StripFrom && uv.y < StripTo), 4, "the skin uses the tail's rows of the paint");
 
-            Assert.IsTrue(farAndBeat.All(f => f.x >= 0.0f && f.x <= 1.0f && f.y >= 0.0f && f.y <= 1.0f));
-            Assert.Greater(farAndBeat.Count(f => f.x == 0.0f), 2000, "the tail itself is waved by the shader: its bones swing it");
-            Assert.Greater(farAndBeat.Count(f => f.x > 0.9f), 100, "no wisp's tip swings");
-            Assert.Greater(farAndBeat.Where(f => f.x > 0.0f).Select(f => f.y).Distinct().Count(), 12, "the wisps all wave in step");
+            // Which tongue a point is on, and where across it: every point plainly on one, each tongue running to a tip of its own.
+            Assert.IsTrue(place.All(p => p.x >= 0.0f && p.x <= 1.0f && p.y >= 0.0f && p.y <= 1.0f));
+            int[] tongue = place.Select(p => Mathf.FloorToInt(p.x * Tongues)).ToArray();
+            Assert.IsTrue(place.All(p => Mathf.Repeat(p.x * Tongues, 1.0f) >= TongueEdge - 1e-4f && Mathf.Repeat(p.x * Tongues, 1.0f) <= 1.0f - TongueEdge + 1e-4f),
+                "a point lies on the line between two tongues: the shader cannot tell which it is on");
+            for (int k = 0; k < Tongues; k++)
+            {
+                Assert.IsTrue(Enumerable.Range(0, place.Length).Any(i => tongue[i] == k && place[i].y > 0.99f), $"tongue {k} has no tip");
+            }
+            Assert.Greater(place.Count(p => p.y == 0.0f), 2000, "the tail does not hang whole before it parts");
+
+            // ONE SKIN, nothing of it over anything else of it (owner, 2026-12-18: "theres a visible line when it goes from solid to partly
+            // transparent": wisps laid over a tail showed through it): above where they part, every edge of a tongue lies on its neighbour's.
+            Vector3[] points = tail.vertices;
+            var at = new System.Collections.Generic.Dictionary<Vector3Int, int>();
+            foreach (Vector3 p in points)
+            {
+                Vector3Int key = Vector3Int.RoundToInt(p * 5000.0f);
+                at[key] = at.TryGetValue(key, out int n) ? n + 1 : 1;
+            }
+            for (int i = 0; i < points.Length; i++)
+            {
+                float across = Mathf.Repeat(place[i].x * Tongues, 1.0f);
+                if (place[i].y == 0.0f && (across < 2.0f * TongueEdge || across > 1.0f - 2.0f * TongueEdge))
+                {
+                    Assert.GreaterOrEqual(at[Vector3Int.RoundToInt(points[i] * 5000.0f)], 2, $"a tongue's edge at {points[i]} is not its neighbour's: the tail is open there");
+                }
+            }
         }
 
         [Test]

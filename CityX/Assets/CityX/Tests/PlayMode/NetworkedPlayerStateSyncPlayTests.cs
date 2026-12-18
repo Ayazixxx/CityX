@@ -644,6 +644,41 @@ namespace CityX.Tests
 #endif
         }
 
+        /// <summary>A Phantom floats on the copy another player sees too (Hover): going along with its legs' blend at the idle, lifted over the ground, from its species alone.</summary>
+        [UnityTest]
+        public IEnumerator APhantomFloatsOnAnotherPlayersCopy()
+        {
+#if UNITY_EDITOR
+            PlaySession.Begin(new CharacterSave { Name = "Tester", Species = Species.Phantom }, false);
+            yield return StartTwoPlayers();
+
+            GameObject copy = _aOnB.gameObject;
+            yield return WaitUntil(() => SpeciesBody.Of(copy) == Species.Phantom, "the species to arrive on player A's copy");
+            Assert.IsFalse(copy.GetComponent<PlayerLocomotion>().HasLegs, "the copy has legs to walk on");
+            _aOnA.GetComponent<PlayerInputReader>().enabled = false;
+            var owner = _aOnA.GetComponent<PlayerLocomotion>();
+            Animator seen = copy.GetComponentInChildren<Animator>();
+            System.Func<bool> going = () =>
+            {
+                owner.Tick(new LocomotionInput { Move = Vector2.up, YawDegrees = 0.0f }, 1.0f / 60.0f);
+                return seen.GetFloat("Speed") > 0.5f * owner.WalkSpeed;
+            };
+            yield return WaitUntil(going, "the copy to be told it goes along");
+            var shown = copy.GetComponent<PlayerLocomotion>();
+            for (int i = 0; i < 20; i++)
+            {
+                going();
+                shown.ShowAt(CrowdTier.Full);   // (without graphics nothing is seen, and a copy off the screen is not posed: this one is as the nearest are)
+                yield return null;
+                Assert.Less(Mathf.Abs(seen.GetFloat("MoveZ")), 0.01f, "the copy walks");
+                Assert.Greater(seen.transform.localPosition.y, Hover.LiftMetres - Hover.BobMetres - 0.01f, "the copy does not float over the ground");
+            }
+#else
+            Assert.Ignore("needs the editor to load the networked player prefab.");
+            yield break;
+#endif
+        }
+
         [UnityTest]
         public IEnumerator TheColourOfACyclopssEyeShowsOnAnotherPlayersCopy()
         {

@@ -178,6 +178,8 @@ namespace CityX.Character
             // THE BODY GLIDES OVER THE STEPS (PlayerLocomotion.Stairs.cs): drawn from the blurred ground, not the capsule, before anything is measured from it.
             StepGlide(position, moved, deltaTime, placeable && !_footIkWasInAir);
             root.localPosition += Vector3.up * _glide.Offset;
+            // A body with no legs glides over the steps as any does, and nothing more here is for it: no feet set down, no stair clip (PlayerLocomotion.Hover.cs).
+            placeable &= HasLegs;
             _feet.FitToSlope(_glide.Slope, _stairSteps.Weight > 0.0f);
 
             // The stride for this gait (GaitStrides), from the Animator's own blend position: a copy of another player's body has the same.
