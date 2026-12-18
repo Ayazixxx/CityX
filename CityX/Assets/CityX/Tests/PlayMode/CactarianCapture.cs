@@ -57,6 +57,7 @@ namespace CityX.Tests
             Shoot(camera, "cactarian-feet", new Vector3(0.9f, 0.9f, 1.8f), new Vector3(0.0f, 0.1f, 0.0f));
             sun.transform.rotation = Quaternion.Euler(40.0f, -30.0f, 0.0f);
             Shoot(camera, "cactarian-back", new Vector3(-1.8f, 1.7f, -5.0f), whole);
+            Shoot(camera, "cactarian-shoulders-back", new Vector3(-0.3f, 2.3f, -2.6f), new Vector3(0.0f, 1.7f, 0.0f));
             sun.transform.rotation = Quaternion.Euler(40.0f, 150.0f, 0.0f);
 
             save.Face = new FaceLook { Eyes = Eyes.Slant, Mouth = Mouths.Slit };

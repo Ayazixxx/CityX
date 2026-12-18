@@ -44,11 +44,16 @@ def down(limb, round_, first, last, odd):
 stand = []
 for k in range(ribs.TRUNK // 2 + 1):
     round_ = k * 360 / ribs.TRUNK
-    stand += [(T(round_, z), PRONG if 60 <= round_ <= 120 and z > 1.45 else BIG) for z in rows(.80, 1.86, APART, k % 2) if not (60 <= round_ <= 120 and z > 1.74)]      # (under the arm a cluster would run into it; in the armpit, anything)
+    beside = 60 <= round_ <= 120      # (the side of the trunk: under the arm a cluster would run into it, so single spines; over the armpit it is the shoulder, front, back and cap)
+    stand += [(T(round_, z), BIG if not beside or z < 1.45 else PRONG if z < 1.74 else SMALL) for z in rows(.80, 1.86, APART, k % 2)]
 for round_ in (0, 60, 120, 180):
     stand += [(place, SMALL) for place in down(ARM, round_, .085, .85, round_ % 120 == 60)]
 for k, round_ in enumerate((0, 45, 90, 135, 180, -45, -135)):      # (the front and outside of the thigh from where the trunk's rows end: the trunk's own come first)
     stand += [(place, SMALL) for place in down(LEG, round_, .275 if round_ < 0 else .176, .73, k % 2)]
+# The back and the front of the shoulder, where it runs into the arm (owner: "more blank space on back of shoulders"): no line from the body's
+# middle ends there (it comes out through the arm), so they are found straight from behind and from before.
+shoulder = [(surface.ray((x, from_ * 1.0, z), (0, -from_, 0)), z) for from_ in (1, -1) for z in (1.85, 1.79, 1.73) for x in (.23, .27, .31, .35)]
+stand += [(p, SMALL) for p, z in shoulder if abs(p[1]) > .04] + [(p + [0, 0, -.03], PRONG) for p, z in shoulder if abs(p[1]) > .04]      # clusters where they fit, a single spine between them where one does not
 stand += [(Z(x, y), TUFT) for x, y in ((.34, 0), (.29, -.07), (.28, .05), (.22, -.03), (.23, .08))] + [(U(round_, .05), TUFT) for round_ in (0, 60, 120, 180)]      # the top of the shoulder, and its cap
 stand += [(T(round_, z), TUFT) for round_, z in ((60, 1.79), (70, 1.85), (120, 1.79), (110, 1.85))]                                                # the front and the back of the shoulder, beside the neck
 for round_ in (-60, -120): stand += [(place, PRONG) for place in down(ARM, round_, .18, .85, round_ == -60)]      # the inside of the arm, below the armpit

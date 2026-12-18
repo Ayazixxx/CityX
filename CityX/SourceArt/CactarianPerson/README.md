@@ -10,7 +10,8 @@ using the model's concept as a guide not as an exact guide." Earlier (2026-12-16
 On the pictures, in order: "the spikes look crappy try copying the spikes exactly from the armor model" (thin three-sided needles in even stars);
 "make spikes on his hands and parts of the body that have a lot of blank space like around the shoulders. maybe try adding single prong spikes
 instead of clusters or some variation that fits better in some spots"; the hand's "a tad larger and more evenly distributed throughout the hand";
-then circled gaps: the top of the thigh, under the head ("multiple in the lower part of the head"), the front of the shoulders, the elbows.
+then circled gaps: the top of the thigh, under the head ("multiple in the lower part of the head"), the front of the shoulders, the elbows,
+"more blank space on back of shoulders" (no line from the body's middle ends there: those are found straight from behind and from before).
 
 - **Our own body, unmoved** (`CactarianTests`): everything worn fits as on a human. The ribs are a picture under the paint (`skin.py`, drawn with
   `../SpeciesTools/relief.py` as a human's lines are): a groove between two ribs, a shade darker, a pale cushion under each cluster. `ribs.py` says
