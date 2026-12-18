@@ -213,6 +213,17 @@ namespace CityX.Tests
         }
 
         [UnityTest]
+        public IEnumerator HeldStillInTheTPosePressingTheHairTabLeavesItSo()
+        {
+            yield return null;
+            Assert.IsTrue(_life.Still, "the creator does not open holding still");
+            PressTheHairTab();
+            yield return null;
+            Assert.IsFalse(_life.LookingAtItsHands, "pressed in the T-pose, the HAIR tab started the look (owner: \"if you press hair when in t pose then it doesnt do the looking at hands animation\")");
+            Assert.IsTrue(_life.Still, "pressing the HAIR tab let its arms down");
+        }
+
+        [UnityTest]
         public IEnumerator AskedAgainWhileItLooksItGoesOnWithTheLookItHasBegunAndLiftingTheArmsEndsIt()
         {
             _life.ComeAlive(atOnce: true);

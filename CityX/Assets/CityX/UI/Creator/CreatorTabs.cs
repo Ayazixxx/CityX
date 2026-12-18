@@ -57,13 +57,13 @@ namespace CityX.UI
 
         /// <summary>
         /// A tab pressed: put up, and the HAIR tab has the body look itself over (LookAtHands; owner, 2026-11-27: "make it so it plays that
-        /// animation when you press the hair tab not the hairstyles"). The look is meant for when the drawing is done; this is where it plays
-        /// for now.
+        /// animation when you press the hair tab not the hairstyles"), only while it stands in its idle: held still in the T-pose it stays so
+        /// (owner, 2026-12-18: "make it so if you press hair when in t pose then it doesnt do the looking at hands animation").
         /// </summary>
         public void Press(int index)
         {
             Show(index);
-            if (index == Hair && Creator != null && Creator.TryGetComponent(out CreatorLife life))
+            if (index == Hair && Creator != null && Creator.TryGetComponent(out CreatorLife life) && life.Alive)
             {
                 life.LookAtItsHands();
             }
